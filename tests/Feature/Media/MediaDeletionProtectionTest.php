@@ -1,0 +1,114 @@
+<?php
+
+namespace Tests\Feature\Media;
+
+use App\Models\Media;
+use App\Models\Page;
+use App\Models\User;
+use App\Policies\MediaPolicy;
+use App\Support\Media\MediaInUseException;
+use App\Support\Media\MediaReferenceSynchronizer;
+use App\Support\Media\MediaStorageService;
+use App\Support\Roles;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Tests\Feature\Concerns\SeedsAccessControl;
+use Tests\TestCase;
+
+class MediaDeletionProtectionTest extends TestCase
+{
+    use RefreshDatabase, SeedsAccessControl;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+        Storage::fake('local');
+
+        config()->set('media.disks.public', 'public');
+        config()->set('media.disks.private', 'local');
+
+        $this->seedAccessControl();
+    }
+
+    private function uploadImage(?User $actor = null): Media
+    {
+        $actor ??= User::factory()->create();
+
+        return app(MediaStorageService::class)->store(
+            UploadedFile::fake()->image('reference-safety.jpg', 400, 300),
+            [],
+            $actor,
+        );
+    }
+
+    public function test_referenced_media_cannot_be_deleted_and_files_remain(): void
+    {
+        $actor = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $media = $this->uploadImage($actor);
+        $page = Page::factory()->create(['title' => 'Reference target']);
+
+        app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$media->id]);
+
+        try {
+            app(MediaStorageService::class)->delete($media->fresh());
+            $this->fail('Expected a MediaInUseException, none was thrown.');
+        } catch (MediaInUseException $e) {
+            $this->assertNotEmpty($e->toArray());
+            $this->assertStringContainsString('content', $e->getMessage());
+        }
+
+        // Files and record survive the blocked deletion.
+        $this->assertTrue(Storage::disk($media->disk)->exists($media->path));
+        $this->assertTrue(Storage::disk($media->disk)->exists($media->variantPath('thumb')));
+        $this->assertDatabaseHas('media', ['id' => $media->id, 'deleted_at' => null]);
+
+        // The policy refuses deletion too — not just the service.
+        $this->assertFalse(Gate::forUser($actor)->allows('delete', $media->fresh()));
+    }
+
+    public function test_deletion_succeeds_once_references_are_removed(): void
+    {
+        $actor = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $media = $this->uploadImage($actor);
+        $page = Page::factory()->create();
+
+        $synchronizer = app(MediaReferenceSynchronizer::class);
+        $synchronizer->attach($page, 'content', [$media->id]);
+        $synchronizer->detachAll($page);
+
+        app(MediaStorageService::class)->delete($media->fresh());
+
+        $this->assertFalse(Storage::disk($media->disk)->exists($media->path));
+        $this->assertFalse(Storage::disk($media->disk)->exists($media->variantPath('thumb')));
+        $this->assertSoftDeleted('media', ['id' => $media->id]);
+    }
+
+    public function test_orphaned_files_do_not_block_deletion(): void
+    {
+        $media = $this->uploadImage();
+
+        // Simulate an out-of-band disk cleanup: storage drift must not
+        // strand a media record that references nothing.
+        Storage::disk($media->disk)->delete($media->path);
+        Storage::disk($media->disk)->delete($media->variantPath('thumb'));
+        Storage::disk($media->disk)->delete($media->variantPath('medium'));
+
+        app(MediaStorageService::class)->delete($media->fresh());
+
+        $this->assertSoftDeleted('media', ['id' => $media->id]);
+    }
+
+    public function test_force_deletion_is_not_permitted(): void
+    {
+        $superAdmin = $this->userWithRole(Roles::SUPER_ADMIN);
+        $media = $this->uploadImage($superAdmin);
+
+        $policy = new MediaPolicy;
+
+        $this->assertFalse($policy->forceDelete($superAdmin, $media));
+    }
+}

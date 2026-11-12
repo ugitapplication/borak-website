@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\User;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
+
+final class Roles
+{
+    public const SUPER_ADMIN = 'super_admin';
+
+    public const ADMINISTRATOR = 'administrator';
+
+    public const CONTENT_MANAGER = 'content_manager';
+
+    public const EDITOR = 'editor';
+
+    public const VIEWER = 'viewer';
+
+    /**
+     * @return array<string, string>
+     */
+    public static function system(): array
+    {
+        return [
+            self::SUPER_ADMIN => 'Super Admin',
+            self::ADMINISTRATOR => 'Administrator',
+            self::CONTENT_MANAGER => 'Content Manager',
+            self::EDITOR => 'Editor',
+            self::VIEWER => 'Viewer',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function systemNames(): array
+    {
+        return array_keys(self::system());
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
+    public static function defaultPermissions(): array
+    {
+        return [
+            self::SUPER_ADMIN => Permissions::names(),
+            self::ADMINISTRATOR => [
+                Permissions::USERS_VIEW,
+                Permissions::USERS_CREATE,
+                Permissions::USERS_UPDATE,
+                Permissions::USERS_DELETE,
+                Permissions::USERS_ACTIVATE,
+                Permissions::USERS_DEACTIVATE,
+                Permissions::ROLES_VIEW,
+                Permissions::PAGES_VIEW,
+                Permissions::PAGES_CREATE,
+                Permissions::PAGES_UPDATE,
+                Permissions::PAGES_DELETE,
+                Permissions::PAGES_PUBLISH,
+                Permissions::MEDIA_VIEW,
+                Permissions::MEDIA_UPLOAD,
+                Permissions::MEDIA_UPDATE,
+                Permissions::MEDIA_DELETE,
+            ],
+            self::CONTENT_MANAGER => [
+                Permissions::PAGES_VIEW,
+                Permissions::PAGES_CREATE,
+                Permissions::PAGES_UPDATE,
+                Permissions::PAGES_DELETE,
+                Permissions::PAGES_PUBLISH,
+                Permissions::MEDIA_VIEW,
+                Permissions::MEDIA_UPLOAD,
+                Permissions::MEDIA_UPDATE,
+                Permissions::MEDIA_DELETE,
+            ],
+            self::EDITOR => [
+                Permissions::PAGES_VIEW,
+                Permissions::PAGES_CREATE,
+                Permissions::PAGES_UPDATE,
+                Permissions::MEDIA_VIEW,
+                Permissions::MEDIA_UPLOAD,
+                Permissions::MEDIA_UPDATE,
+            ],
+            self::VIEWER => [
+                Permissions::PAGES_VIEW,
+                Permissions::MEDIA_VIEW,
+            ],
+        ];
+    }
+
+    public static function isSystem(string $name): bool
+    {
+        return array_key_exists($name, self::system());
+    }
+
+    /**
+     * Role options that the given user is allowed to assign.
+     *
+     * @return array<string, string>
+     */
+    public static function assignableOptions(User $actor): array
+    {
+        $roles = Role::query()
+            ->orderBy('name')
+            ->pluck('name')
+            ->mapWithKeys(static fn (string $name): array => [$name => Str::headline($name)])
+            ->all();
+
+        if (! $actor->hasRole(self::SUPER_ADMIN)) {
+            unset($roles[self::SUPER_ADMIN]);
+        }
+
+        return $roles;
+    }
+}

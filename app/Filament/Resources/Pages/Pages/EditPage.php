@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Filament\Resources\Pages\Pages;
+
+use App\Filament\Resources\Pages\Concerns\PreparesPageData;
+use App\Filament\Resources\Pages\PageResource;
+use App\Models\Page;
+use App\Models\User;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\ViewAction;
+use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+use PDOException;
+
+class EditPage extends EditRecord
+{
+    use PreparesPageData;
+
+    protected static string $resource = PageResource::class;
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $actor = Auth::user();
+
+        abort_unless($actor instanceof User, 403);
+
+        [$slug, $status] = $this->normalizeSlugAndStatus($data);
+
+        $data['slug'] = $slug;
+        $data['status'] = $status->value;
+        $data['updated_by'] = $actor->getKey();
+
+        $candidate = $this->record->replicate();
+        $candidate->fill($data);
+
+        $this->guardStatusTransition($actor, $candidate, $this->record);
+
+        return $data;
+    }
+
+    /**
+     * Handle duplicate slug constraint violation gracefully during edit.
+     */
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        try {
+            return parent::handleRecordUpdate($record, $data);
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'slug')) {
+                throw ValidationException::withMessages([
+                    'data.slug' => 'This slug is already in use. Please choose another.',
+                ]);
+            }
+
+            throw $e;
+        }
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            ViewAction::make()
+                ->authorize('view'),
+            DeleteAction::make()
+                ->authorize('delete'),
+        ];
+    }
+}

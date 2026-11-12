@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\MediaFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Media extends Model
+{
+    /** @use HasFactory<MediaFactory> */
+    use HasFactory, SoftDeletes;
+
+    public const VISIBILITY_PUBLIC = 'public';
+
+    public const VISIBILITY_PRIVATE = 'private';
+
+    public const CATEGORY_IMAGE = 'image';
+
+    public const CATEGORY_DOCUMENT = 'document';
+
+    protected $fillable = [
+        'uuid',
+        'disk',
+        'path',
+        'visibility',
+        'category',
+        'original_name',
+        'extension',
+        'mime_type',
+        'size',
+        'width',
+        'height',
+        'checksum',
+        'title',
+        'alt_text',
+        'description',
+        'uploaded_by',
+    ];
+
+    protected $casts = [
+        'size' => 'integer',
+        'width' => 'integer',
+        'height' => 'integer',
+    ];
+
+    public function references(): HasMany
+    {
+        return $this->hasMany(MediaReference::class);
+    }
+
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    public function isImage(): bool
+    {
+        return $this->category === self::CATEGORY_IMAGE;
+    }
+
+    public function isDocument(): bool
+    {
+        return $this->category === self::CATEGORY_DOCUMENT;
+    }
+
+    public function isPublic(): bool
+    {
+        return $this->visibility === self::VISIBILITY_PUBLIC;
+    }
+
+    public function isPrivate(): bool
+    {
+        return $this->visibility === self::VISIBILITY_PRIVATE;
+    }
+
+    /**
+     * Relative path of the generated variant on the same disk.
+     */
+    public function variantPath(string $variant): string
+    {
+        $extension = $this->variantExtension();
+
+        return trim(config('media.variants_path', 'media/variants'), '/').'/'.$variant.'/'.$this->uuid.'.'.$extension;
+    }
+
+    /**
+     * Extension used for generated variants of this media.
+     *
+     * GIF variants are always PNG: generated variants are static (first frame
+     * only), and GIF encoding is not suitable for lossless static output.
+     */
+    public function variantExtension(): string
+    {
+        return $this->extension === 'gif' ? 'png' : $this->extension;
+    }
+
+    public function hasVariants(): bool
+    {
+        return $this->isImage();
+    }
+
+    /**
+     * Human readable file size.
+     */
+    public function formattedSize(): string
+    {
+        $bytes = $this->size;
+
+        foreach (['B', 'KB', 'MB', 'GB'] as $unit) {
+            if ($bytes < 1024 || $unit === 'GB') {
+                return ($unit === 'B' ? (string) $bytes : number_format($bytes, 1)).' '.$unit;
+            }
+
+            $bytes /= 1024;
+        }
+
+        return $bytes.' GB';
+    }
+}

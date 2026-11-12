@@ -77,7 +77,7 @@ Each item gives the fork, then a hint (a grep or dir to spot which side the app 
 
 ## F. Frontend & views
 
-No Livewire/Inertia/Flux package is installed. This app may be API-only. Confirm from `resources/views` before sweeping, and treat the Livewire/Flux dimensions as not applicable.
+Filament 5 is installed and brings Livewire 4, but there is no Inertia, Flux, Vue, React, Svelte, or standalone Livewire UI. The frontend is Blade (`resources/views`) plus the Filament admin panel (`app/Filament/**`). Confirm from those paths before sweeping, and treat only the Inertia/Flux dimensions as not applicable.
 
 28. Frontend stack: Blade+Livewire vs Inertia (Vue/React/Svelte) vs Blade-only / API + separate SPA.
     - Hint: `composer.json` + `package.json`. `ls resources/js/pages`, `resources/views`.

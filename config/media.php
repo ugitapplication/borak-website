@@ -1,0 +1,93 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Media disks
+    |--------------------------------------------------------------------------
+    |
+    | Visibility controls access, not indexability. Public media is served
+    | from the configured public disk (requires `php artisan storage:link`
+    | when using the filesystem "public" driver). Private media lives on a
+    | private disk and is delivered exclusively through the authenticated
+    | `media.file` route — its paths and URLs are never exposed.
+    |
+    */
+
+    'disks' => [
+        'public' => env('MEDIA_PUBLIC_DISK', 'public'),
+        'private' => env('MEDIA_PRIVATE_DISK', 'local'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Upload limits
+    |--------------------------------------------------------------------------
+    |
+    | max_file_size is in bytes. Image dimensions are also bounded to mitigate
+    | decompression bombs: a file that decodes to more pixels than allowed is
+    | rejected before variants are generated.
+    |
+    */
+
+    'max_file_size' => (int) env('MEDIA_MAX_FILE_SIZE', 10 * 1024 * 1024), // 10 MB
+
+    'max_dimensions' => [
+        'width' => (int) env('MEDIA_MAX_WIDTH', 8000),
+        'height' => (int) env('MEDIA_MAX_HEIGHT', 8000),
+        'pixels' => (int) env('MEDIA_MAX_PIXELS', 40000000), // 40 MP
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Allowed uploads
+    |--------------------------------------------------------------------------
+    |
+    | SVG is deliberately excluded: it can carry scripts and must never be
+    | rendered inline by the CMS. Allowed types are matched against the
+    | file's actual MIME type (finfo), not only its extension.
+    |
+    */
+
+    'allowed' => [
+        'image' => [
+            'image/jpeg' => ['jpg', 'jpeg'],
+            'image/png' => ['png'],
+            'image/webp' => ['webp'],
+            'image/gif' => ['gif'],
+        ],
+        'document' => [
+            'application/pdf' => ['pdf'],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Image variants
+    |--------------------------------------------------------------------------
+    |
+    | Only `thumb` and `medium` are generated, synchronously at upload time.
+    | Originals are never modified. Animated GIF originals are preserved
+    | as-is; their variants are generated from the first (static) frame.
+    |
+    */
+
+    'variants' => [
+        'thumb' => ['width' => 200, 'height' => 200, 'fit' => 'cover'],
+        'medium' => ['width' => 1280, 'height' => 960, 'fit' => 'inside'],
+    ],
+
+    'variant_quality' => (int) env('MEDIA_VARIANT_QUALITY', 82),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Storage paths
+    |--------------------------------------------------------------------------
+    */
+
+    'originals_path' => 'media/originals',
+
+    'variants_path' => 'media/variants',
+
+];

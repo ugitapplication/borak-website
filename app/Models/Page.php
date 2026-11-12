@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\PageStatus;
+use App\Support\Pages\PageContentRenderer;
+use Database\Factories\PageFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
+
+#[Fillable([
+    'title',
+    'slug',
+    'excerpt',
+    'content',
+    'content_type',
+    'content_version',
+    'template',
+    'status',
+    'meta_title',
+    'meta_description',
+    'canonical_url',
+    'published_at',
+    'created_by',
+    'updated_by',
+])]
+class Page extends Model
+{
+    /** @use HasFactory<PageFactory> */
+    use HasFactory, SoftDeletes;
+
+    public const CONTENT_TYPE_HTML = 'html';
+
+    /**
+     * Reserved for the future block-based Visual Page Builder.
+     *
+     * The storage envelope (content_type + content_version + content) lets a
+     * later phase write versioned JSON blocks without another schema change.
+     */
+    public const CONTENT_TYPE_BLOCKS = 'blocks';
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => PageStatus::Draft->value,
+        'content_type' => self::CONTENT_TYPE_HTML,
+        'content_version' => 1,
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => PageStatus::class,
+            'published_at' => 'datetime',
+            'content_version' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Page $page): void {
+            if ($page->status === PageStatus::Published) {
+                $page->published_at ??= now();
+
+                return;
+            }
+
+            $page->published_at = null;
+        });
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query
+            ->where('status', PageStatus::Published->value)
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+    }
+
+    public function scopeDraft(Builder $query): Builder
+    {
+        return $query->where('status', PageStatus::Draft->value);
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === PageStatus::Published && $this->published_at !== null;
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->status === PageStatus::Draft;
+    }
+
+    public function isPublishable(): bool
+    {
+        if (blank($this->title) || blank($this->slug)) {
+            return false;
+        }
+
+        $content = (string) $this->content;
+
+        if ($this->content_type === self::CONTENT_TYPE_HTML) {
+            $content = strip_tags($content);
+        }
+
+        return trim($content) !== '';
+    }
+
+    public function renderedContent(): HtmlString
+    {
+        return PageContentRenderer::render($this);
+    }
+
+    public function templateView(): string
+    {
+        $template = $this->template ?: config('pages.default_template', 'default');
+
+        if (! array_key_exists($template, config('pages.templates', []))) {
+            $template = config('pages.default_template', 'default');
+        }
+
+        return 'pages.templates.'.$template;
+    }
+
+    public function seoTitle(): string
+    {
+        return filled($this->meta_title) ? (string) $this->meta_title : $this->title;
+    }
+
+    public function seoDescription(): ?string
+    {
+        $description = $this->meta_description ?: $this->excerpt;
+
+        if (blank($description)) {
+            return null;
+        }
+
+        return Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $description))), 160);
+    }
+
+    public function canonicalUrl(): string
+    {
+        return filled($this->canonical_url) ? (string) $this->canonical_url : url('/'.$this->slug);
+    }
+
+    public static function isReservedSlug(string $slug): bool
+    {
+        return in_array(strtolower($slug), config('pages.reserved_slugs', []), true);
+    }
+
+    /**
+     * Normalise slugs so the public lookup stays canonical even if a caller
+     * bypasses the Filament form.
+     */
+    protected function slug(): Attribute
+    {
+        return Attribute::make(
+            set: static fn (?string $value): string => Str::slug((string) $value),
+        );
+    }
+}

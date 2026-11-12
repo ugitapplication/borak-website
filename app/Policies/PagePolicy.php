@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Page;
+use App\Models\User;
+use App\Support\Permissions;
+
+class PagePolicy
+{
+    public function viewAny(User $actor): bool
+    {
+        return $actor->can(Permissions::PAGES_VIEW);
+    }
+
+    public function view(User $actor, Page $page): bool
+    {
+        return $actor->can(Permissions::PAGES_VIEW);
+    }
+
+    public function create(User $actor): bool
+    {
+        return $actor->can(Permissions::PAGES_CREATE);
+    }
+
+    public function update(User $actor, Page $page): bool
+    {
+        if (! $actor->can(Permissions::PAGES_UPDATE)) {
+            return false;
+        }
+
+        // Without the publish capability, an editor may only change drafts.
+        // Editing a live page would otherwise publish unreviewed changes.
+        return $actor->can(Permissions::PAGES_PUBLISH) || $page->isDraft();
+    }
+
+    public function delete(User $actor, Page $page): bool
+    {
+        return $actor->can(Permissions::PAGES_DELETE);
+    }
+
+    public function publish(User $actor, Page $page): bool
+    {
+        return $actor->can(Permissions::PAGES_PUBLISH)
+            && $page->isPublishable();
+    }
+
+    public function unpublish(User $actor, Page $page): bool
+    {
+        return $actor->can(Permissions::PAGES_PUBLISH)
+            && $page->isPublished();
+    }
+}
