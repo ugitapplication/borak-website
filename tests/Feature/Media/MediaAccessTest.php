@@ -4,6 +4,7 @@ namespace Tests\Feature\Media;
 
 use App\Models\Media;
 use App\Models\User;
+use App\Support\Media\MediaStorageService;
 use App\Support\Permissions;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -117,7 +118,7 @@ class MediaAccessTest extends TestCase
     public function test_soft_deleted_media_is_not_served(): void
     {
         $media = Media::factory()->create();
-        $media->delete();
+        app(MediaStorageService::class)->delete($media);
 
         $viewer = $this->userWithRole(Roles::VIEWER);
 

@@ -11,6 +11,7 @@ use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PDOException;
 
@@ -45,21 +46,33 @@ class EditPage extends EditRecord
     }
 
     /**
-     * Handle duplicate slug constraint violation gracefully during edit.
+     * Update the Page and its content references atomically.
+     *
+     * Filament's panel does not enable database transactions by default
+     * (`databaseTransactions()` is false), so the boundary is opened here.
+     * A validation or synchronization failure rolls the content update back.
      */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        try {
-            return parent::handleRecordUpdate($record, $data);
-        } catch (PDOException $e) {
-            if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'slug')) {
-                throw ValidationException::withMessages([
-                    'data.slug' => 'This slug is already in use. Please choose another.',
-                ]);
+        return DB::transaction(function () use ($record, $data): Model {
+            try {
+                $record = parent::handleRecordUpdate($record, $data);
+            } catch (PDOException $e) {
+                if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'slug')) {
+                    throw ValidationException::withMessages([
+                        'data.slug' => 'This slug is already in use. Please choose another.',
+                    ]);
+                }
+
+                throw $e;
             }
 
-            throw $e;
-        }
+            if ($record instanceof Page) {
+                $this->syncPageMediaReferences($record);
+            }
+
+            return $record;
+        });
     }
 
     protected function getHeaderActions(): array

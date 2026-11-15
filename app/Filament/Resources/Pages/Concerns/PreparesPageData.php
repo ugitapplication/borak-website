@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Pages\Concerns;
 use App\Enums\PageStatus;
 use App\Models\Page;
 use App\Models\User;
+use App\Support\Media\MediaReferenceSynchronizer;
+use App\Support\Pages\PageMediaReferenceExtractor;
 use App\Support\Permissions;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -65,5 +67,25 @@ trait PreparesPageData
         if ($wasPublished && ! $willBePublished) {
             abort_unless($actor->can(Permissions::PAGES_PUBLISH), 403);
         }
+    }
+
+    /**
+     * Replace the Page's content references with the public images currently
+     * present in its stored HTML.
+     *
+     * Must run inside the same database transaction as the Page write so a
+     * rejected or failed reference update rolls the content change back.
+     */
+    protected function syncPageMediaReferences(Page $page): void
+    {
+        $ids = $page->content_type === Page::CONTENT_TYPE_HTML
+            ? app(PageMediaReferenceExtractor::class)->extract((string) $page->content)
+            : [];
+
+        app(MediaReferenceSynchronizer::class)->sync(
+            $page,
+            PageMediaReferenceExtractor::REFERENCE_FIELD,
+            $ids,
+        );
     }
 }

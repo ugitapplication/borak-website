@@ -6,7 +6,10 @@ use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Collection;
 
 /**
- * Raised when deletion is blocked because the media is still referenced.
+ * Raised when a referenced media record is modified in a way its references
+ * do not allow (deletion, visibility change). The exception carries the list
+ * of human-readable references so callers can explain exactly what blocks
+ * the operation.
  */
 class MediaInUseException extends \RuntimeException implements Arrayable
 {
@@ -16,7 +19,7 @@ class MediaInUseException extends \RuntimeException implements Arrayable
     public function __construct(public readonly Collection $referencedBy)
     {
         parent::__construct(
-            'Media is referenced and cannot be deleted: '.$referencedBy->implode(', '),
+            'Media is referenced and cannot be modified: '.$referencedBy->implode(', '),
         );
     }
 

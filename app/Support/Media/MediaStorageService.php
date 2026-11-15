@@ -119,12 +119,37 @@ final class MediaStorageService
         }
 
         $disk = $media->disk;
-        $uuid = Str::uuid()->toString();
+        // The record's uuid is the media identity: page references and any
+        // external links must survive replacement. The file set is therefore
+        // written to the canonical uuid-based paths, with the old files moved
+        // aside first so a failure can restore them exactly.
+        $uuid = $media->uuid;
         $filename = $uuid.'.'.$validated['extension'];
         $originalPath = trim(config('media.originals_path', 'media/originals'), '/').'/'.$filename;
         $oldVariantPaths = $this->existingVariantPaths($media);
         $oldOriginalPath = $media->path;
-        $oldDisk = $media->disk;
+
+        // Move the old file set out of the way before anything new is stored.
+        // The new files share the same canonical paths (the uuid is kept), so
+        // the old bytes would otherwise be overwritten in place and could no
+        // longer be restored on failure.
+        $backups = [];
+
+        foreach (array_merge([$oldOriginalPath], $oldVariantPaths) as $path) {
+            if (! Storage::disk($disk)->exists($path)) {
+                continue;
+            }
+
+            $backupPath = $path.'.backup-'.Str::uuid();
+
+            if (! Storage::disk($disk)->move($path, $backupPath)) {
+                $this->restoreFiles($disk, $backups);
+
+                throw new \RuntimeException('Could not back up the existing media file: '.$path);
+            }
+
+            $backups[$backupPath] = $path;
+        }
 
         $storedFiles = [];
 
@@ -149,9 +174,8 @@ final class MediaStorageService
                 }
             }
 
-            $media = DB::transaction(function () use ($media, $originalPath, $uuid, $validated, $metadata, $file, $actor): Media {
+            $media = DB::transaction(function () use ($media, $originalPath, $validated, $metadata, $file, $actor): Media {
                 $media->fill([
-                    'uuid' => $uuid,
                     'path' => $originalPath,
                     'extension' => $validated['extension'],
                     'mime_type' => $validated['mime_type'],
@@ -165,14 +189,15 @@ final class MediaStorageService
 
                 return $media;
             });
+
+            // The new file set is safely recorded; the backup copies are disposable.
+            $this->deleteFiles($disk, array_keys($backups));
         } catch (Throwable $e) {
             $this->deleteFiles($disk, $storedFiles);
+            $this->restoreFiles($disk, $backups);
 
             throw $e;
         }
-
-        // Old files are removed only after the new file set is safely recorded.
-        $this->deleteFiles($oldDisk, array_merge([$oldOriginalPath], $oldVariantPaths));
 
         return $media;
     }
@@ -181,6 +206,12 @@ final class MediaStorageService
      * Move a media file (and its variants) between public and private disks.
      * The record is only updated after the move; on failure everything is
      * moved back so visibility never diverges from storage reality.
+     *
+     * Referenced media is never moved: a public image backing published page
+     * content cannot be made private, and a private asset cannot be exposed
+     * publicly, while any MediaReference still points at it.
+     *
+     * @throws MediaInUseException
      */
     public function setVisibility(Media $media, string $visibility): Media
     {
@@ -188,37 +219,54 @@ final class MediaStorageService
             throw new MediaValidationException(['Visibility must be "public" or "private".']);
         }
 
-        if ($media->visibility === $visibility) {
-            return $media;
-        }
+        return DB::transaction(function () use ($media, $visibility): Media {
+            // Lock the media row so no concurrent Page save can create references
+            // between this visibility check and the extractor's validation SELECT FOR UPDATE.
+            $locked = Media::query()
+                ->whereKey($media->getKey())
+                ->lockForUpdate()
+                ->first();
 
-        $fromDisk = $media->disk;
-        $toDisk = $this->diskFor($visibility);
-        $variantPaths = $this->existingVariantPaths($media);
-        $paths = array_merge([$media->path], $variantPaths);
-
-        foreach ($paths as $path) {
-            $this->moveFile($fromDisk, $toDisk, $path);
-        }
-
-        try {
-            $media->forceFill([
-                'visibility' => $visibility,
-                'disk' => $toDisk,
-            ])->save();
-        } catch (Throwable $e) {
-            foreach ($paths as $path) {
-                try {
-                    $this->moveFile($toDisk, $fromDisk, $path);
-                } catch (Throwable) {
-                    // Best effort rollback; the original exception is rethrown.
-                }
+            if ($locked === null) {
+                throw new \RuntimeException('Media record not found.');
             }
 
-            throw $e;
-        }
+            if ($locked->visibility === $visibility) {
+                return $locked;
+            }
 
-        return $media;
+            if ($this->references->hasReferences($locked)) {
+                throw new MediaInUseException($this->references->referencedBy($locked));
+            }
+
+            $fromDisk = $locked->disk;
+            $toDisk = $this->diskFor($visibility);
+            $variantPaths = $this->existingVariantPaths($locked);
+            $paths = array_merge([$locked->path], $variantPaths);
+
+            foreach ($paths as $path) {
+                $this->moveFile($fromDisk, $toDisk, $path);
+            }
+
+            try {
+                $locked->forceFill([
+                    'visibility' => $visibility,
+                    'disk' => $toDisk,
+                ])->save();
+            } catch (Throwable $e) {
+                foreach ($paths as $path) {
+                    try {
+                        $this->moveFile($toDisk, $fromDisk, $path);
+                    } catch (Throwable) {
+                        // Best effort rollback; the original exception is rethrown.
+                    }
+                }
+
+                throw $e;
+            }
+
+            return $locked;
+        });
     }
 
     /**
@@ -232,19 +280,42 @@ final class MediaStorageService
      */
     public function delete(Media $media): void
     {
-        if ($this->references->hasReferences($media)) {
-            throw new MediaInUseException($this->references->referencedBy($media));
-        }
+        DB::transaction(function () use ($media): void {
+            // Lock the media row so no concurrent Page save can create references
+            // between this deletion and the extractor's validation SELECT FOR UPDATE.
+            $locked = Media::query()
+                ->whereKey($media->getKey())
+                ->lockForUpdate()
+                ->first();
 
-        $paths = array_merge([$media->path], $this->existingVariantPaths($media));
-
-        foreach ($paths as $path) {
-            if (Storage::disk($media->disk)->exists($path) && ! Storage::disk($media->disk)->delete($path)) {
-                throw new \RuntimeException('Could not delete stored file: '.$path);
+            if ($locked === null) {
+                return;
             }
-        }
 
-        $media->delete();
+            if ($this->references->hasReferences($locked)) {
+                throw new MediaInUseException($this->references->referencedBy($locked));
+            }
+
+            $paths = array_merge([$locked->path], $this->existingVariantPaths($locked));
+
+            foreach ($paths as $path) {
+                if (Storage::disk($locked->disk)->exists($path) && ! Storage::disk($locked->disk)->delete($path)) {
+                    throw new \RuntimeException('Could not delete stored file: '.$path);
+                }
+            }
+
+            // Authorize exactly this locked instance, for exactly this
+            // operation. The model's deleting listener refuses every other
+            // delete()/forceDelete() call; the flag is scoped to the
+            // instance and revoked immediately afterwards.
+            $locked->deletionAuthorized = true;
+
+            try {
+                $locked->delete();
+            } finally {
+                $locked->deletionAuthorized = false;
+            }
+        });
     }
 
     /**
@@ -450,6 +521,26 @@ final class MediaStorageService
                 Storage::disk($disk)->delete($path);
             } catch (Throwable) {
                 // Best effort: upload rollback must not mask the original failure.
+            }
+        }
+    }
+
+    /**
+     * Move backed-up files back to their canonical paths after a failed
+     * replacement. Best effort: a restore failure must not mask the original
+     * exception, but every remaining backup keeps the old bytes recoverable.
+     *
+     * @param  array<string, string>  $backups  map of backup path => original path
+     */
+    private function restoreFiles(string $disk, array $backups): void
+    {
+        foreach ($backups as $backupPath => $originalPath) {
+            try {
+                if (Storage::disk($disk)->exists($backupPath)) {
+                    Storage::disk($disk)->move($backupPath, $originalPath);
+                }
+            } catch (Throwable) {
+                // Best effort restore; the original exception is rethrown.
             }
         }
     }

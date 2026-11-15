@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Enums\PageStatus;
+use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Models\User;
 use App\Rules\ValidPageSlug;
 use App\Support\Permissions;
@@ -59,6 +60,7 @@ class PageForm
                             ->columnSpanFull(),
                         RichEditor::make('content')
                             ->fileAttachments(false)
+                            ->plugins([MediaImagePlugin::make()])
                             ->helperText('Page body. Files and media are added in a later phase.')
                             ->columnSpanFull(),
                     ])

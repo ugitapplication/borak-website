@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Media\Pages;
 use App\Filament\Resources\Media\Concerns\DeletesMedia;
 use App\Filament\Resources\Media\MediaResource;
 use App\Models\User;
+use App\Support\Media\MediaInUseException;
 use App\Support\Media\MediaStorageService;
 use App\Support\Media\MediaValidationException;
 use Filament\Resources\Pages\EditRecord;
@@ -39,7 +40,7 @@ class EditMedia extends EditRecord
                 app(MediaStorageService::class)->replace($this->record, $replacement, $actor);
             } catch (MediaValidationException $e) {
                 throw ValidationException::withMessages([
-                    'replacement_file' => $e->messages,
+                    'data.replacement_file' => $e->messages,
                 ]);
             }
         }
@@ -47,7 +48,14 @@ class EditMedia extends EditRecord
         $requestedVisibility = (string) ($data['visibility'] ?? $this->record->visibility);
 
         if ($requestedVisibility !== $this->record->visibility) {
-            app(MediaStorageService::class)->setVisibility($this->record, $requestedVisibility);
+            try {
+                app(MediaStorageService::class)->setVisibility($this->record, $requestedVisibility);
+            } catch (MediaInUseException $e) {
+                throw ValidationException::withMessages([
+                    'data.visibility' => 'This media is currently used by: '.implode('; ', $e->toArray())
+                        .'. Change or remove those references before changing its visibility.',
+                ]);
+            }
         }
 
         $data['visibility'] = $requestedVisibility;

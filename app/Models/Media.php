@@ -47,9 +47,40 @@ class Media extends Model
         'height' => 'integer',
     ];
 
+    /**
+     * One-shot authorization for a single delete operation on this instance.
+     *
+     * Only MediaStorageService::delete() sets this, and only on the exact
+     * row-locked instance it is about to delete inside its transaction. The
+     * deleting listener refuses every other delete()/forceDelete() call, so
+     * no global flag can authorize an unrelated deletion.
+     */
+    public bool $deletionAuthorized = false;
+
     public function references(): HasMany
     {
         return $this->hasMany(MediaReference::class);
+    }
+
+    protected static function booted(): void
+    {
+        // Defense in depth behind the storage service and the policy.
+        // Only the locked, service-authorized instance is permitted to
+        // proceed; any direct delete()/forceDelete() is refused, so no
+        // code path can strand page content or race a concurrent save.
+        static::deleting(function (Media $media): bool {
+            if (! $media->deletionAuthorized) {
+                throw new \App\Support\Media\MediaDeletionNotAuthorizedException($media);
+            }
+
+            if ($media->references()->exists()) {
+                throw new \App\Support\Media\MediaInUseException(
+                    app(\App\Support\Media\MediaReferenceSynchronizer::class)->referencedBy($media),
+                );
+            }
+
+            return true;
+        });
     }
 
     public function uploader(): BelongsTo

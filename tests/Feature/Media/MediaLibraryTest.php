@@ -7,6 +7,7 @@ use App\Filament\Resources\Media\Pages\EditMedia;
 use App\Filament\Resources\Media\Pages\ListMedia;
 use App\Models\Media;
 use App\Support\Media\MediaReferenceSynchronizer;
+use App\Support\Media\MediaStorageService;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -84,6 +85,27 @@ class MediaLibraryTest extends TestCase
         // Filament hides the delete action when the policy denies it,
         // and the storage service blocks it server-side as a second gate.
         $this->assertFalse($manager->can('delete', $media));
+    }
+
+    public function test_referenced_media_visibility_change_is_rejected_in_the_edit_form(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $this->actingAs($manager);
+
+        $file = UploadedFile::fake()->image('protected.jpg', 400, 300);
+        $media = app(MediaStorageService::class)->store($file, ['visibility' => 'public'], $manager);
+        $page = \App\Models\Page::factory()->create(['title' => 'Visibility anchor']);
+        app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$media->id]);
+
+        Livewire::test(EditMedia::class, ['record' => $media->getRouteKey()])
+            ->fillForm(['visibility' => 'private'])
+            ->call('save')
+            ->assertHasFormErrors(['visibility']);
+
+        // Visibility, disk, and stored file are unchanged after the rejection.
+        $this->assertSame('public', $media->fresh()->visibility);
+        $this->assertSame('public', $media->fresh()->disk);
+        $this->assertTrue(Storage::disk('public')->exists($media->fresh()->path));
     }
 
     public function test_editor_can_edit_metadata_but_not_delete(): void

@@ -3,10 +3,14 @@
 namespace Tests\Feature\Media;
 
 use App\Models\Media;
+use App\Models\Page;
 use App\Models\User;
+use App\Support\Media\MediaInUseException;
+use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Media\MediaStorageService;
 use App\Support\Media\MediaValidationException;
 use App\Support\Media\MediaUrlResolver;
+use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -195,7 +199,7 @@ class MediaStorageServiceTest extends TestCase
     {
         $actor = User::factory()->create();
         $file = UploadedFile::fake()->image('old.jpg', 400, 300);
-        $media = $this->service()->store($file, ['title' => 'Keep me'], $actor);
+        $media = $this->service()->store($file, ['title' => 'Keep me', 'alt_text' => 'Kept alt'], $actor);
         $oldPath = $media->path;
         $oldUuid = $media->uuid;
         $oldVariant = $media->variantPath('thumb');
@@ -205,13 +209,20 @@ class MediaStorageServiceTest extends TestCase
 
         $this->assertSame($media->id, $updated->id);
         $this->assertSame('Keep me', $updated->title);
-        $this->assertNotSame($oldUuid, $updated->uuid);
+        $this->assertSame('Kept alt', $updated->alt_text);
+        $this->assertSame($oldUuid, $updated->uuid);
         $this->assertSame(500, $updated->width);
 
-        $this->assertFalse(Storage::disk('local')->exists($oldPath));
-        $this->assertFalse(Storage::disk('local')->exists($oldVariant));
+        // Canonical uuid paths are reused (uuid preserved, same extension);
+        // the new bytes and variants are in place and no stale backups remain.
+        $this->assertSame($oldPath, $updated->path);
+        $this->assertSame($oldVariant, $updated->variantPath('thumb'));
         $this->assertTrue(Storage::disk('local')->exists($updated->path));
         $this->assertTrue(Storage::disk('local')->exists($updated->variantPath('thumb')));
+
+        foreach (Storage::disk('local')->allFiles() as $stored) {
+            $this->assertStringNotContainsString('.backup-', $stored);
+        }
     }
 
     public function test_cross_category_replacement_is_rejected(): void
@@ -254,5 +265,166 @@ class MediaStorageServiceTest extends TestCase
         $this->assertSame('local', $reverted->disk);
         $this->assertTrue(Storage::disk('local')->exists($reverted->path));
         $this->assertFalse(Storage::disk('public')->exists($reverted->path));
+    }
+
+    /*
+     * Phase D: lifecycle protection for referenced media.
+     */
+
+    public function test_visibility_change_is_blocked_for_referenced_media_public_to_private(): void
+    {
+        $media = $this->uploadPublicImage();
+        $page = Page::factory()->create(['title' => 'Visibility target']);
+
+        app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$media->id]);
+
+        $originalDisk = $media->disk;
+        $originalPath = $media->path;
+
+        try {
+            $this->service()->setVisibility($media->fresh(), Media::VISIBILITY_PRIVATE);
+
+            $this->fail('Expected a MediaInUseException, none was thrown.');
+        } catch (MediaInUseException $e) {
+            $this->assertNotEmpty($e->toArray());
+            $this->assertStringContainsString('content', $e->getMessage());
+        }
+
+        // Database, disk and paths are unchanged after the blocked change.
+        $this->assertSame(Media::VISIBILITY_PUBLIC, $media->fresh()->visibility);
+        $this->assertSame($originalDisk, $media->fresh()->disk);
+        $this->assertTrue(Storage::disk($originalDisk)->exists($originalPath));
+        $this->assertTrue(Storage::disk($originalDisk)->exists($media->variantPath('thumb')));
+    }
+
+    public function test_visibility_change_is_blocked_for_referenced_media_private_to_public(): void
+    {
+        $media = $this->uploadImage();
+        $page = Page::factory()->create(['title' => 'Visibility target']);
+
+        app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$media->id]);
+
+        $originalDisk = $media->disk;
+        $originalPath = $media->path;
+
+        try {
+            $this->service()->setVisibility($media->fresh(), Media::VISIBILITY_PUBLIC);
+
+            $this->fail('Expected a MediaInUseException, none was thrown.');
+        } catch (MediaInUseException $e) {
+            $this->assertNotEmpty($e->toArray());
+        }
+
+        $this->assertSame(Media::VISIBILITY_PRIVATE, $media->fresh()->visibility);
+        $this->assertSame($originalDisk, $media->fresh()->disk);
+        $this->assertTrue(Storage::disk($originalDisk)->exists($originalPath));
+    }
+
+    public function test_visibility_change_is_blocked_for_multiple_references(): void
+    {
+        $media = $this->uploadPublicImage();
+        $pageA = Page::factory()->create(['title' => 'Alpha page']);
+        $pageB = Page::factory()->create(['title' => 'Beta page']);
+
+        $synchronizer = app(MediaReferenceSynchronizer::class);
+        $synchronizer->attach($pageA, 'content', [$media->id]);
+        $synchronizer->attach($pageB, 'content', [$media->id]);
+
+        $originalDisk = $media->disk;
+        $originalPath = $media->path;
+
+        try {
+            $this->service()->setVisibility($media->fresh(), Media::VISIBILITY_PRIVATE);
+
+            $this->fail('Expected a MediaInUseException, none was thrown.');
+        } catch (MediaInUseException $e) {
+            $this->assertCount(2, $e->toArray());
+        }
+
+        $this->assertSame(Media::VISIBILITY_PUBLIC, $media->fresh()->visibility);
+        $this->assertSame($originalDisk, $media->fresh()->disk);
+        $this->assertTrue(Storage::disk($originalDisk)->exists($originalPath));
+    }
+
+    public function test_visibility_change_succeeds_for_unreferenced_media(): void
+    {
+        $media = $this->uploadImage();
+
+        $updated = $this->service()->setVisibility($media->fresh(), Media::VISIBILITY_PUBLIC);
+
+        $this->assertSame(Media::VISIBILITY_PUBLIC, $updated->visibility);
+        $this->assertSame('public', $updated->disk);
+        $this->assertTrue(Storage::disk('public')->exists($updated->path));
+    }
+
+    public function test_replacing_referenced_media_preserves_id_and_references(): void
+    {
+        $media = $this->uploadPublicImage();
+        $page = Page::factory()->create(['title' => 'Replacement target']);
+
+        app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$media->id]);
+
+        $originalId = $media->id;
+
+        $replacement = UploadedFile::fake()->image('replacement.jpg', 500, 400);
+        $updated = $this->service()->replace($media->fresh(), $replacement);
+
+        $this->assertSame($originalId, $updated->id);
+        $this->assertSame($media->uuid, $updated->uuid);
+        $this->assertSame('image/jpeg', $updated->mime_type);
+
+        // References remain attached to the same media ID.
+        $this->assertDatabaseHas('media_references', [
+            'media_id' => $originalId,
+            'referenceable_type' => $page->getMorphClass(),
+            'referenceable_id' => $page->getKey(),
+            'reference_field' => 'content',
+        ]);
+
+        // New file and variants resolve correctly.
+        $this->assertTrue(Storage::disk($updated->disk)->exists($updated->path));
+        $this->assertTrue(Storage::disk($updated->disk)->exists($updated->variantPath('thumb')));
+    }
+
+    public function test_failed_replacement_preserves_old_file_and_references(): void
+    {
+        $media = $this->uploadPublicImage();
+        $page = Page::factory()->create(['title' => 'Replacement failure target']);
+
+        app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$media->id]);
+
+        $originalPath = $media->path;
+        $originalDisk = $media->disk;
+
+        // Cross-category replacement is rejected before any file is written.
+        $pdf = UploadedFile::fake()->createWithContent('doc.pdf', "%PDF-1.4\n%fake\n%%EOF");
+
+        $this->assertValidationFails(fn () => $this->service()->replace($media->fresh(), $pdf));
+
+        $this->assertTrue(Storage::disk($originalDisk)->exists($originalPath));
+        $this->assertDatabaseHas('media_references', ['media_id' => $media->id]);
+        $this->assertDatabaseHas('media', ['id' => $media->id, 'deleted_at' => null]);
+    }
+
+    private function uploadImage(): Media
+    {
+        $actor = User::factory()->create();
+
+        return $this->service()->store(
+            UploadedFile::fake()->image('phase-d.jpg', 400, 300),
+            [],
+            $actor,
+        );
+    }
+
+    private function uploadPublicImage(): Media
+    {
+        $actor = User::factory()->create();
+
+        return $this->service()->store(
+            UploadedFile::fake()->image('phase-d-public.jpg', 400, 300),
+            ['visibility' => Media::VISIBILITY_PUBLIC],
+            $actor,
+        );
     }
 }
