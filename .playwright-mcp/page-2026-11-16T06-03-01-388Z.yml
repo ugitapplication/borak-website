@@ -1,0 +1,59 @@
+- generic [ref=f6e1]:
+  - link "Skip to content" [ref=f6e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=f6e3]:
+    - generic [ref=f6e4]:
+      - link "BORAK" [ref=f6e5] [cursor=pointer]:
+        - /url: http://localhost:8000
+      - button "Menu" [expanded] [ref=f6e7]
+    - navigation "Mobile" [ref=f6e46]:
+      - list [ref=f6e47]:
+        - listitem [ref=f6e48]:
+          - link "About Us" [active] [ref=f6e49] [cursor=pointer]:
+            - /url: http://localhost:8000/about-us
+          - list [ref=f6e51]:
+            - listitem [ref=f6e52]:
+              - link "Leadership" [ref=f6e53] [cursor=pointer]:
+                - /url: http://localhost:8000/about-us
+              - list [ref=f6e55]:
+                - listitem [ref=f6e56]:
+                  - link "Board" [ref=f6e57] [cursor=pointer]:
+                    - /url: http://localhost:8000/about-us
+        - listitem [ref=f6e59]:
+          - link "Land Owners" [ref=f6e60] [cursor=pointer]:
+            - /url: http://localhost:8000/land-owners
+        - listitem [ref=f6e62]:
+          - link "Investor Portal (opens in a new tab)" [ref=f6e63] [cursor=pointer]:
+            - /url: https://example.com/investors
+            - generic [ref=f6e64]: Investor Portal
+            - generic [ref=f6e65]: (opens in a new tab)
+  - main [ref=f6e10]:
+    - article [ref=f6e12]:
+      - generic [ref=f6e13]:
+        - heading "About Us" [level=1] [ref=f6e14]
+        - paragraph [ref=f6e15]: BORAK REAL ESTATE has been setting trend & shaping new standards of lifestyle in real estate development in Bangladesh since the company’s inception.
+      - generic [ref=f6e16]:
+        - paragraph [ref=f6e17]:
+          - strong [ref=f6e18]: Shaping new standards of lifestyle in Real Estate
+          - img "about_who_we_are" [ref=f6e19]
+        - blockquote [ref=f6e20]:
+          - paragraph [ref=f6e21]: BORAK REAL ESTATE has been setting trend & shaping new standards of lifestyle in real estate development in Bangladesh since the company’s inception. For more than two decades Borak Real Estate has been delivering iconic and luxury Residential, Commercial, Retail & Five Star Hotels/ buildings throughout strategic and premier points of the capital city and beyond. BORAK REAL ESTATE is credited with introducing and pioneering the revolutionary concept of developing the state-of-the-art 20 storied Unique Trade Centre “UTC BUILDING”, the very first intelligent commercial complex with multi-level basements at the heart of the Dhaka metropolitan city. It has successfully developed a 23 storied, first ever in the country self-owned real 5 Star hotel “THE WESTIN DHAKA” in Bangladesh. Borak Real Estate is at the forefront of exquisite architectural design, ensuring super structural strength with the highest standards of customer service and excellence. With a proven track record of delivering the most exclusive none-to-second buildings in the capital city, Borak Real Estate has been established, chosen and trusted as one of the largest private luxury developers in Bangladesh.
+        - paragraph [ref=f6e22]:
+          - img "v4.gif" [ref=f6e23]
+  - contentinfo [ref=f6e24]:
+    - generic [ref=f6e26]:
+      - generic [ref=f6e27]:
+        - generic [ref=f6e28]: BORAK
+        - paragraph [ref=f6e30]: Real estate development in Bangladesh.
+      - generic [ref=f6e31]:
+        - heading "Explore" [level=2] [ref=f6e32]
+        - navigation "Footer" [ref=f6e33]:
+          - list [ref=f6e34]:
+            - listitem [ref=f6e35]:
+              - link "Land Owners" [ref=f6e36] [cursor=pointer]:
+                - /url: http://localhost:8000/land-owners
+              - list [ref=f6e37]:
+                - listitem [ref=f6e38]:
+                  - link "For Land Owners" [ref=f6e39] [cursor=pointer]:
+                    - /url: http://localhost:8000/land-owners
+    - paragraph [ref=f6e42]: © 2026 BORAK. All rights reserved.

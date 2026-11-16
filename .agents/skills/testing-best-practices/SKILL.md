@@ -1,6 +1,6 @@
 ---
 name: testing-best-practices
-description: "Laravel test design and review. Use when selecting coverage, naming or structuring tests, choosing assertions or test data, isolating dependencies, testing HTTP or security boundaries, improving suite performance, or reviewing test value. Use framework guidance, search-docs, or the installed packages for PHPUnit syntax."
+description: "Laravel test design and review. Use when selecting coverage, naming or structuring tests, choosing assertions or test data, isolating dependencies, testing HTTP or security boundaries, improving suite performance, or reviewing test value. Use framework guidance or search-docs for Pest and PHPUnit syntax."
 license: MIT
 metadata:
   author: laravel
@@ -8,15 +8,8 @@ metadata:
 
 # Testing best practices
 
-This skill provides rules for designing Laravel tests. Each rule file explains what to do and why. Use `search-docs` for Laravel API syntax when the Laravel Boost MCP server is registered; otherwise inspect `vendor/laravel/framework` or the official Laravel documentation. Fetch the PHPUnit 12.5.43 documentation at `https://phpunit.de/documentation.html` for PHPUnit API syntax.
+This skill provides rules for designing Laravel tests. Each rule file explains what to do and why. Use `search-docs` for Laravel API syntax. Fetch the PHPUnit 12.5.43 documentation at `https://phpunit.de/documentation.html` for PHPUnit API syntax.
 This project uses PHPUnit. Follow the corresponding guidance in each rule.
-
-## Project profile
-
-- PHPUnit 12.5 with `Tests\TestCase` classes. There is no Pest, so write `test_*` methods or use the `#[Test]` attribute, not `it()` or `expect()`.
-- `tests/Unit` holds logic that does not boot the framework and extends `PHPUnit\Framework\TestCase`. `tests/Feature` holds behavior reachable through a request and extends `Tests\TestCase`.
-- `phpunit.xml` runs tests against in-memory SQLite, even though local `.env` uses MySQL. Use `LazilyRefreshDatabase` only in tests that touch the database.
-- Admin features are Filament 5 resources, pages, and widgets under `app/Filament/**`; each is a Livewire component. Test them with `Livewire::test(Component::class)` plus the Filament testing macros that Filament mixes into Livewire's `Testable`, such as `assertFormExists()`, `assertTableExists()`, and the action helpers. See `vendor/filament/*/src/Testing` for the available assertions.
 
 ## Consistency first
 

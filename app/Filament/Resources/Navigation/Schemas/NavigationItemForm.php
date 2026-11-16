@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Filament\Resources\Navigation\Schemas;
+
+use App\Models\NavigationItem;
+use App\Rules\ValidNavigationParent;
+use App\Support\Navigation\NavigationParentOptions;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rules\Exists;
+
+class NavigationItemForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Link')
+                    ->description('Choose a CMS page or an external URL. An item links to exactly one destination.')
+                    ->schema([
+                        TextInput::make('label')
+                            ->required()
+                            ->maxLength(100)
+                            ->autofocus()
+                            ->helperText('Shown in the menu. Keep it short.'),
+                        Select::make('link_type')
+                            ->label('Link type')
+                            ->options([
+                                'page' => 'CMS page',
+                                'url' => 'External URL',
+                            ])
+                            ->default('page')
+                            ->required()
+                            ->native(false)
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, ?string $state): void {
+                                if ($state === 'page') {
+                                    $set('url', null);
+                                } else {
+                                    $set('page_id', null);
+                                }
+                            }),
+                        Select::make('page_id')
+                            ->label('CMS page')
+                            ->relationship(
+                                name: 'page',
+                                titleAttribute: 'title',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query->orderBy('title'),
+                            )
+                            ->searchable()
+                            ->preload()
+                            ->native(false)
+                            ->required(fn (Get $get): bool => $get('link_type') === 'page')
+                            ->visible(fn (Get $get): bool => $get('link_type') === 'page')
+                            ->exists(
+                                table: 'pages',
+                                column: 'id',
+                                modifyRuleUsing: fn (Exists $rule): Exists => $rule->whereNull('deleted_at'),
+                            )
+                            ->helperText('Draft or unpublished pages stay hidden from the public menu until they are published.')
+                            ->columnSpanFull(),
+                        TextInput::make('url')
+                            ->label('External URL')
+                            ->url()
+                            ->startsWith(['http://', 'https://'])
+                            ->maxLength(2048)
+                            ->required(fn (Get $get): bool => $get('link_type') === 'url')
+                            ->visible(fn (Get $get): bool => $get('link_type') === 'url')
+                            ->placeholder('https://example.com/page')
+                            ->helperText('Must start with http:// or https://.')
+                            ->columnSpanFull(),
+                        Select::make('target')
+                            ->label('Open in')
+                            ->options(NavigationItem::targets())
+                            ->default(NavigationItem::TARGET_SELF)
+                            ->required()
+                            ->native(false),
+                        Toggle::make('is_active')
+                            ->label('Active')
+                            ->default(true)
+                            ->helperText('Inactive items never appear on the public site.'),
+                    ])
+                    ->columns(2),
+                Section::make('Placement')
+                    ->description('Location, hierarchy, and order. Each location is rendered independently.')
+                    ->schema([
+                        Select::make('location')
+                            ->options(NavigationItem::locations())
+                            ->default(NavigationItem::LOCATION_HEADER)
+                            ->required()
+                            ->native(false)
+                            ->live()
+                            ->afterStateUpdated(function (Set $set): void {
+                                $set('parent_id', null);
+                            })
+                            ->helperText('Header and footer menus are kept separate.'),
+                        Select::make('parent_id')
+                            ->label('Parent item')
+                            ->options(fn (Get $get, ?NavigationItem $record): array => NavigationParentOptions::for($get('location'), $record))
+                            ->searchable()
+                            ->native(false)
+                            ->placeholder('Top level')
+                            ->rule(fn (Get $get, ?NavigationItem $record): ValidNavigationParent => new ValidNavigationParent($record, $get('location')))
+                            ->helperText('Optional. Menus support at most two submenu levels.'),
+                        TextInput::make('sort_order')
+                            ->label('Order')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->default(0)
+                            ->helperText('Lower numbers appear first. You can also drag rows in the list.'),
+                    ])
+                    ->columns(2),
+            ]);
+    }
+}

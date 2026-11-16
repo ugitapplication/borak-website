@@ -16,9 +16,24 @@ return [
     'templates' => [
         'default' => 'Default',
         'full-width' => 'Full width',
+        'home' => 'Homepage',
     ],
 
     'default_template' => 'default',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Homepage
+    |--------------------------------------------------------------------------
+    |
+    | The published page with this slug is served at `/` using the
+    | developer-controlled `home` template. The slug stays out of the
+    | reserved list so it can be created in the CMS, but the catch-all route
+    | never serves it at `/home`; `/` is the single canonical address.
+    |
+    */
+
+    'home_slug' => 'home',
 
     /*
     |--------------------------------------------------------------------------

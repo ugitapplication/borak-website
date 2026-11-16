@@ -1,0 +1,120 @@
+- generic [ref=f3e1]:
+  - link "Skip to content" [ref=f3e2] [cursor=pointer]:
+    - /url: "#fi-main-content"
+  - navigation "Topbar" [ref=f3e4]:
+    - button "Expand sidebar" [ref=f3e5] [cursor=pointer]
+    - generic [ref=f3e8]:
+      - generic [ref=f3e10]:
+        - generic [ref=f3e11]:
+          - generic [ref=f3e12]: Global search
+          - searchbox "Global search" [ref=f3e18]
+        - paragraph [ref=f3e19]: Press Down arrow to browse results. Use Up and Down arrows to move between results, and Tab to reach result actions. Press Escape to close results.
+        - status [ref=f3e20]
+      - button "User menu" [ref=f3e23] [cursor=pointer]:
+        - img "Avatar of Admin" [ref=f3e24]
+  - generic [ref=f3e25]:
+    - generic [ref=f3e26]:
+      - banner [ref=f3e28]:
+        - link "Laravel" [ref=f3e30] [cursor=pointer]:
+          - /url: http://localhost:8000/admin
+      - navigation "Sidebar navigation" [ref=f3e32]:
+        - list [ref=f3e33]:
+          - listitem [ref=f3e34]:
+            - list [ref=f3e35]:
+              - listitem [ref=f3e36]:
+                - link "Dashboard" [ref=f3e37] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin
+          - listitem [ref=f3e41]:
+            - generic [ref=f3e42] [cursor=pointer]:
+              - generic [ref=f3e43]: Content
+              - button "Content" [expanded] [ref=f3e44]
+            - list [ref=f3e47]:
+              - listitem [ref=f3e48]:
+                - link "Pages" [ref=f3e49] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin/pages
+              - listitem [ref=f3e53]:
+                - link "Media" [ref=f3e54] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin/media
+          - listitem [ref=f3e58]:
+            - generic [ref=f3e59] [cursor=pointer]:
+              - generic [ref=f3e60]: Access Control
+              - button "Access Control" [expanded] [ref=f3e61]
+            - list [ref=f3e64]:
+              - listitem [ref=f3e65]:
+                - link "User Management" [ref=f3e66] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin/users
+              - listitem [ref=f3e70]:
+                - link "Roles & Permissions" [ref=f3e71] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin/roles
+    - main [ref=f3e76]:
+      - generic [ref=f3e78]:
+        - generic [ref=f3e80]:
+          - navigation "Breadcrumb" [ref=f3e81]:
+            - list [ref=f3e82]:
+              - listitem [ref=f3e83]:
+                - link "Media" [ref=f3e84] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin/media
+              - listitem [ref=f3e85]:
+                - generic [ref=f3e88]: Create
+          - heading "Create Media" [level=1] [ref=f3e89]
+        - generic [ref=f3e95]:
+          - generic [ref=f3e99]:
+            - region "File" [ref=f3e103]:
+              - generic [ref=f3e106]:
+                - heading "File" [level=2] [ref=f3e107]
+                - paragraph [ref=f3e108]: Files are stored securely and served according to their visibility.
+              - generic [ref=f3e113]:
+                - generic [ref=f3e117]:
+                  - text: Media file
+                  - superscript [ref=f3e118]: "*"
+                - generic [ref=f3e119]:
+                  - group "Media file*" [ref=f3e120]:
+                    - generic [ref=f3e122]:
+                      - button "Media file*"
+                      - list [ref=f3e126]:
+                        - listitem [ref=f3e202]:
+                          - group "phaseD-temp-verify.png" [ref=f3e203]:
+                            - generic [ref=f3e205]:
+                              - button "Remove" [ref=f3e209]
+                              - generic:
+                                - generic [aria-hidden]: phaseD-temp-verify.png
+                                - generic: 472 bytes
+                              - generic:
+                                - generic: Upload complete
+                                - generic: tap to undo
+                      - alert [ref=f3e127]: phaseD-temp-verify.png Upload complete
+                  - generic [ref=f3e128]: "Images: JPEG, PNG, WebP, GIF. Documents: PDF. SVG is not accepted."
+            - region "Details" [ref=f3e135]:
+              - generic [ref=f3e138]:
+                - heading "Details" [level=2] [ref=f3e139]
+                - paragraph [ref=f3e140]: Metadata and alt text for accessibility and search.
+              - generic [ref=f3e142]:
+                - generic [ref=f3e145]:
+                  - generic [ref=f3e146]: Title
+                  - textbox "Title" [ref=f3e153]:
+                    - /placeholder: Optional friendly title
+                    - text: Phase D Verify Temp
+                - generic [ref=f3e156]:
+                  - generic [ref=f3e157]: Alt text
+                  - textbox "Alt text" [active] [ref=f3e164]:
+                    - /placeholder: Describe the image for screen readers
+                    - text: Temporary Phase D verification image
+                - generic [ref=f3e167]:
+                  - generic [ref=f3e168]: Description
+                  - textbox "Description" [ref=f3e176]
+                - generic [ref=f3e179]:
+                  - generic [ref=f3e183]:
+                    - text: Visibility
+                    - superscript [ref=f3e184]: "*"
+                  - generic [ref=f3e185]:
+                    - combobox "Visibility*" [ref=f3e188]:
+                      - option "Select an option"
+                      - option "Public — accessible through the public website storage" [selected]
+                      - option "Private — only authenticated staff with media.view can access"
+                    - generic [ref=f3e189]: Visibility controls access only. It does not make files search-engine indexable.
+          - generic [ref=f3e197]:
+            - button "Create" [ref=f3e198] [cursor=pointer]
+            - button "Create & create another" [ref=f3e200] [cursor=pointer]
+            - button "Cancel" [ref=f3e201] [cursor=pointer]
+  - generic:
+    - status

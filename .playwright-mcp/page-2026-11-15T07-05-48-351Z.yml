@@ -1,0 +1,68 @@
+- generic [active] [ref=f2e1]:
+  - link "Skip to content" [ref=f2e2] [cursor=pointer]:
+    - /url: "#fi-main-content"
+  - navigation "Topbar" [ref=f2e4]:
+    - link "Laravel" [ref=f2e6] [cursor=pointer]:
+      - /url: http://localhost:8000/admin
+    - generic [ref=f2e8]:
+      - generic [ref=f2e10]:
+        - generic [ref=f2e11]:
+          - generic [ref=f2e12]: Global search
+          - searchbox "Global search" [ref=f2e18]
+        - paragraph [ref=f2e19]: Press Down arrow to browse results. Use Up and Down arrows to move between results, and Tab to reach result actions. Press Escape to close results.
+        - status [ref=f2e20]
+      - button "User menu" [ref=f2e23] [cursor=pointer]:
+        - img "Avatar of Admin" [ref=f2e24]
+  - generic [ref=f2e25]:
+    - navigation "Sidebar navigation" [ref=f2e28]:
+      - list [ref=f2e29]:
+        - listitem [ref=f2e30]:
+          - list [ref=f2e31]:
+            - listitem [ref=f2e32]:
+              - link "Dashboard" [ref=f2e33] [cursor=pointer]:
+                - /url: http://localhost:8000/admin
+        - listitem [ref=f2e37]:
+          - generic [ref=f2e38] [cursor=pointer]:
+            - generic [ref=f2e39]: Content
+            - button "Content" [expanded] [ref=f2e40]
+          - list [ref=f2e43]:
+            - listitem [ref=f2e44]:
+              - link "Pages" [ref=f2e45] [cursor=pointer]:
+                - /url: http://localhost:8000/admin/pages
+            - listitem [ref=f2e49]:
+              - link "Media" [ref=f2e50] [cursor=pointer]:
+                - /url: http://localhost:8000/admin/media
+        - listitem [ref=f2e54]:
+          - generic [ref=f2e55] [cursor=pointer]:
+            - generic [ref=f2e56]: Access Control
+            - button "Access Control" [expanded] [ref=f2e57]
+          - list [ref=f2e60]:
+            - listitem [ref=f2e61]:
+              - link "User Management" [ref=f2e62] [cursor=pointer]:
+                - /url: http://localhost:8000/admin/users
+            - listitem [ref=f2e66]:
+              - link "Roles & Permissions" [ref=f2e67] [cursor=pointer]:
+                - /url: http://localhost:8000/admin/roles
+    - main [ref=f2e72]:
+      - generic [ref=f2e74]:
+        - heading "Dashboard" [level=1] [ref=f2e77]
+        - generic [ref=f2e84]:
+          - generic [ref=f2e89]:
+            - img "Avatar of Admin" [ref=f2e90]
+            - generic [ref=f2e91]:
+              - heading "Welcome" [level=2] [ref=f2e92]
+              - paragraph [ref=f2e93]: Admin
+            - button "Sign out" [ref=f2e95] [cursor=pointer]
+          - generic [ref=f2e103]:
+            - generic [ref=f2e104]:
+              - link [ref=f2e105] [cursor=pointer]:
+                - /url: https://filamentphp.com
+                - img "Filament" [ref=f2e106]
+              - paragraph [ref=f2e117]: v5.11.2
+            - generic [ref=f2e118]:
+              - link "Documentation" [ref=f2e119] [cursor=pointer]:
+                - /url: https://filamentphp.com/docs
+              - link "GitHub" [ref=f2e123] [cursor=pointer]:
+                - /url: https://github.com/filamentphp/filament
+  - generic:
+    - status

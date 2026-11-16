@@ -3,6 +3,7 @@
         "opencode"
     ],
     "cloud": false,
+    "guidelines": true,
     "skills": [
         "filament-development",
         "infer-conventions",

@@ -10,14 +10,7 @@ metadata:
 
 ## Documentation
 
-Use `search-docs` for detailed Tailwind CSS v4 patterns and documentation when the Laravel Boost MCP server is registered. Otherwise use the official Tailwind CSS v4 documentation at `https://tailwindcss.com/docs` and the installed plugin under `node_modules/@tailwindcss`.
-
-## Project profile
-
-- Tailwind CSS 4 is wired through the `@tailwindcss/vite` plugin in `vite.config.js`. The entry point is `resources/css/app.css`, which uses `@import 'tailwindcss';` plus an `@theme` block for tokens.
-- There is no `tailwind.config.js` and none should be added. Configure design tokens with `@theme` in `resources/css/app.css`.
-- Keep the `@source` entries in `resources/css/app.css` aligned with the Blade views that use utility classes, including package views such as Laravel's pagination views.
-- App views live in `resources/views` and use Blade. Filament ships its own compiled CSS for the admin panel; style the panel through a custom Filament theme (`php artisan filament:theme`) instead of applying Tailwind classes to vendored Filament views or overriding `public/css/filament`.
+Use `search-docs` for detailed Tailwind CSS v4 patterns and documentation.
 
 ## Basic usage
 

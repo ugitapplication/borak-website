@@ -44,6 +44,32 @@ final class Permissions
 
     public const MEDIA_DELETE = 'media.delete';
 
+    public const NAVIGATION_VIEW = 'navigation.view';
+
+    public const NAVIGATION_CREATE = 'navigation.create';
+
+    public const NAVIGATION_UPDATE = 'navigation.update';
+
+    public const NAVIGATION_DELETE = 'navigation.delete';
+
+    public const PROJECTS_VIEW = 'projects.view';
+
+    public const PROJECTS_CREATE = 'projects.create';
+
+    public const PROJECTS_UPDATE = 'projects.update';
+
+    public const PROJECTS_DELETE = 'projects.delete';
+
+    public const PROJECTS_PUBLISH = 'projects.publish';
+
+    public const PROJECT_CATEGORIES_VIEW = 'project_categories.view';
+
+    public const PROJECT_CATEGORIES_CREATE = 'project_categories.create';
+
+    public const PROJECT_CATEGORIES_UPDATE = 'project_categories.update';
+
+    public const PROJECT_CATEGORIES_DELETE = 'project_categories.delete';
+
     /**
      * @return array<string, string>
      */
@@ -70,6 +96,19 @@ final class Permissions
             self::MEDIA_UPLOAD => 'Upload media',
             self::MEDIA_UPDATE => 'Update media',
             self::MEDIA_DELETE => 'Delete media',
+            self::NAVIGATION_VIEW => 'View navigation',
+            self::NAVIGATION_CREATE => 'Create navigation items',
+            self::NAVIGATION_UPDATE => 'Update and reorder navigation items',
+            self::NAVIGATION_DELETE => 'Delete navigation items',
+            self::PROJECTS_VIEW => 'View projects',
+            self::PROJECTS_CREATE => 'Create projects',
+            self::PROJECTS_UPDATE => 'Update projects',
+            self::PROJECTS_DELETE => 'Delete projects',
+            self::PROJECTS_PUBLISH => 'Publish and unpublish projects',
+            self::PROJECT_CATEGORIES_VIEW => 'View project categories',
+            self::PROJECT_CATEGORIES_CREATE => 'Create project categories',
+            self::PROJECT_CATEGORIES_UPDATE => 'Update project categories',
+            self::PROJECT_CATEGORIES_DELETE => 'Delete project categories',
         ];
     }
 
@@ -91,6 +130,9 @@ final class Permissions
             'Roles' => self::roleOptions(),
             'Pages' => self::pageOptions(),
             'Media' => self::mediaOptions(),
+            'Navigation' => self::navigationOptions(),
+            'Projects' => self::projectOptions(),
+            'Project Categories' => self::projectCategoryOptions(),
         ];
     }
 
@@ -138,6 +180,42 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'media.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function navigationOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'navigation.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function projectOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'projects.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function projectCategoryOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'project_categories.'),
             ARRAY_FILTER_USE_KEY,
         );
     }

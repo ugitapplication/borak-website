@@ -132,7 +132,7 @@ class PagesTable
                 Action::make('view_live')
                     ->label('View live')
                     ->icon(Heroicon::OutlinedGlobeAlt)
-                    ->url(fn (Page $record): string => url('/'.$record->slug))
+                    ->url(fn (Page $record): string => $record->publicUrl())
                     ->openUrlInNewTab()
                     ->visible(fn (Page $record): bool => $record->isPublished())
                     ->authorize('view'),

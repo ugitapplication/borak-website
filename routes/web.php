@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PagePreviewController;
 use App\Http\Controllers\PublicPageController;
@@ -7,9 +8,7 @@ use App\Http\Middleware\EnsureUserIsActive;
 use Filament\Http\Middleware\Authenticate as FilamentAuthenticate;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-})->name('home');
+Route::get('/', HomePageController::class)->name('home');
 
 /*
 |--------------------------------------------------------------------------
@@ -57,7 +56,10 @@ Route::get('/media/{media}/file', [MediaFileController::class, 'show'])
 
 $reservedSlugs = implode('|', array_map(
     static fn (string $slug): string => preg_quote($slug, '/'),
-    config('pages.reserved_slugs', []),
+    array_unique([
+        ...config('pages.reserved_slugs', []),
+        (string) config('pages.home_slug', 'home'),
+    ]),
 ));
 
 Route::get('/{slug}', [PublicPageController::class, 'show'])

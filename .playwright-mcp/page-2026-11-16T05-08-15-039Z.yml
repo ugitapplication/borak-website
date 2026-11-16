@@ -1,0 +1,44 @@
+- generic [active] [ref=f4e1]:
+  - link "Skip to content" [ref=f4e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=f4e3]:
+    - generic [ref=f4e4]:
+      - link "BORAK" [ref=f4e5] [cursor=pointer]:
+        - /url: http://localhost:8000
+      - navigation "Primary" [ref=f4e7]:
+        - list [ref=f4e8]:
+          - listitem [ref=f4e9]:
+            - link "About Us" [ref=f4e10] [cursor=pointer]:
+              - /url: http://localhost:8000/about-us
+          - listitem [ref=f4e11]:
+            - link "Land Owners" [ref=f4e12] [cursor=pointer]:
+              - /url: http://localhost:8000/land-owners
+  - main [ref=f4e13]:
+    - article [ref=f4e15]:
+      - generic [ref=f4e16]:
+        - heading "About Us" [level=1] [ref=f4e17]
+        - paragraph [ref=f4e18]: BORAK REAL ESTATE has been setting trend & shaping new standards of lifestyle in real estate development in Bangladesh since the company’s inception.
+      - generic [ref=f4e19]:
+        - paragraph [ref=f4e20]:
+          - strong [ref=f4e21]: Shaping new standards of lifestyle in Real Estate
+          - img "about_who_we_are" [ref=f4e22]
+        - blockquote [ref=f4e23]:
+          - paragraph [ref=f4e24]: BORAK REAL ESTATE has been setting trend & shaping new standards of lifestyle in real estate development in Bangladesh since the company’s inception. For more than two decades Borak Real Estate has been delivering iconic and luxury Residential, Commercial, Retail & Five Star Hotels/ buildings throughout strategic and premier points of the capital city and beyond. BORAK REAL ESTATE is credited with introducing and pioneering the revolutionary concept of developing the state-of-the-art 20 storied Unique Trade Centre “UTC BUILDING”, the very first intelligent commercial complex with multi-level basements at the heart of the Dhaka metropolitan city. It has successfully developed a 23 storied, first ever in the country self-owned real 5 Star hotel “THE WESTIN DHAKA” in Bangladesh. Borak Real Estate is at the forefront of exquisite architectural design, ensuring super structural strength with the highest standards of customer service and excellence. With a proven track record of delivering the most exclusive none-to-second buildings in the capital city, Borak Real Estate has been established, chosen and trusted as one of the largest private luxury developers in Bangladesh.
+        - paragraph [ref=f4e25]:
+          - img "v4.gif" [ref=f4e26]
+  - contentinfo [ref=f4e27]:
+    - generic [ref=f4e29]:
+      - generic [ref=f4e30]:
+        - generic [ref=f4e31]: BORAK
+        - paragraph [ref=f4e33]: Real estate development in Bangladesh.
+      - generic [ref=f4e34]:
+        - heading "Explore" [level=2] [ref=f4e35]
+        - navigation "Footer" [ref=f4e36]:
+          - list [ref=f4e37]:
+            - listitem [ref=f4e38]:
+              - link "About Us" [ref=f4e39] [cursor=pointer]:
+                - /url: http://localhost:8000/about-us
+            - listitem [ref=f4e40]:
+              - link "Land Owners" [ref=f4e41] [cursor=pointer]:
+                - /url: http://localhost:8000/land-owners
+    - paragraph [ref=f4e44]: © 2026 BORAK. All rights reserved.

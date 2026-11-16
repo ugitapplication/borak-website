@@ -1,0 +1,292 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\LandAreaUnit;
+use App\Enums\ProjectStatus;
+use App\Enums\PublicationStatus;
+use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+
+class Project extends Model
+{
+    /** @use HasFactory<ProjectFactory> */
+    use HasFactory, SoftDeletes;
+
+    /** @var array<int, string> Media reference field names for image roles */
+    public const MEDIA_FIELD_COVER = 'cover';
+
+    public const MEDIA_FIELD_GALLERY = 'gallery';
+
+    public const MEDIA_FIELD_FLOOR_PLANS = 'floor_plans';
+
+    public const MEDIA_FIELD_BROCHURES = 'brochures';
+
+    public const MEDIA_FIELD_DOCUMENTS = 'documents';
+
+    public const MEDIA_FIELD_DESCRIPTION = 'description';
+
+    protected $fillable = [
+        'category_id',
+        'name',
+        'slug',
+        'code',
+        'short_description',
+        'detailed_description',
+        'project_status',
+        'publication_status',
+        'published_at',
+        'address',
+        'city',
+        'area',
+        'land_area_value',
+        'land_area_unit',
+        'building_count',
+        'floor_count',
+        'floor_label',
+        'basement_count',
+        'total_units',
+        'parking_info',
+        'architect',
+        'rajuk_approval_ref',
+        'is_featured',
+        'display_order',
+        'seo_title',
+        'seo_description',
+        'canonical_url',
+        'created_by',
+        'updated_by',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'category_id' => 'integer',
+            'project_status' => ProjectStatus::class,
+            'publication_status' => PublicationStatus::class,
+            'published_at' => 'datetime',
+            'land_area_value' => 'decimal:2',
+            'land_area_unit' => LandAreaUnit::class,
+            'building_count' => 'integer',
+            'floor_count' => 'integer',
+            'basement_count' => 'integer',
+            'total_units' => 'integer',
+            'is_featured' => 'boolean',
+            'display_order' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Project $project): void {
+            if ($project->publication_status === PublicationStatus::Published) {
+                $project->published_at ??= now();
+
+                return;
+            }
+
+            $project->published_at = null;
+        });
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ProjectCategory::class, 'category_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    /**
+     * All media references for this project.
+     */
+    public function mediaReferences(): MorphMany
+    {
+        return $this->morphMany(MediaReference::class, 'referenceable');
+    }
+
+    /**
+     * Single cover image reference (public image).
+     */
+    public function coverReference(): MorphOne
+    {
+        return $this->morphOne(MediaReference::class, 'referenceable')
+            ->where('reference_field', self::MEDIA_FIELD_COVER)
+            ->with('media');
+    }
+
+    /**
+     * Gallery images ordered by sort_order then id.
+     */
+    public function galleryReferences(): MorphMany
+    {
+        return $this->morphMany(MediaReference::class, 'referenceable')
+            ->where('reference_field', self::MEDIA_FIELD_GALLERY)
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    /**
+     * Floor plan images ordered by sort_order then id.
+     */
+    public function floorPlanReferences(): MorphMany
+    {
+        return $this->morphMany(MediaReference::class, 'referenceable')
+            ->where('reference_field', self::MEDIA_FIELD_FLOOR_PLANS)
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    /**
+     * Brochure documents (public PDFs).
+     */
+    public function brochureReferences(): MorphMany
+    {
+        return $this->morphMany(MediaReference::class, 'referenceable')
+            ->where('reference_field', self::MEDIA_FIELD_BROCHURES)
+            ->with('media');
+    }
+
+    /**
+     * Other documents (public PDFs).
+     */
+    public function documentReferences(): MorphMany
+    {
+        return $this->morphMany(MediaReference::class, 'referenceable')
+            ->where('reference_field', self::MEDIA_FIELD_DOCUMENTS)
+            ->with('media');
+    }
+
+    /**
+     * Rich-text embedded images (public images).
+     */
+    public function descriptionReferences(): MorphMany
+    {
+        return $this->morphMany(MediaReference::class, 'referenceable')
+            ->where('reference_field', self::MEDIA_FIELD_DESCRIPTION)
+            ->with('media');
+    }
+
+    /**
+     * @return array<int, string> Roles that require public images
+     */
+    public static function imageMediaFields(): array
+    {
+        return [
+            self::MEDIA_FIELD_COVER,
+            self::MEDIA_FIELD_GALLERY,
+            self::MEDIA_FIELD_FLOOR_PLANS,
+            self::MEDIA_FIELD_DESCRIPTION,
+        ];
+    }
+
+    /**
+     * @return array<int, string> Roles that require public documents (PDFs)
+     */
+    public static function documentMediaFields(): array
+    {
+        return [
+            self::MEDIA_FIELD_BROCHURES,
+            self::MEDIA_FIELD_DOCUMENTS,
+        ];
+    }
+
+    /**
+     * @return array<int, string> All supported media roles
+     */
+    public static function mediaFields(): array
+    {
+        return array_merge(self::imageMediaFields(), self::documentMediaFields());
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query
+            ->where('publication_status', PublicationStatus::Published->value)
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+    }
+
+    public function scopeDraft(Builder $query): Builder
+    {
+        return $query->where('publication_status', PublicationStatus::Draft->value);
+    }
+
+    public function scopeFeatured(Builder $query): Builder
+    {
+        return $query->where('is_featured', true);
+    }
+
+    public function scopeOrdered(Builder $query): Builder
+    {
+        return $query->orderBy('display_order')->orderBy('id');
+    }
+
+    public function scopeInCategory(Builder $query, string $categorySlug): Builder
+    {
+        return $query->whereHas('category', fn (Builder $q) => $q->where('slug', $categorySlug));
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->publication_status === PublicationStatus::Published
+            && $this->published_at !== null
+            && $this->published_at->lte(now());
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->publication_status === PublicationStatus::Draft;
+    }
+
+    public function publicUrl(): string
+    {
+        return url('/projects/'.$this->slug);
+    }
+
+    public function seoTitle(): string
+    {
+        return filled($this->seo_title) ? (string) $this->seo_title : $this->name;
+    }
+
+    public function seoDescription(): ?string
+    {
+        $description = $this->seo_description ?: $this->short_description;
+
+        if (blank($description)) {
+            return null;
+        }
+
+        return Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $description))), 160);
+    }
+
+    public function canonicalUrl(): string
+    {
+        return filled($this->canonical_url) ? (string) $this->canonical_url : $this->publicUrl();
+    }
+
+    protected function slug(): Attribute
+    {
+        return Attribute::make(
+            set: static fn (?string $value): string => Str::slug((string) $value),
+        );
+    }
+}

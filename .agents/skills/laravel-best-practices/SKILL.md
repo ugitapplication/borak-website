@@ -8,17 +8,7 @@ metadata:
 
 # Laravel best practices
 
-Best practices for Laravel, organized as an index of rule files. Each rule file teaches what to do and why. For exact API syntax, use `search-docs` when the Laravel Boost MCP server is registered; otherwise inspect the installed package under `vendor/` (for example `vendor/laravel/framework/src`) or the official Laravel documentation.
-
-## Project profile
-
-This application is a Laravel 13 real-estate site with a Filament 5 admin panel.
-
-- Stack: PHP 8.5, Laravel 13.x, Filament 5.x, Livewire 4.x (pulled in by Filament), Tailwind CSS 4 via the Vite plugin. Local database is MySQL; tests run against in-memory SQLite (`phpunit.xml`).
-- Admin UI: build features as Filament resources, pages, widgets, and actions under `app/Filament/**`, discovered by `app/Providers/Filament/AdminPanelProvider.php`. Do not hand-write a parallel controller plus Blade CRUD for the admin panel.
-- App UI: Blade views in `resources/views`. There is no Inertia, Vue, React, Svelte, Flux, Pest, or standalone Livewire UI outside Filament. Do not introduce any of them.
-- Formatting: run `vendor/bin/pint`. The project has no custom `pint.json`, PHPStan, or Rector config, so use the tool defaults.
-- Shared, path-scoped project rules live in `.ai/rules` when present. Read the matching rule file before changing code in its scope.
+Best practices for Laravel, organized as an index of rule files. Each rule file teaches what to do and why. For exact API syntax, verify with `search-docs`.
 
 ## Consistency first
 
@@ -31,7 +21,7 @@ Check sibling files and related controllers, models, or tests for established pa
 1. Check the changed files, nearby code, project configuration, and relevant tests for established patterns. Deviate only for a correctness or security defect, and call the deviation out.
 2. Map every affected concern to the rule index below. Read each mapped rule file before editing. Skip unrelated rule files.
 3. Make the smallest coherent change. Keep the application's architecture and naming instead of introducing a second pattern for the same job.
-4. Verify version-sensitive Laravel APIs for the installed version with `search-docs` when available, or inspect the installed framework under `vendor/laravel/framework` when it is not.
+4. Verify version-sensitive Laravel APIs for the installed version with `search-docs`, or inspect the installed framework when `search-docs` is unavailable.
 5. Run the narrowest relevant tests first, then the project's formatting and static-analysis checks when the change warrants them.
 6. Re-read the diff against every mapped rule before finishing.
 

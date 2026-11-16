@@ -2,8 +2,224 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../../resources/views/**/*.blade.php';
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-ink: #1d2430;
+    --color-muted: #5b6472;
+    --color-line: #e4e7ec;
+    --color-accent: #9a6b2f;
+    --color-surface: #ffffff;
+    --color-surface-subtle: #f8f7f4;
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+    }
+
+    body {
+        background-color: var(--color-surface);
+        color: var(--color-ink);
+        line-height: 1.65;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Site shell
+   -------------------------------------------------------------------------- */
+
+.site-container {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+    .site-container {
+        padding-inline: 2rem;
+    }
+}
+
+.skip-link {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 50;
+    padding: 0.65rem 1rem;
+    background-color: var(--color-ink);
+    color: var(--color-surface);
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: 0.125rem;
+    transform: translateY(-200%);
+    transition: transform 0.15s ease;
+}
+
+.skip-link:focus {
+    transform: translateY(0);
+}
+
+.preview-banner {
+    background-color: #fff4d6;
+    border-bottom: 1px solid #e9c46a;
+    color: #6b4e00;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 0.65rem 1rem;
+    text-align: center;
+}
+
+#main-content:focus {
+    outline: none;
+}
+
+/* Desktop dropdowns use direct-child scoping so a hovered parent does not
+   also open every nested submenu. */
+.site-menu-item > .site-submenu {
+    display: none;
+}
+
+.site-menu-item:hover > .site-submenu,
+.site-menu-item:focus-within > .site-submenu {
+    display: block;
+}
+
+/* --------------------------------------------------------------------------
+   Page content
+   -------------------------------------------------------------------------- */
+
+.container {
+    width: min(100% - 3rem, 52rem);
+    margin-inline: auto;
+    padding-block: 4rem;
+}
+
+.container--wide {
+    width: min(100% - 3rem, 76rem);
+}
+
+.page__header {
+    border-bottom: 1px solid var(--color-line);
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+}
+
+.page__header h1 {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+    margin: 0;
+}
+
+.page__excerpt {
+    color: var(--color-muted);
+    font-size: 1.125rem;
+    margin: 1rem 0 0;
+}
+
+.page__content {
+    font-size: 1.0625rem;
+}
+
+.page__content > :first-child {
+    margin-top: 0;
+}
+
+.page__content > :last-child {
+    margin-bottom: 0;
+}
+
+.page__content p {
+    margin: 1.15rem 0;
+}
+
+.page__content :is(h2, h3, h4) {
+    font-weight: 600;
+    line-height: 1.25;
+    margin: 2.5rem 0 1rem;
+}
+
+.page__content h2 {
+    font-size: 1.5rem;
+}
+
+.page__content h3 {
+    font-size: 1.25rem;
+}
+
+.page__content h4 {
+    font-size: 1.125rem;
+}
+
+.page__content :is(ul, ol) {
+    margin: 1.15rem 0;
+    padding-left: 1.5rem;
+}
+
+.page__content ul {
+    list-style: disc;
+}
+
+.page__content ol {
+    list-style: decimal;
+}
+
+.page__content li {
+    margin: 0.35rem 0;
+}
+
+.page__content a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.page__content a:hover {
+    text-decoration-thickness: 2px;
+}
+
+.page__content strong {
+    font-weight: 600;
+}
+
+.page__content blockquote {
+    border-left: 3px solid var(--color-accent);
+    color: var(--color-muted);
+    margin: 2rem 0;
+    padding-left: 1.25rem;
+}
+
+.page__content img {
+    height: auto;
+    max-width: 100%;
+}
+
+.page__content hr {
+    border: 0;
+    border-top: 1px solid var(--color-line);
+    margin: 2.5rem 0;
+}
+
+.page__content table {
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    width: 100%;
+}
+
+.page__content :is(th, td) {
+    border: 1px solid var(--color-line);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+}
+
+.page__content th {
+    background-color: var(--color-surface-subtle);
+    font-weight: 600;
 }

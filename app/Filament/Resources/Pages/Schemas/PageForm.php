@@ -45,9 +45,11 @@ class PageForm
                             ->unique(ignoreRecord: true)
                             ->rule(new ValidPageSlug)
                             ->live(onBlur: true)
-                            ->helperText(fn (Get $get): string => filled($get('slug'))
-                                ? 'Public URL: '.url('/'.$get('slug'))
-                                : 'The public URL will appear here.'),
+                            ->helperText(fn (Get $get): string => match (true) {
+                                blank($get('slug')) => 'The public URL will appear here.',
+                                $get('slug') === config('pages.home_slug') => 'Public URL: '.url('/').' (site homepage; /home is not used).',
+                                default => 'Public URL: '.url('/'.$get('slug')),
+                            }),
                         Textarea::make('excerpt')
                             ->rows(3)
                             ->maxLength(500)

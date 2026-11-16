@@ -1,0 +1,188 @@
+- generic [ref=f7e1]:
+  - link "Skip to content" [ref=f7e2] [cursor=pointer]:
+    - /url: "#fi-main-content"
+  - navigation "Topbar" [ref=f7e4]:
+    - button "Expand sidebar" [ref=f7e5] [cursor=pointer]
+    - generic [ref=f7e8]:
+      - generic [ref=f7e10]:
+        - generic [ref=f7e11]:
+          - generic [ref=f7e12]: Global search
+          - searchbox "Global search" [ref=f7e18]
+        - paragraph [ref=f7e19]: Press Down arrow to browse results. Use Up and Down arrows to move between results, and Tab to reach result actions. Press Escape to close results.
+        - status [ref=f7e20]
+      - button "User menu" [ref=f7e23] [cursor=pointer]:
+        - img "Avatar of Admin" [ref=f7e24]
+  - generic [ref=f7e25]:
+    - generic [ref=f7e26]:
+      - banner [ref=f7e28]:
+        - link "Laravel" [ref=f7e30] [cursor=pointer]:
+          - /url: http://localhost:8000/admin
+      - navigation "Sidebar navigation" [ref=f7e32]:
+        - list [ref=f7e33]:
+          - listitem [ref=f7e34]:
+            - list [ref=f7e35]:
+              - listitem [ref=f7e36]:
+                - link "Dashboard" [ref=f7e37] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin
+          - listitem [ref=f7e41]:
+            - generic [ref=f7e42] [cursor=pointer]:
+              - generic [ref=f7e43]: Content
+              - button "Content" [expanded] [ref=f7e44]
+            - list [ref=f7e47]:
+              - listitem [ref=f7e48]:
+                - link "Pages" [ref=f7e49] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin/pages
+              - listitem [ref=f7e53]:
+                - link "Media" [ref=f7e54] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin/media
+          - listitem [ref=f7e58]:
+            - generic [ref=f7e59] [cursor=pointer]:
+              - generic [ref=f7e60]: Access Control
+              - button "Access Control" [expanded] [ref=f7e61]
+            - list [ref=f7e64]:
+              - listitem [ref=f7e65]:
+                - link "User Management" [ref=f7e66] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin/users
+              - listitem [ref=f7e70]:
+                - link "Roles & Permissions" [ref=f7e71] [cursor=pointer]:
+                  - /url: http://localhost:8000/admin/roles
+    - main [ref=f7e76]:
+      - generic [ref=f7e78]:
+        - generic [ref=f7e79]:
+          - generic [ref=f7e80]:
+            - navigation "Breadcrumb" [ref=f7e81]:
+              - list [ref=f7e82]:
+                - listitem [ref=f7e83]:
+                  - link "Pages" [ref=f7e84] [cursor=pointer]:
+                    - /url: http://localhost:8000/admin/pages
+                - listitem [ref=f7e85]:
+                  - link "About Us" [ref=f7e88] [cursor=pointer]:
+                    - /url: http://localhost:8000/admin/pages/1
+                - listitem [ref=f7e89]:
+                  - generic [ref=f7e92]: Edit
+            - heading "Edit About Us" [level=1] [ref=f7e93]
+          - generic [ref=f7e95]:
+            - link "View" [ref=f7e96] [cursor=pointer]:
+              - /url: http://localhost:8000/admin/pages/1
+            - button "Delete" [ref=f7e97] [cursor=pointer]
+        - generic [ref=f7e103]:
+          - generic [ref=f7e107]:
+            - region "Content" [ref=f7e111]:
+              - generic [ref=f7e114]:
+                - heading "Content" [level=2] [ref=f7e115]
+                - paragraph [ref=f7e116]: The page title, public address, and body content.
+              - generic [ref=f7e118]:
+                - generic [ref=f7e121]:
+                  - generic [ref=f7e125]:
+                    - text: Title
+                    - superscript [ref=f7e126]: "*"
+                  - textbox "Title*" [ref=f7e130]: About Us
+                - generic [ref=f7e133]:
+                  - generic [ref=f7e137]:
+                    - text: Slug
+                    - superscript [ref=f7e138]: "*"
+                  - generic [ref=f7e139]:
+                    - textbox "Slug*" [ref=f7e142]: about-us
+                    - generic [ref=f7e143]: "Public URL: http://localhost:8000/about-us"
+                - generic [ref=f7e149]:
+                  - generic [ref=f7e150]: Excerpt
+                  - generic [ref=f7e154]:
+                    - textbox "Excerpt" [ref=f7e158]: BORAK REAL ESTATE has been setting trend & shaping new standards of lifestyle in real estate development in Bangladesh since the company’s inception.
+                    - generic [ref=f7e159]: Short summary used in listings and search results. (149 characters)
+                - generic [ref=f7e165]:
+                  - generic [ref=f7e166]: Content
+                  - generic [ref=f7e170]:
+                    - group "Content" [ref=f7e173]:
+                      - toolbar "Editor toolbar" [ref=f7e174]:
+                        - generic [ref=f7e175]:
+                          - button "Bold" [pressed] [ref=f7e176] [cursor=pointer]
+                          - button "Italic" [ref=f7e179] [cursor=pointer]
+                          - button "Underline" [ref=f7e182] [cursor=pointer]
+                          - button "Strikethrough" [ref=f7e185] [cursor=pointer]
+                          - button "Subscript" [ref=f7e188] [cursor=pointer]
+                          - button "Superscript" [ref=f7e193] [cursor=pointer]
+                          - button "Link" [ref=f7e198] [cursor=pointer]
+                        - generic [ref=f7e202]:
+                          - button "Heading 2" [ref=f7e203] [cursor=pointer]
+                          - button "Heading 3" [ref=f7e207] [cursor=pointer]
+                        - generic [ref=f7e212]:
+                          - button "Align start" [pressed] [ref=f7e213] [cursor=pointer]
+                          - button "Align center" [ref=f7e215] [cursor=pointer]
+                          - button "Align end" [ref=f7e217] [cursor=pointer]
+                        - generic [ref=f7e219]:
+                          - button "Blockquote" [ref=f7e220] [cursor=pointer]
+                          - button "Code block" [ref=f7e223] [cursor=pointer]
+                          - button "Bullet list" [ref=f7e228] [cursor=pointer]
+                          - button "Numbered list" [ref=f7e231] [cursor=pointer]
+                        - button "Table" [ref=f7e235] [cursor=pointer]
+                        - generic [ref=f7e238]:
+                          - button "Undo" [ref=f7e239] [cursor=pointer]
+                          - button "Redo" [ref=f7e242] [cursor=pointer]
+                        - button "Insert image" [active] [ref=f7e246] [cursor=pointer]
+                      - textbox "Content" [ref=f7e251]:
+                        - paragraph [ref=f7e252]:
+                          - strong [ref=f7e253]: Shaping new standards of lifestyle in Real Estate
+                          - img "v4.gif" [ref=f7e254]
+                        - blockquote [ref=f7e255]:
+                          - paragraph [ref=f7e256]: BORAK REAL ESTATE has been setting trend & shaping new standards of lifestyle in real estate development in Bangladesh since the company’s inception. For more than two decades Borak Real Estate has been delivering iconic and luxury Residential, Commercial, Retail & Five Star Hotels/ buildings throughout strategic and premier points of the capital city and beyond. BORAK REAL ESTATE is credited with introducing and pioneering the revolutionary concept of developing the state-of-the-art 20 storied Unique Trade Centre “UTC BUILDING”, the very first intelligent commercial complex with multi-level basements at the heart of the Dhaka metropolitan city. It has successfully developed a 23 storied, first ever in the country self-owned real 5 Star hotel “THE WESTIN DHAKA” in Bangladesh. Borak Real Estate is at the forefront of exquisite architectural design, ensuring super structural strength with the highest standards of customer service and excellence. With a proven track record of delivering the most exclusive none-to-second buildings in the capital city, Borak Real Estate has been established, chosen and trusted as one of the largest private luxury developers in Bangladesh.
+                        - paragraph [ref=f7e257]:
+                          - img "v4.gif" [ref=f7e258]
+                    - generic [ref=f7e259]: Page body. Files and media are added in a later phase.
+            - region "Publishing" [ref=f7e266]:
+              - generic [ref=f7e269]:
+                - heading "Publishing" [level=2] [ref=f7e270]
+                - paragraph [ref=f7e271]: Drafts stay private. Publishing makes the page available at its public URL.
+              - generic [ref=f7e273]:
+                - generic [ref=f7e276]:
+                  - generic [ref=f7e280]:
+                    - text: Status
+                    - superscript [ref=f7e281]: "*"
+                  - generic [ref=f7e282]:
+                    - generic [ref=f7e287]:
+                      - generic [ref=f7e288]: Published
+                      - combobox "Status*" [ref=f7e289] [cursor=pointer]:
+                        - generic [ref=f7e290]: Published
+                      - status [ref=f7e292]
+                      - button "Clear selection" [ref=f7e293] [cursor=pointer]
+                    - generic [ref=f7e294]: Publish only when the page is complete.
+                  - generic [ref=f7e298]: Select an option.
+                - generic [ref=f7e301]:
+                  - generic [ref=f7e305]:
+                    - text: Template
+                    - superscript [ref=f7e306]: "*"
+                  - generic [ref=f7e307]:
+                    - generic [ref=f7e312]:
+                      - generic [ref=f7e313]: Default
+                      - combobox "Template*" [ref=f7e314] [cursor=pointer]:
+                        - generic [ref=f7e315]: Default
+                      - status [ref=f7e317]
+                      - button "Clear selection" [ref=f7e318] [cursor=pointer]
+                    - generic [ref=f7e319]: Controls the public rendering layout.
+                  - generic [ref=f7e323]: Select an option.
+            - region "SEO" [ref=f7e327]:
+              - generic [ref=f7e330]:
+                - heading "SEO" [level=2] [ref=f7e331]
+                - paragraph [ref=f7e332]: Optional metadata used by search engines and social previews.
+              - generic [ref=f7e334]:
+                - generic [ref=f7e337]:
+                  - generic [ref=f7e338]: Meta title
+                  - generic [ref=f7e342]:
+                    - textbox "Meta title" [ref=f7e345]: BORAK REAL ESTATE has been setting trend & shaping new stand
+                    - generic [ref=f7e346]: "Falls back to the page title. Recommended: up to 60 characters. (60 characters)"
+                - generic [ref=f7e352]:
+                  - generic [ref=f7e353]: Meta description
+                  - generic [ref=f7e357]:
+                    - textbox "Meta description" [ref=f7e360]: BORAK REAL ESTATE has been setting trend & shaping new standards of lifestyle in real estate development in Bangladesh since the company’s inception.
+                    - generic [ref=f7e361]: "Falls back to the excerpt. Recommended: up to 160 characters. (149 characters)"
+                - generic [ref=f7e367]:
+                  - generic [ref=f7e368]: Canonical URL
+                  - generic [ref=f7e372]:
+                    - textbox "Canonical URL" [ref=f7e375]
+                    - generic [ref=f7e376]: Leave blank to use the page public URL.
+          - generic [ref=f7e384]:
+            - button "Save changes" [ref=f7e385] [cursor=pointer]
+            - button "Cancel" [ref=f7e387] [cursor=pointer]
+  - generic:
+    - status
+  - generic:
+    - tooltip "Insert image"

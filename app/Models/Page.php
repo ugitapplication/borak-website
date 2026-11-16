@@ -135,6 +135,12 @@ class Page extends Model
 
     public function templateView(): string
     {
+        // The homepage slug always renders through the developer-controlled
+        // homepage template, independently of the page's stored template.
+        if ($this->slug === config('pages.home_slug')) {
+            return 'pages.templates.home';
+        }
+
         $template = $this->template ?: config('pages.default_template', 'default');
 
         if (! array_key_exists($template, config('pages.templates', []))) {
@@ -142,6 +148,15 @@ class Page extends Model
         }
 
         return 'pages.templates.'.$template;
+    }
+
+    public function publicUrl(): string
+    {
+        if ($this->slug === config('pages.home_slug')) {
+            return url('/');
+        }
+
+        return url('/'.$this->slug);
     }
 
     public function seoTitle(): string
@@ -162,7 +177,7 @@ class Page extends Model
 
     public function canonicalUrl(): string
     {
-        return filled($this->canonical_url) ? (string) $this->canonical_url : url('/'.$this->slug);
+        return filled($this->canonical_url) ? (string) $this->canonical_url : $this->publicUrl();
     }
 
     public static function isReservedSlug(string $slug): bool

@@ -13,7 +13,20 @@ class MediaReference extends Model
         'referenceable_type',
         'referenceable_id',
         'reference_field',
+        'sort_order',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'media_id' => 'integer',
+            'referenceable_id' => 'integer',
+            'sort_order' => 'integer',
+        ];
+    }
 
     public function media(): BelongsTo
     {
