@@ -95,6 +95,34 @@ class RichEditorMediaIdRoundTripTest extends TestCase
         $this->assertSame('Test image', $image['attrs']['alt']);
     }
 
+    public function test_relative_media_urls_survive_the_editor_round_trip(): void
+    {
+        $media = Media::factory()->public()->create();
+
+        $page = Page::factory()->create([
+            'content' => '<p>Relative image</p><img src="/storage/media/variants/medium/test.jpg" data-media-id="'.$media->getKey().'" alt="Relative">',
+            'content_type' => Page::CONTENT_TYPE_HTML,
+            'template' => 'default',
+        ]);
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        $component = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
+
+        $document = $component->get('data.content');
+        $image = collect($document['content'])->firstWhere('type', 'image');
+
+        $this->assertSame('/storage/media/variants/medium/test.jpg', $image['attrs']['src']);
+        $this->assertSame((string) $media->getKey(), (string) $image['attrs']['dataMediaId']);
+
+        $component->call('save')->assertHasNoFormErrors();
+
+        $saved = (string) $page->fresh()->content;
+
+        $this->assertStringContainsString('src="/storage/media/variants/medium/test.jpg"', $saved);
+        $this->assertStringContainsString('data-media-id="'.$media->getKey().'"', $saved);
+    }
+
     public function test_dehydration_keeps_the_media_id_when_creating_a_page(): void
     {
         $media = Media::factory()->public()->create();

@@ -14,6 +14,7 @@ use App\Support\Permissions;
 use App\Support\Roles;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
@@ -202,6 +203,30 @@ class RichEditorMediaPickerTest extends TestCase
                         && ($command['arguments'][0]['type'] ?? null) === 'image'
                         && ($attrs['src'] ?? null) === $expectedUrl
                         && ($attrs['alt'] ?? null) === 'Edited alt text'
+                        && ($attrs['dataMediaId'] ?? null) === (string) $media->getKey();
+                },
+            );
+    }
+
+    public function test_inserting_an_image_dispatches_a_root_relative_url_for_the_application_disk(): void
+    {
+        Storage::fake('public', ['url' => config('app.url').'/storage']);
+
+        $media = Media::factory()->public()->create();
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(EditPage::class, ['record' => $this->page()->getRouteKey()])
+            ->mountAction($this->picker())
+            ->fillForm(['media_id' => (string) $media->getKey()])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertDispatched(
+                'run-rich-editor-commands',
+                function (string $event, array $params) use ($media): bool {
+                    $attrs = $params['commands'][0]['arguments'][0]['attrs'] ?? [];
+
+                    return ($attrs['src'] ?? null) === '/storage/'.$media->variantPath('medium')
                         && ($attrs['dataMediaId'] ?? null) === (string) $media->getKey();
                 },
             );

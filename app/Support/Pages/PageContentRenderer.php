@@ -41,6 +41,7 @@ final class PageContentRenderer
             (new HtmlSanitizerConfig)
                 ->allowSafeElements()
                 ->allowRelativeLinks()
+                ->allowRelativeMedias()
                 ->allowLinkSchemes(['http', 'https', 'mailto'])
                 ->allowMediaSchemes(['http', 'https']),
         );

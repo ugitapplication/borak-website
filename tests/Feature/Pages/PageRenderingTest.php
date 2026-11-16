@@ -195,4 +195,57 @@ class PageRenderingTest extends TestCase
         $this->get('/draft-page')->assertNotFound();
         $this->get('/missing-page')->assertNotFound();
     }
+
+    public function test_relative_media_urls_survive_sanitization(): void
+    {
+        Page::factory()->published()->create([
+            'slug' => 'relative-media',
+            'content' => '<p>Image</p><img src="/storage/media/variants/medium/hero.jpg" data-media-id="1" alt="Hero">',
+        ]);
+
+        $this->get('/relative-media')
+            ->assertOk()
+            ->assertSee('src="/storage/media/variants/medium/hero.jpg"', false)
+            ->assertSee('alt="Hero"', false)
+            ->assertDontSee('data-media-id', false);
+    }
+
+    public function test_absolute_media_urls_remain_valid(): void
+    {
+        Page::factory()->published()->create([
+            'slug' => 'absolute-media',
+            'content' => '<img src="https://cdn.example.test/media/hero.jpg" data-media-id="2" alt="CDN hero">',
+        ]);
+
+        $this->get('/absolute-media')
+            ->assertOk()
+            ->assertSee('src="https://cdn.example.test/media/hero.jpg"', false)
+            ->assertDontSee('data-media-id', false);
+    }
+
+    public function test_unsafe_media_schemes_are_still_stripped(): void
+    {
+        Page::factory()->published()->create([
+            'slug' => 'unsafe-media',
+            'content' => '<img src="javascript:alert(1)" alt="x"><img src="data:image/svg+xml;base64,PHN2Zz4=" alt="y"><img src="/storage/media/ok.jpg" alt="z">',
+        ]);
+
+        $this->get('/unsafe-media')
+            ->assertOk()
+            ->assertDontSee('javascript:alert(1)', false)
+            ->assertDontSee('data:image/svg+xml', false)
+            ->assertSee('src="/storage/media/ok.jpg"', false);
+    }
+
+    public function test_relative_links_keep_working(): void
+    {
+        Page::factory()->published()->create([
+            'slug' => 'relative-link',
+            'content' => '<a href="/land-owners">Land owners</a>',
+        ]);
+
+        $this->get('/relative-link')
+            ->assertOk()
+            ->assertSee('href="/land-owners"', false);
+    }
 }
