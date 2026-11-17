@@ -52,4 +52,16 @@ class MediaFactory extends Factory
             'original_name' => fake()->word().'.pdf',
         ]);
     }
+
+    /**
+     * A record already in the trash, deleted the given number of days ago.
+     * Written directly rather than through delete(), because model deletion
+     * intentionally requires the storage service's one-shot authorization.
+     */
+    public function trashed(int $daysAgo = 40): static
+    {
+        return $this->state(fn (): array => [
+            'deleted_at' => now()->subDays($daysAgo),
+        ]);
+    }
 }

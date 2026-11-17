@@ -70,6 +70,14 @@ final class Permissions
 
     public const PROJECT_CATEGORIES_DELETE = 'project_categories.delete';
 
+    public const AMENITIES_VIEW = 'amenities.view';
+
+    public const AMENITIES_CREATE = 'amenities.create';
+
+    public const AMENITIES_UPDATE = 'amenities.update';
+
+    public const AMENITIES_DELETE = 'amenities.delete';
+
     /**
      * @return array<string, string>
      */
@@ -109,6 +117,10 @@ final class Permissions
             self::PROJECT_CATEGORIES_CREATE => 'Create project categories',
             self::PROJECT_CATEGORIES_UPDATE => 'Update project categories',
             self::PROJECT_CATEGORIES_DELETE => 'Delete project categories',
+            self::AMENITIES_VIEW => 'View amenities',
+            self::AMENITIES_CREATE => 'Create amenities',
+            self::AMENITIES_UPDATE => 'Update amenities',
+            self::AMENITIES_DELETE => 'Delete amenities',
         ];
     }
 
@@ -133,6 +145,7 @@ final class Permissions
             'Navigation' => self::navigationOptions(),
             'Projects' => self::projectOptions(),
             'Project Categories' => self::projectCategoryOptions(),
+            'Amenities' => self::amenityOptions(),
         ];
     }
 
@@ -216,6 +229,18 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'project_categories.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function amenityOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'amenities.'),
             ARRAY_FILTER_USE_KEY,
         );
     }

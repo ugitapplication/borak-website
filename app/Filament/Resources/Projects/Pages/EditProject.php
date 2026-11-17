@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Projects\Pages;
 
+use App\Domain\Projects\Services\ProjectMediaUploadService;
 use App\Filament\Resources\Projects\Concerns\PreparesProjectData;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Project;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PDOException;
+use Throwable;
 
 class EditProject extends EditRecord
 {
@@ -50,7 +52,9 @@ class EditProject extends EditRecord
             return $data;
         }
 
-        return $this->fillMediaSelections($data, $record);
+        $data = $this->fillMediaSelections($data, $record);
+
+        return $this->fillProgressData($this->fillAmenitySelections($data, $record), $record);
     }
 
     /**
@@ -71,6 +75,9 @@ class EditProject extends EditRecord
         $data['updated_by'] = $actor->getKey();
 
         $data = $this->extractMediaSelections($data);
+        $data = $this->extractAmenitySelections($data);
+        $data = $this->extractProgressData($data);
+        $data = $this->normalizeProjectInformation($data);
 
         $candidate = $this->record->replicate();
         $candidate->fill($data);
@@ -86,33 +93,48 @@ class EditProject extends EditRecord
      * Filament's panel does not enable database transactions by default
      * (`databaseTransactions()` is false), so the boundary is opened here.
      * A validation or synchronization failure rolls the Project update back.
+     * Direct uploads are discarded if the update fails.
      */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        return DB::transaction(function () use ($record, $data): Model {
-            try {
-                $record = parent::handleRecordUpdate($record, $data);
-            } catch (PDOException $e) {
-                if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'slug')) {
-                    throw ValidationException::withMessages([
-                        'data.slug' => 'This slug is already in use. Please choose another.',
-                    ]);
+        $actor = Auth::user();
+
+        abort_unless($actor instanceof User, 403);
+
+        $uploads = $this->storeProjectMediaUploads($actor);
+
+        try {
+            return DB::transaction(function () use ($record, $data, $actor): Model {
+                try {
+                    $record = parent::handleRecordUpdate($record, $data);
+                } catch (PDOException $e) {
+                    if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'slug')) {
+                        throw ValidationException::withMessages([
+                            'data.slug' => 'This slug is already in use. Please choose another.',
+                        ]);
+                    }
+
+                    if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'code')) {
+                        throw ValidationException::withMessages([
+                            'data.code' => 'This code is already in use. Please choose another.',
+                        ]);
+                    }
+
+                    throw $e;
                 }
 
-                if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'code')) {
-                    throw ValidationException::withMessages([
-                        'data.code' => 'This code is already in use. Please choose another.',
-                    ]);
+                if ($record instanceof Project) {
+                    $this->syncProjectMedia($record);
+                    $this->syncProjectAmenities($record);
+                    $this->syncProjectProgress($record, $actor);
                 }
 
-                throw $e;
-            }
+                return $record;
+            });
+        } catch (Throwable $exception) {
+            app(ProjectMediaUploadService::class)->discard($uploads['media']);
 
-            if ($record instanceof Project) {
-                $this->syncProjectMedia($record);
-            }
-
-            return $record;
-        });
+            throw $exception;
+        }
     }
 }

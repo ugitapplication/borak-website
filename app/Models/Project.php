@@ -3,17 +3,22 @@
 namespace App\Models;
 
 use App\Enums\LandAreaUnit;
+use App\Enums\ProgressCalculationMode;
 use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
+use App\Support\Pages\PageContentRenderer;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 class Project extends Model
@@ -45,8 +50,11 @@ class Project extends Model
         'publication_status',
         'published_at',
         'address',
-        'city',
         'area',
+        'city',
+        'postal_code',
+        'latitude',
+        'longitude',
         'land_area_value',
         'land_area_unit',
         'building_count',
@@ -55,8 +63,15 @@ class Project extends Model
         'basement_count',
         'total_units',
         'parking_info',
+        'parking_spaces',
+        'construction_started_at',
+        'expected_completion_at',
+        'actual_completion_at',
+        'specifications',
         'architect',
         'rajuk_approval_ref',
+        'progress_calculation_mode',
+        'manual_progress_percentage',
         'is_featured',
         'display_order',
         'seo_title',
@@ -82,6 +97,15 @@ class Project extends Model
             'floor_count' => 'integer',
             'basement_count' => 'integer',
             'total_units' => 'integer',
+            'parking_spaces' => 'integer',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
+            'construction_started_at' => 'date',
+            'expected_completion_at' => 'date',
+            'actual_completion_at' => 'date',
+            'specifications' => 'array',
+            'progress_calculation_mode' => ProgressCalculationMode::class,
+            'manual_progress_percentage' => 'integer',
             'is_featured' => 'boolean',
             'display_order' => 'integer',
         ];
@@ -103,6 +127,50 @@ class Project extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(ProjectCategory::class, 'category_id');
+    }
+
+    public function amenities(): BelongsToMany
+    {
+        return $this->belongsToMany(Amenity::class)
+            ->withTimestamps()
+            ->orderBy('amenities.display_order')
+            ->orderBy('amenities.id');
+    }
+
+    /**
+     * Construction work items belonging to this project.
+     */
+    public function workItems(): HasMany
+    {
+        return $this->hasMany(ProjectWorkItem::class)->orderBy('display_order')->orderBy('id');
+    }
+
+    /**
+     * Progress history entries for this project.
+     */
+    public function progressHistories(): HasMany
+    {
+        return $this->hasMany(ProjectProgressHistory::class)->latest('created_at');
+    }
+
+    public function hasCoordinates(): bool
+    {
+        return filled($this->latitude) && filled($this->longitude);
+    }
+
+    /**
+     * Human-readable single-line address built only from stored parts.
+     */
+    public function locationSummary(): ?string
+    {
+        $parts = array_filter([
+            $this->address,
+            $this->area,
+            $this->city,
+            $this->postal_code,
+        ], static fn (mixed $value): bool => filled($value));
+
+        return $parts === [] ? null : implode(', ', $parts);
     }
 
     public function creator(): BelongsTo
@@ -281,6 +349,22 @@ class Project extends Model
     public function canonicalUrl(): string
     {
         return filled($this->canonical_url) ? (string) $this->canonical_url : $this->publicUrl();
+    }
+
+    /**
+     * Render the detailed description through the same sanitizer boundary
+     * used for CMS content. Embedded Media Library images survive because
+     * the sanitizer keeps `data-media-id` on safe elements.
+     */
+    public function renderedDescription(): HtmlString
+    {
+        if (blank($this->detailed_description)) {
+            return new HtmlString('');
+        }
+
+        return new HtmlString(
+            PageContentRenderer::sanitizer()->sanitize((string) $this->detailed_description),
+        );
     }
 
     protected function slug(): Attribute

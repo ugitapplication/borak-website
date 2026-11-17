@@ -4,11 +4,33 @@ use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PagePreviewController;
 use App\Http\Controllers\PublicPageController;
+use App\Http\Controllers\PublicProjectController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Filament\Http\Middleware\Authenticate as FilamentAuthenticate;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomePageController::class)->name('home');
+
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+
+/*
+|--------------------------------------------------------------------------
+| Public projects
+|--------------------------------------------------------------------------
+|
+| Publication and soft-delete rules are enforced by the `published` scope
+| and the models' soft deletes, so a draft or deleted project can never be
+| reached through a guessed slug.
+|
+*/
+
+Route::get('/projects', [PublicProjectController::class, 'index'])
+    ->name('projects.index');
+
+Route::get('/projects/{slug}', [PublicProjectController::class, 'show'])
+    ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+    ->name('projects.show');
 
 /*
 |--------------------------------------------------------------------------

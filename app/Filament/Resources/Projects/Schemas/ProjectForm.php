@@ -3,22 +3,29 @@
 namespace App\Filament\Resources\Projects\Schemas;
 
 use App\Enums\LandAreaUnit;
+use App\Enums\ProgressCalculationMode;
 use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
 use App\Filament\Projects\MediaPicker\Components\ProjectMediaPickerField;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
+use App\Models\Amenity;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\User;
 use App\Rules\ValidProjectCategory;
 use App\Rules\ValidProjectSlug;
 use App\Support\Permissions;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -29,201 +36,408 @@ class ProjectForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $imageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        $documentTypes = ['application/pdf'];
+        $maxKilobytes = (int) ceil(config('media.max_file_size', 10 * 1024 * 1024) / 1024);
+
         return $schema
             ->components([
-                Section::make('Project')
-                    ->description('Name, address and grouping of the project.')
-                    ->schema([
-                        TextInput::make('name')
-                            ->required()
-                            ->maxLength(255)
-                            ->autofocus()
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
-                                if (blank($get('slug')) && filled($state)) {
-                                    $set('slug', Str::slug((string) $state));
-                                }
-                            }),
-                        TextInput::make('slug')
-                            ->required()
-                            ->maxLength(255)
-                            ->unique(ignoreRecord: true)
-                            ->rule(new ValidProjectSlug)
-                            ->helperText('The public URL will use this slug.')
-                            ->live(onBlur: true),
-                        TextInput::make('code')
-                            ->label('Project code')
-                            ->maxLength(50)
-                            ->unique(ignoreRecord: true)
-                            ->helperText('Optional. Must be unique across projects when present.'),
-                        Select::make('category_id')
-                            ->label('Category')
-                            ->options(fn (?Project $record): array => self::categoryOptions($record))
-                            ->searchable()
-                            ->preload()
-                            ->native(false)
-                            ->required()
-                            ->rule(fn (?Project $record): ValidProjectCategory => new ValidProjectCategory($record))
-                            ->helperText('Inactive categories cannot be selected for projects.'),
-                    ])
-                    ->columns(2),
-                Section::make('Descriptions')
-                    ->description('Short summary shown in listings; detailed body with embedded Media Library images.')
-                    ->schema([
-                        Textarea::make('short_description')
-                            ->label('Short description')
-                            ->rows(3)
-                            ->maxLength(500)
-                            ->columnSpanFull()
-                            ->helperText('Required before a project can be published.'),
-                        RichEditor::make('detailed_description')
-                            ->label('Detailed description')
-                            ->fileAttachments(false)
-                            ->plugins([MediaImagePlugin::make()])
-                            ->helperText('Use the image button to embed public images from the Media Library. Stored IDs are re-validated on save.')
-                            ->columnSpanFull(),
+                Tabs::make('Project')
+                    ->columnSpanFull()
+                    ->tabs([
+                        Tab::make('Basic Information')
+                            ->schema([
+                                TextInput::make('name')
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->autofocus()
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                        if (blank($get('slug')) && filled($state)) {
+                                            $set('slug', Str::slug((string) $state));
+                                        }
+                                    }),
+                                TextInput::make('slug')
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->unique(ignoreRecord: true)
+                                    ->rule(new ValidProjectSlug)
+                                    ->helperText('The public URL will use this slug.')
+                                    ->live(onBlur: true),
+                                TextInput::make('code')
+                                    ->label('Project code')
+                                    ->maxLength(50)
+                                    ->unique(ignoreRecord: true)
+                                    ->helperText('Optional. Must be unique across projects when present.'),
+                                Select::make('category_id')
+                                    ->label('Category')
+                                    ->options(fn (?Project $record): array => self::categoryOptions($record))
+                                    ->searchable()
+                                    ->preload()
+                                    ->native(false)
+                                    ->required()
+                                    ->rule(fn (?Project $record): ValidProjectCategory => new ValidProjectCategory($record))
+                                    ->helperText('Inactive categories cannot be selected for projects.'),
+                                Select::make('project_status')
+                                    ->label('Project lifecycle')
+                                    ->options(ProjectStatus::options())
+                                    ->default(ProjectStatus::Upcoming->value)
+                                    ->required()
+                                    ->native(false)
+                                    ->helperText('Commercial progress of the project. Independent of website publication.'),
+                            ])
+                            ->columns(2),
+                        Tab::make('Location')
+                            ->schema([
+                                TextInput::make('address')
+                                    ->label('Street address')
+                                    ->maxLength(255)
+                                    ->columnSpanFull(),
+                                TextInput::make('area')
+                                    ->maxLength(100),
+                                TextInput::make('city')
+                                    ->maxLength(100),
+                                TextInput::make('postal_code')
+                                    ->label('Postal code')
+                                    ->maxLength(20)
+                                    ->rule('regex:/^[A-Za-z0-9][A-Za-z0-9 \-]{0,19}$/')
+                                    ->helperText('Optional. Letters, numbers, spaces and hyphens.'),
+                                TextInput::make('latitude')
+                                    ->numeric()
+                                    ->minValue(-90)
+                                    ->maxValue(90)
+                                    ->rule('decimal:0,7')
+                                    ->helperText('Optional. Used only when both coordinates are present.'),
+                                TextInput::make('longitude')
+                                    ->numeric()
+                                    ->minValue(-180)
+                                    ->maxValue(180)
+                                    ->rule('decimal:0,7')
+                                    ->helperText('Optional. Used only when both coordinates are present.'),
+                            ])
+                            ->columns(2),
+                        Tab::make('Specifications')
+                            ->schema([
+                                TextInput::make('land_area_value')
+                                    ->label('Land area')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(9999999999.99)
+                                    ->rule('decimal:0,2')
+                                    ->helperText('e.g. 1234.56'),
+                                Select::make('land_area_unit')
+                                    ->label('Land area unit')
+                                    ->options(LandAreaUnit::options())
+                                    ->default(LandAreaUnit::Sqft->value)
+                                    ->native(false),
+                                TextInput::make('building_count')
+                                    ->label('Buildings')
+                                    ->integer()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(65535),
+                                TextInput::make('floor_count')
+                                    ->label('Total floors')
+                                    ->integer()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(65535)
+                                    ->helperText('All floors, including basements.'),
+                                TextInput::make('floor_label')
+                                    ->label('Floor label')
+                                    ->maxLength(50)
+                                    ->rule('regex:/^[^<>&"\'\\\\\x00-\x1F\x7F]*$/u')
+                                    ->helperText('Free text such as "G+11" or "B2+G+12". No markup or control characters.'),
+                                TextInput::make('basement_count')
+                                    ->label('Basements')
+                                    ->integer()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(65535),
+                                TextInput::make('total_units')
+                                    ->label('Total units')
+                                    ->integer()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(4294967295)
+                                    ->helperText('Apartments and/or shops across the development.'),
+                                TextInput::make('parking_spaces')
+                                    ->label('Parking spaces')
+                                    ->integer()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(4294967295),
+                                DatePicker::make('construction_started_at')
+                                    ->label('Construction start date')
+                                    ->native(false)
+                                    ->displayFormat('d M Y'),
+                                DatePicker::make('expected_completion_at')
+                                    ->label('Expected completion')
+                                    ->native(false)
+                                    ->displayFormat('d M Y'),
+                                DatePicker::make('actual_completion_at')
+                                    ->label('Actual completion')
+                                    ->native(false)
+                                    ->displayFormat('d M Y'),
+                            ])
+                            ->columns(2),
+                        Tab::make('Additional Details')
+                            ->schema([
+                                Textarea::make('short_description')
+                                    ->label('Short description')
+                                    ->rows(3)
+                                    ->maxLength(500)
+                                    ->columnSpanFull()
+                                    ->helperText('Required before a project can be published. Shown in listings.'),
+                                RichEditor::make('detailed_description')
+                                    ->label('Detailed description')
+                                    ->fileAttachments(false)
+                                    ->plugins([MediaImagePlugin::make()])
+                                    ->helperText('Use the image button to embed public images from the Media Library. Stored IDs are re-validated on save.')
+                                    ->columnSpanFull(),
+                                TextInput::make('parking_info')
+                                    ->label('Parking notes')
+                                    ->maxLength(255)
+                                    ->helperText('Optional free text, e.g. "Two basement levels plus visitor bays".'),
+                                TextInput::make('architect')
+                                    ->maxLength(255),
+                                TextInput::make('rajuk_approval_ref')
+                                    ->label('RAJUK approval ref')
+                                    ->maxLength(255),
+                                Repeater::make('specifications')
+                                    ->label('Grouped specifications')
+                                    ->schema([
+                                        TextInput::make('group')
+                                            ->label('Group name')
+                                            ->required()
+                                            ->maxLength(100),
+                                        Repeater::make('items')
+                                            ->label('Items')
+                                            ->schema([
+                                                TextInput::make('label')
+                                                    ->required()
+                                                    ->maxLength(100),
+                                                TextInput::make('value')
+                                                    ->required()
+                                                    ->maxLength(500),
+                                            ])
+                                            ->columns(2)
+                                            ->reorderable()
+                                            ->addActionLabel('Add specification item')
+                                            ->defaultItems(0)
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->reorderable()
+                                    ->addActionLabel('Add specification group')
+                                    ->defaultItems(0)
+                                    ->helperText('Any specification that is not a core field: structural engineer, lift count, generator capacity, RAJUK reference, etc. Do not duplicate core fields.')
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(2),
+                        Tab::make('Construction Progress')
+                            ->schema([
+                                Select::make('progress_calculation_mode')
+                                    ->label('Overall progress calculation')
+                                    ->options(ProgressCalculationMode::options())
+                                    ->native(false)
+                                    ->live()
+                                    ->helperText('Manual: the percentage below is used as-is. Automatic: the percentage is derived from weighted work items and cannot be edited directly.')
+                                    ->columnSpanFull(),
+                                TextInput::make('manual_progress_percentage')
+                                    ->label('Overall construction progress %')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(100)
+                                    ->visible(fn (Get $get): bool => $get('progress_calculation_mode') === ProgressCalculationMode::Manual->value)
+                                    ->helperText('Saved value stays intact when switching calculation modes.')
+                                    ->columnSpanFull(),
+                                Repeater::make('work_items')
+                                    ->label('Work items')
+                                    ->schema([
+                                        TextInput::make('id')
+                                            ->hidden()
+                                            ->dehydrated(fn (?string $state): bool => filled($state)),
+                                        TextInput::make('name')
+                                            ->label('Work item')
+                                            ->required()
+                                            ->maxLength(150),
+                                        TextInput::make('progress_percentage')
+                                            ->label('Progress %')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(100)
+                                            ->required(),
+                                        TextInput::make('weight_percentage')
+                                            ->label('Weight %')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->helperText('Required for automatic calculation.'),
+                                        Textarea::make('remarks')
+                                            ->label('Remarks')
+                                            ->rows(2)
+                                            ->maxLength(500)
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2)
+                                    ->reorderable()
+                                    ->addActionLabel('Add work item')
+                                    ->defaultItems(0)
+                                    ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
+                                    ->helperText('In Automatic mode every work item needs a weight, and the weights must total exactly 100%. Order shown is used on the public page.')
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(2),
+                        Tab::make('Amenities')
+                            ->schema([
+                                Select::make('amenities')
+                                    ->label('Amenities')
+                                    ->options(fn (?Project $record): array => self::amenityOptions($record))
+                                    ->multiple()
+                                    ->searchable()
+                                    ->preload()
+                                    ->native(false)
+                                    ->columnSpanFull()
+                                    ->helperText('Assigned amenities appear on the public project page. Inactive amenities stay assigned but are hidden publicly.'),
+                            ]),
+                        Tab::make('Media & Documents')
+                            ->schema([
+                                Section::make('Cover image')
+                                    ->description('Upload a new public image or select one that already exists in the Media Library. An upload replaces the current cover.')
+                                    ->schema([
+                                        ProjectMediaPickerField::make('cover')
+                                            ->label('Current cover')
+                                            ->columnSpanFull(),
+                                        FileUpload::make('cover_uploads')
+                                            ->label('Upload cover image')
+                                            ->image()
+                                            ->acceptedFileTypes($imageTypes)
+                                            ->maxSize($maxKilobytes)
+                                            ->storeFiles(false)
+                                            ->panelLayout('grid')
+                                            ->imagePreviewHeight('160')
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(1),
+                                Section::make('Gallery')
+                                    ->description('Upload one or more images at once, or pick existing library images. New uploads are appended after the selected images.')
+                                    ->schema([
+                                        ProjectMediaPickerField::make('gallery')
+                                            ->label('Gallery images')
+                                            ->columnSpanFull(),
+                                        FileUpload::make('gallery_uploads')
+                                            ->label('Upload gallery images')
+                                            ->image()
+                                            ->multiple()
+                                            ->reorderable()
+                                            ->acceptedFileTypes($imageTypes)
+                                            ->maxSize($maxKilobytes)
+                                            ->storeFiles(false)
+                                            ->panelLayout('grid')
+                                            ->imagePreviewHeight('100')
+                                            ->columnSpanFull(),
+                                    ]),
+                                Section::make('Floor plans')
+                                    ->description('Upload floor-plan images directly or choose existing public images. Display order follows this form.')
+                                    ->schema([
+                                        ProjectMediaPickerField::make('floor_plans')
+                                            ->label('Floor plan images')
+                                            ->columnSpanFull(),
+                                        FileUpload::make('floor_plan_uploads')
+                                            ->label('Upload floor plans')
+                                            ->image()
+                                            ->multiple()
+                                            ->reorderable()
+                                            ->acceptedFileTypes($imageTypes)
+                                            ->maxSize($maxKilobytes)
+                                            ->storeFiles(false)
+                                            ->panelLayout('grid')
+                                            ->imagePreviewHeight('100')
+                                            ->columnSpanFull(),
+                                    ]),
+                                Section::make('Brochures and documents')
+                                    ->description('Upload public PDFs directly or choose existing library documents. Only public PDF files can be attached.')
+                                    ->schema([
+                                        ProjectMediaPickerField::make('brochures')
+                                            ->label('Brochures')
+                                            ->columnSpanFull(),
+                                        FileUpload::make('brochure_uploads')
+                                            ->label('Upload brochures')
+                                            ->acceptedFileTypes($documentTypes)
+                                            ->maxSize($maxKilobytes)
+                                            ->multiple()
+                                            ->storeFiles(false)
+                                            ->columnSpanFull(),
+                                        ProjectMediaPickerField::make('documents')
+                                            ->label('Documents')
+                                            ->columnSpanFull(),
+                                        FileUpload::make('document_uploads')
+                                            ->label('Upload documents')
+                                            ->acceptedFileTypes($documentTypes)
+                                            ->maxSize($maxKilobytes)
+                                            ->multiple()
+                                            ->storeFiles(false)
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(1),
+                            ]),
+                        Tab::make('SEO & Publishing')
+                            ->schema([
+                                Section::make('Presentation')
+                                    ->description('Optional featured flag and ordering for listings.')
+                                    ->schema([
+                                        Toggle::make('is_featured')
+                                            ->label('Featured project'),
+                                        TextInput::make('display_order')
+                                            ->label('Display order')
+                                            ->numeric()
+                                            ->integer()
+                                            ->minValue(0)
+                                            ->default(0)
+                                            ->helperText('Lower numbers appear first.'),
+                                    ])
+                                    ->columns(2),
+                                Section::make('SEO')
+                                    ->description('Optional metadata used by search engines and social previews.')
+                                    ->schema([
+                                        TextInput::make('seo_title')
+                                            ->label('SEO title')
+                                            ->maxLength(60)
+                                            ->live(debounce: 400)
+                                            ->helperText(fn (Get $get): string => self::characterGuidance(
+                                                $get('seo_title'),
+                                                'Falls back to the project name. Recommended: up to 60 characters.',
+                                            )),
+                                        TextInput::make('seo_description')
+                                            ->label('SEO description')
+                                            ->maxLength(320)
+                                            ->live(debounce: 400)
+                                            ->helperText(fn (Get $get): string => self::characterGuidance(
+                                                $get('seo_description'),
+                                                'Falls back to the short description. Recommended: up to 160 characters.',
+                                            )),
+                                        TextInput::make('canonical_url')
+                                            ->label('Canonical URL')
+                                            ->url()
+                                            ->maxLength(2048)
+                                            ->helperText('Leave blank to use the project public URL.')
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2),
+                                Section::make('Publication')
+                                    ->description('Drafts stay private. Publishing makes the project visible on the site.')
+                                    ->schema([
+                                        Select::make('publication_status')
+                                            ->label('Publication status')
+                                            ->options(fn (): array => self::publishOptions())
+                                            ->default(PublicationStatus::Draft->value)
+                                            ->required()
+                                            ->native(false)
+                                            ->helperText(fn (): string => self::canPublish()
+                                                ? 'Save the draft first, then use the Publish action.'
+                                                : 'You can save drafts. A user with publish permission must publish the project.'),
+                                    ]),
+                            ]),
                     ]),
-                Section::make('Project details')
-                    ->description('Physical characteristics of the development.')
-                    ->schema([
-                        Select::make('project_status')
-                            ->label('Project status')
-                            ->options(ProjectStatus::options())
-                            ->default(ProjectStatus::Upcoming->value)
-                            ->required()
-                            ->native(false),
-                        TextInput::make('address')
-                            ->maxLength(255),
-                        TextInput::make('city')
-                            ->maxLength(100),
-                        TextInput::make('area')
-                            ->maxLength(100),
-                        TextInput::make('land_area_value')
-                            ->label('Land area')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(9999999999.99)
-                            ->rule('decimal:0,2')
-                            ->helperText('e.g. 1234.56'),
-                        Select::make('land_area_unit')
-                            ->label('Land area unit')
-                            ->options(LandAreaUnit::options())
-                            ->default(LandAreaUnit::Sqft->value)
-                            ->native(false),
-                        TextInput::make('building_count')
-                            ->label('Buildings')
-                            ->integer()
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(65535),
-                        TextInput::make('floor_count')
-                            ->label('Floors')
-                            ->integer()
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(65535)
-                            ->helperText('All floors, including basements. Enter the total number.'),
-                        TextInput::make('floor_label')
-                            ->label('Floor label')
-                            ->maxLength(50)
-                            ->rule('regex:/^[^<>&"\'\\\\\x00-\x1F\x7F]*$/u')
-                            ->helperText('Free text such as "G+11" or "B2+G+12". No markup or control characters.'),
-                        TextInput::make('basement_count')
-                            ->label('Basements')
-                            ->integer()
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(65535),
-                        TextInput::make('total_units')
-                            ->label('Total units (apartments/shops)')
-                            ->integer()
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(4294967295),
-                        TextInput::make('parking_info')
-                            ->label('Parking')
-                            ->maxLength(255),
-                        TextInput::make('architect')
-                            ->maxLength(255),
-                        TextInput::make('rajuk_approval_ref')
-                            ->label('RAJUK approval ref')
-                            ->maxLength(255),
-                    ])
-                    ->columns(2),
-                Section::make('Media')
-                    ->description('Cover and gallery are public images; brochures and documents are public PDFs. Selection order sets the gallery display order.')
-                    ->schema([
-                        ProjectMediaPickerField::make('cover')
-                            ->label('Cover image')
-                            ->columnSpanFull(),
-                        ProjectMediaPickerField::make('gallery')
-                            ->label('Gallery images')
-                            ->columnSpanFull(),
-                        ProjectMediaPickerField::make('floor_plans')
-                            ->label('Floor plan images')
-                            ->columnSpanFull(),
-                        ProjectMediaPickerField::make('brochures')
-                            ->label('Brochures')
-                            ->columnSpanFull(),
-                        ProjectMediaPickerField::make('documents')
-                            ->label('Documents')
-                            ->columnSpanFull(),
-                    ]),
-                Section::make('Presentation')
-                    ->description('Optional featured flag and ordering for listings.')
-                    ->schema([
-                        Toggle::make('is_featured')
-                            ->label('Featured project'),
-                        TextInput::make('display_order')
-                            ->label('Display order')
-                            ->numeric()
-                            ->integer()
-                            ->minValue(0)
-                            ->default(0)
-                            ->helperText('Lower numbers appear first.'),
-                    ])
-                    ->columns(2),
-                Section::make('SEO')
-                    ->description('Optional metadata used by search engines and social previews.')
-                    ->schema([
-                        TextInput::make('seo_title')
-                            ->label('SEO title')
-                            ->maxLength(60)
-                            ->live(debounce: 400)
-                            ->helperText(fn (Get $get): string => self::characterGuidance(
-                                $get('seo_title'),
-                                'Falls back to the project name. Recommended: up to 60 characters.',
-                            )),
-                        TextInput::make('seo_description')
-                            ->label('SEO description')
-                            ->maxLength(320)
-                            ->live(debounce: 400)
-                            ->helperText(fn (Get $get): string => self::characterGuidance(
-                                $get('seo_description'),
-                                'Falls back to the short description. Recommended: up to 160 characters.',
-                            )),
-                        TextInput::make('canonical_url')
-                            ->label('Canonical URL')
-                            ->url()
-                            ->maxLength(2048)
-                            ->helperText('Leave blank to use the project public URL.')
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(2),
-                Section::make('Publication')
-                    ->description('Drafts stay private. Publishing makes the project visible on the site.')
-                    ->schema([
-                        Select::make('publication_status')
-                            ->label('Publication status')
-                            ->options(fn (): array => self::publishOptions())
-                            ->default(PublicationStatus::Draft->value)
-                            ->required()
-                            ->native(false)
-                            ->helperText(fn (): string => self::canPublish()
-                                ? 'Save the draft first, then use the Publish action.'
-                                : 'You can save drafts. A user with publish permission must publish the project.'),
-                    ])
-                    ->columns(2),
             ]);
     }
 
@@ -246,6 +460,33 @@ class ProjectForm
             ->ordered()
             ->pluck('name', 'id')
             ->all();
+    }
+
+    /**
+     * Active amenities, plus any currently assigned inactive ones so they can
+     * be reviewed and removed without silently disappearing from the form.
+     *
+     * @return array<int, string>
+     */
+    private static function amenityOptions(?Project $record): array
+    {
+        $options = Amenity::query()
+            ->active()
+            ->ordered()
+            ->pluck('name', 'id')
+            ->all();
+
+        if ($record?->exists) {
+            $assignedInactive = $record->amenities()
+                ->where('amenities.is_active', false)
+                ->ordered()
+                ->pluck('amenities.name', 'amenities.id')
+                ->all();
+
+            $options += $assignedInactive;
+        }
+
+        return $options;
     }
 
     /**

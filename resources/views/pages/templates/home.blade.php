@@ -9,3 +9,5 @@
 <div class="container container--wide page--home">
     @include('pages.partials.article', ['page' => $page])
 </div>
+
+@include('projects.partials.featured', ['featuredProjects' => $featuredProjects ?? collect()])

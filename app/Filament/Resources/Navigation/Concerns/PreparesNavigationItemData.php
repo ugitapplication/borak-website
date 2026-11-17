@@ -32,7 +32,7 @@ trait PreparesNavigationItemData
             $data['page_id'] = null;
         } else {
             throw ValidationException::withMessages([
-                'data.link_type' => 'Choose whether this item links to a CMS page or an external URL.',
+                'data.link_type' => 'Choose whether this item links to a CMS page or a custom URL.',
             ]);
         }
 
@@ -41,7 +41,7 @@ trait PreparesNavigationItemData
 
             throw ValidationException::withMessages([
                 $attribute => $linkType === 'url'
-                    ? 'Enter an external URL.'
+                    ? 'Enter a custom URL.'
                     : 'Select a CMS page.',
             ]);
         }

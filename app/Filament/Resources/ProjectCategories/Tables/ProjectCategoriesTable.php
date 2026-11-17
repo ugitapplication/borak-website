@@ -4,7 +4,6 @@ namespace App\Filament\Resources\ProjectCategories\Tables;
 
 use App\Filament\Resources\ProjectCategories\Concerns\HandlesCategoryDeletion;
 use App\Models\ProjectCategory;
-use App\Support\Permissions;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -16,7 +15,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
 class ProjectCategoriesTable

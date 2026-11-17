@@ -1,0 +1,242 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Domain\Projects\Services\ConstructionProgressCalculator;
+use App\Models\Media;
+use App\Models\MediaReference;
+use App\Models\Project;
+use App\Models\ProjectCategory;
+use App\Support\Media\MediaUrlResolver;
+use App\Support\Projects\ProjectSpecifications;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class PublicProjectController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $categories = ProjectCategory::query()
+            ->whereHas('projects', static fn (Builder $query): Builder => $query->published())
+            ->ordered()
+            ->get();
+
+        $activeCategory = null;
+
+        if ($request->filled('category')) {
+            $activeCategory = $categories->firstWhere('slug', (string) $request->query('category'));
+
+            // Categories without published projects are never exposed, so a
+            // guessed slug is indistinguishable from a missing one.
+            abort_if($activeCategory === null, 404);
+        }
+
+        $projects = Project::query()
+            ->published()
+            ->with(['category', 'coverReference.media'])
+            ->when(
+                $activeCategory instanceof ProjectCategory,
+                static fn (Builder $query): Builder => $query->where('category_id', $activeCategory->getKey()),
+            )
+            ->ordered()
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('projects.index', [
+            'projects' => $projects,
+            'categories' => $categories,
+            'activeCategory' => $activeCategory,
+            'seo' => [
+                'title' => ($activeCategory?->name ?? 'Projects').' — '.config('site.name', config('app.name')),
+                'description' => filled($activeCategory?->description)
+                    ? (string) $activeCategory->description
+                    : config('site.tagline'),
+                'canonical' => $activeCategory instanceof ProjectCategory
+                    ? route('projects.index', ['category' => $activeCategory->slug])
+                    : route('projects.index'),
+                'og_type' => 'website',
+            ],
+        ]);
+    }
+
+    public function show(string $slug): View
+    {
+        $project = Project::query()
+            ->published()
+            ->where('slug', $slug)
+            ->with([
+                'category',
+                'coverReference.media',
+                'galleryReferences.media',
+                'floorPlanReferences.media',
+                'brochureReferences.media',
+                'documentReferences.media',
+                'amenities' => static fn (BelongsToMany $query): BelongsToMany => $query->where('amenities.is_active', true),
+                'workItems',
+            ])
+            ->firstOrFail();
+
+        $cover = $this->publicImages(collect([$project->coverReference]))->first();
+        $gallery = $this->publicImages($project->galleryReferences);
+        $floorPlans = $this->publicImages($project->floorPlanReferences);
+        $brochures = $this->publicPdfs($project->brochureReferences);
+        $documents = $this->publicPdfs($project->documentReferences);
+
+        $relatedProjects = $project->category_id === null
+            ? collect()
+            : Project::query()
+                ->published()
+                ->where('category_id', $project->category_id)
+                ->whereKeyNot($project->getKey())
+                ->with(['category', 'coverReference.media'])
+                ->ordered()
+                ->limit(3)
+                ->get();
+
+        $ogImage = $cover instanceof Media
+            ? url(app(MediaUrlResolver::class)->url($cover, 'original'))
+            : null;
+
+        $siteName = (string) config('site.name', config('app.name'));
+
+        $workItems = $project->workItems;
+
+        try {
+            $progress = app(ConstructionProgressCalculator::class)->overall($project);
+        } catch (ValidationException) {
+            $progress = null;
+        }
+
+        return view('projects.show', [
+            'project' => $project,
+            'cover' => $cover,
+            'gallery' => $gallery,
+            'floorPlans' => $floorPlans,
+            'brochures' => $brochures,
+            'documents' => $documents,
+            'amenities' => $project->amenities,
+            'specifications' => ProjectSpecifications::forDisplay($project->specifications),
+            'relatedProjects' => $relatedProjects,
+            'workItems' => $workItems,
+            'progress' => $progress,
+            'showProgressSection' => $progress !== null || $workItems->isNotEmpty(),
+            'seo' => [
+                'title' => $project->seoTitle().' — '.$siteName,
+                'description' => $project->seoDescription(),
+                'canonical' => $project->canonicalUrl(),
+                'og_type' => 'article',
+                'og_image' => $ogImage,
+                'og_image_alt' => $cover?->alt_text ?: $project->name,
+                'structured_data' => [
+                    $this->breadcrumbSchema($project),
+                    $this->residenceSchema($project, $ogImage),
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Every referenced media row is re-checked at render time: only live,
+     * public images may reach the page, whatever the stored reference says.
+     *
+     * @param  Collection<int, MediaReference|null>  $references
+     * @return Collection<int, Media>
+     */
+    private function publicImages(Collection $references): Collection
+    {
+        return $references
+            ->map(static fn (?MediaReference $reference): ?Media => $reference?->media)
+            ->filter(static fn (?Media $media): bool => $media instanceof Media
+                && $media->isPublic()
+                && $media->isImage())
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, MediaReference|null>  $references
+     * @return Collection<int, Media>
+     */
+    private function publicPdfs(Collection $references): Collection
+    {
+        return $references
+            ->map(static fn (?MediaReference $reference): ?Media => $reference?->media)
+            ->filter(static fn (?Media $media): bool => $media instanceof Media
+                && $media->isPublic()
+                && $media->isDocument()
+                && $media->mime_type === 'application/pdf')
+            ->unique('id')
+            ->values();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function breadcrumbSchema(Project $project): array
+    {
+        $items = [
+            [
+                '@type' => 'ListItem',
+                'position' => 1,
+                'name' => 'Home',
+                'item' => url('/'),
+            ],
+            [
+                '@type' => 'ListItem',
+                'position' => 2,
+                'name' => 'Projects',
+                'item' => route('projects.index'),
+            ],
+        ];
+
+        if ($project->category instanceof ProjectCategory) {
+            $items[] = [
+                '@type' => 'ListItem',
+                'position' => 3,
+                'name' => $project->category->name,
+                'item' => route('projects.index', ['category' => $project->category->slug]),
+            ];
+        }
+
+        $items[] = [
+            '@type' => 'ListItem',
+            'position' => count($items) + 1,
+            'name' => $project->name,
+            'item' => $project->publicUrl(),
+        ];
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => $items,
+        ];
+    }
+
+    /**
+     * Only properties backed by actual project data are emitted.
+     *
+     * @return array<string, mixed>
+     */
+    private function residenceSchema(Project $project, ?string $ogImage): array
+    {
+        $address = array_filter([
+            'streetAddress' => $project->address,
+            'addressLocality' => $project->city,
+            'addressRegion' => $project->area,
+            'postalCode' => $project->postal_code,
+        ], static fn (?string $value): bool => filled($value));
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'Residence',
+            'name' => $project->name,
+            'url' => $project->publicUrl(),
+            'description' => $project->seoDescription(),
+            'image' => $ogImage,
+            'address' => $address === [] ? null : ['@type' => 'PostalAddress'] + $address,
+        ], static fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []);
+    }
+}

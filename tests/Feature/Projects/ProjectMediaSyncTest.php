@@ -10,6 +10,8 @@ use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use App\Models\User;
+use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Media\MediaStorageService;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -118,7 +120,7 @@ class ProjectMediaSyncTest extends TestCase
         $galleryB = Media::factory()->public()->create();
         $project = $this->createProject(['slug' => 'ordered']);
 
-        app(\App\Support\Media\MediaReferenceSynchronizer::class)->sync($project, 'gallery', [$galleryA->getKey(), $galleryB->getKey()]);
+        app(MediaReferenceSynchronizer::class)->sync($project, 'gallery', [$galleryA->getKey(), $galleryB->getKey()]);
 
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
@@ -142,7 +144,7 @@ class ProjectMediaSyncTest extends TestCase
         $galleryC = Media::factory()->public()->create();
         $project = $this->createProject(['slug' => 'detach']);
 
-        app(\App\Support\Media\MediaReferenceSynchronizer::class)->sync($project, 'gallery', [$galleryA->getKey(), $galleryB->getKey(), $galleryC->getKey()]);
+        app(MediaReferenceSynchronizer::class)->sync($project, 'gallery', [$galleryA->getKey(), $galleryB->getKey(), $galleryC->getKey()]);
 
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
@@ -164,8 +166,8 @@ class ProjectMediaSyncTest extends TestCase
         $first = $this->createProject(['slug' => 'first']);
         $second = $this->createProject(['slug' => 'second']);
 
-        app(\App\Support\Media\MediaReferenceSynchronizer::class)->sync($first, 'gallery', [$shared->getKey()]);
-        app(\App\Support\Media\MediaReferenceSynchronizer::class)->sync($second, 'gallery', [$shared->getKey()]);
+        app(MediaReferenceSynchronizer::class)->sync($first, 'gallery', [$shared->getKey()]);
+        app(MediaReferenceSynchronizer::class)->sync($second, 'gallery', [$shared->getKey()]);
 
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
@@ -331,7 +333,7 @@ class ProjectMediaSyncTest extends TestCase
         $image = Media::factory()->public()->create();
         $project = $this->createProject(['slug' => 'detach-desc', 'detailed_description' => $this->imageHtml($image)]);
 
-        app(\App\Support\Media\MediaReferenceSynchronizer::class)->sync($project, 'description', [$image->getKey()]);
+        app(MediaReferenceSynchronizer::class)->sync($project, 'description', [$image->getKey()]);
 
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
@@ -348,7 +350,7 @@ class ProjectMediaSyncTest extends TestCase
         $image = Media::factory()->public()->create();
         $project = $this->createProject(['slug' => 'rollback']);
 
-        app(\App\Support\Media\MediaReferenceSynchronizer::class)->sync($project, 'description', [$image->getKey()]);
+        app(MediaReferenceSynchronizer::class)->sync($project, 'description', [$image->getKey()]);
 
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
@@ -365,7 +367,7 @@ class ProjectMediaSyncTest extends TestCase
         $cover = Media::factory()->public()->create();
         $project = $this->createProject(['slug' => 'restore-me']);
 
-        app(\App\Support\Media\MediaReferenceSynchronizer::class)->sync($project, 'cover', [$cover->getKey()]);
+        app(MediaReferenceSynchronizer::class)->sync($project, 'cover', [$cover->getKey()]);
 
         $project->delete();
 
@@ -387,7 +389,7 @@ class ProjectMediaSyncTest extends TestCase
         $media = Media::factory()->public()->create();
         $project = $this->createProject(['slug' => 'keep-media']);
 
-        app(\App\Support\Media\MediaReferenceSynchronizer::class)->sync($project, 'cover', [$media->getKey()]);
+        app(MediaReferenceSynchronizer::class)->sync($project, 'cover', [$media->getKey()]);
 
         $project->delete();
 
@@ -397,7 +399,7 @@ class ProjectMediaSyncTest extends TestCase
 
     public function test_unauthorized_user_cannot_open_the_create_page(): void
     {
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
 
         $this->actingAs($user);
 

@@ -77,6 +77,10 @@ final class Roles
                 Permissions::PROJECT_CATEGORIES_CREATE,
                 Permissions::PROJECT_CATEGORIES_UPDATE,
                 Permissions::PROJECT_CATEGORIES_DELETE,
+                Permissions::AMENITIES_VIEW,
+                Permissions::AMENITIES_CREATE,
+                Permissions::AMENITIES_UPDATE,
+                Permissions::AMENITIES_DELETE,
             ],
             self::CONTENT_MANAGER => [
                 Permissions::PAGES_VIEW,
@@ -97,6 +101,10 @@ final class Roles
                 Permissions::PROJECTS_UPDATE,
                 Permissions::PROJECTS_PUBLISH,
                 Permissions::PROJECT_CATEGORIES_VIEW,
+                Permissions::AMENITIES_VIEW,
+                Permissions::AMENITIES_CREATE,
+                Permissions::AMENITIES_UPDATE,
+                Permissions::AMENITIES_DELETE,
             ],
             self::EDITOR => [
                 Permissions::PAGES_VIEW,
@@ -110,6 +118,7 @@ final class Roles
                 Permissions::PROJECTS_CREATE,
                 Permissions::PROJECTS_UPDATE,
                 Permissions::PROJECT_CATEGORIES_VIEW,
+                Permissions::AMENITIES_VIEW,
             ],
             self::VIEWER => [
                 Permissions::PAGES_VIEW,
@@ -117,6 +126,7 @@ final class Roles
                 Permissions::NAVIGATION_VIEW,
                 Permissions::PROJECTS_VIEW,
                 Permissions::PROJECT_CATEGORIES_VIEW,
+                Permissions::AMENITIES_VIEW,
             ],
         ];
     }

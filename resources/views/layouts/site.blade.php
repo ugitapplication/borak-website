@@ -6,10 +6,14 @@
 
     @php
         $page = $page ?? null;
-        $seoTitle = $page?->seoTitle() ?? config('site.seo.title', config('site.name', config('app.name')));
-        $description = $page?->seoDescription() ?? config('site.seo.description');
-        $canonicalUrl = $page?->canonicalUrl() ?? url('/');
-        $ogType = $page?->slug === config('pages.home_slug') || $page === null ? 'website' : 'article';
+        $seo = $seo ?? [];
+        $seoTitle = $seo['title'] ?? $page?->seoTitle() ?? config('site.seo.title', config('site.name', config('app.name')));
+        $description = $seo['description'] ?? $page?->seoDescription() ?? config('site.seo.description');
+        $canonicalUrl = $seo['canonical'] ?? $page?->canonicalUrl() ?? url('/');
+        $ogType = $seo['og_type'] ?? ($page?->slug === config('pages.home_slug') || $page === null ? 'website' : 'article');
+        $ogImage = $seo['og_image'] ?? null;
+        $robots = $seo['robots'] ?? null;
+        $structuredData = $seo['structured_data'] ?? [];
     @endphp
 
     <title>{{ $seoTitle }}</title>
@@ -28,9 +32,23 @@
         <meta property="og:description" content="{{ $description }}">
     @endif
 
+    @if (filled($ogImage))
+        <meta property="og:image" content="{{ $ogImage }}">
+
+        @if (filled($seo['og_image_alt'] ?? null))
+            <meta property="og:image:alt" content="{{ $seo['og_image_alt'] }}">
+        @endif
+    @endif
+
     @if ($preview ?? false)
         <meta name="robots" content="noindex, nofollow">
+    @elseif (filled($robots))
+        <meta name="robots" content="{{ $robots }}">
     @endif
+
+    @foreach ($structuredData as $schema)
+        <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+    @endforeach
 
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])

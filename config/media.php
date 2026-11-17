@@ -82,6 +82,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trash retention
+    |--------------------------------------------------------------------------
+    |
+    | Deleting media in the CMS is a soft delete, so the record (and its files)
+    | stay recoverable while the page or project that used it is restored.
+    | Media that has been in the trash for longer than this many days AND has
+    | no remaining references may be permanently pruned with
+    | `php artisan media:prune-trashed --force`.
+    |
+    | The 30-day default trades disk space for a full month of recoverability:
+    | long enough to catch an accidental delete during a content pass, short
+    | enough that a busy site does not accumulate orphaned bytes indefinitely.
+    | Lower it only if disk pressure outweighs that recovery window.
+    |
+    | A value of 0 (or less) disables permanent pruning entirely. It never
+    | means "prune everything", so a misconfigured environment cannot wipe the
+    | trash by accident.
+    |
+    */
+
+    'trash_retention_days' => (int) env('MEDIA_TRASH_RETENTION_DAYS', 30),
+
+    /*
+    |--------------------------------------------------------------------------
     | Storage paths
     |--------------------------------------------------------------------------
     */

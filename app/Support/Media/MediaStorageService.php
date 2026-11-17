@@ -4,6 +4,7 @@ namespace App\Support\Media;
 
 use App\Models\Media;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -296,13 +297,7 @@ final class MediaStorageService
                 throw new MediaInUseException($this->references->referencedBy($locked));
             }
 
-            $paths = array_merge([$locked->path], $this->existingVariantPaths($locked));
-
-            foreach ($paths as $path) {
-                if (Storage::disk($locked->disk)->exists($path) && ! Storage::disk($locked->disk)->delete($path)) {
-                    throw new \RuntimeException('Could not delete stored file: '.$path);
-                }
-            }
+            $this->deleteStoredFiles($locked);
 
             // Authorize exactly this locked instance, for exactly this
             // operation. The model's deleting listener refuses every other
@@ -316,6 +311,77 @@ final class MediaStorageService
                 $locked->deletionAuthorized = false;
             }
         });
+    }
+
+    /**
+     * Permanently remove a media record that is already in the trash.
+     *
+     * Reserved for `media:prune-trashed`: the retention window is the
+     * operator's recovery guarantee, so it is enforced here as well as in the
+     * command. The row is re-locked and every safety condition re-checked
+     * immediately before the irreversible step, so a concurrent restore,
+     * reference, or second pruner cannot race it.
+     *
+     * Returns false when the record is no longer a soft-deleted candidate
+     * (restored, already purged, or not old enough), which keeps repeated
+     * runs safe. Files are always deleted before the row: a storage failure
+     * throws and leaves the record in the trash for a later retry.
+     *
+     * @throws MediaInUseException
+     */
+    public function purgeSoftDeleted(Media $media, CarbonInterface $deletedBefore): bool
+    {
+        return DB::transaction(function () use ($media, $deletedBefore): bool {
+            $locked = Media::onlyTrashed()
+                ->whereKey($media->getKey())
+                ->where('deleted_at', '<=', $deletedBefore)
+                ->lockForUpdate()
+                ->first();
+
+            if ($locked === null) {
+                return false;
+            }
+
+            if ($this->references->hasReferences($locked)) {
+                throw new MediaInUseException($this->references->referencedBy($locked));
+            }
+
+            $this->deleteStoredFiles($locked);
+
+            // Same one-shot authorization as delete(): the model guard still
+            // re-checks references, so a hard delete can never bypass them.
+            $locked->deletionAuthorized = true;
+
+            try {
+                $locked->forceDelete();
+            } finally {
+                $locked->deletionAuthorized = false;
+            }
+
+            return true;
+        });
+    }
+
+    /**
+     * Remove the original file and every variant that still exists.
+     *
+     * A missing file is drift, not a failure: there is nothing left to
+     * protect. A file that cannot be removed (or reports success while
+     * remaining) throws so the caller keeps the database record.
+     */
+    private function deleteStoredFiles(Media $media): void
+    {
+        $disk = Storage::disk($media->disk);
+
+        foreach (array_merge([$media->path], $this->existingVariantPaths($media)) as $path) {
+            if (! $disk->exists($path)) {
+                continue;
+            }
+
+            if (! $disk->delete($path) || $disk->exists($path)) {
+                throw new \RuntimeException('Could not delete stored file: '.$path);
+            }
+        }
     }
 
     /**
@@ -446,7 +512,7 @@ final class MediaStorageService
         // Animated GIFs: decode only the first (static) frame. Originals are never modified.
         $manager = $validated['extension'] === 'gif'
             ? new ImageManager(new Driver(new Config(decodeAnimation: false)))
-            : new ImageManager(new Driver());
+            : new ImageManager(new Driver);
 
         try {
             $image = $manager->decodePath($source);

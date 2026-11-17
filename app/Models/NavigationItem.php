@@ -115,7 +115,29 @@ class NavigationItem extends Model
 
     public function isExternal(): bool
     {
-        return $this->page_id === null && filled($this->url);
+        return $this->page_id === null
+            && filled($this->url)
+            && self::isAbsoluteUrl((string) $this->url);
+    }
+
+    /**
+     * Whether a custom URL is an absolute http(s) address.
+     */
+    public static function isAbsoluteUrl(string $url): bool
+    {
+        return filter_var($url, FILTER_VALIDATE_URL) !== false
+            && preg_match('#^https?://#i', $url) === 1;
+    }
+
+    /**
+     * Whether a custom URL is a root-relative application path, such as
+     * "/projects" or "/projects?category=residential". Protocol-relative
+     * URLs ("//host"), whitespace, control characters and backslashes are
+     * rejected so a menu link can never escape the application origin.
+     */
+    public static function isRootRelativeUrl(string $url): bool
+    {
+        return preg_match('#^/(?!/)[^\x00-\x20\x7f\\\\]*$#', $url) === 1;
     }
 
     public function opensInNewTab(): bool
@@ -138,7 +160,9 @@ class NavigationItem extends Model
 
     /**
      * Only renderable items reach a public menu: active, and either a
-     * published page or a well-formed absolute HTTP(S) URL.
+     * published page, an absolute HTTP(S) URL, or a site path. Admin-managed
+     * internal paths let menus link to application routes without hardcoded
+     * configuration.
      */
     public function isRenderable(): bool
     {
@@ -150,8 +174,13 @@ class NavigationItem extends Model
             return $this->page instanceof Page && $this->page->isPublished();
         }
 
-        return filled($this->url)
-            && preg_match('#^https?://#i', (string) $this->url) === 1;
+        if (blank($this->url)) {
+            return false;
+        }
+
+        $url = (string) $this->url;
+
+        return self::isAbsoluteUrl($url) || self::isRootRelativeUrl($url);
     }
 
     public function isCurrent(): bool
@@ -230,22 +259,22 @@ class NavigationItem extends Model
 
             if (filled($item->page_id) && filled($item->url)) {
                 throw ValidationException::withMessages([
-                    'data.page_id' => 'A menu item may link to a CMS page or an external URL, not both.',
+                    'data.page_id' => 'A menu item may link to a CMS page or a custom URL, not both.',
                 ]);
             }
 
             if (blank($item->page_id) && blank($item->url)) {
                 throw ValidationException::withMessages([
-                    'data.page_id' => 'Select a CMS page or enter an external URL.',
+                    'data.page_id' => 'Select a CMS page or enter a custom URL.',
                 ]);
             }
 
-            if (filled($item->url) && (
-                filter_var($item->url, FILTER_VALIDATE_URL) === false
-                || preg_match('#^https?://#i', $item->url) !== 1
-            )) {
+            if (filled($item->url)
+                && ! self::isAbsoluteUrl((string) $item->url)
+                && ! self::isRootRelativeUrl((string) $item->url)
+            ) {
                 throw ValidationException::withMessages([
-                    'data.url' => 'Enter a valid http:// or https:// URL.',
+                    'data.url' => 'Enter a valid http:// or https:// URL or a site path starting with "/".',
                 ]);
             }
 

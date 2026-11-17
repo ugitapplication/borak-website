@@ -7,6 +7,7 @@ use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Project;
 use App\Support\Pages\PageContentRenderer;
+use App\Support\Projects\ProjectSpecifications;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -84,6 +85,16 @@ class ProjectInfolist
                             ->placeholder('—'),
                         TextEntry::make('area')
                             ->placeholder('—'),
+                        TextEntry::make('postal_code')
+                            ->label('Postal code')
+                            ->placeholder('—'),
+                        TextEntry::make('coordinates')
+                            ->label('Coordinates')
+                            ->state(fn (Project $record): ?string => $record->hasCoordinates()
+                                ? $record->latitude.', '.$record->longitude
+                                : null)
+                            ->placeholder('—')
+                            ->columnSpanFull(),
                         TextEntry::make('land_area_value')
                             ->label('Land area')
                             ->formatStateUsing(fn (?string $state, Project $record): string => self::landArea($state, $record))
@@ -106,6 +117,21 @@ class ProjectInfolist
                         TextEntry::make('parking_info')
                             ->label('Parking')
                             ->placeholder('—'),
+                        TextEntry::make('parking_spaces')
+                            ->label('Parking spaces')
+                            ->placeholder('—'),
+                        TextEntry::make('construction_started_at')
+                            ->label('Construction start')
+                            ->date()
+                            ->placeholder('—'),
+                        TextEntry::make('expected_completion_at')
+                            ->label('Expected completion')
+                            ->date()
+                            ->placeholder('—'),
+                        TextEntry::make('actual_completion_at')
+                            ->label('Actual completion')
+                            ->date()
+                            ->placeholder('—'),
                         TextEntry::make('architect')
                             ->placeholder('—'),
                         TextEntry::make('rajuk_approval_ref')
@@ -113,6 +139,26 @@ class ProjectInfolist
                             ->placeholder('—'),
                     ])
                     ->columns(3),
+                Section::make('Specifications')
+                    ->schema([
+                        TextEntry::make('specifications')
+                            ->hiddenLabel()
+                            ->state(fn (Project $record): string => self::specificationsHtml(
+                                ProjectSpecifications::forDisplay($record->specifications),
+                            ))
+                            ->html()
+                            ->placeholder('No additional specifications yet')
+                            ->columnSpanFull(),
+                    ])
+                    ->collapsible(),
+                Section::make('Amenities')
+                    ->schema([
+                        TextEntry::make('amenities')
+                            ->hiddenLabel()
+                            ->state(fn (Project $record): ?string => $record->amenities()->pluck('name')->implode(', ') ?: null)
+                            ->placeholder('No amenities assigned')
+                            ->columnSpanFull(),
+                    ]),
                 Section::make('Media')
                     ->schema([
                         TextEntry::make('cover')
@@ -178,5 +224,29 @@ class ProjectInfolist
             : (string) $record->land_area_unit;
 
         return trim($value.' '.$unit);
+    }
+
+    /**
+     * @param  list<array{group: string, items: list<array{label: string, value: string}>}>  $groups
+     */
+    private static function specificationsHtml(array $groups): string
+    {
+        if ($groups === []) {
+            return '';
+        }
+
+        $html = '';
+
+        foreach ($groups as $group) {
+            $html .= '<p><strong>'.e($group['group']).'</strong></p><dl>';
+
+            foreach ($group['items'] as $item) {
+                $html .= '<dt>'.e($item['label']).'</dt><dd>'.e($item['value']).'</dd>';
+            }
+
+            $html .= '</dl>';
+        }
+
+        return $html;
     }
 }

@@ -1,0 +1,255 @@
+<?php
+
+namespace Tests\Feature\Projects;
+
+use App\Models\Media;
+use App\Models\MediaReference;
+use App\Models\Project;
+use App\Models\ProjectCategory;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PublicProjectDetailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function attachMedia(Project $project, Media $media, string $field, ?int $sortOrder = null): MediaReference
+    {
+        return MediaReference::query()->create([
+            'media_id' => $media->getKey(),
+            'referenceable_type' => $project->getMorphClass(),
+            'referenceable_id' => $project->getKey(),
+            'reference_field' => $field,
+            'sort_order' => $sortOrder ?? 0,
+        ]);
+    }
+
+    public function test_a_published_project_is_resolved_by_its_slug(): void
+    {
+        $project = Project::factory()->published()->create([
+            'name' => 'Borak Mehnur',
+            'slug' => 'borak-mehnur',
+            'short_description' => 'A residential landmark in Dhaka.',
+        ]);
+
+        $this->get('/projects/borak-mehnur')
+            ->assertOk()
+            ->assertSee('<h1 class="mt-4">Borak Mehnur</h1>', false)
+            ->assertSee('A residential landmark in Dhaka.')
+            ->assertSee($project->publicUrl());
+    }
+
+    public function test_draft_deleted_and_missing_projects_return_not_found(): void
+    {
+        Project::factory()->create(['slug' => 'draft-project']);
+
+        $deleted = Project::factory()->published()->create(['slug' => 'deleted-project']);
+        $deleted->delete();
+
+        $this->get('/projects/draft-project')->assertNotFound();
+        $this->get('/projects/deleted-project')->assertNotFound();
+        $this->get('/projects/does-not-exist')->assertNotFound();
+    }
+
+    public function test_scheduled_projects_are_not_publicly_visible(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'scheduled-project',
+            'published_at' => now()->addDay(),
+        ]);
+
+        $this->get('/projects/scheduled-project')->assertNotFound();
+    }
+
+    public function test_slugs_outside_the_validated_format_are_rejected(): void
+    {
+        Project::factory()->published()->create(['slug' => 'valid-slug']);
+
+        $this->get('/projects/Valid_Slug')->assertNotFound();
+        $this->get('/projects/valid%20slug')->assertNotFound();
+    }
+
+    public function test_gallery_and_floor_plans_keep_their_stored_ordering(): void
+    {
+        $project = Project::factory()->published()->create(['slug' => 'ordered-project']);
+
+        $firstGallery = Media::factory()->public()->create(['title' => 'Gallery First']);
+        $secondGallery = Media::factory()->public()->create(['title' => 'Gallery Second']);
+
+        $firstFloorPlan = Media::factory()->public()->create(['title' => 'Plan First']);
+        $secondFloorPlan = Media::factory()->public()->create(['title' => 'Plan Second']);
+
+        $this->attachMedia($project, $secondGallery, Project::MEDIA_FIELD_GALLERY, 20);
+        $this->attachMedia($project, $firstGallery, Project::MEDIA_FIELD_GALLERY, 10);
+
+        $this->attachMedia($project, $secondFloorPlan, Project::MEDIA_FIELD_FLOOR_PLANS, 20);
+        $this->attachMedia($project, $firstFloorPlan, Project::MEDIA_FIELD_FLOOR_PLANS, 10);
+
+        $this->get('/projects/ordered-project')
+            ->assertOk()
+            ->assertSeeInOrder(['Gallery First', 'Gallery Second'])
+            ->assertSeeInOrder(['Plan First', 'Plan Second']);
+    }
+
+    public function test_only_public_pdf_documents_are_linked(): void
+    {
+        $project = Project::factory()->published()->create(['slug' => 'documented-project']);
+
+        $publicBrochure = Media::factory()->public()->document()->create(['title' => 'Public Brochure']);
+        $privateDocument = Media::factory()->document()->create(['title' => 'Private Document']);
+        $publicImage = Media::factory()->public()->create(['title' => 'Not A Document']);
+
+        $this->attachMedia($project, $publicBrochure, Project::MEDIA_FIELD_BROCHURES);
+        $this->attachMedia($project, $privateDocument, Project::MEDIA_FIELD_DOCUMENTS);
+        $this->attachMedia($project, $publicImage, Project::MEDIA_FIELD_DOCUMENTS);
+
+        $this->get('/projects/documented-project')
+            ->assertOk()
+            ->assertSee('Public Brochure')
+            ->assertDontSee('Private Document')
+            ->assertDontSee('Not A Document')
+            ->assertDontSee('/media/'.$privateDocument->getKey().'/file', false);
+    }
+
+    public function test_private_cover_and_gallery_media_are_never_rendered(): void
+    {
+        $project = Project::factory()->published()->create(['slug' => 'private-media-project']);
+
+        $privateCover = Media::factory()->create(['title' => 'Secret Cover']);
+        $privateGallery = Media::factory()->create(['title' => 'Secret Gallery']);
+
+        $this->attachMedia($project, $privateCover, Project::MEDIA_FIELD_COVER);
+        $this->attachMedia($project, $privateGallery, Project::MEDIA_FIELD_GALLERY);
+
+        $this->get('/projects/private-media-project')
+            ->assertOk()
+            ->assertDontSee('Secret Cover')
+            ->assertDontSee('Secret Gallery')
+            ->assertDontSee('/media/'.$privateCover->getKey().'/file', false)
+            ->assertDontSee('/media/'.$privateGallery->getKey().'/file', false);
+    }
+
+    public function test_the_detailed_description_is_sanitised(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'sanitised-project',
+            'detailed_description' => '<p>Safe paragraph.</p><script>alert("xss")</script><img src="x" onerror="alert(1)">',
+        ]);
+
+        $this->get('/projects/sanitised-project')
+            ->assertOk()
+            ->assertSee('<p>Safe paragraph.</p>', false)
+            ->assertDontSee('<script>alert', false)
+            ->assertDontSee('onerror', false);
+    }
+
+    public function test_related_projects_are_published_same_category_and_exclude_the_current_project(): void
+    {
+        $category = ProjectCategory::factory()->create(['slug' => 'residential']);
+        $otherCategory = ProjectCategory::factory()->create(['slug' => 'commercial']);
+
+        Project::factory()->published()->create([
+            'name' => 'Current Residence',
+            'slug' => 'current-residence',
+            'category_id' => $category->getKey(),
+        ]);
+
+        Project::factory()->published()->create([
+            'name' => 'Sibling Residence',
+            'slug' => 'sibling-residence',
+            'category_id' => $category->getKey(),
+        ]);
+
+        Project::factory()->create([
+            'name' => 'Draft Residence',
+            'slug' => 'draft-residence',
+            'category_id' => $category->getKey(),
+        ]);
+
+        $deleted = Project::factory()->published()->create([
+            'name' => 'Deleted Residence',
+            'slug' => 'deleted-residence',
+            'category_id' => $category->getKey(),
+        ]);
+        $deleted->delete();
+
+        Project::factory()->published()->create([
+            'name' => 'Unrelated Offices',
+            'slug' => 'unrelated-offices',
+            'category_id' => $otherCategory->getKey(),
+        ]);
+
+        $this->get('/projects/current-residence')
+            ->assertOk()
+            ->assertSee('Related projects')
+            ->assertSee('Sibling Residence')
+            ->assertDontSee('Draft Residence')
+            ->assertDontSee('Deleted Residence')
+            ->assertDontSee('Unrelated Offices');
+    }
+
+    public function test_related_projects_are_limited_to_three(): void
+    {
+        $category = ProjectCategory::factory()->create();
+
+        Project::factory()->published()->create(['slug' => 'primary-project', 'category_id' => $category->getKey()]);
+
+        foreach (range(1, 4) as $index) {
+            Project::factory()->published()->create([
+                'name' => 'Related Project '.$index,
+                'slug' => 'related-project-'.$index,
+                'display_order' => $index,
+                'category_id' => $category->getKey(),
+            ]);
+        }
+
+        $html = $this->get('/projects/primary-project')->assertOk()->getContent();
+
+        $this->assertStringContainsString('Related Project 1', $html);
+        $this->assertStringContainsString('Related Project 3', $html);
+        $this->assertStringNotContainsString('Related Project 4', $html);
+    }
+
+    public function test_project_pages_expose_canonical_open_graph_and_structured_data(): void
+    {
+        Project::factory()->published()->create([
+            'name' => 'Borak Mehnur',
+            'slug' => 'borak-mehnur',
+            'short_description' => 'A residential landmark in Dhaka.',
+            'seo_title' => 'Borak Mehnur Residences',
+            'seo_description' => 'Explore Borak Mehnur, a residential development in Dhaka.',
+            'address' => '12 Road 5',
+            'city' => 'Dhaka',
+            'area' => 'Dhanmondi',
+        ]);
+
+        $response = $this->get('/projects/borak-mehnur')->assertOk();
+
+        $response
+            ->assertSee('<title>Borak Mehnur Residences — BORAK</title>', false)
+            ->assertSee('<meta name="description" content="Explore Borak Mehnur, a residential development in Dhaka.">', false)
+            ->assertSee('<link rel="canonical" href="'.url('/projects/borak-mehnur').'">', false)
+            ->assertSee('<meta property="og:type" content="article">', false)
+            ->assertSee('<meta property="og:url" content="'.url('/projects/borak-mehnur').'">', false)
+            ->assertSee('"@type":"BreadcrumbList"', false)
+            ->assertSee('"@type":"Residence"', false)
+            ->assertSee('"addressLocality":"Dhaka"', false);
+    }
+
+    public function test_canonical_and_open_graph_use_the_cover_image(): void
+    {
+        $project = Project::factory()->published()->create([
+            'slug' => 'covered-project',
+            'canonical_url' => 'https://example.com/canonical-project',
+        ]);
+
+        $cover = Media::factory()->public()->create(['alt_text' => 'Tower at dusk']);
+        $this->attachMedia($project, $cover, Project::MEDIA_FIELD_COVER);
+
+        $this->get('/projects/covered-project')
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="https://example.com/canonical-project">', false)
+            ->assertSee('<meta property="og:image" content="'.url('/storage/'.$cover->path).'">', false)
+            ->assertSee('<meta property="og:image:alt" content="Tower at dusk">', false);
+    }
+}

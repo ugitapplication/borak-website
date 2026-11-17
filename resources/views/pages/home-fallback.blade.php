@@ -16,4 +16,6 @@
             </div>
         </article>
     </div>
+
+    @include('projects.partials.featured', ['featuredProjects' => $featuredProjects ?? collect()])
 @endsection

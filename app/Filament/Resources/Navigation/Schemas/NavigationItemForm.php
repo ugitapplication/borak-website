@@ -22,7 +22,7 @@ class NavigationItemForm
         return $schema
             ->components([
                 Section::make('Link')
-                    ->description('Choose a CMS page or an external URL. An item links to exactly one destination.')
+                    ->description('Choose a CMS page or a custom URL. An item links to exactly one destination.')
                     ->schema([
                         TextInput::make('label')
                             ->required()
@@ -33,7 +33,7 @@ class NavigationItemForm
                             ->label('Link type')
                             ->options([
                                 'page' => 'CMS page',
-                                'url' => 'External URL',
+                                'url' => 'Custom URL',
                             ])
                             ->default('page')
                             ->required()
@@ -66,14 +66,12 @@ class NavigationItemForm
                             ->helperText('Draft or unpublished pages stay hidden from the public menu until they are published.')
                             ->columnSpanFull(),
                         TextInput::make('url')
-                            ->label('External URL')
-                            ->url()
-                            ->startsWith(['http://', 'https://'])
+                            ->label('Custom URL')
                             ->maxLength(2048)
                             ->required(fn (Get $get): bool => $get('link_type') === 'url')
                             ->visible(fn (Get $get): bool => $get('link_type') === 'url')
-                            ->placeholder('https://example.com/page')
-                            ->helperText('Must start with http:// or https://.')
+                            ->placeholder('/projects or https://example.com/page')
+                            ->helperText('Enter a site path starting with "/" (for example /projects) or a full http:// / https:// URL.')
                             ->columnSpanFull(),
                         Select::make('target')
                             ->label('Open in')

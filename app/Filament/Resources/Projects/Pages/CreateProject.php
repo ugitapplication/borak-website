@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Projects\Pages;
 
+use App\Domain\Projects\Services\ProjectMediaUploadService;
 use App\Filament\Resources\Projects\Concerns\PreparesProjectData;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Project;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PDOException;
+use Throwable;
 
 class CreateProject extends CreateRecord
 {
@@ -35,6 +37,9 @@ class CreateProject extends CreateRecord
         $data['publication_status'] = $publicationStatus->value;
 
         $data = $this->extractMediaSelections($data);
+        $data = $this->extractAmenitySelections($data);
+        $data = $this->extractProgressData($data);
+        $data = $this->normalizeProjectInformation($data);
 
         $candidate = new Project($data);
 
@@ -52,32 +57,51 @@ class CreateProject extends CreateRecord
      * Filament's panel does not enable database transactions by default
      * (`databaseTransactions()` is false), so the boundary is opened here.
      * A validation or synchronization failure rolls the Project insert back.
+     *
+     * Direct uploads are stored through MediaStorageService before the
+     * transaction (the project row does not exist yet). If the transaction
+     * fails, the newly created Media records and files are discarded, so a
+     * failed save never leaves orphaned media behind.
      */
     protected function handleRecordCreation(array $data): Project
     {
-        return DB::transaction(function () use ($data): Project {
-            try {
-                /** @var Project $project */
-                $project = parent::handleRecordCreation($data);
-            } catch (PDOException $e) {
-                if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'slug')) {
-                    throw ValidationException::withMessages([
-                        'data.slug' => 'This slug is already in use. Please choose another.',
-                    ]);
+        $actor = Auth::user();
+
+        abort_unless($actor instanceof User, 403);
+
+        $uploads = $this->storeProjectMediaUploads($actor);
+
+        try {
+            return DB::transaction(function () use ($data, $actor): Project {
+                try {
+                    /** @var Project $project */
+                    $project = parent::handleRecordCreation($data);
+                } catch (PDOException $e) {
+                    if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'slug')) {
+                        throw ValidationException::withMessages([
+                            'data.slug' => 'This slug is already in use. Please choose another.',
+                        ]);
+                    }
+
+                    if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'code')) {
+                        throw ValidationException::withMessages([
+                            'data.code' => 'This code is already in use. Please choose another.',
+                        ]);
+                    }
+
+                    throw $e;
                 }
 
-                if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'code')) {
-                    throw ValidationException::withMessages([
-                        'data.code' => 'This code is already in use. Please choose another.',
-                    ]);
-                }
+                $this->syncProjectMedia($project);
+                $this->syncProjectAmenities($project);
+                $this->syncProjectProgress($project, $actor);
 
-                throw $e;
-            }
+                return $project;
+            });
+        } catch (Throwable $exception) {
+            app(ProjectMediaUploadService::class)->discard($uploads['media']);
 
-            $this->syncProjectMedia($project);
-
-            return $project;
-        });
+            throw $exception;
+        }
     }
 }

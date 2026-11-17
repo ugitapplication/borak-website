@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Amenity;
 use App\Models\NavigationItem;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use App\Policies\AmenityPolicy;
 use App\Policies\NavigationItemPolicy;
 use App\Policies\PagePolicy;
 use App\Policies\ProjectCategoryPolicy;
@@ -37,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(NavigationItem::class, NavigationItemPolicy::class);
         Gate::policy(Project::class, ProjectPolicy::class);
         Gate::policy(ProjectCategory::class, ProjectCategoryPolicy::class);
+        Gate::policy(Amenity::class, AmenityPolicy::class);
 
         FilamentAsset::register([
             Js::make('borak-media-image', resource_path('js/filament/borak-media-image.js'))->module(),
