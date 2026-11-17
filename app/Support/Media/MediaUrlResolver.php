@@ -4,6 +4,7 @@ namespace App\Support\Media;
 
 use App\Models\Media;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Single resolution point for turning a Media record into a usable URL.
@@ -38,6 +39,25 @@ final class MediaUrlResolver
         return $this->usesApplicationOrigin((string) ($disk->getConfig()['url'] ?? ''))
             ? $this->rootRelative($url)
             : $url;
+    }
+
+    /**
+     * URL guaranteed to carry a scheme and host, for consumers that cannot
+     * handle root-relative URLs (Filament's ImageColumn treats a
+     * root-relative state as a filesystem disk path and reports the file as
+     * missing). Public media on the application origin stays root-relative
+     * in stored content and public views; callers needing a browser-ready
+     * absolute URL use this method.
+     */
+    public function absoluteUrl(Media $media, string $variant = 'original'): string
+    {
+        $url = $this->url($media, $variant);
+
+        if (preg_match('/^[a-z][a-z0-9+.-]*:/i', $url) === 1) {
+            return $url;
+        }
+
+        return URL::to($url);
     }
 
     /**

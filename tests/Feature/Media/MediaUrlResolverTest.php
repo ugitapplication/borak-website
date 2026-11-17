@@ -115,4 +115,48 @@ class MediaUrlResolverTest extends TestCase
         $this->assertSame(route('media.file', $media), $this->resolver()->url($media));
         $this->assertStringNotContainsString($media->path, $this->resolver()->url($media));
     }
+
+    public function test_same_origin_disk_url_resolves_absolute_for_consumers_requiring_it(): void
+    {
+        $this->fakePublicDisk(['url' => config('app.url').'/storage']);
+
+        $media = $this->publicMedia();
+
+        $url = $this->resolver()->absoluteUrl($media);
+
+        $this->assertSame(config('app.url').'/storage/'.$media->path, $url);
+        $this->assertSame(
+            config('app.url').'/storage/'.$media->variantPath('thumb'),
+            $this->resolver()->absoluteUrl($media, 'thumb'),
+        );
+    }
+
+    public function test_unconfigured_disk_url_resolves_absolute_for_consumers_requiring_it(): void
+    {
+        $this->fakePublicDisk();
+
+        $media = $this->publicMedia();
+
+        $this->assertSame(config('app.url').'/storage/'.$media->path, $this->resolver()->absoluteUrl($media));
+    }
+
+    public function test_external_cdn_disk_url_is_already_absolute_and_unchanged(): void
+    {
+        $this->fakePublicDisk(['url' => 'https://cdn.example.test/assets']);
+
+        $media = $this->publicMedia();
+
+        $this->assertSame(
+            'https://cdn.example.test/assets/'.$media->path,
+            $this->resolver()->absoluteUrl($media),
+        );
+    }
+
+    public function test_private_media_absolute_url_stays_on_the_authenticated_route(): void
+    {
+        $media = Media::factory()->create();
+
+        $this->assertSame(route('media.file', $media), $this->resolver()->absoluteUrl($media));
+        $this->assertStringNotContainsString($media->path, $this->resolver()->absoluteUrl($media));
+    }
 }

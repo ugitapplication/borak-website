@@ -5,8 +5,7 @@ namespace App\Filament\Resources\Projects\Schemas;
 use App\Enums\LandAreaUnit;
 use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
-use App\Filament\Projects\MediaPicker\ProjectDocumentPickerTable;
-use App\Filament\Projects\MediaPicker\ProjectImagePickerTable;
+use App\Filament\Projects\MediaPicker\Components\ProjectMediaPickerField;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Models\Project;
 use App\Models\ProjectCategory;
@@ -14,10 +13,8 @@ use App\Models\User;
 use App\Rules\ValidProjectCategory;
 use App\Rules\ValidProjectSlug;
 use App\Support\Permissions;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TableSelect;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -156,48 +153,21 @@ class ProjectForm
                 Section::make('Media')
                     ->description('Cover and gallery are public images; brochures and documents are public PDFs. Selection order sets the gallery display order.')
                     ->schema([
-                        TableSelect::make('cover')
+                        ProjectMediaPickerField::make('cover')
                             ->label('Cover image')
-                            ->tableConfiguration(ProjectImagePickerTable::class)
-                            ->helperText('Single public image.'),
-                        Repeater::make('gallery')
-                            ->label('Gallery')
-                            ->defaultItems(0)
-                            ->schema([
-                                TableSelect::make('media_id')
-                                    ->label('Image')
-                                    ->tableConfiguration(ProjectImagePickerTable::class)
-                                    ->required(),
-                            ])
-                            ->reorderable()
-                            ->addActionLabel('Add image')
-                            ->columnSpanFull()
-                            ->helperText('Drag to reorder. Display order starts from the first image.'),
-                        Repeater::make('floor_plans')
-                            ->label('Floor plans')
-                            ->defaultItems(0)
-                            ->schema([
-                                TableSelect::make('media_id')
-                                    ->label('Floor plan image')
-                                    ->tableConfiguration(ProjectImagePickerTable::class)
-                                    ->required(),
-                            ])
-                            ->reorderable()
-                            ->addActionLabel('Add floor plan')
-                            ->columnSpanFull()
-                            ->helperText('Drag to reorder. Display order starts from the first image.'),
-                        TableSelect::make('brochures')
+                            ->columnSpanFull(),
+                        ProjectMediaPickerField::make('gallery')
+                            ->label('Gallery images')
+                            ->columnSpanFull(),
+                        ProjectMediaPickerField::make('floor_plans')
+                            ->label('Floor plan images')
+                            ->columnSpanFull(),
+                        ProjectMediaPickerField::make('brochures')
                             ->label('Brochures')
-                            ->tableConfiguration(ProjectDocumentPickerTable::class)
-                            ->multiple()
-                            ->columnSpanFull()
-                            ->helperText('Public PDFs.'),
-                        TableSelect::make('documents')
+                            ->columnSpanFull(),
+                        ProjectMediaPickerField::make('documents')
                             ->label('Documents')
-                            ->tableConfiguration(ProjectDocumentPickerTable::class)
-                            ->multiple()
-                            ->columnSpanFull()
-                            ->helperText('Public PDFs.'),
+                            ->columnSpanFull(),
                     ]),
                 Section::make('Presentation')
                     ->description('Optional featured flag and ordering for listings.')

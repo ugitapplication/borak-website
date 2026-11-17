@@ -37,7 +37,7 @@ final class ProjectImagePickerTable
             ->columns([
                 ImageColumn::make('thumbnail')
                     ->label('Preview')
-                    ->state(fn (Media $record): string => app(MediaUrlResolver::class)->url($record, 'thumb'))
+                    ->state(fn (Media $record): string => app(MediaUrlResolver::class)->absoluteUrl($record, 'thumb'))
                     ->square(),
                 TextColumn::make('title')
                     ->state(fn (Media $record): string => $record->title ?: $record->original_name)

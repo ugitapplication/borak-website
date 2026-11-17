@@ -24,7 +24,7 @@ class MediaTable
                 ImageColumn::make('thumbnail')
                     ->label('Preview')
                     ->state(fn (Media $record): ?string => $record->isImage() && $record->isPublic()
-                        ? app(MediaUrlResolver::class)->url($record, 'thumb')
+                        ? app(MediaUrlResolver::class)->absoluteUrl($record, 'thumb')
                         : null)
                     ->placeholder(fn (Media $record): string => $record->isImage() ? 'Private' : 'PDF')
                     ->square(),
