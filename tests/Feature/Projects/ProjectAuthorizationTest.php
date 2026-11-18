@@ -42,7 +42,7 @@ class ProjectAuthorizationTest extends TestCase
 
         $this->assertArrayHasKey('Projects', Permissions::groups());
         $this->assertArrayHasKey('Project Categories', Permissions::groups());
-        $this->assertCount(5, Permissions::projectOptions());
+        $this->assertCount(8, Permissions::projectOptions());
         $this->assertCount(4, Permissions::projectCategoryOptions());
     }
 

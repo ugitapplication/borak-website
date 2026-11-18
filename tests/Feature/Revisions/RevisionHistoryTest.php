@@ -3,20 +3,23 @@
 namespace Tests\Feature\Revisions;
 
 use App\Enums\PageStatus;
-use App\Enums\PublicationEventType;
+use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Projects\Pages\CreateProject;
-use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Models\ContentRevision;
 use App\Models\Page;
 use App\Models\Project;
+use App\Models\ProjectCategory;
+use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Reviews\ReviewService;
+use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Revisions\ContentRevisionRestorer;
-use App\Support\Revisions\ContentSnapshotFactory;
 use App\Support\Revisions\RevisionComparer;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
@@ -72,7 +75,7 @@ class RevisionHistoryTest extends TestCase
         ]);
 
         // Seed baseline revision as the app would.
-        app(\App\Support\Revisions\ContentRevisionRecorder::class)->record($page, $actor, 'Baseline', ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($page, $actor, 'Baseline', ContentRevision::ORIGIN_CREATE);
 
         $this->actingAs($actor);
 
@@ -100,7 +103,7 @@ class RevisionHistoryTest extends TestCase
             'content' => '<p>One</p>',
         ]);
 
-        app(\App\Support\Revisions\ContentRevisionRecorder::class)->record($page, $actor, 'Initial', ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($page, $actor, 'Initial', ContentRevision::ORIGIN_CREATE);
 
         $this->actingAs($actor);
 
@@ -158,7 +161,7 @@ class RevisionHistoryTest extends TestCase
     public function test_project_save_records_revision_with_core_fields(): void
     {
         $actor = $this->userWithRole(Roles::CONTENT_MANAGER);
-        $category = \App\Models\ProjectCategory::factory()->create();
+        $category = ProjectCategory::factory()->create();
         $this->actingAs($actor);
 
         Livewire::test(CreateProject::class)
@@ -168,7 +171,7 @@ class RevisionHistoryTest extends TestCase
                 'category_id' => $category->id,
                 'short_description' => 'A place by the sea.',
                 'publication_status' => PublicationStatus::Draft->value,
-                'project_status' => \App\Enums\ProjectStatus::Upcoming->value,
+                'project_status' => ProjectStatus::Upcoming->value,
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -192,7 +195,7 @@ class RevisionHistoryTest extends TestCase
             'content' => '<p>A</p>',
         ]);
 
-        $recorder = app(\App\Support\Revisions\ContentRevisionRecorder::class);
+        $recorder = app(ContentRevisionRecorder::class);
         $r1 = $recorder->record($page, $actor, 'v1', ContentRevision::ORIGIN_CREATE);
         $page->forceFill(['title' => 'Two', 'content' => '<p>B</p>'])->save();
         $r2 = $recorder->record($page, $actor, 'v2', ContentRevision::ORIGIN_SAVE);
@@ -214,7 +217,7 @@ class RevisionHistoryTest extends TestCase
             'meta_title' => 'Meta 1',
         ]);
 
-        $recorder = app(\App\Support\Revisions\ContentRevisionRecorder::class);
+        $recorder = app(ContentRevisionRecorder::class);
         $r1 = $recorder->record($page, $actor, 'v1', ContentRevision::ORIGIN_CREATE);
 
         $page->forceFill(['title' => 'Changed', 'content' => '<p>Changed body</p>', 'meta_title' => 'Meta 2'])->save();
@@ -239,7 +242,7 @@ class RevisionHistoryTest extends TestCase
     {
         $actor = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'Immut', 'slug' => 'immut', 'content' => '<p>x</p>']);
-        $revision = app(\App\Support\Revisions\ContentRevisionRecorder::class)->record($page, $actor, 'v1', ContentRevision::ORIGIN_CREATE);
+        $revision = app(ContentRevisionRecorder::class)->record($page, $actor, 'v1', ContentRevision::ORIGIN_CREATE);
 
         $this->assertNull($revision->getUpdatedAtColumn());
         $this->assertSame(1, $page->revisions()->count());
@@ -247,9 +250,92 @@ class RevisionHistoryTest extends TestCase
         // Application never updates/deletes revision rows; model exposes no
         // updated_at and restore/edits only append.
         $page->forceFill(['title' => 'Immut 2'])->save();
-        app(\App\Support\Revisions\ContentRevisionRecorder::class)->record($page, $actor, 'v2', ContentRevision::ORIGIN_SAVE);
+        app(ContentRevisionRecorder::class)->record($page, $actor, 'v2', ContentRevision::ORIGIN_SAVE);
 
         $this->assertSame('Immut', $revision->fresh()->snapshot['title']);
         $this->assertSame(2, $page->revisions()->count());
+    }
+
+    public function test_restore_into_published_page_with_unapproved_content_is_blocked(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'Unpub', 'slug' => 'unpub-restore', 'content' => '<p>A</p>', 'template' => 'default']);
+        $r1 = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        // r1 submitted but never approved.
+        // Change to B (rev2), approve rev2.
+        $page->forceFill(['content' => '<p>B</p>'])->save();
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        // Publish page, then try restoring unapproved r1 -> blocked.
+        $this->actingAs($manager);
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'Unpub',
+                'slug' => 'unpub-restore',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>B</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $page->refresh();
+        $this->assertSame(PageStatus::Published, $page->status);
+        $beforeRevisions = $page->revisions()->count();
+        $contentBefore = $page->content;
+
+        // Restorer must roll back the whole restore and leave the
+        // published content unchanged.
+        try {
+            app(ContentRevisionRestorer::class)->restore($r1, $author);
+            $this->fail('Restoring unapproved content into a published page should be rejected.');
+        } catch (ValidationException $e) {
+            $this->assertNotEmpty($e->errors());
+        }
+
+        $this->assertSame($contentBefore, $page->fresh()->content);
+        $this->assertSame($beforeRevisions, $page->revisions()->count());
+        $this->assertSame(PageStatus::Published, $page->fresh()->status);
+    }
+
+    public function test_restore_of_exact_approved_content_into_published_page_succeeds(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'Rest', 'slug' => 'rest-pub', 'content' => '<p>Body</p>', 'template' => 'default']);
+        $r1 = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        // Publish approved content.
+        $this->actingAs($manager);
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'Rest',
+                'slug' => 'rest-pub',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Body</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        // Change content (unapproved).
+        $page->forceFill(['content' => '<p>Changed</p>'])->save();
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
+
+        // Restore exact approved revision r1 -> allowed even though page stays published.
+        app(ContentRevisionRestorer::class)->restore($r1, $author);
+        $page->refresh();
+
+        $this->assertSame('<p>Body</p>', $page->content);
+        $this->assertSame(PageStatus::Published, $page->status);
+        $this->assertTrue(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
     }
 }

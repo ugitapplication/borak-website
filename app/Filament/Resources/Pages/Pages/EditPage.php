@@ -137,12 +137,15 @@ class EditPage extends EditRecord
 
                 $this->syncPageMediaReferences($record);
 
-                app(ContentRevisionRecorder::class)->record($record, $actor, null, ContentRevision::ORIGIN_SAVE);
+                $newRevision = app(ContentRevisionRecorder::class)->record($record, $actor, null, ContentRevision::ORIGIN_SAVE);
 
                 $willBeExposed = $record->status === PageStatus::Published || $record->status === PageStatus::Scheduled;
                 $wasExposed = in_array($beforeStatus, [PageStatus::Published->value, PageStatus::Scheduled->value], true);
 
-                if ($willBeExposed && ! $wasExposed) {
+                // A content edit that keeps the record exposed must re-check
+                // approval eligibility; otherwise unapproved live content can
+                // remain or newly be exposed.
+                if ($willBeExposed && (! $wasExposed || $newRevision !== null)) {
                     app(ReviewIntegrity::class)->assertPublishable(
                         $record,
                         $record->content_type === Page::CONTENT_TYPE_BLOCKS ? Block::VALIDATION_KEY : 'data.content',

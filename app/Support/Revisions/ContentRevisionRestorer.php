@@ -2,6 +2,8 @@
 
 namespace App\Support\Revisions;
 
+use App\Enums\PageStatus;
+use App\Enums\PublicationStatus;
 use App\Models\Amenity;
 use App\Models\ContentRevision;
 use App\Models\Page;
@@ -13,6 +15,7 @@ use App\Support\Blocks\Block;
 use App\Support\Blocks\BlockRegistry;
 use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Pages\PageMediaReferenceExtractor;
+use App\Support\Reviews\ReviewIntegrity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -71,6 +74,25 @@ final class ContentRevisionRestorer
                 'Restored from revision #'.$revision->revision_number.'.',
                 ContentRevision::ORIGIN_RESTORE,
             );
+
+            // A restore of an already-published/scheduled record must not
+            // leave unapproved live content. Roll everything back if the
+            // restored content is not currently approved.
+            if ($record instanceof Page) {
+                $exposed = $record->status === PageStatus::Published
+                    || $record->status === PageStatus::Scheduled;
+                $key = $record->content_type === Page::CONTENT_TYPE_BLOCKS
+                    ? Block::VALIDATION_KEY
+                    : 'data.content';
+            } else {
+                $exposed = $record->publication_status === PublicationStatus::Published
+                    || $record->publication_status === PublicationStatus::Scheduled;
+                $key = 'data.content';
+            }
+
+            if ($exposed) {
+                app(ReviewIntegrity::class)->assertPublishable($record, $key);
+            }
 
             return $record;
         });

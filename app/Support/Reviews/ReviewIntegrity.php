@@ -32,6 +32,23 @@ final class ReviewIntegrity
 
     public function currentMatchesApproval(Page|Project $record): bool
     {
+        // The latest decision must be an approval; a newer pending
+        // submission or a changes-requested rejection supersedes any older
+        // approval of the same fingerprint, so it can no longer publish.
+        $latest = ContentReview::query()
+            ->where('reviewable_type', $record->getMorphClass())
+            ->where('reviewable_id', $record->getKey())
+            ->latest('id')
+            ->first();
+
+        if ($latest === null || $latest->decision !== ReviewDecision::Approved) {
+            return false;
+        }
+
+        // The exact content must have been approved. Approval sticks to the
+        // revision it was given on; later edits change the fingerprint and
+        // no longer correspond to it. An older approval remains valid for
+        // its exact content even after an unrelated later cycle was resolved.
         return ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())
             ->where('reviewable_id', $record->getKey())

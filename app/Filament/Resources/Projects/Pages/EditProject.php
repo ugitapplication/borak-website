@@ -152,13 +152,16 @@ class EditProject extends EditRecord
                     $this->syncProjectAmenities($record);
                     $this->syncProjectProgress($record, $actor);
 
-                    app(ContentRevisionRecorder::class)->record($record, $actor, null, ContentRevision::ORIGIN_SAVE);
+                    $newRevision = app(ContentRevisionRecorder::class)->record($record, $actor, null, ContentRevision::ORIGIN_SAVE);
 
                     $willBeExposed = $record->publication_status === PublicationStatus::Published
                         || $record->publication_status === PublicationStatus::Scheduled;
                     $wasExposed = in_array($beforeStatus, [PublicationStatus::Published->value, PublicationStatus::Scheduled->value], true);
 
-                    if ($willBeExposed && ! $wasExposed) {
+                    // A content edit that keeps the record exposed must re-check
+                    // approval eligibility; otherwise unapproved live content can
+                    // remain or newly be exposed.
+                    if ($willBeExposed && (! $wasExposed || $newRevision !== null)) {
                         app(ReviewIntegrity::class)->assertPublishable($record, 'data.content');
                     }
 

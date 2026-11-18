@@ -4,18 +4,17 @@ namespace Tests\Feature\Reviews;
 
 use App\Enums\PageStatus;
 use App\Enums\PublicationEventType;
-use App\Enums\PublicationStatus;
 use App\Enums\ReviewDecision;
 use App\Filament\Resources\Pages\Pages\EditPage;
-use App\Models\ContentReview;
+use App\Models\ContentRevision;
 use App\Models\Page;
-use App\Models\Project;
 use App\Support\Publishing\ScheduledPublisher;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewService;
 use App\Support\Reviews\ReviewStatusResolver;
 use App\Support\Reviews\ReviewWorkflowException;
 use App\Support\Revisions\ContentRevisionRecorder;
+use App\Support\Revisions\ContentRevisionRestorer;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -43,7 +42,7 @@ class ReviewWorkflowTest extends TestCase
     {
         $author = $this->userWithRole(Roles::EDITOR);
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't', 'content' => '<p>Body</p>']);
-        $revision = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        $revision = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
 
         $result = app(ReviewService::class)->submit($page, $author, 'Please review');
 
@@ -64,7 +63,7 @@ class ReviewWorkflowTest extends TestCase
     {
         $author = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't2', 'content' => '<p>Body</p>']);
-        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
 
         $this->expectException(ReviewWorkflowException::class);
@@ -77,7 +76,7 @@ class ReviewWorkflowTest extends TestCase
     {
         $author = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't3', 'content' => '<p>Body</p>']);
-        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
 
         $this->expectException(ReviewWorkflowException::class);
@@ -90,7 +89,7 @@ class ReviewWorkflowTest extends TestCase
         $author = $this->userWithRole(Roles::EDITOR);
         $reviewer = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't4', 'content' => '<p>Body</p>']);
-        $rev = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        $rev = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
 
         $approval = app(ReviewService::class)->approve($page, $reviewer, 'Looks good');
@@ -110,7 +109,7 @@ class ReviewWorkflowTest extends TestCase
         $author = $this->userWithRole(Roles::EDITOR);
         $reviewer = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't5', 'content' => '<p>Body</p>']);
-        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
 
         $this->expectException(ReviewWorkflowException::class);
@@ -124,12 +123,12 @@ class ReviewWorkflowTest extends TestCase
         $author = $this->userWithRole(Roles::EDITOR);
         $reviewer = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't6', 'content' => '<p>Body</p>']);
-        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $reviewer);
 
         $page->forceFill(['content' => '<p>Changed after approval</p>'])->save();
-        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', \App\Models\ContentRevision::ORIGIN_SAVE);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
 
         $integrity = app(ReviewIntegrity::class);
         $this->assertTrue($integrity->hasReviewHistory($page));
@@ -141,12 +140,12 @@ class ReviewWorkflowTest extends TestCase
         $author = $this->userWithRole(Roles::EDITOR);
         $reviewer = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't7', 'content' => '<p>Body</p>']);
-        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
 
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->requestChanges($page, $reviewer, 'Fix it');
         $page->forceFill(['content' => '<p>Fixed</p>'])->save();
-        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', \App\Models\ContentRevision::ORIGIN_SAVE);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
         app(ReviewService::class)->submit($page, $author, 'Resubmitted');
         app(ReviewService::class)->approve($page, $reviewer);
 
@@ -184,7 +183,7 @@ class ReviewWorkflowTest extends TestCase
         $author = $this->userWithRole(Roles::EDITOR);
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'Gate', 'slug' => 'gate-pub', 'content' => '<p>Body</p>']);
-        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         // No approval yet.
 
@@ -210,7 +209,7 @@ class ReviewWorkflowTest extends TestCase
         $author = $this->userWithRole(Roles::EDITOR);
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'OK', 'slug' => 'ok-pub', 'content' => '<p>Body</p>', 'template' => 'default']);
-        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $manager);
 
@@ -244,7 +243,7 @@ class ReviewWorkflowTest extends TestCase
             'content' => '<p>Body</p>',
         ]);
 
-        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         // In review, not approved — but page is already scheduled (edge case
         // guarded at publish time). Scheduler must refuse to publish it.
@@ -263,8 +262,8 @@ class ReviewWorkflowTest extends TestCase
         $author = $this->userWithRole(Roles::CONTENT_MANAGER);
         $pageA = Page::factory()->create(['title' => 'A', 'slug' => 'a-cross', 'content' => '<p>A</p>']);
         $pageB = Page::factory()->create(['title' => 'B', 'slug' => 'b-cross', 'content' => '<p>B</p>']);
-        $revA = app(ContentRevisionRecorder::class)->record($pageA, $author, 'a1', \App\Models\ContentRevision::ORIGIN_CREATE);
-        app(ContentRevisionRecorder::class)->record($pageB, $author, 'b1', \App\Models\ContentRevision::ORIGIN_CREATE);
+        $revA = app(ContentRevisionRecorder::class)->record($pageA, $author, 'a1', ContentRevision::ORIGIN_CREATE);
+        app(ContentRevisionRecorder::class)->record($pageB, $author, 'b1', ContentRevision::ORIGIN_CREATE);
 
         // Restorer resolves revisionable and operates on it; attempting to
         // "use" a revision on the wrong record is impossible because restore
@@ -272,5 +271,272 @@ class ReviewWorkflowTest extends TestCase
         $this->assertSame($pageA->id, $revA->revisionable_id);
         $this->assertNotSame($pageB->id, $revA->revisionable_id);
         $this->assertSame($pageA->getMorphClass(), $revA->revisionable_type);
+    }
+
+    public function test_older_approval_is_invalidated_by_newer_pending_submission(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'X', 'slug' => 'x-pending', 'content' => '<p>Body</p>', 'template' => 'default']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        // Resubmit same approved content: now pending again.
+        app(ReviewService::class)->submit($page, $author);
+
+        $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
+
+        $this->actingAs($manager);
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'X',
+                'slug' => 'x-pending',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Body</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['content']);
+
+        $this->assertSame(PageStatus::Draft, $page->fresh()->status);
+    }
+
+    public function test_older_approval_is_invalidated_by_changes_requested_on_resubmission(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'X2', 'slug' => 'x2-changes', 'content' => '<p>Body</p>', 'template' => 'default']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        // Resubmit same content, then request changes.
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->requestChanges($page, $manager, 'Needs work');
+
+        $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
+
+        $this->actingAs($manager);
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'X2',
+                'slug' => 'x2-changes',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Body</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['content']);
+
+        $this->assertSame(PageStatus::Draft, $page->fresh()->status);
+    }
+
+    public function test_new_submission_after_changes_requested_then_approval_allows_publish(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'Z', 'slug' => 'z-resubmit', 'content' => '<p>Body</p>', 'template' => 'default']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->requestChanges($page, $manager, 'Fix it');
+
+        $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
+
+        // New submission with changed content.
+        $page->forceFill(['content' => '<p>Fixed</p>'])->save();
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        $this->assertTrue(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
+
+        // Publish succeeds.
+        $this->actingAs($manager);
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'Z',
+                'slug' => 'z-resubmit',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Fixed</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $page->refresh();
+        $this->assertSame(PageStatus::Published, $page->status);
+    }
+
+    public function test_restored_exact_approved_content_can_be_published(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'R', 'slug' => 'r-restore', 'content' => '<p>Body</p>', 'meta_title' => 'Meta 1', 'template' => 'default']);
+        $r1 = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        // Change content (new revision)
+        $page->forceFill(['content' => '<p>Changed</p>', 'meta_title' => 'Meta 2'])->save();
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
+
+        // Restore exact approved revision r1.
+        app(ContentRevisionRestorer::class)->restore($r1, $author);
+
+        $page->refresh();
+        $this->assertSame('<p>Body</p>', $page->content);
+        $this->assertTrue(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
+    }
+
+    public function test_restored_different_unapproved_content_is_blocked(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'R2', 'slug' => 'r2-restore', 'content' => '<p>A</p>', 'template' => 'default']);
+        $r1 = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author); // rev1 submitted, not approved
+        // Change to B (rev2), approve rev2.
+        $page->forceFill(['content' => '<p>B</p>'])->save();
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        app(ContentRevisionRestorer::class)->restore($r1, $author);
+        $page->refresh();
+        $this->assertSame('<p>A</p>', $page->content);
+        $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
+    }
+
+    public function test_published_reviewed_record_edit_blocked_when_unapproved(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'Y', 'slug' => 'y-pub-edit', 'content' => '<p>Original</p>', 'template' => 'default']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        $this->actingAs($manager);
+        // Publish it first.
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'Y',
+                'slug' => 'y-pub-edit',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Original</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $page->refresh();
+        $this->assertSame(PageStatus::Published, $page->status);
+        $beforeCount = $page->revisions()->count();
+        $beforePubEvents = $page->publicationEvents()->count();
+
+        // Now edit content while staying Published: must be rejected.
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'Y',
+                'slug' => 'y-pub-edit',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Changed live content</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['content']);
+
+        $page->refresh();
+        $this->assertSame(PageStatus::Published, $page->status);
+        $this->assertSame('<p>Original</p>', $page->content);
+        $this->assertSame($beforeCount, $page->revisions()->count());
+        $this->assertSame($beforePubEvents, $page->publicationEvents()->count());
+    }
+
+    public function test_draft_reviewed_record_edit_allowed(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'D', 'slug' => 'd-draft', 'content' => '<p>Original</p>', 'template' => 'default']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        $this->actingAs($manager);
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'D',
+                'slug' => 'd-draft',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Edited in draft</p>',
+                'status' => PageStatus::Draft->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $page->refresh();
+        $this->assertSame(PageStatus::Draft, $page->status);
+        $this->assertSame('<p>Edited in draft</p>', $page->content);
+    }
+
+    public function test_published_to_draft_edit_submit_approve_republish_succeeds(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'P', 'slug' => 'p-cycle', 'content' => '<p>Orig</p>', 'template' => 'default']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        $this->actingAs($manager);
+        // Publish first.
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'P',
+                'slug' => 'p-cycle',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Orig</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $page->refresh();
+        $this->assertSame(PageStatus::Published, $page->status);
+
+        // Editor transitions to Draft and edits content (direct model ops).
+        $page->forceFill(['content' => '<p>Updated</p>', 'status' => PageStatus::Draft->value])->save();
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
+        $page->refresh();
+        $this->assertSame(PageStatus::Draft, $page->status);
+        $this->assertSame('<p>Updated</p>', $page->content);
+
+        // Submit new content for review and approve.
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        // Republish.
+        $this->actingAs($manager);
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'P',
+                'slug' => 'p-cycle',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Updated</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $page->refresh();
+        $this->assertSame(PageStatus::Published, $page->status);
+        $this->assertSame('<p>Updated</p>', $page->content);
     }
 }
