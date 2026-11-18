@@ -1,6 +1,10 @@
 @extends('layouts.site')
 
 @section('content')
+    @php
+        $settings = app(\App\Support\Settings\SettingsService::class);
+    @endphp
+
     <div class="container container--wide page--projects">
         <header class="page__header">
             <h1>{{ $activeCategory?->name ?? 'Projects' }}</h1>
@@ -8,7 +12,7 @@
             @if (filled($activeCategory?->description))
                 <p class="page__excerpt">{{ $activeCategory->description }}</p>
             @elseif (! $activeCategory)
-                <p class="page__excerpt">{{ config('site.tagline') }}</p>
+                <p class="page__excerpt">{{ $settings->tagline() }}</p>
             @endif
         </header>
 
@@ -41,7 +45,7 @@
                     @if ($activeCategory)
                         There are currently no published projects in this category.
                     @else
-                        Published BORAK projects will appear here as soon as they are available.
+                        Published {{ $settings->companyName() }} projects will appear here as soon as they are available.
                     @endif
                 </p>
 

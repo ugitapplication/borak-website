@@ -2,8 +2,13 @@
 
 namespace App\Domain\Projects\Services;
 
+use App\Domain\Projects\ConstructionProgressReport;
 use App\Enums\ProgressCalculationMode;
 use App\Models\Project;
+use App\Models\ProjectProgressHistory;
+use App\Models\ProjectWorkItem;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -30,8 +35,58 @@ final class ConstructionProgressCalculator
             return $project->manual_progress_percentage;
         }
 
+        return $this->weightedOverall($project->workItems()->active()->get());
+    }
+
+    /**
+     * The single authoritative availability/resolution rule for the public
+     * construction progress feature.
+     *
+     * Returns a report only when the project has valid, publicly displayable
+     * progress. Never throws and never fabricates a value: Manual mode requires
+     * a set percentage, Automatic mode requires active work items whose weights
+     * sum to exactly 100%. Anything else — an unset percentage, an invalid or
+     * empty weighted set — returns null, so callers can hide the detail summary
+     * and return 404 for the direct route without duplicating the conditions.
+     */
+    public function resolve(Project $project): ?ConstructionProgressReport
+    {
+        $mode = $project->progress_calculation_mode ?? ProgressCalculationMode::Manual;
+
+        if ($mode === ProgressCalculationMode::Manual) {
+            $percentage = $project->manual_progress_percentage;
+
+            if ($percentage === null || $percentage < 0 || $percentage > 100) {
+                return null;
+            }
+
+            return $this->report(
+                $project,
+                (int) $percentage,
+                $project->workItems()->active()->get(),
+            );
+        }
+
         $workItems = $project->workItems()->active()->get();
 
+        try {
+            $percentage = $this->weightedOverall($workItems);
+        } catch (ValidationException) {
+            return null;
+        }
+
+        return $this->report($project, $percentage, $workItems);
+    }
+
+    /**
+     * Weighted-average percentage for a set of active work items.
+     *
+     * @param  Collection<int, ProjectWorkItem>  $workItems
+     *
+     * @throws ValidationException when the weighted set is invalid
+     */
+    private function weightedOverall(Collection $workItems): int
+    {
         if ($workItems->isEmpty()) {
             throw ValidationException::withMessages([
                 'data.work_items' => 'At least one work item is required for automatic progress calculation.',
@@ -71,6 +126,41 @@ final class ConstructionProgressCalculator
         $percentage = (float) $weightedProgressSum / 10000.0;
 
         return $this->roundHalfUp($percentage);
+    }
+
+    /**
+     * Build the public report for a valid configuration.
+     *
+     * @param  Collection<int, ProjectWorkItem>  $workItems
+     */
+    private function report(Project $project, int $percentage, Collection $workItems): ConstructionProgressReport
+    {
+        return new ConstructionProgressReport(
+            overallPercentage: $percentage,
+            mode: $project->progress_calculation_mode ?? ProgressCalculationMode::Manual,
+            workItems: $workItems->map(static fn (ProjectWorkItem $item): array => [
+                'name' => $item->name,
+                'percentage' => $item->progress_percentage,
+                'status' => $item->status(),
+            ])->values(),
+            lastUpdatedAt: $this->lastUpdatedAt($project),
+        );
+    }
+
+    /**
+     * Latest progress change time, falling back to the project's own update
+     * time when no history exists. Null is only possible when the project row
+     * itself has no timestamp.
+     */
+    private function lastUpdatedAt(Project $project): ?CarbonInterface
+    {
+        $latest = ProjectProgressHistory::query()
+            ->where('project_id', $project->getKey())
+            ->latest('created_at')
+            ->latest('id')
+            ->value('created_at');
+
+        return $latest ?? $project->updated_at;
     }
 
     /**

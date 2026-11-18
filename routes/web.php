@@ -33,6 +33,10 @@ Route::get('/projects/{slug}', [PublicProjectController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->name('projects.show');
 
+Route::get('/projects/{slug}/construction-progress', [PublicProjectController::class, 'constructionProgress'])
+    ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+    ->name('projects.construction-progress');
+
 /*
 |--------------------------------------------------------------------------
 | Public contact

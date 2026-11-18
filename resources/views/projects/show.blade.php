@@ -97,40 +97,20 @@
             </section>
         @endif
 
-        @if ($showProgressSection)
+        @if ($report !== null)
             <section aria-labelledby="project-progress-heading" class="mb-12">
                 <h2 id="project-progress-heading" class="text-lg font-semibold">Construction progress</h2>
 
-                @if ($progress !== null)
-                    <div class="mt-6">
-                        <div class="flex flex-wrap items-baseline justify-between gap-4">
-                            <span class="text-xs font-semibold tracking-[0.12em] text-muted uppercase">Overall progress</span>
-                            <span class="text-3xl font-semibold leading-none text-ink">{{ $progress }}%</span>
-                        </div>
-                        <div class="mt-3 h-3 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Overall construction progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress }}">
-                            <div class="h-full bg-accent" style="width: {{ $progress }}%"></div>
-                        </div>
-                        <p class="mt-2 text-xs text-muted">Last updated {{ $project->updated_at->format('F j, Y') }}</p>
-                    </div>
-                @endif
+                <div class="mt-6">
+                    <x-project.progress-summary :report="$report" />
+                </div>
 
-                @if ($workItems->isNotEmpty())
-                    @if ($progress !== null)
-                        <h3 class="mt-8 text-xs font-semibold tracking-[0.12em] text-muted uppercase">Breakdown by work item</h3>
-                    @endif
-                    <ul class="{{ $progress !== null ? 'mt-4' : 'mt-6' }} divide-y divide-line border-t border-b border-line">
-                        @foreach ($workItems as $item)
-                            @php($status = $item->status())
-                            <li class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-6 gap-y-2 py-4">
-                                <div class="min-w-0">
-                                    <p class="text-sm font-medium text-ink">{{ $item->name }}</p>
-                                </div>
-                                <span class="rounded-full border border-line px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">{{ $status }}</span>
-                                <span class="text-sm font-semibold text-ink tabular-nums">{{ $item->progress_percentage }}%</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
+                <a
+                    href="{{ route('projects.construction-progress', ['slug' => $project->slug]) }}"
+                    class="mt-6 inline-flex items-center gap-2 border border-accent px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                    View construction progress
+                </a>
             </section>
         @endif
 

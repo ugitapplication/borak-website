@@ -27,7 +27,7 @@
             >
         @else
             <span class="flex h-full items-center justify-center text-sm font-semibold tracking-[0.22em] text-muted uppercase">
-                {{ config('site.name', config('app.name')) }}
+                {{ app(\App\Support\Settings\SettingsService::class)->companyName() }}
             </span>
         @endif
     </a>

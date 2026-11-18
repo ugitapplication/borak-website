@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PublicProjectController extends Controller
@@ -79,7 +78,6 @@ class PublicProjectController extends Controller
                 'brochureReferences.media',
                 'documentReferences.media',
                 'amenities' => static fn (BelongsToMany $query): BelongsToMany => $query->where('amenities.is_active', true),
-                'workItems',
             ])
             ->firstOrFail();
 
@@ -106,13 +104,7 @@ class PublicProjectController extends Controller
 
         $siteName = app(SettingsService::class)->companyName();
 
-        $workItems = $project->workItems;
-
-        try {
-            $progress = app(ConstructionProgressCalculator::class)->overall($project);
-        } catch (ValidationException) {
-            $progress = null;
-        }
+        $report = app(ConstructionProgressCalculator::class)->resolve($project);
 
         return view('projects.show', [
             'project' => $project,
@@ -124,9 +116,7 @@ class PublicProjectController extends Controller
             'amenities' => $project->amenities,
             'specifications' => ProjectSpecifications::forDisplay($project->specifications),
             'relatedProjects' => $relatedProjects,
-            'workItems' => $workItems,
-            'progress' => $progress,
-            'showProgressSection' => $progress !== null || $workItems->isNotEmpty(),
+            'report' => $report,
             'seo' => [
                 'title' => $project->seoTitle().' — '.$siteName,
                 'description' => $project->seoDescription(),
@@ -138,6 +128,48 @@ class PublicProjectController extends Controller
                     $this->breadcrumbSchema($project),
                     $this->residenceSchema($project, $ogImage),
                 ],
+            ],
+        ]);
+    }
+
+    /**
+     * Detailed construction progress breakdown for a published project.
+     *
+     * Shares the same availability rule as the project detail summary
+     * (ConstructionProgressCalculator::resolve). Only a project with valid,
+     * publicly displayable progress is reachable here; drafts, scheduled,
+     * deleted, unknown projects and projects without a valid report all 404.
+     */
+    public function constructionProgress(string $slug): View
+    {
+        $project = Project::query()
+            ->published()
+            ->where('slug', $slug)
+            ->with(['category', 'coverReference.media'])
+            ->firstOrFail();
+
+        $report = app(ConstructionProgressCalculator::class)->resolve($project);
+
+        abort_if($report === null, 404);
+
+        $cover = $this->publicImages(collect([$project->coverReference]))->first();
+
+        $ogImage = $cover instanceof Media
+            ? url(app(MediaUrlResolver::class)->url($cover, 'original'))
+            : null;
+
+        $siteName = app(SettingsService::class)->companyName();
+
+        return view('projects.construction-progress', [
+            'project' => $project,
+            'report' => $report,
+            'seo' => [
+                'title' => 'Construction progress — '.$project->name.' — '.$siteName,
+                'description' => $project->seoDescription(),
+                'canonical' => route('projects.construction-progress', ['slug' => $project->slug]),
+                'og_type' => 'article',
+                'og_image' => $ogImage,
+                'og_image_alt' => $cover?->alt_text ?: $project->name,
             ],
         ]);
     }

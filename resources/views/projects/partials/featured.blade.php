@@ -4,7 +4,7 @@
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h2 id="featured-projects-heading" class="text-2xl font-semibold tracking-tight">Featured projects</h2>
-                    <p class="mt-2 text-muted">{{ config('site.tagline') }}</p>
+                    <p class="mt-2 text-muted">{{ app(\App\Support\Settings\SettingsService::class)->tagline() }}</p>
                 </div>
 
                 <a

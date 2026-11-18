@@ -160,7 +160,7 @@ class ConstructionProgressManagementTest extends TestCase
         $this->assertSame(55, app(ConstructionProgressCalculator::class)->overall($project->fresh()));
     }
 
-    public function test_public_page_shows_overall_progress_and_breakdown_for_published_projects(): void
+    public function test_public_page_shows_progress_summary_and_link_without_breakdown_for_published_projects(): void
     {
         $project = Project::factory()->published()->create([
             'slug' => 'progress-project',
@@ -177,10 +177,9 @@ class ConstructionProgressManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Construction progress')
             ->assertSee('45%')
-            ->assertSee('Foundation')
-            ->assertSee('Framing')
-            ->assertSee('Completed')
-            ->assertSee('In Progress')
+            ->assertSee('View construction progress')
+            ->assertDontSee('Foundation')
+            ->assertDontSee('Framing')
             ->assertDontSee('private note');
     }
 
