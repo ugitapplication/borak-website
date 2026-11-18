@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PageStatus;
+use App\Support\Blocks\BlockRegistry;
 use App\Support\Pages\PageContentRenderer;
 use Database\Factories\PageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\HtmlString;
@@ -92,6 +94,30 @@ class Page extends Model
         return $this->morphMany(PublicationEvent::class, 'eventable')->latest('id');
     }
 
+    /**
+     * @return MorphMany<ContentRevision, $this>
+     */
+    public function revisions(): MorphMany
+    {
+        return $this->morphMany(ContentRevision::class, 'revisionable');
+    }
+
+    /**
+     * @return MorphMany<ContentReview, $this>
+     */
+    public function reviews(): MorphMany
+    {
+        return $this->morphMany(ContentReview::class, 'reviewable');
+    }
+
+    /**
+     * Block instances, in deterministic render/editor order.
+     */
+    public function blocks(): HasMany
+    {
+        return $this->hasMany(PageBlock::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -146,11 +172,23 @@ class Page extends Model
             return false;
         }
 
-        $content = (string) $this->content;
+        if ($this->content_type === self::CONTENT_TYPE_BLOCKS) {
+            // A blocks page is publishable when at least one enabled block
+            // exists and its type is still supported by the registry.
+            if ($this->relationLoaded('blocks')) {
+                return $this->blocks->contains(
+                    fn (PageBlock $block): bool => $block->is_enabled
+                        && app(BlockRegistry::class)->has($block->block_type)
+                );
+            }
 
-        if ($this->content_type === self::CONTENT_TYPE_HTML) {
-            $content = strip_tags($content);
+            return $this->blocks()
+                ->where('is_enabled', true)
+                ->get(['block_type'])
+                ->contains(fn (PageBlock $block): bool => app(BlockRegistry::class)->has($block->block_type));
         }
+
+        $content = strip_tags((string) $this->content);
 
         return trim($content) !== '';
     }

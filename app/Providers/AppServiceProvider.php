@@ -17,6 +17,13 @@ use App\Policies\ProjectCategoryPolicy;
 use App\Policies\ProjectPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingsPolicy;
+use App\Support\Blocks\BlockRegistry;
+use App\Support\Blocks\Types\CtaBlock;
+use App\Support\Blocks\Types\GalleryBlock;
+use App\Support\Blocks\Types\HeroBlock;
+use App\Support\Blocks\Types\ProjectGridBlock;
+use App\Support\Blocks\Types\RichTextBlock;
+use App\Support\Blocks\Types\StatisticsBlock;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Facades\Gate;
@@ -30,7 +37,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // The block registry is populated at boot with the V1 block set.
+        // Keep this list explicit: block types are part of the persisted
+        // schema contract and must never appear conditionally.
+        $this->app->singleton(BlockRegistry::class, fn (): BlockRegistry => new BlockRegistry([
+            new HeroBlock,
+            new RichTextBlock,
+            new ProjectGridBlock,
+            new StatisticsBlock,
+            new CtaBlock,
+            new GalleryBlock,
+        ]));
     }
 
     /**

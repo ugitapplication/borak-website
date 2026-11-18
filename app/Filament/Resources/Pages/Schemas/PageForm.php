@@ -4,14 +4,23 @@ namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Enums\PageStatus;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
+use App\Models\Page;
 use App\Models\User;
 use App\Rules\ValidPageSlug;
+use App\Support\Blocks\Block;
+use App\Support\Blocks\BlockRegistry;
 use App\Support\Permissions;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Builder;
+use Filament\Forms\Components\Builder\Block as BuilderBlock;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -51,6 +60,18 @@ class PageForm
                                 $get('slug') === config('pages.home_slug') => 'Public URL: '.url('/').' (site homepage; /home is not used).',
                                 default => 'Public URL: '.url('/'.$get('slug')),
                             }),
+                        Select::make('content_type')
+                            ->label('Composition mode')
+                            ->options([
+                                Page::CONTENT_TYPE_HTML => 'Rich text',
+                                Page::CONTENT_TYPE_BLOCKS => 'Page Builder',
+                            ])
+                            ->default(Page::CONTENT_TYPE_HTML)
+                            ->required()
+                            ->native(false)
+                            ->live()
+                            ->helperText('Switching modes never deletes the other mode’s content — both are kept.')
+                            ->columnSpanFull(),
                         Textarea::make('excerpt')
                             ->rows(3)
                             ->maxLength(500)
@@ -64,7 +85,26 @@ class PageForm
                         RichEditor::make('content')
                             ->fileAttachments(false)
                             ->plugins([MediaImagePlugin::make()])
-                            ->helperText('Page body. Files and media are added in a later phase.')
+                            ->helperText('Page body (rich text mode).')
+                            ->visible(fn (Get $get): bool => self::isHtmlMode($get))
+                            ->dehydrated(fn (Get $get): bool => self::isHtmlMode($get))
+                            ->columnSpanFull(),
+                        Builder::make('blocks')
+                            ->label('Blocks')
+                            ->blocks(self::blockComponents())
+                            ->collapsible()
+                            ->cloneable()
+                            ->maxItems(50)
+                            ->addActionLabel('Add block')
+                            ->deleteAction(fn (Action $action) => $action->requiresConfirmation())
+                            ->visible(fn (Get $get): bool => self::isBlocksMode($get))
+                            ->dehydrated(fn (Get $get): bool => self::isBlocksMode($get))
+                            ->columnSpanFull(),
+                        Placeholder::make('blocks_empty_hint')
+                            ->hiddenLabel()
+                            ->content('No blocks yet. Use “Add block” to start building this page.')
+                            ->visible(fn (Get $get): bool => self::isBlocksMode($get)
+                                && count((array) ($get('blocks') ?? [])) === 0)
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
@@ -124,6 +164,74 @@ class PageForm
                     ])
                     ->columns(2),
             ]);
+    }
+
+    private static function isHtmlMode(Get $get): bool
+    {
+        return ($get('content_type') ?? Page::CONTENT_TYPE_HTML) !== Page::CONTENT_TYPE_BLOCKS;
+    }
+
+    private static function isBlocksMode(Get $get): bool
+    {
+        return ($get('content_type') ?? Page::CONTENT_TYPE_HTML) === Page::CONTENT_TYPE_BLOCKS;
+    }
+
+    /**
+     * Build the native Filament Builder block definitions from the registry.
+     * Each block carries its administrative label/visibility toggles, then
+     * the schema the registry defines — no type conditionals anywhere.
+     *
+     * @return array<int, BuilderBlock>
+     */
+    private static function blockComponents(): array
+    {
+        $components = [];
+
+        foreach (app(BlockRegistry::class)->all() as $definition) {
+            $schema = [
+                Hidden::make('_key')
+                    ->default(fn (): string => (string) Str::uuid()),
+                TextInput::make('_label')
+                    ->label('Administrative label')
+                    ->placeholder('Optional — helps you find this block')
+                    ->maxLength(80)
+                    ->columnSpan(2),
+                Toggle::make('_enabled')
+                    ->label('Visible on the page')
+                    ->default(true)
+                    ->inline(false)
+                    ->columnSpan(1),
+            ];
+
+            $components[] = BuilderBlock::make($definition->type())
+                ->label(fn (?array $state): string => self::blockLabel($definition, $state))
+                ->icon($definition->icon())
+                ->schema(array_merge($schema, $definition->formSchema()))
+                ->columns(3);
+        }
+
+        return $components;
+    }
+
+    /**
+     * Item header label: the administrative label when set, otherwise the
+     * block type with its summary (e.g. "Hero — Our first development").
+     *
+     * @param  array<string, mixed>|null  $state
+     */
+    private static function blockLabel(Block $definition, ?array $state): string
+    {
+        $administrative = trim((string) (($state['_label'] ?? '') ?: ''));
+
+        if ($administrative !== '') {
+            return $administrative;
+        }
+
+        $summary = $definition->summary($state ?? []);
+
+        return $summary !== null
+            ? $definition->label().' — '.$summary
+            : $definition->label();
     }
 
     /**

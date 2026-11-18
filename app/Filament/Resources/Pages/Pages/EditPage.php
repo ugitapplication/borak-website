@@ -5,12 +5,21 @@ namespace App\Filament\Resources\Pages\Pages;
 use App\Enums\PageStatus;
 use App\Filament\Resources\Pages\Concerns\PreparesPageData;
 use App\Filament\Resources\Pages\PageResource;
+use App\Models\ContentRevision;
 use App\Models\Page;
+use App\Models\PageBlock;
 use App\Models\User;
+use App\Support\Blocks\Block;
+use App\Support\Pages\PagePreviewSnapshot;
 use App\Support\Publishing\PublicationSchedule;
+use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Revisions\ContentRevisionRecorder;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +47,27 @@ class EditPage extends EditRecord
             $data['scheduled_for'] = PublicationSchedule::toLocalString($this->record->published_at);
         }
 
+        if ($this->record instanceof Page) {
+            // Rehydrate the Builder: one item per persisted block, carrying
+            // the stable uuid in `data._key` so block identity survives
+            // Builder's own uuid regeneration.
+            $data['blocks'] = $this->record->blocks()
+                ->get()
+                ->map(fn (PageBlock $block): array => [
+                    'type' => $block->block_type,
+                    'data' => array_merge(
+                        [
+                            '_key' => $block->uuid,
+                            '_label' => $block->label,
+                            '_enabled' => (bool) $block->is_enabled,
+                        ],
+                        $block->config ?? [],
+                    ),
+                ])
+                ->values()
+                ->all();
+        }
+
         return $data;
     }
 
@@ -59,10 +89,14 @@ class EditPage extends EditRecord
 
         $data = $this->normalizePublication($data, $this->record);
 
+        // Validates the blocks payload and strips it from $data; the rows are
+        // persisted inside handleRecordUpdate's transaction.
+        $blockRows = $this->extractBlocksPayload($data);
+
         $candidate = $this->record->replicate();
         $candidate->fill($data);
 
-        $this->guardStatusTransition($actor, $candidate, $this->record);
+        $this->guardStatusTransition($actor, $candidate, $this->record, $blockRows);
 
         return $data;
     }
@@ -97,7 +131,23 @@ class EditPage extends EditRecord
             }
 
             if ($record instanceof Page) {
+                if ($this->pendingBlockRows !== null) {
+                    $this->syncBlockRows($record, $this->pendingBlockRows, $actor);
+                }
+
                 $this->syncPageMediaReferences($record);
+
+                app(ContentRevisionRecorder::class)->record($record, $actor, null, ContentRevision::ORIGIN_SAVE);
+
+                $willBeExposed = $record->status === PageStatus::Published || $record->status === PageStatus::Scheduled;
+                $wasExposed = in_array($beforeStatus, [PageStatus::Published->value, PageStatus::Scheduled->value], true);
+
+                if ($willBeExposed && ! $wasExposed) {
+                    app(ReviewIntegrity::class)->assertPublishable(
+                        $record,
+                        $record->content_type === Page::CONTENT_TYPE_BLOCKS ? Block::VALIDATION_KEY : 'data.content',
+                    );
+                }
 
                 $this->recordPublicationEvent($record, $beforeStatus, $beforePublishedAt, $actor);
             }
@@ -109,10 +159,91 @@ class EditPage extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('preview')
+                ->label('Preview')
+                ->icon(Heroicon::OutlinedEye)
+                ->authorize('view')
+                ->action(function (): void {
+                    $this->previewDraft();
+                }),
+            Action::make('history')
+                ->label('History & review')
+                ->icon(Heroicon::OutlinedClock)
+                ->url(fn (): string => PageResource::getUrl('history', ['record' => $this->record]))
+                ->authorize('view'),
             ViewAction::make()
                 ->authorize('view'),
             DeleteAction::make()
                 ->authorize('delete'),
+        ];
+    }
+
+    /**
+     * Send the editor to the responsive preview. The current form state is
+     * dehydrated exactly as it would be on save (RichEditor content goes
+     * back to HTML) and validated block-by-block before being stored as a
+     * short-lived, server-side snapshot — only an opaque nonce travels in
+     * the URL. When the draft cannot be validated, the saved version is
+     * previewed instead.
+     */
+    protected function previewDraft(): void
+    {
+        $state = $this->form->getStateSnapshot();
+
+        try {
+            $snapshot = $this->draftSnapshot($state);
+        } catch (ValidationException) {
+            Notification::make()
+                ->title('Fix the validation errors to preview the current state')
+                ->body('The last saved version will be shown instead.')
+                ->warning()
+                ->send();
+
+            $this->redirect(route('admin.pages.preview', ['page' => $this->record]));
+
+            return;
+        }
+
+        $nonce = app(PagePreviewSnapshot::class)->store((int) $this->record->getKey(), $snapshot);
+
+        $this->redirect(route('admin.pages.preview', ['page' => $this->record, 'state' => $nonce]));
+    }
+
+    /**
+     * Reduce the dehydrated form snapshot to a render-safe snapshot. Block
+     * configs pass through the exact same server-side validation used on
+     * save, so the preview can never be fed data the persisted path would
+     * reject. (The snapshot is dehydrated — RichEditor content is HTML, not
+     * the raw ProseMirror document Livewire keeps.)
+     *
+     * @param  array<string, mixed>  $state
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    protected function draftSnapshot(array $state): array
+    {
+        $contentType = ($state['content_type'] ?? Page::CONTENT_TYPE_HTML) === Page::CONTENT_TYPE_BLOCKS
+            ? Page::CONTENT_TYPE_BLOCKS
+            : Page::CONTENT_TYPE_HTML;
+
+        // Blocks are only validated (and only rendered) in blocks mode — an
+        // html-mode draft must not be blocked by an unrelated block payload.
+        $blockRows = $contentType === Page::CONTENT_TYPE_BLOCKS
+            ? $this->extractBlocksPayload($state)
+            : [];
+
+        return [
+            'title' => (string) ($state['title'] ?? ''),
+            'slug' => (string) ($state['slug'] ?? $this->record->slug),
+            'excerpt' => $state['excerpt'] ?? null,
+            'content' => $contentType === Page::CONTENT_TYPE_HTML ? ($state['content'] ?? null) : null,
+            'content_type' => $contentType,
+            'template' => $state['template'] ?? null,
+            'meta_title' => $state['meta_title'] ?? null,
+            'meta_description' => $state['meta_description'] ?? null,
+            'canonical_url' => $state['canonical_url'] ?? null,
+            'blocks' => $blockRows,
         ];
     }
 }

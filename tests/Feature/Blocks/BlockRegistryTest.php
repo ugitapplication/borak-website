@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature\Blocks;
+
+use App\Support\Blocks\Block;
+use App\Support\Blocks\BlockRegistry;
+use App\Support\Blocks\Types\CtaBlock;
+use App\Support\Blocks\Types\GalleryBlock;
+use App\Support\Blocks\Types\HeroBlock;
+use App\Support\Blocks\Types\ProjectGridBlock;
+use App\Support\Blocks\Types\RichTextBlock;
+use App\Support\Blocks\Types\StatisticsBlock;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+class BlockRegistryTest extends TestCase
+{
+    public function test_the_v1_block_set_is_registered_and_resolvable(): void
+    {
+        $registry = app(BlockRegistry::class);
+
+        $expected = [
+            'hero' => HeroBlock::class,
+            'rich_text' => RichTextBlock::class,
+            'project_grid' => ProjectGridBlock::class,
+            'statistics' => StatisticsBlock::class,
+            'cta' => CtaBlock::class,
+            'gallery' => GalleryBlock::class,
+        ];
+
+        $this->assertSame(array_keys($expected), array_keys($registry->all()));
+
+        foreach ($expected as $type => $class) {
+            $this->assertTrue($registry->has($type), "Missing block [{$type}]");
+            $this->assertInstanceOf($class, $registry->get($type));
+        }
+    }
+
+    public function test_unknown_block_types_fail_closed(): void
+    {
+        $registry = app(BlockRegistry::class);
+
+        $this->assertFalse($registry->has('evil_script'));
+        $this->assertFalse($registry->has(''));
+        $this->assertNull($registry->get('evil_script'));
+        $this->assertNull($registry->get(''));
+    }
+
+    public function test_registering_a_duplicate_type_throws(): void
+    {
+        $registry = new BlockRegistry([new HeroBlock]);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $registry->register(new HeroBlock);
+    }
+
+    public function test_every_registered_block_declares_a_complete_contract(): void
+    {
+        $registry = app(BlockRegistry::class);
+
+        foreach ($registry->all() as $type => $block) {
+            $this->assertSame($type, $block->type(), "Registry key must match the block's type identifier");
+            $this->assertNotSame('', trim($block->label()), "{$type} needs a label");
+            $this->assertNotSame('', trim($block->category()), "{$type} needs a category");
+            $this->assertNotSame('', trim($block->description()), "{$type} needs a description");
+            $this->assertSame(Block::SCHEMA_VERSION, $block->schemaVersion(), "{$type} schema version drifted");
+            $this->assertSame('pages.blocks.'.str_replace('_', '-', $type), $block->view(), "{$type} view convention drifted");
+            $this->assertNotEmpty($block->formSchema(), "{$type} needs form components");
+            $this->assertNotEmpty($block->rules(), "{$type} needs validation rules");
+            $this->assertNotEmpty($block->allowedKeys(), "{$type} needs an allow-list");
+        }
+    }
+
+    public function test_grouped_categories_are_stable_and_complete(): void
+    {
+        $registry = app(BlockRegistry::class);
+
+        $grouped = $registry->grouped();
+
+        $this->assertSame(array_keys($grouped), array_values(array_unique(array_keys($grouped))));
+
+        $sorted = array_keys($grouped);
+        sort($sorted);
+        $this->assertSame($sorted, array_keys($grouped));
+        $this->assertSame(count($registry->all()), collect($grouped)->flatten()->count());
+    }
+}

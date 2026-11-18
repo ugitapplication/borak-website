@@ -18,6 +18,11 @@ class ViewPage extends ViewRecord
         return [
             EditAction::make()
                 ->authorize('update'),
+            Action::make('history')
+                ->label('History & review')
+                ->icon(Heroicon::OutlinedClock)
+                ->url(fn (Page $record): string => PageResource::getUrl('history', ['record' => $record]))
+                ->authorize('view'),
             Action::make('preview')
                 ->label('Preview')
                 ->icon(Heroicon::OutlinedEye)

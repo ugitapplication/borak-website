@@ -69,8 +69,12 @@ class PageRenderingTest extends TestCase
             ->get(route('admin.pages.preview', $page))
             ->assertOk()
             ->assertSee('Draft Preview')
-            ->assertSee('Draft body copy.')
             ->assertSee('Draft preview');
+
+        $this->actingAs($editor)
+            ->get(route('admin.pages.preview', $page).'?embed=1')
+            ->assertOk()
+            ->assertSee('Draft body copy.');
     }
 
     public function test_anonymous_user_cannot_preview_a_draft(): void

@@ -135,6 +135,22 @@ class Project extends Model
         return $this->morphMany(PublicationEvent::class, 'eventable')->latest('id');
     }
 
+    /**
+     * @return MorphMany<ContentRevision, $this>
+     */
+    public function revisions(): MorphMany
+    {
+        return $this->morphMany(ContentRevision::class, 'revisionable');
+    }
+
+    /**
+     * @return MorphMany<ContentReview, $this>
+     */
+    public function reviews(): MorphMany
+    {
+        return $this->morphMany(ContentReview::class, 'reviewable');
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(ProjectCategory::class, 'category_id');

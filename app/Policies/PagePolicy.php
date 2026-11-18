@@ -62,4 +62,19 @@ class PagePolicy
         return $actor->can(Permissions::PAGES_PUBLISH)
             && $page->isPublished();
     }
+
+    public function submitReview(User $actor, Page $page): bool
+    {
+        return $actor->can(Permissions::PAGES_UPDATE);
+    }
+
+    public function approveReview(User $actor, Page $page): bool
+    {
+        return $actor->can(Permissions::PAGES_APPROVE);
+    }
+
+    public function requestChanges(User $actor, Page $page): bool
+    {
+        return $actor->can(Permissions::PAGES_REJECT_REVIEW);
+    }
 }

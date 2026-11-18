@@ -36,6 +36,12 @@ final class Permissions
 
     public const PAGES_PUBLISH = 'pages.publish';
 
+    public const PAGES_SUBMIT_REVIEW = 'pages.submit_review';
+
+    public const PAGES_APPROVE = 'pages.approve';
+
+    public const PAGES_REJECT_REVIEW = 'pages.reject_review';
+
     public const MEDIA_VIEW = 'media.view';
 
     public const MEDIA_UPLOAD = 'media.upload';
@@ -61,6 +67,12 @@ final class Permissions
     public const PROJECTS_DELETE = 'projects.delete';
 
     public const PROJECTS_PUBLISH = 'projects.publish';
+
+    public const PROJECTS_SUBMIT_REVIEW = 'projects.submit_review';
+
+    public const PROJECTS_APPROVE = 'projects.approve';
+
+    public const PROJECTS_REJECT_REVIEW = 'projects.reject_review';
 
     public const PROJECT_CATEGORIES_VIEW = 'project_categories.view';
 
@@ -112,6 +124,9 @@ final class Permissions
             self::PAGES_UPDATE => 'Update pages',
             self::PAGES_DELETE => 'Delete pages',
             self::PAGES_PUBLISH => 'Publish and unpublish pages',
+            self::PAGES_SUBMIT_REVIEW => 'Submit pages for review',
+            self::PAGES_APPROVE => 'Approve pages for publication',
+            self::PAGES_REJECT_REVIEW => 'Request changes on pages',
             self::MEDIA_VIEW => 'View media',
             self::MEDIA_UPLOAD => 'Upload media',
             self::MEDIA_UPDATE => 'Update media',
@@ -125,6 +140,9 @@ final class Permissions
             self::PROJECTS_UPDATE => 'Update projects',
             self::PROJECTS_DELETE => 'Delete projects',
             self::PROJECTS_PUBLISH => 'Publish and unpublish projects',
+            self::PROJECTS_SUBMIT_REVIEW => 'Submit projects for review',
+            self::PROJECTS_APPROVE => 'Approve projects for publication',
+            self::PROJECTS_REJECT_REVIEW => 'Request changes on projects',
             self::PROJECT_CATEGORIES_VIEW => 'View project categories',
             self::PROJECT_CATEGORIES_CREATE => 'Create project categories',
             self::PROJECT_CATEGORIES_UPDATE => 'Update project categories',

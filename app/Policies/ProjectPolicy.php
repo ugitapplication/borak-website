@@ -69,4 +69,19 @@ class ProjectPolicy
         return $actor->can(Permissions::PROJECTS_PUBLISH)
             && $project->isPublished();
     }
+
+    public function submitReview(User $actor, Project $project): bool
+    {
+        return $actor->can(Permissions::PROJECTS_UPDATE);
+    }
+
+    public function approveReview(User $actor, Project $project): bool
+    {
+        return $actor->can(Permissions::PROJECTS_APPROVE);
+    }
+
+    public function requestChanges(User $actor, Project $project): bool
+    {
+        return $actor->can(Permissions::PROJECTS_REJECT_REVIEW);
+    }
 }

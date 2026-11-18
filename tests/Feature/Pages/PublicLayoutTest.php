@@ -89,7 +89,11 @@ class PublicLayoutTest extends TestCase
             ->get(route('admin.pages.preview', $page))
             ->assertOk()
             ->assertSee('noindex, nofollow', false)
-            ->assertSee('Draft preview')
+            ->assertSee('Draft preview');
+
+        $this->actingAs($this->userWithRole(Roles::EDITOR))
+            ->get(route('admin.pages.preview', $page).'?embed=1')
+            ->assertOk()
             ->assertSee('aria-label="Primary"', false)
             ->assertSee('<footer', false);
     }

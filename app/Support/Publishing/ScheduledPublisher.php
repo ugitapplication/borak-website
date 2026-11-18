@@ -7,9 +7,11 @@ use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Models\Page;
 use App\Models\Project;
+use App\Support\Reviews\ReviewIntegrity;
 use BackedEnum;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -18,6 +20,10 @@ use Throwable;
  * Each record is re-read under a row lock inside its own transaction and its
  * status is checked again before the transition, so concurrent or repeated
  * runs can never publish a record twice or emit duplicate audit events.
+ *
+ * Records that entered the editorial review workflow are not published
+ * unless their current content matches an explicitly approved revision;
+ * otherwise they stay scheduled and the skip is logged for attention.
  */
 final class ScheduledPublisher
 {
@@ -28,7 +34,7 @@ final class ScheduledPublisher
     ) {}
 
     /**
-     * @return array{pages: array{published: int, failed: int}, projects: array{published: int, failed: int}}
+     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}}
      */
     public function run(?DateTimeInterface $now = null): array
     {
@@ -54,7 +60,7 @@ final class ScheduledPublisher
 
     /**
      * @param  class-string<Page|Project>  $modelClass
-     * @return array{published: int, failed: int}
+     * @return array{published: int, failed: int, blocked: int}
      */
     private function publishDue(
         string $modelClass,
@@ -65,6 +71,7 @@ final class ScheduledPublisher
     ): array {
         $published = 0;
         $failed = 0;
+        $blocked = 0;
 
         $modelClass::query()
             ->where($statusColumn, $scheduledStatus->value)
@@ -79,17 +86,18 @@ final class ScheduledPublisher
                 $now,
                 &$published,
                 &$failed,
+                &$blocked,
             ): void {
                 foreach ($records as $record) {
                     try {
-                        $didPublish = DB::transaction(function () use (
+                        $outcome = DB::transaction(function () use (
                             $record,
                             $modelClass,
                             $statusColumn,
                             $scheduledStatus,
                             $publishedStatus,
                             $now,
-                        ): bool {
+                        ): string {
                             /** @var Page|Project|null $fresh */
                             $fresh = $modelClass::query()
                                 ->whereKey($record->getKey())
@@ -97,17 +105,30 @@ final class ScheduledPublisher
                                 ->first();
 
                             if (! $fresh instanceof $modelClass) {
-                                return false;
+                                return 'skipped';
                             }
 
                             if ($fresh->getAttribute($statusColumn) !== $scheduledStatus) {
-                                return false;
+                                return 'skipped';
                             }
 
                             $scheduledFor = $fresh->getAttribute('published_at');
 
                             if ($scheduledFor === null || $scheduledFor->gt($now)) {
-                                return false;
+                                return 'skipped';
+                            }
+
+                            $integrity = app(ReviewIntegrity::class);
+
+                            if ($integrity->hasReviewHistory($fresh)
+                                && ! $integrity->currentMatchesApproval($fresh)) {
+                                Log::warning('Scheduled publication blocked pending review approval.', [
+                                    'model' => $modelClass,
+                                    'id' => $fresh->getKey(),
+                                    'fingerprint' => $integrity->fingerprintOf($fresh),
+                                ]);
+
+                                return 'blocked';
                             }
 
                             $fresh->setAttribute($statusColumn, $publishedStatus);
@@ -120,12 +141,14 @@ final class ScheduledPublisher
                                 $scheduledFor,
                             );
 
-                            return true;
+                            return 'published';
                         });
 
-                        if ($didPublish) {
-                            $published++;
-                        }
+                        match ($outcome) {
+                            'published' => $published++,
+                            'blocked' => $blocked++,
+                            default => null,
+                        };
                     } catch (Throwable $exception) {
                         $failed++;
 
@@ -134,6 +157,6 @@ final class ScheduledPublisher
                 }
             });
 
-        return ['published' => $published, 'failed' => $failed];
+        return ['published' => $published, 'failed' => $failed, 'blocked' => $blocked];
     }
 }

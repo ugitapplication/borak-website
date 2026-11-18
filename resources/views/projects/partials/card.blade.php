@@ -5,7 +5,9 @@
         : null;
     $coverUrl = $coverMedia ? app(\App\Support\Media\MediaUrlResolver::class)->url($coverMedia, 'medium') : null;
     $location = collect([$project->area, $project->city])->filter(fn ($value) => filled($value))->implode(', ');
-    $summary = filled($project->short_description) ? \Illuminate\Support\Str::limit(trim(strip_tags($project->short_description)), 150) : null;
+    // Optional override so block-based grids can hide the summary; defaults to visible.
+    $showExcerpt = $showExcerpt ?? true;
+    $summary = $showExcerpt && filled($project->short_description) ? \Illuminate\Support\Str::limit(trim(strip_tags($project->short_description)), 150) : null;
 @endphp
 
 <article class="group flex flex-col overflow-hidden border border-line bg-surface transition-shadow hover:shadow-md">

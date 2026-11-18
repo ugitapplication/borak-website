@@ -8,6 +8,10 @@
  * styles do NOT live here.
  *
  * Consumed as: @import './design-system/tokens.css'; (before other layers)
+ *
+ * Family names are mirrored in config/design-system.php (PHP side, used by
+ * the Filament panel); keep them in sync — tests/Feature/DesignSystem/
+ * FontConsistencyTest enforces it.
  */
 
 @theme {

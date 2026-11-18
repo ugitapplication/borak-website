@@ -3,10 +3,14 @@
 namespace App\Filament\Resources\Projects\Pages;
 
 use App\Domain\Projects\Services\ProjectMediaUploadService;
+use App\Enums\PublicationStatus;
 use App\Filament\Resources\Projects\Concerns\PreparesProjectData;
 use App\Filament\Resources\Projects\ProjectResource;
+use App\Models\ContentRevision;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Revisions\ContentRevisionRecorder;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -97,6 +101,13 @@ class CreateProject extends CreateRecord
                 $this->syncProjectMedia($project);
                 $this->syncProjectAmenities($project);
                 $this->syncProjectProgress($project, $actor);
+
+                app(ContentRevisionRecorder::class)->record($project, $actor, 'Initial version.', ContentRevision::ORIGIN_CREATE);
+
+                if ($project->publication_status === PublicationStatus::Published
+                    || $project->publication_status === PublicationStatus::Scheduled) {
+                    app(ReviewIntegrity::class)->assertPublishable($project, 'data.content');
+                }
 
                 $this->recordPublicationEvent($project, null, null, $actor);
 

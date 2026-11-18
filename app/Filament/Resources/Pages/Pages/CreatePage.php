@@ -2,10 +2,15 @@
 
 namespace App\Filament\Resources\Pages\Pages;
 
+use App\Enums\PageStatus;
 use App\Filament\Resources\Pages\Concerns\PreparesPageData;
 use App\Filament\Resources\Pages\PageResource;
+use App\Models\ContentRevision;
 use App\Models\Page;
 use App\Models\User;
+use App\Support\Blocks\Block;
+use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Revisions\ContentRevisionRecorder;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -35,9 +40,13 @@ class CreatePage extends CreateRecord
 
         $data = $this->normalizePublication($data);
 
+        // Validates the blocks payload and strips it from $data; the rows are
+        // persisted inside handleRecordCreation's transaction.
+        $blockRows = $this->extractBlocksPayload($data);
+
         $candidate = new Page($data);
 
-        $this->guardStatusTransition($actor, $candidate);
+        $this->guardStatusTransition($actor, $candidate, blockRows: $blockRows);
 
         $data['created_by'] = $actor->getKey();
         $data['updated_by'] = $actor->getKey();
@@ -72,7 +81,20 @@ class CreatePage extends CreateRecord
                 throw $e;
             }
 
+            if ($this->pendingBlockRows !== null) {
+                $this->syncBlockRows($page, $this->pendingBlockRows, $actor);
+            }
+
             $this->syncPageMediaReferences($page);
+
+            app(ContentRevisionRecorder::class)->record($page, $actor, 'Initial version.', ContentRevision::ORIGIN_CREATE);
+
+            if ($page->status === PageStatus::Published || $page->status === PageStatus::Scheduled) {
+                app(ReviewIntegrity::class)->assertPublishable(
+                    $page,
+                    $page->content_type === Page::CONTENT_TYPE_BLOCKS ? Block::VALIDATION_KEY : 'data.content',
+                );
+            }
 
             $this->recordPublicationEvent($page, null, null, $actor);
 

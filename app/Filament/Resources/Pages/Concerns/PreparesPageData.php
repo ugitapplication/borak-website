@@ -4,7 +4,10 @@ namespace App\Filament\Resources\Pages\Concerns;
 
 use App\Enums\PageStatus;
 use App\Models\Page;
+use App\Models\PageBlock;
 use App\Models\User;
+use App\Support\Blocks\Block;
+use App\Support\Blocks\BlockRegistry;
 use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Pages\PageMediaReferenceExtractor;
 use App\Support\Permissions;
@@ -16,6 +19,19 @@ use Illuminate\Validation\ValidationException;
 
 trait PreparesPageData
 {
+    /**
+     * Block rows validated during the form mutation, awaiting persistence
+     * inside the same transaction as the Page write.
+     *
+     * @var array<int, array{uuid: string, block_type: string, sort_order: int, schema_version: int, config: array<string, mixed>, label: ?string, is_enabled: bool, media_ids: array<int, int>}>|null
+     */
+    protected ?array $pendingBlockRows = null;
+
+    /**
+     * @var array<int, int>|null
+     */
+    protected ?array $pendingBlockMediaIds = null;
+
     /**
      * Normalise the slug and status coming from the form.
      *
@@ -100,10 +116,255 @@ trait PreparesPageData
     }
 
     /**
+     * Pull the Builder's `blocks` payload out of the form data, validate it
+     * server-side end to end, and remember the rows for the persistence
+     * step so everything lands in one transaction.
+     *
+     * The payload shape is: list<array{type: string, data: array<string, mixed>}>.
+     * `data` carries the block configuration plus three administrative keys:
+     * `_key` (stable uuid chosen by the form), `_label` (optional internal
+     * label) and `_enabled` (visibility toggle).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<int, array{uuid: string, block_type: string, sort_order: int, schema_version: int, config: array<string, mixed>, label: ?string, is_enabled: bool, media_ids: array<int, int>}>
+     *
+     * @throws ValidationException
+     */
+    protected function extractBlocksPayload(array &$data): array
+    {
+        $payload = $data['blocks'] ?? null;
+        unset($data['blocks']);
+
+        if ($payload === null) {
+            $this->pendingBlockRows = null;
+            $this->pendingBlockMediaIds = null;
+
+            return [];
+        }
+
+        if (! is_array($payload)) {
+            throw ValidationException::withMessages([
+                Block::VALIDATION_KEY => 'The blocks payload is malformed.',
+            ]);
+        }
+
+        $registry = app(BlockRegistry::class);
+        $rows = [];
+        $seenUuids = [];
+
+        foreach (array_values($payload) as $index => $item) {
+            try {
+                if (! is_array($item) || ! is_string($item['type'] ?? null) || $item['type'] === '') {
+                    throw ValidationException::withMessages([
+                        Block::VALIDATION_KEY => 'A block is missing its type.',
+                    ]);
+                }
+
+                $type = $item['type'];
+                $definition = $registry->get($type);
+
+                if ($definition === null) {
+                    throw ValidationException::withMessages([
+                        Block::VALIDATION_KEY => "The block type [{$type}] is not supported.",
+                    ]);
+                }
+
+                $state = is_array($item['data'] ?? null) ? $item['data'] : [];
+
+                $administrativeLabel = $state['_label'] ?? null;
+                $enabled = $state['_enabled'] ?? true;
+                $key = $state['_key'] ?? null;
+
+                unset($state['_key'], $state['_label'], $state['_enabled']);
+
+                $config = $definition->validatedConfig($state);
+
+                $label = $this->normalizeAdministrativeLabel($administrativeLabel);
+                $isEnabled = $this->normalizeEnabled($enabled);
+                $uuid = $this->normalizeBlockUuid($key, $seenUuids);
+                $seenUuids[$uuid] = true;
+
+                $rows[] = [
+                    'uuid' => $uuid,
+                    'block_type' => $type,
+                    'sort_order' => $index,
+                    'schema_version' => $definition->schemaVersion(),
+                    'config' => $config,
+                    'label' => $label,
+                    'is_enabled' => $isEnabled,
+                    'media_ids' => $definition->mediaIds($config),
+                ];
+            } catch (ValidationException $e) {
+                throw ValidationException::withMessages([
+                    Block::VALIDATION_KEY => sprintf(
+                        'Block %d — %s',
+                        $index + 1,
+                        collect($e->errors())->flatten()->implode(' '),
+                    ),
+                ]);
+            }
+        }
+
+        $this->pendingBlockRows = $rows;
+        $this->pendingBlockMediaIds = collect($rows)
+            ->flatMap(fn (array $row): array => $row['media_ids'])
+            ->unique()
+            ->sort()
+            ->values()
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
+
+        return $rows;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function normalizeAdministrativeLabel(mixed $label): ?string
+    {
+        if ($label === null) {
+            return null;
+        }
+
+        if (! is_string($label) && ! is_numeric($label)) {
+            throw ValidationException::withMessages([
+                Block::VALIDATION_KEY => 'A block label must be text.',
+            ]);
+        }
+
+        $label = trim((string) $label);
+
+        if (mb_strlen($label) > 80) {
+            throw ValidationException::withMessages([
+                Block::VALIDATION_KEY => 'A block label may not be longer than 80 characters.',
+            ]);
+        }
+
+        return $label !== '' ? $label : null;
+    }
+
+    protected function normalizeEnabled(mixed $enabled): bool
+    {
+        if (is_bool($enabled)) {
+            return $enabled;
+        }
+
+        if (is_int($enabled) || $enabled === 0 || $enabled === 1) {
+            return (bool) $enabled;
+        }
+
+        if (is_string($enabled)) {
+            $filtered = filter_var($enabled, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+            return $filtered ?? true;
+        }
+
+        return true;
+    }
+
+    /**
+     * Accept the form-chosen uuid, or assign a fresh one when missing
+     * (newly added blocks) or duplicated (cloned blocks copy state verbatim).
+     *
+     * @param  array<string, bool>  $seenUuids
+     */
+    protected function normalizeBlockUuid(mixed $key, array $seenUuids): string
+    {
+        $uuid = is_string($key) && Str::isUuid($key)
+            ? strtolower($key)
+            : (string) Str::uuid();
+
+        if (isset($seenUuids[$uuid])) {
+            $uuid = (string) Str::uuid();
+        }
+
+        return $uuid;
+    }
+
+    /**
+     * Persist the validated rows onto the page. Runs inside the surrounding
+     * database transaction; removed blocks are deleted, retained blocks are
+     * upserted by their stable uuid, sort_order follows the form order.
+     *
+     * @param  array<int, array{uuid: string, block_type: string, sort_order: int, schema_version: int, config: array<string, mixed>, label: ?string, is_enabled: bool, media_ids: array<int, int>}>  $rows
+     */
+    protected function syncBlockRows(Page $page, array $rows, User $actor): void
+    {
+        $existing = $page->blocks()->get()->keyBy('uuid');
+
+        $keptUuids = [];
+
+        foreach ($rows as $row) {
+            $current = $existing->get($row['uuid']);
+
+            PageBlock::query()->updateOrCreate(
+                ['uuid' => $row['uuid']],
+                [
+                    'page_id' => $page->id,
+                    'block_type' => $row['block_type'],
+                    'sort_order' => $row['sort_order'],
+                    'schema_version' => $row['schema_version'],
+                    'config' => $row['config'],
+                    'label' => $row['label'],
+                    'is_enabled' => $row['is_enabled'],
+                    'created_by' => $current?->created_by ?? $actor->id,
+                    'updated_by' => $actor->id,
+                ],
+            );
+
+            $keptUuids[] = $row['uuid'];
+        }
+
+        $page->blocks()->whereNotIn('uuid', $keptUuids)->delete();
+
+        // Keep the in-memory relation consistent for the renderer and for
+        // isPublishable() after the save.
+        $page->unsetRelation('blocks');
+    }
+
+    /**
+     * Union of every media id referenced by the page's *persisted* blocks.
+     * The pending rows are preferred when present; otherwise the database is
+     * read (defensive fallback — normally the stash is filled by this point).
+     *
+     * @return array<int, int>
+     */
+    protected function blockMediaIds(Page $page): array
+    {
+        if ($this->pendingBlockMediaIds !== null) {
+            return $this->pendingBlockMediaIds;
+        }
+
+        $registry = app(BlockRegistry::class);
+        $ids = [];
+
+        foreach ($page->blocks()->get(['block_type', 'config']) as $row) {
+            $definition = $registry->get((string) $row->block_type);
+
+            if ($definition === null) {
+                continue;
+            }
+
+            try {
+                $ids = [...$ids, ...$definition->mediaIds((array) $row->config)];
+            } catch (\Throwable) {
+                // A malformed stored config must not silently extend the
+                // reference set; it is rejected at save and skipped at render.
+                continue;
+            }
+        }
+
+        $unique = array_unique(array_map('intval', $ids));
+        sort($unique);
+
+        return $unique;
+    }
+
+    /**
      * Enforce the publishing lifecycle on the server, independently of the
      * Filament action visibility.
      */
-    protected function guardStatusTransition(User $actor, Page $candidate, ?Page $original = null): void
+    protected function guardStatusTransition(User $actor, Page $candidate, ?Page $original = null, ?array $blockRows = null): void
     {
         $wasPublished = $original?->status === PageStatus::Published;
         $wasScheduled = $original?->status === PageStatus::Scheduled;
@@ -113,27 +374,63 @@ trait PreparesPageData
         $wasExposed = $wasPublished || $wasScheduled;
         $willBeExposed = $willBePublished || $willBeScheduled;
 
+        // Attach the publishability error to the field the editor can act on:
+        // the blocks field in builder mode, the rich text field otherwise.
+        $isBlocksCandidate = $candidate->content_type === Page::CONTENT_TYPE_BLOCKS;
+        $contentKey = $isBlocksCandidate ? Block::VALIDATION_KEY : 'data.content';
+        $contentMessage = $isBlocksCandidate
+            ? 'Add at least one enabled block before publishing or scheduling.'
+            : 'Add page content before publishing or scheduling.';
+
         if ($willBeExposed && ! $wasExposed) {
             abort_unless($actor->can(Permissions::PAGES_PUBLISH), 403);
 
-            if (! $candidate->isPublishable()) {
+            if (! $this->isCandidatePublishable($candidate, $blockRows)) {
                 throw ValidationException::withMessages([
-                    'data.content' => 'Add page content before publishing or scheduling.',
+                    $contentKey => $contentMessage,
                 ]);
             }
         }
 
         // A scheduled page must stay publishable: the scheduler will make it
         // public without any further review.
-        if ($willBeScheduled && ! $candidate->isPublishable()) {
+        if ($willBeScheduled && ! $this->isCandidatePublishable($candidate, $blockRows)) {
             throw ValidationException::withMessages([
-                'data.content' => 'Add page content before scheduling.',
+                $contentKey => $contentMessage,
             ]);
         }
 
         if ($wasExposed && ! $willBeExposed) {
             abort_unless($actor->can(Permissions::PAGES_PUBLISH), 403);
         }
+    }
+
+    /**
+     * Publishability check for a form candidate. Freshly created blocks
+     * pages have no persisted rows yet, so the pending payload is used
+     * when provided; otherwise the model's own rules apply.
+     *
+     * @param  array<int, array{is_enabled: bool, block_type: string}>|null  $blockRows
+     */
+    protected function isCandidatePublishable(Page $candidate, ?array $blockRows): bool
+    {
+        if ($candidate->content_type === Page::CONTENT_TYPE_BLOCKS && $blockRows !== null) {
+            if (blank($candidate->title) || blank($candidate->slug)) {
+                return false;
+            }
+
+            $registry = app(BlockRegistry::class);
+
+            foreach ($blockRows as $row) {
+                if ($row['is_enabled'] && $registry->has($row['block_type'])) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return $candidate->isPublishable();
     }
 
     /**
@@ -160,21 +457,30 @@ trait PreparesPageData
 
     /**
      * Replace the Page's content references with the public images currently
-     * present in its stored HTML.
+     * present in its stored HTML (rich text mode) and in its persisted blocks
+     * (page builder mode).
      *
-     * Must run inside the same database transaction as the Page write so a
-     * rejected or failed reference update rolls the content change back.
+     * Both fields are synced from their *stored* values, so switching
+     * composition modes never orphans the media the preserved content still
+     * references. Must run inside the same database transaction as the Page
+     * write so a rejected or failed reference update rolls everything back.
      */
     protected function syncPageMediaReferences(Page $page): void
     {
-        $ids = $page->content_type === Page::CONTENT_TYPE_HTML
-            ? app(PageMediaReferenceExtractor::class)->extract((string) $page->content)
-            : [];
+        if ($page->content_type === Page::CONTENT_TYPE_HTML) {
+            $ids = app(PageMediaReferenceExtractor::class)->extract((string) $page->content);
+
+            app(MediaReferenceSynchronizer::class)->sync(
+                $page,
+                PageMediaReferenceExtractor::REFERENCE_FIELD,
+                $ids,
+            );
+        }
 
         app(MediaReferenceSynchronizer::class)->sync(
             $page,
-            PageMediaReferenceExtractor::REFERENCE_FIELD,
-            $ids,
+            Block::MEDIA_REFERENCE_FIELD,
+            $this->blockMediaIds($page),
         );
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\PageStatus;
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Models\Media;
+use App\Models\MediaReference;
 use App\Models\Page;
 use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Media\MediaStorageService;
@@ -214,7 +215,7 @@ class PageMediaReferenceSyncTest extends TestCase
             );
 
             $this->assertSame(0, Page::count(), "Case [{$label}] created a page.");
-            $this->assertSame(0, \App\Models\MediaReference::count(), "Case [{$label}] created a reference.");
+            $this->assertSame(0, MediaReference::count(), "Case [{$label}] created a reference.");
         }
     }
 
@@ -246,7 +247,7 @@ class PageMediaReferenceSyncTest extends TestCase
         try {
             $extractor->extract($html);
 
-            $this->fail("Bare data-media-id attribute was accepted.");
+            $this->fail('Bare data-media-id attribute was accepted.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey(
                 PageMediaReferenceExtractor::VALIDATION_KEY,
@@ -265,7 +266,7 @@ class PageMediaReferenceSyncTest extends TestCase
         try {
             $extractor->extract($html);
 
-            $this->fail("data-media-id= (no value) attribute was accepted.");
+            $this->fail('data-media-id= (no value) attribute was accepted.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey(
                 PageMediaReferenceExtractor::VALIDATION_KEY,
@@ -283,7 +284,7 @@ class PageMediaReferenceSyncTest extends TestCase
         $this->assertDatabaseCount('media_references', 0);
     }
 
-    public function test_non_html_content_type_is_synchronized_with_an_empty_id_list(): void
+    public function test_non_html_content_type_preserves_the_stored_html_content_reference(): void
     {
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
@@ -297,9 +298,15 @@ class PageMediaReferenceSyncTest extends TestCase
         $this->updatePage($page, '<p>Blocks payload has no inline media ids</p>')
             ->assertHasNoFormErrors();
 
-        // syncPageMediaReferences must sync the content field to an empty list
-        // for non-HTML content, detaching the stale HTML reference.
-        $this->assertDatabaseCount('media_references', 0);
+        // The rich text payload is preserved while the page is in blocks
+        // mode, so the stored HTML's media reference must survive the
+        // save — the media is still in use by the preserved payload.
+        $this->assertDatabaseHas('media_references', [
+            'media_id' => $media->getKey(),
+            'referenceable_type' => $page->getMorphClass(),
+            'referenceable_id' => $page->getKey(),
+            'reference_field' => 'content',
+        ]);
         $this->assertSame(Page::CONTENT_TYPE_BLOCKS, (string) $page->fresh()->content_type);
     }
 

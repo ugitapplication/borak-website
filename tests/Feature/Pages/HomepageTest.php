@@ -109,8 +109,12 @@ class HomepageTest extends TestCase
             ->get(route('admin.pages.preview', $page))
             ->assertOk()
             ->assertSee('noindex, nofollow', false)
-            ->assertSee('Draft homepage body.')
-            ->assertSee('page--home', false)
             ->assertSee('Draft preview');
+
+        $this->actingAs($this->userWithRole(Roles::EDITOR))
+            ->get(route('admin.pages.preview', $page).'?embed=1')
+            ->assertOk()
+            ->assertSee('Draft homepage body.')
+            ->assertSee('page--home', false);
     }
 }

@@ -32,9 +32,9 @@ final class PageMediaReferenceExtractor
      * @throws ValidationException when any reference is malformed or resolves
      *                             to anything other than a public image
      */
-    public function extract(string $html): array
+    public function extract(string $html, string $errorKey = self::VALIDATION_KEY): array
     {
-        $this->guardAgainstMalformedAttributes($html);
+        $this->guardAgainstMalformedAttributes($html, $errorKey);
 
         $candidates = $this->attributeValues($html);
 
@@ -46,7 +46,7 @@ final class PageMediaReferenceExtractor
 
         foreach ($candidates as $value) {
             if (preg_match('/^[1-9][0-9]*$/', $value) !== 1) {
-                throw $this->invalidReference();
+                throw $this->invalidReference($errorKey);
             }
 
             $id = (int) $value;
@@ -54,7 +54,7 @@ final class PageMediaReferenceExtractor
             // Reject values that overflow the platform integer type instead
             // of silently resolving them to a different Media record.
             if ((string) $id !== $value) {
-                throw $this->invalidReference();
+                throw $this->invalidReference($errorKey);
             }
 
             $ids[$id] = $id;
@@ -76,7 +76,7 @@ final class PageMediaReferenceExtractor
             ->all();
 
         if (count($allowed) !== count($ids)) {
-            throw $this->unavailableReference();
+            throw $this->unavailableReference($errorKey);
         }
 
         sort($allowed);
@@ -84,7 +84,7 @@ final class PageMediaReferenceExtractor
         return $allowed;
     }
 
-    private function guardAgainstMalformedAttributes(string $html): void
+    private function guardAgainstMalformedAttributes(string $html, string $errorKey): void
     {
         // Detect bare attribute without '=' — malformed, reject instead of silently ignoring
         // Regex matches "data-media-id" followed by something that's NOT a word character/hyphen
@@ -96,14 +96,14 @@ final class PageMediaReferenceExtractor
         //  - data-media-id> (bare attribute at end of tag) -> matched, reject
         //  - data-media-id- (start of longer attribute name) -> NOT matched (good)
         if (preg_match('/\\bdata-media-id(?![\\w-])(?!\\s*=)/i', $html) === 1) {
-            throw $this->invalidReference();
+            throw $this->invalidReference($errorKey);
         }
 
         // Detect attribute with '=' but no value — malformed, reject instead of silently ignoring
         // Regex matches "data-media-id" followed by '=' then whitespace or end of string
         // This excludes data-media-id="123" etc. because those have non-whitespace after '='
         if (preg_match('/\\bdata-media-id\\s*=\\s*(?=\\s|>|$)/i', $html) === 1) {
-            throw $this->invalidReference();
+            throw $this->invalidReference($errorKey);
         }
     }
 
@@ -133,17 +133,17 @@ final class PageMediaReferenceExtractor
         );
     }
 
-    private function invalidReference(): ValidationException
+    private function invalidReference(string $errorKey): ValidationException
     {
         return ValidationException::withMessages([
-            self::VALIDATION_KEY => 'Page content contains an invalid image reference. Remove or replace it before saving.',
+            $errorKey => 'Page content contains an invalid image reference. Remove or replace it before saving.',
         ]);
     }
 
-    private function unavailableReference(): ValidationException
+    private function unavailableReference(string $errorKey): ValidationException
     {
         return ValidationException::withMessages([
-            self::VALIDATION_KEY => 'Page content references an image that is missing, private, not an image, or deleted. Remove or replace it before saving.',
+            $errorKey => 'Page content references an image that is missing, private, not an image, or deleted. Remove or replace it before saving.',
         ]);
     }
 }

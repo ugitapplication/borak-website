@@ -34,8 +34,8 @@ class AdminPanelProvider extends PanelProvider
             ->authGuard('web')
             ->viteTheme('resources/css/filament/admin/theme.css')
             // Self-hosted via the shared fonts.css in the theme; null URL keeps Filament from injecting external font links.
-            ->font('Instrument Sans', null, LocalFontProvider::class)
-            ->serifFont('Instrument Serif', null, LocalFontProvider::class)
+            ->font(config('design-system.fonts.sans'), null, LocalFontProvider::class)
+            ->serifFont(config('design-system.fonts.serif'), null, LocalFontProvider::class)
             ->brandName('BORAK')
             ->brandLogo(asset('logo.png'))
             ->brandLogoHeight('2.25rem')

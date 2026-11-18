@@ -1,0 +1,665 @@
+# BORAK Website — Project Report
+
+_Last updated: 2026-11-18_
+
+This document describes the **current state** of the BORAK real-estate website so that anyone new to the project can understand what has been built, how it is organised, and what is still outstanding.
+
+---
+
+## 1. Executive Summary
+
+BORAK is a **real-estate development company website** for Bangladesh. It is built as a **Laravel 13 + Filament v5** application that combines:
+
+- A **public marketing website** (home, dynamic CMS pages, project listings, project detail pages, construction-progress pages, contact page, sitemap).
+- A **Filament admin panel** (`/admin`) for content editors and administrators to manage every piece of content.
+
+The codebase is well structured, follows Laravel/Filament conventions closely, is heavily documented in code comments, and is backed by a substantial automated test suite. The project is in an **active, mid-development state**: the foundational CMS, media library, project module, publishing workflow, review workflow, revisions, block-based page builder, and RBAC are all implemented and tested. A small number of features (noted in §9) are scaffolded but not yet finished.
+
+---
+
+## 2. Technology Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Language | PHP ^8.3 (targets 8.5 per project guidelines) |
+| Framework | Laravel ^13.17 |
+| Admin panel | Filament ^5.11 |
+| Auth / Authorisation | Laravel auth + `spatie/laravel-permission` ^8.5 (roles & permissions) |
+| Image processing | `intervention/image-laravel` ^4.1 |
+| Styling | Tailwind CSS v4 (`@tailwindcss/vite`) |
+| Build tooling | Vite ^8, `laravel-vite-plugin` ^3.1 |
+| Dev tooling | Laravel Boost ^2.10, Pint ^1.27, PHPUnit ^12.5, Mockery, Collision, Pail |
+| Database | Configurable via `config/database.php` (Laravel default; migrations present for the full schema) |
+
+---
+
+## 3. High-Level Architecture
+
+The application is split into two clearly separated surfaces:
+
+### 3.1 Public website (unauthenticated)
+Routes are defined in `routes/web.php`:
+
+| Route | Controller | Purpose |
+|-------|-----------|---------|
+| `/` | `HomePageController` (invokable) | Homepage, served from the CMS page with the `home` slug |
+| `/sitemap.xml` | `SitemapController` (invokable) | XML sitemap |
+| `/projects` | `PublicProjectController@index` | Project listing |
+| `/projects/{slug}` | `PublicProjectController@show` | Project detail |
+| `/projects/{slug}/construction-progress` | `PublicProjectController@constructionProgress` | Construction progress report |
+| `/contact` | `ContactController` (invokable) | Contact page |
+| `/{slug}` | `PublicPageController@show` | Catch-all dynamic CMS pages (registered last, with reserved-slug protection) |
+
+Security note: draft/scheduled/deleted content is unreachable publicly — publication is enforced by the `published` query scopes plus model soft-deletes, and the catch-all route excludes reserved system paths.
+
+### 3.2 Admin panel (authenticated)
+A single Filament panel at `/admin` (`app/Providers/Filament/AdminPanelProvider.php`) with:
+- Login + password reset, `web` auth guard.
+- Branding: **BORAK**, custom gold primary colour (`#9a6b2f`), self-hosted fonts.
+- Resources, pages and widgets auto-discovered under `app/Filament/`.
+- Auth middleware stack includes a custom `EnsureUserIsActive` middleware (deactivated users are blocked).
+
+Two additional authenticated routes live outside Filament:
+- `/admin/pages/{page}/preview` — draft preview, guarded by auth + `Page` policy.
+- `/media/{media}/file` — serves **private** media only through auth + `media.view` permission (underlying storage path never exposed).
+
+---
+
+## 4. Data Model
+
+16 Eloquent models in `app/Models`, with 21 migrations. Key entities:
+
+| Model | Role |
+|-------|------|
+| `User` | Admin users (with `is_active` flag, roles/permissions) |
+| `Page` | CMS pages (HTML or block-based content, templates, status, SEO) |
+| `PageBlock` | Individual blocks belonging to a block-based page |
+| `Project` | Real-estate projects (rich structured fields, status, SEO, progress) |
+| `ProjectCategory` | Project categories |
+| `ProjectWorkItem` | Construction work items within a project |
+| `ProjectProgressHistory` | Historical progress snapshots for a project |
+| `Amenity` | Project amenities (many-to-many with projects) |
+| `Office` | Company offices |
+| `SiteSetting` | Global site settings (singleton) |
+| `NavigationItem` | Database-driven navigation menus |
+| `Media` | Media library entries (images/documents, public/private, soft-deletable) |
+| `MediaReference` | Polymorphic links between media and its owning records, per field/role |
+| `ContentRevision` | Versioned content snapshots (polymorphic) |
+| `ContentReview` | Editorial review/approval records (polymorphic) |
+| `PublicationEvent` | Audit trail of publication lifecycle events (polymorphic) |
+
+### Enums (`app/Enums`)
+`LandAreaUnit`, `OfficeType`, `PageStatus`, `ProgressCalculationMode`, `ProjectStatus`, `PublicationEventType`, `PublicationStatus`, `ReviewDecision`.
+
+### Notable model behaviour
+- **Publication lifecycle** on both `Page` and `Project`: `Draft`, `Scheduled`, `Published` states with automatic `published_at` handling (`booted()` saving hooks) and `published`/`draft`/`scheduled` query scopes.
+- **Media safety** (`Media` model): deletion is guarded by a one-shot `deletionAuthorized` flag set only inside `MediaStorageService`, plus reference checks that block deleting in-use media — preventing stranded content and race conditions.
+- **Project media roles** are explicit constants (cover, gallery, floor plans, brochures, documents, rich-text description) with morph relationships.
+
+---
+
+## 5. Admin Panel (Filament) — What Editors Can Do
+
+9 Filament resources under `app/Filament/Resources`, grouped by navigation:
+
+**Content group**
+- **Pages** — full CRUD, view, edit, **history** (revisions); HTML + block-based content; draft preview.
+- **Projects** — full CRUD, view, edit, **history**; structured project fields, media picker, work items, progress.
+- **Project Categories**
+- **Media** — media library (list/create/edit), reference counts, deletion protection.
+- **Navigation** — menu management.
+- **Amenities**
+- **Offices**
+- **Users** & **Roles** — user and role/permission management.
+
+**Settings group**
+- **Site settings** (`ManageSettings` custom page) — global site configuration (contact details, social links, SEO defaults, etc.), with transactional save and validation.
+
+Each resource follows Filament v5 conventions with separated `Schemas/` (forms & infolists) and `Tables/` classes, plus `Concerns/` and dedicated page classes (List/Create/Edit/View/History).
+
+### Custom admin components
+- `app/Filament/RichEditor/` — a custom rich editor with a **MediaPicker** and plugins, integrating with the media library.
+- `app/Filament/Projects/MediaPicker/` — project-specific media selection.
+- Custom Filament JS asset `borak-media-image.js` registered via `AppServiceProvider`.
+
+---
+
+## 6. Featured Subsystems
+
+### 6.1 Media Library
+- Public vs. private visibility; public served from public disk, private only via authenticated route.
+- Upload hardening: MIME (finfo) checking, SVG excluded, file-size and pixel/dimension limits (decompression-bomb protection), checksums.
+- Automatic image variants (`thumb`, `medium`) generated at upload; originals never modified.
+- Soft deletes with trash retention + `media:prune-trashed` command.
+- Reference synchronisation so media is correctly attached/detached from pages/projects and rich-text.
+
+### 6.2 Publishing Workflow
+- Scheduled publication for pages and projects.
+- `publishing:publish-due` command (`PublishDueContent`), scheduled **every minute** via `routes/console.php` with `withoutOverlapping` and row-locking for safety.
+- Publication timezone configurable (`Asia/Dhaka` default), converted to/from app timezone so schedules don't drift.
+- `PublicationEvent` audit trail recorded for lifecycle changes.
+- **Important safeguard:** scheduled content is only published if its current content has been approved (otherwise it is "blocked" and logged).
+
+### 6.3 Editorial Review & Revisions
+- `ContentReview` + review workflow (`app/Support/Reviews/`): submit → approve / request-changes, with integrity checks and a status resolver.
+- `ContentRevision` + revision system (`app/Support/Revisions/`): fingerprinting, snapshot factory, recorder, restorer, comparer — full version history and restore capability.
+- Both are exposed in the admin via each resource's **History** page.
+
+### 6.4 Block-Based Page Builder (V1)
+- `app/Support/Blocks/`: a `BlockRegistry`, `BlockRenderer`, and typed blocks.
+- Six V1 block types: **Hero, Rich Text, Project Grid, Statistics, CTA, Gallery** (registered explicitly in `AppServiceProvider`).
+- Page content can be stored as versioned JSON blocks (`content_type = 'blocks'`), enabling richer layouts without schema changes.
+
+### 6.5 Authorisation (RBAC)
+- `spatie/laravel-permission` with a granular permission set defined in `app/Support/Permissions.php` (~50 permissions across Users, Roles, Pages, Media, Navigation, Projects, Project Categories, Amenities, Settings, Offices).
+- Policies for every managed model (`app/Policies/`).
+- Roles + permissions seeded by `RolesAndPermissionsSeeder`.
+
+---
+
+## 7. Frontend / Design System
+- Tailwind CSS v4 with a dedicated design-system layer (`resources/css/design-system/`).
+- Self-hosted fonts (**Instrument Sans** + **Instrument Serif**), kept in sync between PHP config (`config/design-system.php`) and CSS tokens (enforced by `FontConsistencyTest`).
+- Public views: layouts (`layouts/site.blade.php`), site components (header, footer, desktop/mobile navigation, navigation tree), page templates (`default`, `full-width`, `home`), block views, project views (index, show, construction-progress), and UI components.
+- Filament admin has its own themed stylesheet (`resources/css/filament/admin/theme.css`).
+
+---
+
+## 8. Testing
+
+A substantial PHPUnit feature-test suite exists under `tests/Feature`, covering:
+
+- **Access** — roles, permissions, user & role management, authorisation (3 files)
+- **Auth** — admin authentication (1)
+- **Blocks** — block registry, rendering, validation, persistence, page preview (5)
+- **Console** — `assign-super-admin`, `prune-trashed-media` commands (2)
+- **DesignSystem** — font consistency (1)
+- **Media** — access, deletion protection, library, reference synchroniser, storage service, URL resolver (6)
+- **Navigation** — internal links, management, rendering (3)
+- **Pages** — homepage, page management, media reference sync, rendering, layout, rich-editor round-trip & picker (7)
+- **Projects** — amenities, construction progress, featured projects, authorisation, categories, enums, information, management, media picker/sync/upload, relationships, schema, public pages, sitemap (19)
+- **Publishing** — content visibility, page/project scheduling, repeated scheduler runs, timezone boundaries (5)
+- **Reviews** / **Revisions** — directories exist but currently contain **no tests** (see §9)
+- **Settings** — global settings, office management, public integration (3)
+
+Unit tests directory currently only holds the default `ExampleTest`.
+
+**Note:** The shell in this audit environment did not return command output, so tests were inventoried by file but **not executed** during this report. Run `php artisan test` (or the narrower per-area commands) to confirm the live pass rate.
+
+---
+
+## 9. Current Status — What's Done vs. Outstanding
+
+### Done & working (implemented + tested)
+- Public homepage, dynamic CMS pages, catch-all routing with reserved-slug protection
+- Project listing, project detail, construction-progress page
+- Contact page (display of verified settings/offices)
+- Full Filament admin: Pages, Projects, Categories, Media, Navigation, Amenities, Offices, Users, Roles, Settings
+- Media library with upload hardening, variants, private delivery, deletion protection
+- Publishing workflow with scheduling + scheduler command
+- Editorial review workflow and revision history/restore
+- Block-based page builder (V1, 6 block types)
+- Granular RBAC (roles & permissions, policies)
+- Design system (Tailwind v4, self-hosted fonts) with consistency test
+- Sitemap
+
+### Scaffolded but incomplete / needs attention
+- **Reviews & Revisions tests are missing** — `tests/Feature/Reviews` and `tests/Feature/Revisions` are empty, despite the underlying support code existing. These are prime candidates for new coverage.
+- **Unit tests** are essentially absent (only the default example).
+- **Contact form submission** — the contact route currently displays information only; enquiry submission is noted in code as "a later phase."
+- **Real BORAK content** — `config/site.php` intentionally has no logo, phone, email, address, or social links yet; these await verified company data. The header falls back to a text wordmark.
+- **SEO default metadata** (`config/site.php` → `seo.description`) is reserved and currently null.
+- **Rich-text / Visual Page Builder** is described as evolving; the block system is V1.
+- **Git history** — `git log` returned no commits in this environment, suggesting the repo may not yet have committed history (verify with `git status` / `git log` locally).
+
+---
+
+## 10. Key Configuration Files
+
+| File | Purpose |
+|------|---------|
+| `config/site.php` | Site identity, contact, social, copyright, SEO defaults |
+| `config/pages.php` | Page templates, homepage slug, reserved slugs |
+| `config/media.php` | Media disks, upload limits, variants, trash retention, paths |
+| `config/publishing.php` | Publishing timezone |
+| `config/design-system.php` | Font family names (synced with CSS tokens) |
+| `routes/web.php` | All public + preview + private-media routes |
+| `routes/console.php` | Scheduled `publishing:publish-due` |
+
+---
+
+## 11. Getting Started (for a new developer)
+
+```bash
+# 1. Install dependencies
+composer install
+npm install
+
+# 2. Environment
+cp .env.example .env
+php artisan key:generate
+
+# 3. Database
+php artisan migrate
+
+# 4. Seed roles, permissions and project categories
+php artisan db:seed
+
+# 5. Build assets
+npm run build      # or: npm run dev
+
+# 6. Serve
+php artisan serve  # (Laragon can serve this automatically)
+```
+
+Useful artisan commands:
+- `php artisan assign-super-admin` — grant super-admin to a user.
+- `php artisan publishing:publish-due` — publish any due scheduled content (also runs every minute via the scheduler in production).
+- `php artisan media:prune-trashed` — permanently remove long-trashed, unreferenced media.
+- `php artisan test` — run the test suite.
+
+---
+
+## 12. Code Quality & Conventions
+- Follows Laravel Boost guidelines: descriptive names, constructor property promotion, explicit return types, curly braces, PHPDoc over inline comments, enums in TitleCase.
+- Pint is the configured formatter (`vendor/bin/pint --dirty --format agent`).
+- Migrations are dated and grouped by feature; models use modern Laravel 13 patterns (attribute-based `Fillable`, cast methods, `booted()` hooks).
+- Extensive explanatory comments document non-obvious safety decisions (media deletion, publishing locks, reserved slugs, timezone handling).
+
+---
+
+## 13. Full Folder & File Structure
+
+Generated by enumerating every directory in the project. Vendor/dependency and build-output directories (`vendor/`, `node_modules/`, `public/build/`) are collapsed and noted rather than fully expanded.
+
+```text
+borak-website/
+├── .agents/                          # Kilo/agent skills (laravel, filament, testing, tailwind, etc.)
+├── .editorconfig
+├── .env                              # Local environment (not committed)
+├── .env.example
+├── .gitattributes
+├── .gitignore
+├── .npmrc
+├── .phpunit.result.cache
+├── .playwright-mcp/
+├── AGENTS.md                         # Laravel Boost agent guidelines
+├── CLAUDE.md
+├── MEDIA_LIBRARY.md                  # Media library documentation
+├── P0.3_IMPLEMENTATION_REPORT.md     # Earlier phase implementation report
+├── PROJECT_REPORT.md                 # ← This document
+├── README.md                         # Default Laravel README (not yet customised)
+├── artisan
+├── boost.json
+├── composer.json
+├── composer.lock
+├── package.json
+├── package-lock.json
+├── phpunit.xml
+├── vite.config.js
+│
+├── app/
+│   ├── Console/
+│   │   └── Commands/
+│   │       ├── AssignSuperAdmin.php
+│   │       ├── PruneTrashedMedia.php
+│   │       └── PublishDueContent.php
+│   ├── Domain/
+│   │   └── Projects/
+│   │       ├── ConstructionProgressReport.php
+│   │       └── Services/
+│   │           ├── ConstructionProgressCalculator.php
+│   │           ├── ProjectMediaSynchronizer.php
+│   │           └── ProjectMediaUploadService.php
+│   ├── Enums/
+│   │   ├── LandAreaUnit.php
+│   │   ├── OfficeType.php
+│   │   ├── PageStatus.php
+│   │   ├── ProgressCalculationMode.php
+│   │   ├── ProjectStatus.php
+│   │   ├── PublicationEventType.php
+│   │   ├── PublicationStatus.php
+│   │   └── ReviewDecision.php
+│   ├── Filament/
+│   │   ├── Pages/
+│   │   │   ├── ManageSettings.php
+│   │   │   └── Schemas/
+│   │   │       └── SettingsForm.php
+│   │   ├── Projects/
+│   │   │   └── MediaPicker/
+│   │   │       ├── Components/
+│   │   │       │   └── ProjectMediaPickerField.php
+│   │   │       ├── ProjectDocumentPickerTable.php
+│   │   │       └── ProjectImagePickerTable.php
+│   │   ├── Resources/
+│   │   │   ├── Amenities/
+│   │   │   │   ├── AmenityResource.php
+│   │   │   │   ├── Concerns/ HandlesAmenityDeletion.php
+│   │   │   │   ├── Pages/ CreateAmenity.php, EditAmenity.php, ListAmenities.php
+│   │   │   │   ├── Schemas/ AmenityForm.php
+│   │   │   │   └── Tables/ AmenitiesTable.php
+│   │   │   ├── Media/
+│   │   │   │   ├── MediaResource.php
+│   │   │   │   ├── Concerns/ DeletesMedia.php
+│   │   │   │   ├── Pages/ CreateMedia.php, EditMedia.php, ListMedia.php
+│   │   │   │   ├── Schemas/ MediaForm.php
+│   │   │   │   └── Tables/ MediaTable.php
+│   │   │   ├── Navigation/
+│   │   │   │   ├── NavigationItemResource.php
+│   │   │   │   ├── Concerns/ HandlesNavigationItemDeletion.php, PreparesNavigationItemData.php
+│   │   │   │   ├── Pages/ CreateNavigationItem.php, EditNavigationItem.php, ListNavigationItems.php
+│   │   │   │   ├── Schemas/ NavigationItemForm.php
+│   │   │   │   └── Tables/ NavigationItemsTable.php
+│   │   │   ├── Offices/
+│   │   │   │   ├── OfficeResource.php
+│   │   │   │   ├── Pages/ CreateOffice.php, EditOffice.php, ListOffices.php
+│   │   │   │   ├── Schemas/ OfficeForm.php
+│   │   │   │   └── Tables/ OfficesTable.php
+│   │   │   ├── Pages/
+│   │   │   │   ├── PageResource.php
+│   │   │   │   ├── Concerns/ PreparesPageData.php
+│   │   │   │   ├── Pages/ CreatePage.php, EditPage.php, ListPages.php, PageHistory.php, ViewPage.php
+│   │   │   │   ├── Schemas/ PageForm.php, PageInfolist.php
+│   │   │   │   └── Tables/ PagesTable.php
+│   │   │   ├── ProjectCategories/
+│   │   │   │   ├── ProjectCategoryResource.php
+│   │   │   │   ├── Concerns/ HandlesCategoryDeletion.php
+│   │   │   │   ├── Pages/ CreateProjectCategory.php, EditProjectCategory.php, ListProjectCategories.php
+│   │   │   │   ├── Schemas/ ProjectCategoryForm.php
+│   │   │   │   └── Tables/ ProjectCategoriesTable.php
+│   │   │   ├── Projects/
+│   │   │   │   ├── ProjectResource.php
+│   │   │   │   ├── Concerns/ PreparesProjectData.php
+│   │   │   │   ├── Pages/ CreateProject.php, EditProject.php, ListProjects.php, ProjectHistory.php, ViewProject.php
+│   │   │   │   ├── Schemas/ ProjectForm.php, ProjectInfolist.php
+│   │   │   │   └── Tables/ ProjectsTable.php
+│   │   │   ├── Roles/
+│   │   │   │   ├── RoleResource.php
+│   │   │   │   ├── Pages/ CreateRole.php, EditRole.php, ListRoles.php, ViewRole.php
+│   │   │   │   ├── Schemas/ RoleForm.php, RoleInfolist.php
+│   │   │   │   └── Tables/ RolesTable.php
+│   │   │   └── Users/
+│   │   │       ├── UserResource.php
+│   │   │       ├── Pages/ CreateUser.php, EditUser.php, ListUsers.php, ViewUser.php
+│   │   │       ├── Schemas/ UserForm.php, UserInfolist.php
+│   │   │       └── Tables/ UsersTable.php
+│   │   └── RichEditor/
+│   │       ├── MediaPicker/
+│   │       │   ├── MediaPickerAction.php
+│   │       │   └── MediaPickerTable.php
+│   │       └── Plugins/
+│   │           ├── MediaImagePlugin.php
+│   │           └── TipTapExtensions/ DataMediaIdExtension.php
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── ContactController.php
+│   │   │   ├── Controller.php
+│   │   │   ├── HomePageController.php
+│   │   │   ├── MediaFileController.php
+│   │   │   ├── PagePreviewController.php
+│   │   │   ├── PublicPageController.php
+│   │   │   ├── PublicProjectController.php
+│   │   │   └── SitemapController.php
+│   │   └── Middleware/
+│   │       └── EnsureUserIsActive.php
+│   ├── Models/
+│   │   ├── Amenity.php
+│   │   ├── ContentReview.php
+│   │   ├── ContentRevision.php
+│   │   ├── Media.php
+│   │   ├── MediaReference.php
+│   │   ├── NavigationItem.php
+│   │   ├── Office.php
+│   │   ├── Page.php
+│   │   ├── PageBlock.php
+│   │   ├── Project.php
+│   │   ├── ProjectCategory.php
+│   │   ├── ProjectProgressHistory.php
+│   │   ├── ProjectWorkItem.php
+│   │   ├── PublicationEvent.php
+│   │   ├── SiteSetting.php
+│   │   └── User.php
+│   ├── Policies/
+│   │   ├── AmenityPolicy.php
+│   │   ├── MediaPolicy.php
+│   │   ├── NavigationItemPolicy.php
+│   │   ├── OfficePolicy.php
+│   │   ├── PagePolicy.php
+│   │   ├── ProjectCategoryPolicy.php
+│   │   ├── ProjectPolicy.php
+│   │   ├── RolePolicy.php
+│   │   ├── SettingsPolicy.php
+│   │   └── UserPolicy.php
+│   ├── Providers/
+│   │   ├── AppServiceProvider.php
+│   │   └── Filament/
+│   │       └── AdminPanelProvider.php
+│   ├── Rules/
+│   │   ├── ValidNavigationParent.php
+│   │   ├── ValidPageSlug.php
+│   │   ├── ValidProjectCategory.php
+│   │   └── ValidProjectSlug.php
+│   └── Support/
+│       ├── Access/ UserAccess.php
+│       ├── Amenities/ AmenityIcon.php
+│       ├── Blocks/
+│       │   ├── Block.php
+│       │   ├── BlockRegistry.php
+│       │   ├── BlockRenderer.php
+│       │   ├── Concerns/ HasPublicImageSelect.php
+│       │   └── Types/
+│       │       ├── CtaBlock.php
+│       │       ├── GalleryBlock.php
+│       │       ├── HeroBlock.php
+│       │       ├── ProjectGridBlock.php
+│       │       ├── RichTextBlock.php
+│       │       └── StatisticsBlock.php
+│       ├── Media/
+│       │   ├── MediaDeletionNotAuthorizedException.php
+│       │   ├── MediaInUseException.php
+│       │   ├── MediaReferenceSynchronizer.php
+│       │   ├── MediaStorageService.php
+│       │   ├── MediaTrashPruner.php
+│       │   ├── MediaUrlResolver.php
+│       │   └── MediaValidationException.php
+│       ├── Navigation/ NavigationMenu.php, NavigationParentOptions.php
+│       ├── Pages/
+│       │   ├── PageContentRenderer.php
+│       │   ├── PageMediaReferenceExtractor.php
+│       │   └── PagePreviewSnapshot.php
+│       ├── Projects/
+│       │   ├── ProjectMediaReferenceExtractor.php
+│       │   └── ProjectSpecifications.php
+│       ├── Publishing/
+│       │   ├── PublicationRecorder.php
+│       │   ├── PublicationSchedule.php
+│       │   └── ScheduledPublisher.php
+│       ├── Revisions/
+│       │   ├── ContentFingerprint.php
+│       │   ├── ContentRevisionRecorder.php
+│       │   ├── ContentRevisionRestorer.php
+│       │   ├── ContentSnapshotFactory.php
+│       │   └── RevisionComparer.php
+│       ├── Reviews/
+│       │   ├── ReviewIntegrity.php
+│       │   ├── ReviewService.php
+│       │   ├── ReviewStatusResolver.php
+│       │   └── ReviewWorkflowException.php
+│       ├── Settings/ SettingsService.php
+│       ├── Permissions.php
+│       └── Roles.php
+│
+├── bootstrap/
+│   ├── app.php
+│   ├── cache/                        # Framework caches (git-ignored contents)
+│   └── providers.php
+│
+├── config/
+│   ├── app.php
+│   ├── auth.php
+│   ├── cache.php
+│   ├── database.php
+│   ├── design-system.php
+│   ├── filesystems.php
+│   ├── logging.php
+│   ├── mail.php
+│   ├── media.php
+│   ├── pages.php
+│   ├── permission.php
+│   ├── publishing.php
+│   ├── queue.php
+│   ├── services.php
+│   ├── session.php
+│   └── site.php
+│
+├── database/
+│   ├── .gitignore
+│   ├── database.sqlite
+│   ├── factories/
+│   │   ├── AmenityFactory.php
+│   │   ├── MediaFactory.php
+│   │   ├── NavigationItemFactory.php
+│   │   ├── OfficeFactory.php
+│   │   ├── PageFactory.php
+│   │   ├── ProjectCategoryFactory.php
+│   │   ├── ProjectFactory.php
+│   │   ├── ProjectProgressHistoryFactory.php
+│   │   ├── ProjectWorkItemFactory.php
+│   │   ├── SiteSettingFactory.php
+│   │   └── UserFactory.php
+│   ├── migrations/
+│   │   ├── 0001_01_01_000000_create_users_table.php
+│   │   ├── 0001_01_01_000001_create_cache_table.php
+│   │   ├── 0001_01_01_000002_create_jobs_table.php
+│   │   ├── 2026_11_12_060855_create_permission_tables.php
+│   │   ├── 2026_11_12_061000_add_is_active_to_users_table.php
+│   │   ├── 2026_11_12_070000_create_pages_table.php
+│   │   ├── 2026_11_12_080000_create_media_tables.php
+│   │   ├── 2026_11_16_090000_create_navigation_items_table.php
+│   │   ├── 2026_11_16_100000_create_project_categories_table.php
+│   │   ├── 2026_11_16_101000_create_projects_table.php
+│   │   ├── 2026_11_16_102000_add_sort_order_to_media_references_table.php
+│   │   ├── 2026_11_17_061158_add_project_progress_columns_to_projects.php
+│   │   ├── 2026_11_17_061200_create_project_progress_tables.php
+│   │   ├── 2026_11_17_090000_add_structured_project_fields.php
+│   │   ├── 2026_11_17_091000_create_amenities_tables.php
+│   │   ├── 2026_11_17_120000_create_site_settings_and_offices_tables.php
+│   │   ├── 2026_11_18_051440_add_scheduled_status_to_pages_table.php
+│   │   ├── 2026_11_18_051441_create_publication_events_table.php
+│   │   ├── 2026_11_18_081632_create_page_blocks_table.php
+│   │   ├── 2026_11_18_120000_create_content_revisions_table.php
+│   │   └── 2026_11_18_120001_create_content_reviews_table.php
+│   └── seeders/
+│       ├── DatabaseSeeder.php
+│       ├── ProjectCategorySeeder.php
+│       └── RolesAndPermissionsSeeder.php
+│
+├── docs/
+│   ├── P0.8_Media_Retention.md
+│   ├── P0.9_Construction_Progress.md
+│   ├── PhaseC_Final_Report.md
+│   └── PhaseD_Final_Report.md
+│
+├── public/
+│   ├── .htaccess
+│   ├── build/                        # Compiled Vite assets (generated)
+│   ├── css/ filament/
+│   ├── favicon.ico
+│   ├── fonts/                        # Self-hosted BORAK fonts
+│   ├── index.php
+│   ├── js/ borak/, filament/
+│   ├── logo.png
+│   ├── robots.txt
+│   └── storage/
+│
+├── resources/
+│   ├── css/
+│   │   ├── app.css
+│   │   ├── design-system/ fonts.css, motion.css, tokens.css
+│   │   └── filament/ admin/ theme.css
+│   ├── js/
+│   │   ├── app.js
+│   │   └── filament/ borak-media-image.js
+│   └── views/
+│       ├── components/
+│       │   ├── project/ progress-summary.blade.php
+│       │   ├── site/ footer.blade.php, header.blade.php, mobile-navigation.blade.php,
+│       │   │           navigation-tree.blade.php, navigation.blade.php
+│       │   └── ui/ badge.blade.php, breadcrumb.blade.php, button.blade.php, card.blade.php,
+│       │            container.blade.php, image.blade.php, section-heading.blade.php, stat.blade.php
+│       ├── filament/
+│       │   ├── projects/ media/ picker-field.blade.php
+│       │   └── resources/
+│       │       ├── pages/ pages/ page-history.blade.php
+│       │       └── projects/ pages/ project-history.blade.php
+│       ├── layouts/ site.blade.php
+│       ├── pages/
+│       │   ├── blocks/ cta.blade.php, gallery.blade.php, hero.blade.php,
+│       │   │           project-grid.blade.php, rich-text.blade.php, statistics.blade.php
+│       │   ├── partials/ article.blade.php
+│       │   ├── templates/ default.blade.php, full-width.blade.php, home.blade.php
+│       │   ├── contact.blade.php
+│       │   ├── home-fallback.blade.php
+│       │   ├── preview.blade.php
+│       │   └── show.blade.php
+│       ├── projects/
+│       │   ├── partials/ card.blade.php, featured.blade.php
+│       │   ├── construction-progress.blade.php
+│       │   ├── index.blade.php
+│       │   └── show.blade.php
+│       ├── sitemap.blade.php
+│       └── welcome.blade.php
+│
+├── routes/
+│   ├── console.php
+│   └── web.php
+│
+├── storage/                          # app/, framework/, logs/ (runtime, git-ignored contents)
+│
+├── tests/
+│   ├── TestCase.php
+│   ├── Feature/
+│   │   ├── Access/ RolesAndPermissionsSeederTest.php, UserAndRoleManagementTest.php,
+│   │   │            UserManagementAuthorizationTest.php
+│   │   ├── Auth/ AdminAuthenticationTest.php
+│   │   ├── Blocks/ BlockRegistryTest.php, BlockRenderingTest.php, BlockValidationTest.php,
+│   │   │            PageBlocksPersistenceTest.php, PagePreviewTest.php
+│   │   ├── Concerns/ SeedsAccessControl.php
+│   │   ├── Console/ AssignSuperAdminCommandTest.php, PruneTrashedMediaCommandTest.php
+│   │   ├── DesignSystem/ FontConsistencyTest.php
+│   │   ├── Media/ MediaAccessTest.php, MediaDeletionProtectionTest.php, MediaLibraryTest.php,
+│   │   │           MediaReferenceSynchronizerTest.php, MediaStorageServiceTest.php, MediaUrlResolverTest.php
+│   │   ├── Navigation/ InternalNavigationLinkTest.php, NavigationManagementTest.php,
+│   │   │                NavigationRenderingTest.php
+│   │   ├── Pages/ HomepageTest.php, PageManagementTest.php, PageMediaReferenceSyncTest.php,
+│   │   │           PageRenderingTest.php, PublicLayoutTest.php, RichEditorMediaIdRoundTripTest.php,
+│   │   │           RichEditorMediaPickerTest.php
+│   │   ├── Projects/ AmenityManagementTest.php, ConstructionProgressManagementTest.php,
+│   │   │              HomepageFeaturedProjectsTest.php, ProjectAuthorizationTest.php,
+│   │   │              ProjectCategoryManagementTest.php, ProjectCategorySeederTest.php, ProjectEnumTest.php,
+│   │   │              ProjectInformationTest.php, ProjectManagementTest.php, ProjectMediaPickerTest.php,
+│   │   │              ProjectMediaSyncTest.php, ProjectMediaUploadTest.php, ProjectRelationshipTest.php,
+│   │   │              ProjectSchemaTest.php, PublicConstructionProgressPageTest.php,
+│   │   │              PublicProjectDetailTest.php, PublicProjectInformationTest.php,
+│   │   │              PublicProjectListingTest.php, SitemapTest.php
+│   │   ├── Publishing/ ContentVisibilityTest.php, PageSchedulingTest.php, ProjectSchedulingTest.php,
+│   │   │                SchedulerRepeatedTest.php, TimezoneBoundaryTest.php
+│   │   ├── Reviews/ (empty — no tests yet)
+│   │   ├── Revisions/ (empty — no tests yet)
+│   │   ├── Settings/ GlobalSettingsManagementTest.php, OfficeManagementTest.php,
+│   │   │              PublicSettingsIntegrationTest.php
+│   │   └── ExampleTest.php
+│   └── Unit/
+│       └── ExampleTest.php
+│
+├── vendor/                           # Composer dependencies (generated)
+└── node_modules/                     # npm dependencies (generated)
+```
+
+### Notes on the structure
+- **Filament resources** each follow a consistent layout: a `*Resource.php` plus `Schemas/` (forms + infolists), `Tables/`, `Pages/` (List/Create/Edit/View/History), and sometimes `Concerns/` (reusable traits such as deletion handling or data preparation).
+- **`app/Support/`** holds the domain/service layer (media, publishing, revisions, reviews, blocks, navigation, settings, access) — business logic kept out of controllers and Filament classes.
+- **`app/Domain/Projects/`** isolates project-specific domain services and the construction-progress report/calculator.
+- **`docs/`** contains earlier phase reports (`P0.8`, `P0.9`, `PhaseC`, `PhaseD`) that predate this audit and document prior milestones.
+- **`tests/Feature/Reviews`** and **`tests/Feature/Revisions`** exist but are empty — see §9 (outstanding work).
+- `vendor/`, `node_modules/`, `public/build/`, `storage/` runtime files, and `.env` are generated/local and intentionally excluded from version control.

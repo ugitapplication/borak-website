@@ -6,13 +6,18 @@ use App\Domain\Projects\Services\ProjectMediaUploadService;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Projects\Concerns\PreparesProjectData;
 use App\Filament\Resources\Projects\ProjectResource;
+use App\Models\ContentRevision;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Publishing\PublicationSchedule;
+use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Revisions\ContentRevisionRecorder;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +34,12 @@ class EditProject extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('history')
+                ->label('History & review')
+                ->icon(Heroicon::OutlinedClock)
+                ->url(fn (): string => ProjectResource::getUrl('history', ['record' => $this->record]))
+                ->visible(fn (): bool => $this->record instanceof Project && ! $this->record->trashed())
+                ->authorize('view'),
             ViewAction::make()
                 ->authorize('view'),
             RestoreAction::make()
@@ -140,6 +151,16 @@ class EditProject extends EditRecord
                     $this->syncProjectMedia($record);
                     $this->syncProjectAmenities($record);
                     $this->syncProjectProgress($record, $actor);
+
+                    app(ContentRevisionRecorder::class)->record($record, $actor, null, ContentRevision::ORIGIN_SAVE);
+
+                    $willBeExposed = $record->publication_status === PublicationStatus::Published
+                        || $record->publication_status === PublicationStatus::Scheduled;
+                    $wasExposed = in_array($beforeStatus, [PublicationStatus::Published->value, PublicationStatus::Scheduled->value], true);
+
+                    if ($willBeExposed && ! $wasExposed) {
+                        app(ReviewIntegrity::class)->assertPublishable($record, 'data.content');
+                    }
 
                     $this->recordPublicationEvent($record, $beforeStatus, $beforePublishedAt, $actor);
                 }

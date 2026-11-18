@@ -3,6 +3,7 @@
 namespace App\Support\Pages;
 
 use App\Models\Page;
+use App\Support\Blocks\BlockRenderer;
 use Illuminate\Support\HtmlString;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
@@ -10,10 +11,10 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 /**
  * Single rendering boundary for stored page content.
  *
- * The admin editor writes HTML today; the future Visual Page Builder will
- * write versioned block JSON into the same `content` column. Keeping the
- * switch here means Filament's editor representation never leaks into the
- * public renderer.
+ * Legacy pages render their stored, sanitized HTML. Block pages render the
+ * page's enabled blocks through the shared block renderer, which applies
+ * the registry and a fresh server-side validation to every block before
+ * its partial is rendered.
  */
 final class PageContentRenderer
 {
@@ -21,7 +22,7 @@ final class PageContentRenderer
 
     public static function render(Page $page): HtmlString
     {
-        if (blank($page->content)) {
+        if (blank($page->content) && $page->content_type !== Page::CONTENT_TYPE_BLOCKS) {
             return new HtmlString('');
         }
 
@@ -29,8 +30,7 @@ final class PageContentRenderer
             Page::CONTENT_TYPE_HTML => new HtmlString(
                 self::sanitizer()->sanitize((string) $page->content),
             ),
-            // Block rendering is implemented in the Visual Page Builder phase.
-            Page::CONTENT_TYPE_BLOCKS => new HtmlString(''),
+            Page::CONTENT_TYPE_BLOCKS => app(BlockRenderer::class)->render($page),
             default => new HtmlString(''),
         };
     }

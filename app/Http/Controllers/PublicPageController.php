@@ -14,6 +14,14 @@ class PublicPageController extends Controller
             ->where('slug', $slug)
             ->firstOrFail();
 
+        if ($page->content_type === Page::CONTENT_TYPE_BLOCKS) {
+            // Enabled blocks in deterministic order — one query, shared with
+            // the block renderer so public rendering stays N+1-free.
+            $page->load([
+                'blocks' => fn ($query) => $query->where('is_enabled', true),
+            ]);
+        }
+
         return view('pages.show', [
             'page' => $page,
             'preview' => false,
