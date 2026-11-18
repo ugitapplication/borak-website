@@ -1,6 +1,7 @@
 @php
-    $siteName = config('site.name', config('app.name'));
-    $logo = config('site.logo');
+    $settings = app(\App\Support\Settings\SettingsService::class);
+    $siteName = $settings->companyName();
+    $logo = $settings->logoUrl();
     $navigation = app(\App\Support\Navigation\NavigationMenu::class)
         ->forLocation(\App\Models\NavigationItem::LOCATION_HEADER);
     $hasNavigation = $navigation->isNotEmpty();
@@ -10,7 +11,7 @@
     <div class="site-container flex h-16 items-center justify-between gap-6 md:h-20">
         <a href="{{ url('/') }}" class="flex shrink-0 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
             @if (filled($logo))
-                <img src="{{ asset($logo) }}" alt="{{ $siteName }}" class="h-9 w-auto">
+                <img src="{{ $logo }}" alt="{{ $siteName }}" class="h-9 w-auto">
             @else
                 <span class="text-base font-semibold tracking-[0.22em] text-ink uppercase">{{ $siteName }}</span>
             @endif

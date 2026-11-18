@@ -1,13 +1,17 @@
 @extends('layouts.site')
 
 @section('content')
+    @php
+        $settings = app(\App\Support\Settings\SettingsService::class);
+    @endphp
+
     <div class="container">
         <article class="page">
             <header class="page__header">
-                <h1>{{ config('site.name', config('app.name')) }}</h1>
+                <h1>{{ $settings->companyName() }}</h1>
 
-                @if (filled(config('site.tagline')))
-                    <p class="page__excerpt">{{ config('site.tagline') }}</p>
+                @if (filled($settings->tagline()))
+                    <p class="page__excerpt">{{ $settings->tagline() }}</p>
                 @endif
             </header>
 

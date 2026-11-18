@@ -98,7 +98,12 @@ class PageRenderingTest extends TestCase
             'title' => 'Reserved Contact',
         ]);
 
-        $this->get('/contact')->assertNotFound();
+        // `/contact` is now the dedicated contact route; the reserved CMS
+        // page must never be rendered there.
+        $this->get('/contact')
+            ->assertOk()
+            ->assertDontSee('Reserved Contact');
+
         $this->get('/login')->assertNotFound();
     }
 

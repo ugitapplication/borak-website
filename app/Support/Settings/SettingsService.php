@@ -1,0 +1,319 @@
+<?php
+
+namespace App\Support\Settings;
+
+use App\Models\Media;
+use App\Models\Office;
+use App\Models\SiteSetting;
+use App\Support\Media\MediaUrlResolver;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Single public accessor for site identity, contact details, social links,
+ * SEO defaults and office locations.
+ *
+ * Settings are cached as a safe, fully-resolved public snapshot. Only scalar
+ * values that are safe to expose (never media URLs or private data) are
+ * cached; logo and favicon are resolved fresh from their Media ID on each
+ * call so a missing, trashed or private record falls back gracefully.
+ *
+ * Empty settings fall back to config/site.php so the public site keeps
+ * working before anything is configured in the admin panel.
+ */
+final class SettingsService
+{
+    public const CACHE_KEY = 'site_settings.public';
+
+    public function __construct(
+        private readonly MediaUrlResolver $mediaUrls,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function snapshot(): array
+    {
+        try {
+            return Cache::rememberForever(self::CACHE_KEY, fn (): array => $this->buildSnapshot());
+        } catch (\Throwable) {
+            // A cache outage must never take the public site down; fall back to
+            // building the snapshot directly for this request.
+            return $this->buildSnapshot();
+        }
+    }
+
+    public static function forget(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    public function companyName(): string
+    {
+        return $this->snapshot()['company_name'];
+    }
+
+    public function tagline(): ?string
+    {
+        return $this->snapshot()['tagline'];
+    }
+
+    public function companyDescription(): ?string
+    {
+        return $this->snapshot()['company_description'];
+    }
+
+    public function primaryPhone(): ?string
+    {
+        return $this->snapshot()['primary_phone'];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function additionalPhones(): array
+    {
+        return $this->snapshot()['additional_phones'];
+    }
+
+    public function primaryEmail(): ?string
+    {
+        return $this->snapshot()['primary_email'];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function additionalEmails(): array
+    {
+        return $this->snapshot()['additional_emails'];
+    }
+
+    public function registeredAddress(): ?string
+    {
+        return $this->snapshot()['registered_address'];
+    }
+
+    public function generalContact(): ?string
+    {
+        return $this->snapshot()['general_contact'];
+    }
+
+    /**
+     * @return array<int, array{label: string, url: string}>
+     */
+    public function socialLinks(): array
+    {
+        return $this->snapshot()['social_links'];
+    }
+
+    public function seoTitle(): string
+    {
+        return $this->snapshot()['seo']['title'];
+    }
+
+    public function seoDescription(): ?string
+    {
+        return $this->snapshot()['seo']['description'];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function offices(): array
+    {
+        return $this->snapshot()['offices'];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function primaryOffice(): ?array
+    {
+        foreach ($this->offices() as $office) {
+            if ($office['is_primary']) {
+                return $office;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Footer contact payload, matching the previous config('site.contact')
+     * shape so existing views keep working. Only filled values are meaningful;
+     * consumers render what is present.
+     *
+     * @return array{phone: string|null, email: string|null, address: string|null}
+     */
+    public function contact(): array
+    {
+        return [
+            'phone' => $this->primaryPhone(),
+            'email' => $this->primaryEmail(),
+            'address' => $this->registeredAddress(),
+        ];
+    }
+
+    public function logoUrl(string $variant = 'medium'): ?string
+    {
+        $media = $this->publicMedia($this->snapshot()['logo_media_id']);
+
+        if ($media !== null) {
+            return $this->mediaUrls->url($media, $variant);
+        }
+
+        $logo = config('site.logo');
+
+        return filled($logo) ? (string) $logo : null;
+    }
+
+    public function faviconUrl(): ?string
+    {
+        $media = $this->publicMedia($this->snapshot()['favicon_media_id']);
+
+        if ($media === null) {
+            return null;
+        }
+
+        return $this->mediaUrls->url($media, 'thumb');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildSnapshot(): array
+    {
+        $settings = SiteSetting::query()->first();
+
+        return [
+            'company_name' => $this->string($settings?->company_name, config('site.name'), config('app.name')),
+            'tagline' => $this->nullableString($settings?->tagline, config('site.tagline')),
+            'company_description' => $this->nullableString($settings?->company_description),
+            'logo_media_id' => $settings?->logo_media_id !== null ? (int) $settings->logo_media_id : null,
+            'favicon_media_id' => $settings?->favicon_media_id !== null ? (int) $settings->favicon_media_id : null,
+            'primary_phone' => $this->nullableString($settings?->primary_phone, data_get(config('site.contact'), 'phone')),
+            'additional_phones' => $this->stringList($settings?->additional_phones),
+            'primary_email' => $this->nullableString($settings?->primary_email, data_get(config('site.contact'), 'email')),
+            'additional_emails' => $this->stringList($settings?->additional_emails),
+            'registered_address' => $this->nullableString($settings?->registered_address, data_get(config('site.contact'), 'address')),
+            'general_contact' => $this->nullableString($settings?->general_contact),
+            'social_links' => $this->buildSocialLinks($settings),
+            'seo' => [
+                'title' => $this->string(
+                    $settings?->seo_default_title,
+                    data_get(config('site.seo'), 'title'),
+                    config('site.name'),
+                    config('app.name'),
+                ),
+                'description' => $this->nullableString($settings?->seo_default_description, data_get(config('site.seo'), 'description')),
+            ],
+            'offices' => $this->buildOffices($settings),
+        ];
+    }
+
+    /**
+     * @return array<int, array{label: string, url: string}>
+     */
+    private function buildSocialLinks(?SiteSetting $settings): array
+    {
+        $links = [];
+
+        foreach ([
+            'Facebook' => $settings?->facebook_url,
+            'LinkedIn' => $settings?->linkedin_url,
+            'YouTube' => $settings?->youtube_url,
+            'Instagram' => $settings?->instagram_url,
+        ] as $label => $url) {
+            if (filled($url)) {
+                $links[] = ['label' => $label, 'url' => (string) $url];
+            }
+        }
+
+        if ($links === []) {
+            foreach ((array) config('site.social', []) as $link) {
+                if (is_array($link) && filled($link['url'] ?? null)) {
+                    $links[] = ['label' => (string) ($link['label'] ?? 'Link'), 'url' => (string) $link['url']];
+                }
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildOffices(?SiteSetting $settings): array
+    {
+        if ($settings === null) {
+            return [];
+        }
+
+        return $settings->offices()
+            ->active()
+            ->ordered()
+            ->get()
+            ->map(fn (Office $office): array => [
+                'name' => (string) $office->name,
+                'type' => $office->type->value,
+                'type_label' => $office->type->label(),
+                'address' => $office->address,
+                'phone' => $office->phone,
+                'email' => $office->email,
+                'business_hours' => $office->business_hours,
+                'latitude' => $office->latitude !== null ? (float) $office->latitude : null,
+                'longitude' => $office->longitude !== null ? (float) $office->longitude : null,
+                'is_primary' => (bool) $office->is_primary,
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function publicMedia(?int $id): ?Media
+    {
+        if ($id === null) {
+            return null;
+        }
+
+        $media = Media::query()->find($id);
+
+        return $media?->isPublic() ? $media : null;
+    }
+
+    private function string(?string ...$values): string
+    {
+        foreach ($values as $value) {
+            if (filled($value)) {
+                return (string) $value;
+            }
+        }
+
+        return '';
+    }
+
+    private function nullableString(mixed ...$values): ?string
+    {
+        foreach ($values as $value) {
+            if (filled($value)) {
+                return (string) $value;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function stringList(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map(static fn (mixed $item): string => trim((string) $item), $value),
+            static fn (string $item): bool => $item !== '',
+        ));
+    }
+}

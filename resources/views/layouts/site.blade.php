@@ -7,16 +7,42 @@
     @php
         $page = $page ?? null;
         $seo = $seo ?? [];
-        $seoTitle = $seo['title'] ?? $page?->seoTitle() ?? config('site.seo.title', config('site.name', config('app.name')));
-        $description = $seo['description'] ?? $page?->seoDescription() ?? config('site.seo.description');
+        $settings = app(\App\Support\Settings\SettingsService::class);
+        $seoTitle = $seo['title'] ?? $page?->seoTitle() ?? $settings->seoTitle();
+        $description = $seo['description'] ?? $page?->seoDescription() ?? $settings->seoDescription();
         $canonicalUrl = $seo['canonical'] ?? $page?->canonicalUrl() ?? url('/');
         $ogType = $seo['og_type'] ?? ($page?->slug === config('pages.home_slug') || $page === null ? 'website' : 'article');
         $ogImage = $seo['og_image'] ?? null;
         $robots = $seo['robots'] ?? null;
         $structuredData = $seo['structured_data'] ?? [];
+
+        if ($structuredData === []) {
+            $organization = array_filter([
+                '@context' => 'https://schema.org',
+                '@type' => 'Organization',
+                'name' => $settings->companyName(),
+                'url' => url('/'),
+                'description' => $settings->companyDescription() ?? $settings->tagline(),
+                'logo' => $settings->logoUrl(),
+                'telephone' => $settings->primaryPhone(),
+                'email' => $settings->primaryEmail(),
+            ], static fn (mixed $value): bool => filled($value));
+
+            $sameAs = array_column($settings->socialLinks(), 'url');
+
+            if ($sameAs !== []) {
+                $organization['sameAs'] = $sameAs;
+            }
+
+            $structuredData = [$organization];
+        }
     @endphp
 
     <title>{{ $seoTitle }}</title>
+
+    @if (filled($settings->faviconUrl()))
+        <link rel="icon" href="{{ $settings->faviconUrl() }}">
+    @endif
 
     @if ($description)
         <meta name="description" content="{{ $description }}">

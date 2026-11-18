@@ -1,9 +1,10 @@
 @php
-    $siteName = config('site.name', config('app.name'));
-    $tagline = config('site.tagline');
-    $logo = config('site.logo');
-    $contact = config('site.contact', []);
-    $social = config('site.social', []);
+    $settings = app(\App\Support\Settings\SettingsService::class);
+    $siteName = $settings->companyName();
+    $tagline = $settings->tagline();
+    $logo = $settings->logoUrl();
+    $contact = $settings->contact();
+    $social = $settings->socialLinks();
     $navigation = app(\App\Support\Navigation\NavigationMenu::class)
         ->forLocation(\App\Models\NavigationItem::LOCATION_FOOTER);
 
@@ -18,7 +19,7 @@
             <div class="md:col-span-5">
                 <div class="flex items-center gap-3">
                     @if (filled($logo))
-                        <img src="{{ asset($logo) }}" alt="{{ $siteName }}" class="h-8 w-auto">
+                        <img src="{{ $logo }}" alt="{{ $siteName }}" class="h-8 w-auto">
                     @else
                         <span class="text-sm font-semibold tracking-[0.22em] text-ink uppercase">{{ $siteName }}</span>
                     @endif

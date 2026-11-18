@@ -78,6 +78,18 @@ final class Permissions
 
     public const AMENITIES_DELETE = 'amenities.delete';
 
+    public const SETTINGS_VIEW = 'settings.view';
+
+    public const SETTINGS_UPDATE = 'settings.update';
+
+    public const OFFICES_VIEW = 'offices.view';
+
+    public const OFFICES_CREATE = 'offices.create';
+
+    public const OFFICES_UPDATE = 'offices.update';
+
+    public const OFFICES_DELETE = 'offices.delete';
+
     /**
      * @return array<string, string>
      */
@@ -121,6 +133,12 @@ final class Permissions
             self::AMENITIES_CREATE => 'Create amenities',
             self::AMENITIES_UPDATE => 'Update amenities',
             self::AMENITIES_DELETE => 'Delete amenities',
+            self::SETTINGS_VIEW => 'View site settings',
+            self::SETTINGS_UPDATE => 'Update site settings',
+            self::OFFICES_VIEW => 'View offices',
+            self::OFFICES_CREATE => 'Create offices',
+            self::OFFICES_UPDATE => 'Update offices',
+            self::OFFICES_DELETE => 'Delete offices',
         ];
     }
 
@@ -146,6 +164,8 @@ final class Permissions
             'Projects' => self::projectOptions(),
             'Project Categories' => self::projectCategoryOptions(),
             'Amenities' => self::amenityOptions(),
+            'Settings' => self::settingsOptions(),
+            'Offices' => self::officeOptions(),
         ];
     }
 
@@ -241,6 +261,30 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'amenities.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function settingsOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'settings.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function officeOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'offices.'),
             ARRAY_FILTER_USE_KEY,
         );
     }

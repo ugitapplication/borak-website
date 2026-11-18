@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PagePreviewController;
@@ -31,6 +32,18 @@ Route::get('/projects', [PublicProjectController::class, 'index'])
 Route::get('/projects/{slug}', [PublicProjectController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->name('projects.show');
+
+/*
+|--------------------------------------------------------------------------
+| Public contact
+|--------------------------------------------------------------------------
+|
+| Exposes verified settings and office data. Enquiry submission is a later
+| phase. `contact` is a reserved slug, so no CMS page can claim this path.
+|
+*/
+
+Route::get('/contact', ContactController::class)->name('contact');
 
 /*
 |--------------------------------------------------------------------------

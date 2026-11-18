@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Support\Media\MediaUrlResolver;
 use App\Support\Projects\ProjectSpecifications;
+use App\Support\Settings\SettingsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
@@ -46,15 +47,17 @@ class PublicProjectController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        $settings = app(SettingsService::class);
+
         return view('projects.index', [
             'projects' => $projects,
             'categories' => $categories,
             'activeCategory' => $activeCategory,
             'seo' => [
-                'title' => ($activeCategory?->name ?? 'Projects').' — '.config('site.name', config('app.name')),
+                'title' => ($activeCategory?->name ?? 'Projects').' — '.$settings->companyName(),
                 'description' => filled($activeCategory?->description)
                     ? (string) $activeCategory->description
-                    : config('site.tagline'),
+                    : $settings->tagline(),
                 'canonical' => $activeCategory instanceof ProjectCategory
                     ? route('projects.index', ['category' => $activeCategory->slug])
                     : route('projects.index'),
@@ -101,7 +104,7 @@ class PublicProjectController extends Controller
             ? url(app(MediaUrlResolver::class)->url($cover, 'original'))
             : null;
 
-        $siteName = (string) config('site.name', config('app.name'));
+        $siteName = app(SettingsService::class)->companyName();
 
         $workItems = $project->workItems;
 
