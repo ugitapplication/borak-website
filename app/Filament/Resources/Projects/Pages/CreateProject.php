@@ -36,6 +36,8 @@ class CreateProject extends CreateRecord
         $data['project_status'] = $projectStatus->value;
         $data['publication_status'] = $publicationStatus->value;
 
+        $data = $this->normalizePublication($data);
+
         $data = $this->extractMediaSelections($data);
         $data = $this->extractAmenitySelections($data);
         $data = $this->extractProgressData($data);
@@ -95,6 +97,8 @@ class CreateProject extends CreateRecord
                 $this->syncProjectMedia($project);
                 $this->syncProjectAmenities($project);
                 $this->syncProjectProgress($project, $actor);
+
+                $this->recordPublicationEvent($project, null, null, $actor);
 
                 return $project;
             });

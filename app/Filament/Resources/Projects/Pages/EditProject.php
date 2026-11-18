@@ -3,10 +3,12 @@
 namespace App\Filament\Resources\Projects\Pages;
 
 use App\Domain\Projects\Services\ProjectMediaUploadService;
+use App\Enums\PublicationStatus;
 use App\Filament\Resources\Projects\Concerns\PreparesProjectData;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\Publishing\PublicationSchedule;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
@@ -54,7 +56,13 @@ class EditProject extends EditRecord
 
         $data = $this->fillMediaSelections($data, $record);
 
-        return $this->fillProgressData($this->fillAmenitySelections($data, $record), $record);
+        $data = $this->fillProgressData($this->fillAmenitySelections($data, $record), $record);
+
+        if ($record->publication_status === PublicationStatus::Scheduled) {
+            $data['scheduled_for'] = PublicationSchedule::toLocalString($record->published_at);
+        }
+
+        return $data;
     }
 
     /**
@@ -73,6 +81,8 @@ class EditProject extends EditRecord
         $data['project_status'] = $projectStatus->value;
         $data['publication_status'] = $publicationStatus->value;
         $data['updated_by'] = $actor->getKey();
+
+        $data = $this->normalizePublication($data, $this->record);
 
         $data = $this->extractMediaSelections($data);
         $data = $this->extractAmenitySelections($data);
@@ -103,8 +113,11 @@ class EditProject extends EditRecord
 
         $uploads = $this->storeProjectMediaUploads($actor);
 
+        $beforeStatus = $record instanceof Project ? $record->publication_status->value : null;
+        $beforePublishedAt = $record instanceof Project ? $record->published_at : null;
+
         try {
-            return DB::transaction(function () use ($record, $data, $actor): Model {
+            return DB::transaction(function () use ($record, $data, $actor, $beforeStatus, $beforePublishedAt): Model {
                 try {
                     $record = parent::handleRecordUpdate($record, $data);
                 } catch (PDOException $e) {
@@ -127,6 +140,8 @@ class EditProject extends EditRecord
                     $this->syncProjectMedia($record);
                     $this->syncProjectAmenities($record);
                     $this->syncProjectProgress($record, $actor);
+
+                    $this->recordPublicationEvent($record, $beforeStatus, $beforePublishedAt, $actor);
                 }
 
                 return $record;

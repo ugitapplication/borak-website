@@ -7,6 +7,7 @@ use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -62,6 +63,14 @@ class ProjectFactory extends Factory
         return $this->state(fn (): array => [
             'publication_status' => PublicationStatus::Published,
             'published_at' => now(),
+        ]);
+    }
+
+    public function scheduled(?DateTimeInterface $publishedAt = null): static
+    {
+        return $this->state(fn (): array => [
+            'publication_status' => PublicationStatus::Scheduled,
+            'published_at' => $publishedAt ?? now()->addDay(),
         ]);
     }
 }

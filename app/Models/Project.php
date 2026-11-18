@@ -120,8 +120,19 @@ class Project extends Model
                 return;
             }
 
+            // Scheduled projects keep their planned publication datetime so
+            // the scheduler (and the published scope) can act on it later.
+            if ($project->publication_status === PublicationStatus::Scheduled) {
+                return;
+            }
+
             $project->published_at = null;
         });
+    }
+
+    public function publicationEvents(): MorphMany
+    {
+        return $this->morphMany(PublicationEvent::class, 'eventable')->latest('id');
     }
 
     public function category(): BelongsTo
@@ -298,6 +309,13 @@ class Project extends Model
         return $query->where('publication_status', PublicationStatus::Draft->value);
     }
 
+    public function scopeScheduled(Builder $query): Builder
+    {
+        return $query
+            ->where('publication_status', PublicationStatus::Scheduled->value)
+            ->whereNotNull('published_at');
+    }
+
     public function scopeFeatured(Builder $query): Builder
     {
         return $query->where('is_featured', true);
@@ -323,6 +341,12 @@ class Project extends Model
     public function isDraft(): bool
     {
         return $this->publication_status === PublicationStatus::Draft;
+    }
+
+    public function isScheduled(): bool
+    {
+        return $this->publication_status === PublicationStatus::Scheduled
+            && $this->published_at !== null;
     }
 
     public function publicUrl(): string

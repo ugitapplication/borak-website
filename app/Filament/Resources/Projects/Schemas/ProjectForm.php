@@ -16,6 +16,7 @@ use App\Rules\ValidProjectCategory;
 use App\Rules\ValidProjectSlug;
 use App\Support\Permissions;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
@@ -424,7 +425,7 @@ class ProjectForm
                                     ])
                                     ->columns(2),
                                 Section::make('Publication')
-                                    ->description('Drafts stay private. Publishing makes the project visible on the site.')
+                                    ->description('Drafts stay private. Scheduled projects go live automatically at the chosen time. Publishing makes the project visible on the site.')
                                     ->schema([
                                         Select::make('publication_status')
                                             ->label('Publication status')
@@ -432,10 +433,20 @@ class ProjectForm
                                             ->default(PublicationStatus::Draft->value)
                                             ->required()
                                             ->native(false)
+                                            ->live()
                                             ->helperText(fn (): string => self::canPublish()
-                                                ? 'Save the draft first, then use the Publish action.'
-                                                : 'You can save drafts. A user with publish permission must publish the project.'),
-                                    ]),
+                                                ? 'Publish immediately, or schedule it for later.'
+                                                : 'You can save drafts. A user with publish permission must publish or schedule the project.'),
+                                        DateTimePicker::make('scheduled_for')
+                                            ->label('Publish at')
+                                            ->seconds(false)
+                                            ->native(false)
+                                            ->displayFormat('d M Y, H:i')
+                                            ->required(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
+                                            ->visible(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
+                                            ->helperText('Entered in '.config('publishing.timezone').' and must be in the future.'),
+                                    ])
+                                    ->columns(2),
                             ]),
                     ]),
             ]);

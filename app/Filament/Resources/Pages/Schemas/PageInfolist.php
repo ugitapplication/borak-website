@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Enums\PageStatus;
+use App\Enums\PublicationEventType;
 use App\Models\Page;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -25,12 +27,17 @@ class PageInfolist
                         TextEntry::make('status')
                             ->badge()
                             ->formatStateUsing(fn (PageStatus $state): string => $state->label())
-                            ->color(fn (PageStatus $state): string => $state === PageStatus::Published ? 'success' : 'gray'),
+                            ->color(fn (PageStatus $state): string => match ($state) {
+                                PageStatus::Published => 'success',
+                                PageStatus::Scheduled => 'warning',
+                                PageStatus::Draft => 'gray',
+                            }),
                         TextEntry::make('template')
                             ->formatStateUsing(fn (?string $state): string => config('pages.templates.'.$state, $state ?? 'Default')),
                         TextEntry::make('published_at')
-                            ->dateTime()
-                            ->placeholder('Not published'),
+                            ->label('Publication time')
+                            ->dateTime(timezone: config('publishing.timezone'))
+                            ->placeholder('Not scheduled'),
                         TextEntry::make('excerpt')
                             ->placeholder('No summary')
                             ->columnSpanFull(),
@@ -58,6 +65,34 @@ class PageInfolist
                     ])
                     ->columns(2)
                     ->collapsible(),
+                Section::make('Publication history')
+                    ->schema([
+                        RepeatableEntry::make('publicationEvents')
+                            ->hiddenLabel()
+                            ->placeholder('No publication events yet')
+                            ->schema([
+                                TextEntry::make('event')
+                                    ->badge()
+                                    ->formatStateUsing(fn (PublicationEventType $state): string => $state->label())
+                                    ->color(fn (PublicationEventType $state): string => $state->color()),
+                                TextEntry::make('scheduled_for')
+                                    ->label('Scheduled for')
+                                    ->dateTime(timezone: config('publishing.timezone'))
+                                    ->placeholder('—'),
+                                TextEntry::make('actor.name')
+                                    ->label('By')
+                                    ->placeholder('Scheduler'),
+                                TextEntry::make('created_at')
+                                    ->label('Recorded')
+                                    ->dateTime(timezone: config('publishing.timezone')),
+                                TextEntry::make('remarks')
+                                    ->hiddenLabel()
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(4),
+                    ])
+                    ->collapsible()
+                    ->collapsed(),
                 Section::make('Audit')
                     ->schema([
                         TextEntry::make('creator.name')

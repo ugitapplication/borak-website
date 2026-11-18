@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Pages\Tables;
 
 use App\Enums\PageStatus;
 use App\Models\Page;
+use App\Support\Publishing\PublicationRecorder;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -36,13 +37,17 @@ class PagesTable
                 TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (PageStatus $state): string => $state->label())
-                    ->color(fn (PageStatus $state): string => $state === PageStatus::Published ? 'success' : 'gray')
+                    ->color(fn (PageStatus $state): string => match ($state) {
+                        PageStatus::Published => 'success',
+                        PageStatus::Scheduled => 'warning',
+                        PageStatus::Draft => 'gray',
+                    })
                     ->sortable(),
                 TextColumn::make('template')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('published_at')
-                    ->label('Published')
-                    ->dateTime()
+                    ->label(fn (): string => 'Publication time')
+                    ->dateTime(timezone: config('publishing.timezone'))
                     ->placeholder('Not published')
                     ->sortable(),
                 TextColumn::make('creator.name')
@@ -82,24 +87,74 @@ class PagesTable
                 EditAction::make()
                     ->authorize('update'),
                 Action::make('publish')
-                    ->label('Publish')
+                    ->label(fn (Page $record): string => $record->isScheduled() ? 'Publish now' : 'Publish')
                     ->icon(Heroicon::OutlinedRocketLaunch)
                     ->color('success')
                     ->requiresConfirmation()
-                    ->visible(fn (Page $record): bool => $record->isDraft())
+                    ->modalDescription(fn (Page $record): string => $record->isScheduled()
+                        ? 'This page is scheduled. Publishing now ignores the scheduled time and makes it public immediately.'
+                        : 'The page will become publicly accessible immediately.')
+                    ->visible(fn (Page $record): bool => $record->isDraft() || $record->isScheduled())
                     ->authorize('publish')
                     ->action(function (Page $record): void {
                         Gate::authorize('publish', $record);
 
+                        $beforeStatus = $record->status->value;
+                        $beforePublishedAt = $record->published_at;
+
                         $record->update([
                             'status' => PageStatus::Published,
+                            'published_at' => now(),
                             'updated_by' => Auth::id(),
                         ]);
+
+                        app(PublicationRecorder::class)->recordStatusChange(
+                            $record,
+                            $beforeStatus,
+                            $record->status->value,
+                            $beforePublishedAt,
+                            $record->published_at,
+                            Auth::user(),
+                        );
 
                         Notification::make()
                             ->success()
                             ->title('Page published')
                             ->body('The page is now publicly accessible.')
+                            ->send();
+                    }),
+                Action::make('cancel_schedule')
+                    ->label('Cancel schedule')
+                    ->icon(Heroicon::OutlinedCalendarDays)
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalDescription('The page will stay private as a draft.')
+                    ->visible(fn (Page $record): bool => $record->isScheduled())
+                    ->authorize('cancelSchedule')
+                    ->action(function (Page $record): void {
+                        Gate::authorize('cancelSchedule', $record);
+
+                        $beforeStatus = $record->status->value;
+                        $beforePublishedAt = $record->published_at;
+
+                        $record->update([
+                            'status' => PageStatus::Draft,
+                            'updated_by' => Auth::id(),
+                        ]);
+
+                        app(PublicationRecorder::class)->recordStatusChange(
+                            $record,
+                            $beforeStatus,
+                            $record->status->value,
+                            $beforePublishedAt,
+                            $record->published_at,
+                            Auth::user(),
+                        );
+
+                        Notification::make()
+                            ->success()
+                            ->title('Schedule cancelled')
+                            ->body('The page is now a private draft.')
                             ->send();
                     }),
                 Action::make('unpublish')
@@ -112,10 +167,22 @@ class PagesTable
                     ->action(function (Page $record): void {
                         Gate::authorize('unpublish', $record);
 
+                        $beforeStatus = $record->status->value;
+                        $beforePublishedAt = $record->published_at;
+
                         $record->update([
                             'status' => PageStatus::Draft,
                             'updated_by' => Auth::id(),
                         ]);
+
+                        app(PublicationRecorder::class)->recordStatusChange(
+                            $record,
+                            $beforeStatus,
+                            $record->status->value,
+                            $beforePublishedAt,
+                            $record->published_at,
+                            Auth::user(),
+                        );
 
                         Notification::make()
                             ->success()

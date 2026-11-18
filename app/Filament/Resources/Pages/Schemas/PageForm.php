@@ -7,6 +7,7 @@ use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Models\User;
 use App\Rules\ValidPageSlug;
 use App\Support\Permissions;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -68,16 +69,25 @@ class PageForm
                     ])
                     ->columns(2),
                 Section::make('Publishing')
-                    ->description('Drafts stay private. Publishing makes the page available at its public URL.')
+                    ->description('Drafts stay private. Scheduled pages go live automatically at the chosen time. Publishing makes the page available at its public URL.')
                     ->schema([
                         Select::make('status')
                             ->options(fn (): array => self::publishOptions())
                             ->default(PageStatus::Draft->value)
                             ->required()
                             ->native(false)
+                            ->live()
                             ->helperText(fn (): string => self::canPublish()
-                                ? 'Publish only when the page is complete.'
-                                : 'You can save drafts. A user with publish permission must publish the page.'),
+                                ? 'Publish only when the page is complete, or schedule it for later.'
+                                : 'You can save drafts. A user with publish permission must publish or schedule the page.'),
+                        DateTimePicker::make('scheduled_for')
+                            ->label('Publish at')
+                            ->seconds(false)
+                            ->native(false)
+                            ->displayFormat('d M Y, H:i')
+                            ->required(fn (Get $get): bool => $get('status') === PageStatus::Scheduled->value)
+                            ->visible(fn (Get $get): bool => $get('status') === PageStatus::Scheduled->value)
+                            ->helperText('Entered in '.config('publishing.timezone').' and must be in the future.'),
                         Select::make('template')
                             ->options(config('pages.templates', []))
                             ->default(config('pages.default_template', 'default'))

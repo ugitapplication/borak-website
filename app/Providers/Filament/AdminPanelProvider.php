@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Http\Middleware\EnsureUserIsActive;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -31,8 +32,17 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->passwordReset()
             ->authGuard('web')
+            ->viteTheme('resources/css/filament/admin/theme.css')
+            // Self-hosted via the shared fonts.css in the theme; null URL keeps Filament from injecting external font links.
+            ->font('Instrument Sans', null, LocalFontProvider::class)
+            ->serifFont('Instrument Serif', null, LocalFontProvider::class)
+            ->brandName('BORAK')
+            ->brandLogo(asset('logo.png'))
+            ->brandLogoHeight('2.25rem')
+            ->favicon(asset('favicon.ico'))
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex('#9a6b2f'),
+                'gray' => Color::Stone,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

@@ -5,12 +5,14 @@ namespace App\Enums;
 enum PageStatus: string
 {
     case Draft = 'draft';
+    case Scheduled = 'scheduled';
     case Published = 'published';
 
     public function label(): string
     {
         return match ($this) {
             self::Draft => 'Draft',
+            self::Scheduled => 'Scheduled',
             self::Published => 'Published',
         };
     }
@@ -22,6 +24,7 @@ enum PageStatus: string
     {
         return [
             self::Draft->value => self::Draft->label(),
+            self::Scheduled->value => self::Scheduled->label(),
             self::Published->value => self::Published->label(),
         ];
     }

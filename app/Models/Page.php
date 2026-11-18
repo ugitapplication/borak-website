@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -76,8 +77,19 @@ class Page extends Model
                 return;
             }
 
+            // Scheduled pages keep their planned publication datetime so the
+            // scheduler (and the published scope) can act on it later.
+            if ($page->status === PageStatus::Scheduled) {
+                return;
+            }
+
             $page->published_at = null;
         });
+    }
+
+    public function publicationEvents(): MorphMany
+    {
+        return $this->morphMany(PublicationEvent::class, 'eventable')->latest('id');
     }
 
     public function creator(): BelongsTo
@@ -103,9 +115,24 @@ class Page extends Model
         return $query->where('status', PageStatus::Draft->value);
     }
 
+    public function scopeScheduled(Builder $query): Builder
+    {
+        return $query
+            ->where('status', PageStatus::Scheduled->value)
+            ->whereNotNull('published_at');
+    }
+
     public function isPublished(): bool
     {
-        return $this->status === PageStatus::Published && $this->published_at !== null;
+        return $this->status === PageStatus::Published
+            && $this->published_at !== null
+            && $this->published_at->lte(now());
+    }
+
+    public function isScheduled(): bool
+    {
+        return $this->status === PageStatus::Scheduled
+            && $this->published_at !== null;
     }
 
     public function isDraft(): bool

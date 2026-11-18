@@ -4,10 +4,12 @@ namespace App\Filament\Resources\Projects\Schemas;
 
 use App\Enums\LandAreaUnit;
 use App\Enums\ProjectStatus;
+use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Models\Project;
 use App\Support\Pages\PageContentRenderer;
 use App\Support\Projects\ProjectSpecifications;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -46,11 +48,15 @@ class ProjectInfolist
                             ->label('Publication')
                             ->badge()
                             ->formatStateUsing(fn (PublicationStatus $state): string => $state->label())
-                            ->color(fn (PublicationStatus $state): string => $state === PublicationStatus::Published ? 'success' : 'gray'),
+                            ->color(fn (PublicationStatus $state): string => match ($state) {
+                                PublicationStatus::Published => 'success',
+                                PublicationStatus::Scheduled => 'warning',
+                                PublicationStatus::Draft => 'gray',
+                            }),
                         TextEntry::make('published_at')
-                            ->label('Published')
-                            ->dateTime()
-                            ->placeholder('Not published'),
+                            ->label('Publication time')
+                            ->dateTime(timezone: config('publishing.timezone'))
+                            ->placeholder('Not scheduled'),
                         TextEntry::make('is_featured')
                             ->label('Featured')
                             ->badge()
@@ -195,6 +201,34 @@ class ProjectInfolist
                     ])
                     ->columns(2)
                     ->collapsible(),
+                Section::make('Publication history')
+                    ->schema([
+                        RepeatableEntry::make('publicationEvents')
+                            ->hiddenLabel()
+                            ->placeholder('No publication events yet')
+                            ->schema([
+                                TextEntry::make('event')
+                                    ->badge()
+                                    ->formatStateUsing(fn (PublicationEventType $state): string => $state->label())
+                                    ->color(fn (PublicationEventType $state): string => $state->color()),
+                                TextEntry::make('scheduled_for')
+                                    ->label('Scheduled for')
+                                    ->dateTime(timezone: config('publishing.timezone'))
+                                    ->placeholder('—'),
+                                TextEntry::make('actor.name')
+                                    ->label('By')
+                                    ->placeholder('Scheduler'),
+                                TextEntry::make('created_at')
+                                    ->label('Recorded')
+                                    ->dateTime(timezone: config('publishing.timezone')),
+                                TextEntry::make('remarks')
+                                    ->hiddenLabel()
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(4),
+                    ])
+                    ->collapsible()
+                    ->collapsed(),
                 Section::make('Audit')
                     ->schema([
                         TextEntry::make('creator.name')

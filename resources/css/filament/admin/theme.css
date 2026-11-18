@@ -1,0 +1,56 @@
+/*
+ * BORAK admin theme (Filament 5).
+ *
+ * Imports Filament's stock stylesheet plus the shared BORAK design system
+ * (tokens / fonts / motion), then layers admin-only conventions. Public-site
+ * styles do NOT live here; both interfaces inherit the same shared tokens.
+ */
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../../design-system/tokens.css';
+@import '../../design-system/fonts.css';
+@import '../../design-system/motion.css';
+
+@source '../../../../app/Filament/**/*.php';
+@source '../../../../resources/views/filament/**/*.blade.php';
+
+@layer base {
+    /* Panel-scoped refinement of the shared focus ring (inputs sit flush). */
+    .fi input:focus-visible,
+    .fi select:focus-visible,
+    .fi textarea:focus-visible,
+    .fi [contenteditable]:focus-visible {
+        outline-offset: 0;
+    }
+}
+
+@layer components {
+    /* Sidebar: confident brand presence, quieter every chrome element. */
+    .fi-sidebar {
+        border-right: 1px solid var(--color-gray-200, #e7e5e4);
+    }
+
+    .dark .fi-sidebar {
+        border-right-color: var(--color-gray-800, #292524);
+    }
+
+    .fi-sidebar-header {
+        padding-block: 1rem;
+    }
+
+    /* Tables: slightly heavier header label and calmer row hover. */
+    .fi-ta-header-cell-label {
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+    }
+
+    /* Badges: consistent casing and tracking, used by status/priority pills. */
+    .fi-badge > span:not(:empty) {
+        letter-spacing: 0.02em;
+    }
+
+    /* Section headers inside forms: clearer hierarchy without re-skinning. */
+    .fi-fo-section-header-heading {
+        letter-spacing: -0.01em;
+    }
+}

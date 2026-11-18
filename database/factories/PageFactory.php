@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\PageStatus;
 use App\Models\Page;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -44,6 +45,14 @@ class PageFactory extends Factory
         return $this->state(fn (): array => [
             'status' => PageStatus::Published,
             'published_at' => now(),
+        ]);
+    }
+
+    public function scheduled(?DateTimeInterface $publishedAt = null): static
+    {
+        return $this->state(fn (): array => [
+            'status' => PageStatus::Scheduled,
+            'published_at' => $publishedAt ?? now()->addDay(),
         ]);
     }
 }

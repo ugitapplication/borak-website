@@ -33,6 +33,8 @@ class CreatePage extends CreateRecord
         $data['slug'] = $slug;
         $data['status'] = $status->value;
 
+        $data = $this->normalizePublication($data);
+
         $candidate = new Page($data);
 
         $this->guardStatusTransition($actor, $candidate);
@@ -52,7 +54,11 @@ class CreatePage extends CreateRecord
      */
     protected function handleRecordCreation(array $data): Page
     {
-        return DB::transaction(function () use ($data): Page {
+        $actor = Auth::user();
+
+        abort_unless($actor instanceof User, 403);
+
+        return DB::transaction(function () use ($data, $actor): Page {
             try {
                 /** @var Page $page */
                 $page = parent::handleRecordCreation($data);
@@ -67,6 +73,8 @@ class CreatePage extends CreateRecord
             }
 
             $this->syncPageMediaReferences($page);
+
+            $this->recordPublicationEvent($page, null, null, $actor);
 
             return $page;
         });

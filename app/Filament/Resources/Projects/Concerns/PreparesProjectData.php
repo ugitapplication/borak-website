@@ -16,6 +16,8 @@ use App\Models\User;
 use App\Support\Permissions;
 use App\Support\Projects\ProjectMediaReferenceExtractor;
 use App\Support\Projects\ProjectSpecifications;
+use App\Support\Publishing\PublicationRecorder;
+use App\Support\Publishing\PublicationSchedule;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Http\UploadedFile;
@@ -633,22 +635,109 @@ trait PreparesProjectData
      */
     protected function guardPublicationTransition(User $actor, Project $candidate, ?Project $original = null): void
     {
-        $wasPublished = $original?->isPublished() ?? false;
+        $wasPublished = $original?->publication_status === PublicationStatus::Published;
+        $wasScheduled = $original?->publication_status === PublicationStatus::Scheduled;
         $willBePublished = $candidate->publication_status === PublicationStatus::Published;
+        $willBeScheduled = $candidate->publication_status === PublicationStatus::Scheduled;
 
-        if ($willBePublished && ! $wasPublished) {
+        $wasExposed = $wasPublished || $wasScheduled;
+        $willBeExposed = $willBePublished || $willBeScheduled;
+
+        if ($willBeExposed && ! $wasExposed) {
             abort_unless($actor->can(Permissions::PROJECTS_PUBLISH), 403);
 
             if (blank($candidate->short_description)) {
                 throw ValidationException::withMessages([
-                    'data.short_description' => 'Add a short description before publishing.',
+                    'data.short_description' => 'Add a short description before publishing or scheduling.',
                 ]);
             }
         }
 
-        if ($wasPublished && ! $willBePublished) {
+        // A scheduled project must keep a short description: the scheduler
+        // will make it public without any further review.
+        if ($willBeScheduled && blank($candidate->short_description)) {
+            throw ValidationException::withMessages([
+                'data.short_description' => 'Add a short description before scheduling.',
+            ]);
+        }
+
+        if ($wasExposed && ! $willBeExposed) {
             abort_unless($actor->can(Permissions::PROJECTS_PUBLISH), 403);
         }
+    }
+
+    /**
+     * Convert the publication status and scheduled datetime from the form into
+     * the columns that are persisted.
+     *
+     * The datetime is entered in config('publishing.timezone') and stored as
+     * UTC; publishing immediately always records the actual publication time.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function normalizePublication(array $data, ?Project $original = null): array
+    {
+        $status = PublicationStatus::fromInput($data['publication_status'] ?? null, PublicationStatus::Draft)
+            ?? PublicationStatus::Draft;
+        $scheduledFor = $data['scheduled_for'] ?? null;
+
+        unset($data['scheduled_for']);
+
+        if ($status === PublicationStatus::Scheduled) {
+            $utc = PublicationSchedule::toUtc($scheduledFor);
+
+            if ($utc === null) {
+                throw ValidationException::withMessages([
+                    'data.scheduled_for' => 'Choose the date and time when the project should be published.',
+                ]);
+            }
+
+            if (! PublicationSchedule::isFuture($utc)) {
+                throw ValidationException::withMessages([
+                    'data.scheduled_for' => 'The scheduled publication time must be in the future.',
+                ]);
+            }
+
+            $data['published_at'] = $utc;
+
+            return $data;
+        }
+
+        if ($status === PublicationStatus::Published) {
+            $data['published_at'] = $original?->publication_status === PublicationStatus::Published
+                && $original->published_at !== null
+                    ? $original->published_at
+                    : now();
+
+            return $data;
+        }
+
+        $data['published_at'] = null;
+
+        return $data;
+    }
+
+    /**
+     * Record the publication lifecycle event for a saved project.
+     *
+     * The recorder derives the event from the before/after status pair, so
+     * ordinary edits that do not touch publication produce no event.
+     */
+    protected function recordPublicationEvent(
+        Project $project,
+        ?string $beforeStatus,
+        ?DateTimeInterface $beforePublicationDate,
+        User $actor,
+    ): void {
+        app(PublicationRecorder::class)->recordStatusChange(
+            $project,
+            $beforeStatus,
+            $project->publication_status->value,
+            $beforePublicationDate,
+            $project->published_at,
+            $actor,
+        );
     }
 
     /**

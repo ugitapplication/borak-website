@@ -1,0 +1,76 @@
+/*
+ * BORAK canonical design tokens — single source of truth shared by the
+ * Public Website (resources/css/app.css) and the Filament Admin Panel
+ * (resources/css/filament/admin/theme.css).
+ *
+ * Editing a brand value, font family, spacing rhythm, radius, shadow or
+ * display size here updates both interfaces. Component- and page-specific
+ * styles do NOT live here.
+ *
+ * Consumed as: @import './design-system/tokens.css'; (before other layers)
+ */
+
+@theme {
+    /* Typography families (faces themselves load in fonts.css) */
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Instrument Serif', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+
+    /*
+     * BORAK brass — the single brand family (hex, matching the logo).
+     * `--color-accent` is the public-facing alias used by existing
+     * components; new work reaches for `--color-brass-*`.
+     */
+    --color-brass-50: #fbf8ef;
+    --color-brass-100: #f5eddb;
+    --color-brass-200: #e9dab8;
+    --color-brass-300: #d9c088;
+    --color-brass-400: #c4a35c;
+    --color-brass-500: #9a6b2f;
+    --color-brass-600: #85602a;
+    --color-brass-700: #6e4e23;
+    --color-brass-800: #573f1e;
+    --color-brass-900: #402f18;
+    --color-brass-950: #2a2013;
+    --color-brass: var(--color-brass-500);
+    --color-accent: var(--color-brass-500);
+
+    /* Neutrals — warm stone signature */
+    --color-ink: #1d2430;
+    --color-ink-soft: #38414f;
+    --color-muted: #5b6472;
+    --color-line: #e4e7ec;
+    --color-surface: #ffffff;
+    --color-surface-subtle: #f8f7f4;
+
+    /* Semantic status tones (muted, editorial) */
+    --color-success: #236447;
+    --color-warning: #8a5a13;
+    --color-danger: #a13c32;
+    --color-info: #2b4a6f;
+
+    /* Elevation */
+    --shadow-xs: 0 1px 2px 0 rgb(29 36 48 / 0.05);
+    --shadow-sm: 0 2px 6px -1px rgb(29 36 48 / 0.06), 0 1px 2px 0 rgb(29 36 48 / 0.04);
+    --shadow-md: 0 10px 24px -10px rgb(29 36 48 / 0.16), 0 2px 4px 0 rgb(29 36 48 / 0.05);
+    --shadow-lg: 0 24px 48px -16px rgb(29 36 48 / 0.24), 0 4px 12px 0 rgb(29 36 48 / 0.06);
+
+    /* Radii */
+    --radius-xs: 0.125rem;
+    --radius-sm: 0.25rem;
+    --radius-md: 0.375rem;
+    --radius-lg: 0.625rem;
+    --radius-xl: 0.875rem;
+
+    /* Display typography (text-hero / text-display utilities) */
+    --text-hero: clamp(2.5rem, 5vw, 4rem);
+    --text-hero--line-height: 1.05;
+    --text-hero--letter-spacing: -0.02em;
+    --text-display: clamp(2rem, 4vw, 3rem);
+    --text-display--line-height: 1.12;
+    --text-display--letter-spacing: -0.015em;
+
+    /* Section rhythm */
+    --spacing-section-sm: 3.5rem;
+    --spacing-section: 6rem;
+}

@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\Pages\Pages;
 
+use App\Enums\PageStatus;
 use App\Filament\Resources\Pages\Concerns\PreparesPageData;
 use App\Filament\Resources\Pages\PageResource;
 use App\Models\Page;
 use App\Models\User;
+use App\Support\Publishing\PublicationSchedule;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
@@ -22,6 +24,24 @@ class EditPage extends EditRecord
     protected static string $resource = PageResource::class;
 
     /**
+     * Show the stored UTC publication time as a wall-clock time in the
+     * configured publication timezone.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data = parent::mutateFormDataBeforeFill($data);
+
+        if ($this->record instanceof Page && $this->record->status === PageStatus::Scheduled) {
+            $data['scheduled_for'] = PublicationSchedule::toLocalString($this->record->published_at);
+        }
+
+        return $data;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -36,6 +56,8 @@ class EditPage extends EditRecord
         $data['slug'] = $slug;
         $data['status'] = $status->value;
         $data['updated_by'] = $actor->getKey();
+
+        $data = $this->normalizePublication($data, $this->record);
 
         $candidate = $this->record->replicate();
         $candidate->fill($data);
@@ -54,7 +76,14 @@ class EditPage extends EditRecord
      */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        return DB::transaction(function () use ($record, $data): Model {
+        $actor = Auth::user();
+
+        abort_unless($actor instanceof User, 403);
+
+        $beforeStatus = $record instanceof Page ? $record->status->value : null;
+        $beforePublishedAt = $record instanceof Page ? $record->published_at : null;
+
+        return DB::transaction(function () use ($record, $data, $actor, $beforeStatus, $beforePublishedAt): Model {
             try {
                 $record = parent::handleRecordUpdate($record, $data);
             } catch (PDOException $e) {
@@ -69,6 +98,8 @@ class EditPage extends EditRecord
 
             if ($record instanceof Page) {
                 $this->syncPageMediaReferences($record);
+
+                $this->recordPublicationEvent($record, $beforeStatus, $beforePublishedAt, $actor);
             }
 
             return $record;

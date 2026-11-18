@@ -20,7 +20,7 @@ class ProjectEnumTest extends TestCase
     public function test_publication_status_values_match_the_page_life_cycle_shape(): void
     {
         $this->assertSame(
-            ['draft', 'published'],
+            ['draft', 'scheduled', 'published'],
             array_map(fn (PublicationStatus $status): string => $status->value, PublicationStatus::cases()),
         );
     }
@@ -50,7 +50,7 @@ class ProjectEnumTest extends TestCase
         );
 
         $this->assertSame(
-            ['draft' => 'Draft', 'published' => 'Published'],
+            ['draft' => 'Draft', 'scheduled' => 'Scheduled', 'published' => 'Published'],
             PublicationStatus::options(),
         );
 

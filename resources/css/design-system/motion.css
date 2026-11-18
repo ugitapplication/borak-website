@@ -1,0 +1,41 @@
+/*
+ * BORAK motion & interaction foundations — shared by both interfaces.
+ * Durations/easings are the canonical motion vocabulary; components must
+ * not hardcode their own timings.
+ */
+
+:root {
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+    --duration-slow: 320ms;
+
+    --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    /* One consistent keyboard ring across the whole site/panel. */
+    :focus-visible {
+        outline: 2px solid var(--color-brass-600);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}

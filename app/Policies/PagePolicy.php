@@ -42,7 +42,19 @@ class PagePolicy
     public function publish(User $actor, Page $page): bool
     {
         return $actor->can(Permissions::PAGES_PUBLISH)
-            && $page->isPublishable();
+            && ($page->isDraft() || $page->isScheduled());
+    }
+
+    public function schedule(User $actor, Page $page): bool
+    {
+        return $actor->can(Permissions::PAGES_PUBLISH)
+            && ($page->isDraft() || $page->isScheduled());
+    }
+
+    public function cancelSchedule(User $actor, Page $page): bool
+    {
+        return $actor->can(Permissions::PAGES_PUBLISH)
+            && $page->isScheduled();
     }
 
     public function unpublish(User $actor, Page $page): bool
