@@ -32,6 +32,14 @@ class PageForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $record = $schema->getRecord();
+        $isHomepageRecord = $record instanceof Page && $record->isHomepage();
+
+        // A new homepage is identified by its prefilled slug before the record
+        // exists, so visibility and guidance follow the slug while editing.
+        $isHomepage = fn (Get $get): bool => $isHomepageRecord
+            || $get('slug') === Page::homeSlug();
+
         return $schema
             ->components([
                 Section::make('Content')
@@ -54,10 +62,12 @@ class PageForm
                             ->maxLength(255)
                             ->unique(ignoreRecord: true)
                             ->rule(new ValidPageSlug)
+                            ->disabled($isHomepageRecord)
+                            ->dehydrated()
                             ->live(onBlur: true)
                             ->helperText(fn (Get $get): string => match (true) {
                                 blank($get('slug')) => 'The public URL will appear here.',
-                                $get('slug') === config('pages.home_slug') => 'Public URL: '.url('/').' (site homepage; /home is not used).',
+                                $get('slug') === Page::homeSlug() => 'Public URL: '.url('/').' (site homepage; /home is not used).',
                                 default => 'Public URL: '.url('/'.$get('slug')),
                             }),
                         Select::make('content_type')
@@ -96,6 +106,9 @@ class PageForm
                             ->cloneable()
                             ->maxItems(50)
                             ->addActionLabel('Add block')
+                            ->helperText(fn (Get $get): ?string => $isHomepage($get)
+                                ? 'Place the Hero block first — it provides the homepage’s main heading. Statistics are entered manually and must be verified. Project Grid only shows currently published projects, and the media picker lists public library images only.'
+                                : null)
                             ->deleteAction(fn (Action $action) => $action->requiresConfirmation())
                             ->visible(fn (Get $get): bool => self::isBlocksMode($get))
                             ->dehydrated(fn (Get $get): bool => self::isBlocksMode($get))
@@ -131,8 +144,10 @@ class PageForm
                         Select::make('template')
                             ->options(config('pages.templates', []))
                             ->default(config('pages.default_template', 'default'))
-                            ->required()
+                            ->required(fn (Get $get): bool => ! $isHomepage($get))
                             ->native(false)
+                            ->visible(fn (Get $get): bool => ! $isHomepage($get))
+                            ->dehydrated(fn (Get $get): bool => ! $isHomepage($get))
                             ->helperText('Controls the public rendering layout.'),
                     ])
                     ->columns(2),

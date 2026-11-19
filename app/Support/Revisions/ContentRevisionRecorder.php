@@ -4,6 +4,7 @@ namespace App\Support\Revisions;
 
 use App\Models\ContentRevision;
 use App\Models\Page;
+use App\Models\Person;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -20,11 +21,11 @@ use Illuminate\Support\Facades\DB;
 final class ContentRevisionRecorder
 {
     /**
-     * @param  Page|Project  $record  Persisted record, post-save.
+     * @param  Page|Project|Person  $record  Persisted record, post-save.
      * @param  'create'|'save'|'restore'|'review_submission'  $origin
      */
     public function record(
-        Page|Project $record,
+        Page|Project|Person $record,
         User $actor,
         ?string $summary = null,
         string $origin = ContentRevision::ORIGIN_SAVE,

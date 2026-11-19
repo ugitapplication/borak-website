@@ -6,6 +6,7 @@ use App\Enums\PageStatus;
 use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Models\Page;
+use App\Models\Person;
 use App\Models\Project;
 use App\Support\Reviews\ReviewIntegrity;
 use BackedEnum;
@@ -34,7 +35,7 @@ final class ScheduledPublisher
     ) {}
 
     /**
-     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}}
+     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}, people: array{published: int, failed: int, blocked: int}}
      */
     public function run(?DateTimeInterface $now = null): array
     {
@@ -55,11 +56,18 @@ final class ScheduledPublisher
                 PublicationStatus::Published,
                 $now,
             ),
+            'people' => $this->publishDue(
+                Person::class,
+                'publication_status',
+                PublicationStatus::Scheduled,
+                PublicationStatus::Published,
+                $now,
+            ),
         ];
     }
 
     /**
-     * @param  class-string<Page|Project>  $modelClass
+     * @param  class-string<Page|Project|Person>  $modelClass
      * @return array{published: int, failed: int, blocked: int}
      */
     private function publishDue(
@@ -98,7 +106,7 @@ final class ScheduledPublisher
                             $publishedStatus,
                             $now,
                         ): string {
-                            /** @var Page|Project|null $fresh */
+                            /** @var Page|Project|Person|null $fresh */
                             $fresh = $modelClass::query()
                                 ->whereKey($record->getKey())
                                 ->lockForUpdate()

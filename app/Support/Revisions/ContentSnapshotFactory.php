@@ -3,9 +3,11 @@
 namespace App\Support\Revisions;
 
 use App\Enums\LandAreaUnit;
+use App\Enums\LeadershipType;
 use App\Enums\ProjectStatus;
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Models\Person;
 use App\Models\Project;
 use App\Support\Blocks\BlockRegistry;
 use App\Support\Pages\PageMediaReferenceExtractor;
@@ -29,11 +31,13 @@ final class ContentSnapshotFactory
 {
     public const FORMAT = 1;
 
-    public static function forRecord(Page|Project $record): array
+    public static function forRecord(Page|Project|Person $record): array
     {
-        return $record instanceof Page
-            ? self::forPage($record)
-            : self::forProject($record);
+        return match (true) {
+            $record instanceof Page => self::forPage($record),
+            $record instanceof Project => self::forProject($record),
+            default => self::forPerson($record),
+        };
     }
 
     public static function forPage(Page $page): array
@@ -117,6 +121,29 @@ final class ContentSnapshotFactory
                 'seo_title' => $project->seo_title,
                 'seo_description' => $project->seo_description,
                 'canonical_url' => $project->canonical_url,
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function forPerson(Person $person): array
+    {
+        return [
+            'revision_format' => self::FORMAT,
+            'kind' => 'person',
+            'fields' => [
+                'name' => $person->name,
+                'position_title' => $person->position_title,
+                'leadership_type' => $person->leadership_type instanceof LeadershipType
+                    ? $person->leadership_type->value
+                    : $person->leadership_type,
+                'bio' => $person->bio,
+                'display_order' => (int) $person->display_order,
+            ],
+            'media' => [
+                'photo' => $person->photo_media_id !== null ? [(int) $person->photo_media_id] : [],
             ],
         ];
     }

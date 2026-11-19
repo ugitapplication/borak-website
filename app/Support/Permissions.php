@@ -102,6 +102,36 @@ final class Permissions
 
     public const OFFICES_DELETE = 'offices.delete';
 
+    public const REDIRECTS_VIEW = 'redirects.view';
+
+    public const REDIRECTS_CREATE = 'redirects.create';
+
+    public const REDIRECTS_UPDATE = 'redirects.update';
+
+    public const REDIRECTS_DELETE = 'redirects.delete';
+
+    public const COMPANY_PROFILE_VIEW = 'company_profile.view';
+
+    public const COMPANY_PROFILE_UPDATE = 'company_profile.update';
+
+    public const COMPANY_PROFILE_PUBLISH = 'company_profile.publish';
+
+    public const PEOPLE_VIEW = 'people.view';
+
+    public const PEOPLE_CREATE = 'people.create';
+
+    public const PEOPLE_UPDATE = 'people.update';
+
+    public const PEOPLE_DELETE = 'people.delete';
+
+    public const PEOPLE_PUBLISH = 'people.publish';
+
+    public const PEOPLE_SUBMIT_REVIEW = 'people.submit_review';
+
+    public const PEOPLE_APPROVE = 'people.approve';
+
+    public const PEOPLE_REJECT_REVIEW = 'people.reject_review';
+
     /**
      * @return array<string, string>
      */
@@ -157,6 +187,21 @@ final class Permissions
             self::OFFICES_CREATE => 'Create offices',
             self::OFFICES_UPDATE => 'Update offices',
             self::OFFICES_DELETE => 'Delete offices',
+            self::REDIRECTS_VIEW => 'View redirects',
+            self::REDIRECTS_CREATE => 'Create redirects',
+            self::REDIRECTS_UPDATE => 'Update redirects',
+            self::REDIRECTS_DELETE => 'Delete redirects',
+            self::COMPANY_PROFILE_VIEW => 'View the company profile',
+            self::COMPANY_PROFILE_UPDATE => 'Update the company profile',
+            self::COMPANY_PROFILE_PUBLISH => 'Publish and unpublish the company profile',
+            self::PEOPLE_VIEW => 'View leadership records',
+            self::PEOPLE_CREATE => 'Create leadership records',
+            self::PEOPLE_UPDATE => 'Update leadership records',
+            self::PEOPLE_DELETE => 'Delete leadership records',
+            self::PEOPLE_PUBLISH => 'Publish and unpublish leadership records',
+            self::PEOPLE_SUBMIT_REVIEW => 'Submit leadership records for review',
+            self::PEOPLE_APPROVE => 'Approve leadership records for publication',
+            self::PEOPLE_REJECT_REVIEW => 'Request changes on leadership records',
         ];
     }
 
@@ -184,6 +229,9 @@ final class Permissions
             'Amenities' => self::amenityOptions(),
             'Settings' => self::settingsOptions(),
             'Offices' => self::officeOptions(),
+            'Redirects' => self::redirectOptions(),
+            'Company Profile' => self::companyProfileOptions(),
+            'Leadership' => self::peopleOptions(),
         ];
     }
 
@@ -303,6 +351,42 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'offices.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function redirectOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'redirects.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function companyProfileOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'company_profile.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function peopleOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'people.'),
             ARRAY_FILTER_USE_KEY,
         );
     }

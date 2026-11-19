@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Filament\Resources\People\Schemas;
+
+use App\Enums\LeadershipType;
+use App\Enums\PublicationStatus;
+use App\Models\Media;
+use App\Models\User;
+use App\Support\Permissions;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rules\Exists;
+
+class PersonForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Identity')
+                    ->description('Use the person’s verified professional name, role and approved biography.')
+                    ->schema([
+                        TextInput::make('name')
+                            ->required()
+                            ->maxLength(150)
+                            ->autofocus(),
+                        TextInput::make('position_title')
+                            ->label('Position')
+                            ->required()
+                            ->maxLength(150)
+                            ->helperText('The public role, for example “Chairman” or “Director”.'),
+                        Select::make('leadership_type')
+                            ->label('Leadership group')
+                            ->options(LeadershipType::options())
+                            ->default(LeadershipType::Board->value)
+                            ->required()
+                            ->native(false),
+                        TextInput::make('display_order')
+                            ->label('Display order')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->default(0)
+                            ->helperText('Lower numbers appear first.'),
+                        Textarea::make('bio')
+                            ->label('Biography')
+                            ->rows(6)
+                            ->maxLength(5000)
+                            ->helperText('Optional. Facts and credentials must be verified before publication.')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
+                Section::make('Portrait')
+                    ->description('A public image from the Media Library. When empty, the public card shows a typographic monogram instead.')
+                    ->schema([
+                        Select::make('photo_media_id')
+                            ->label('Portrait image')
+                            ->relationship(
+                                name: 'photo',
+                                titleAttribute: 'title',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query
+                                    ->where('category', Media::CATEGORY_IMAGE)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
+                            )
+                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => $record->title ?: $record->original_name)
+                            ->searchable()
+                            ->preload()
+                            ->native(false)
+                            ->nullable()
+                            ->exists(
+                                table: 'media',
+                                column: 'id',
+                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
+                                    ->where('category', Media::CATEGORY_IMAGE)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
+                                    ->whereNull('deleted_at'),
+                            )
+                            ->helperText('Only public images are available.'),
+                    ]),
+                Section::make('Publication')
+                    ->description('Drafts and unpublished records never appear on the public site.')
+                    ->schema([
+                        Select::make('publication_status')
+                            ->label('Publication status')
+                            ->options(fn (): array => self::publishOptions())
+                            ->default(PublicationStatus::Draft->value)
+                            ->required()
+                            ->native(false)
+                            ->helperText(fn (): string => self::canPublish()
+                                ? 'Publish only after the identity and biography have been verified.'
+                                : 'You can save drafts. A user with publish permission must publish the record.'),
+                    ]),
+            ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function publishOptions(): array
+    {
+        if (self::canPublish()) {
+            return [
+                PublicationStatus::Draft->value => PublicationStatus::Draft->label(),
+                PublicationStatus::Published->value => PublicationStatus::Published->label(),
+            ];
+        }
+
+        return [PublicationStatus::Draft->value => PublicationStatus::Draft->label()];
+    }
+
+    private static function canPublish(): bool
+    {
+        $actor = Auth::user();
+
+        return $actor instanceof User && $actor->can(Permissions::PEOPLE_PUBLISH);
+    }
+}

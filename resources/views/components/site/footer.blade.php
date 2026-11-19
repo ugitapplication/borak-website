@@ -1,98 +1,142 @@
 @php
+    use App\Models\NavigationItem;
+    use App\Support\Navigation\NavigationMenu;
+    use Illuminate\Support\Str;
+
     $settings = app(\App\Support\Settings\SettingsService::class);
     $siteName = $settings->companyName();
     $tagline = $settings->tagline();
     $logo = $settings->logoUrl();
     $contact = $settings->contact();
     $social = $settings->socialLinks();
-    $navigation = app(\App\Support\Navigation\NavigationMenu::class)
-        ->forLocation(\App\Models\NavigationItem::LOCATION_FOOTER);
+    $ipoStatus = (string) config('site.ipo_status');
 
-    $hasContact = filled($contact['phone'] ?? null)
-        || filled($contact['email'] ?? null)
-        || filled($contact['address'] ?? null);
+    $footerNav = app(NavigationMenu::class)->forLocation(NavigationItem::LOCATION_FOOTER);
+
+    // The footer renders five visual groups: Company, Projects, Investors,
+    // Legal and Contact. The first four are managed through the footer
+    // navigation location. Root items labelled Company/Projects/Investors/Legal
+    // provide those groups. Any unmatched root items are kept in Legal so a
+    // CMS-managed link is never silently hidden. Contact comes only from
+    // verified settings — never from invented defaults.
+    $groups = [
+        'Company' => collect(),
+        'Projects' => collect(),
+        'Investors' => collect(),
+        'Legal' => collect(),
+    ];
+
+    $unmatched = collect();
+
+    foreach ($footerNav as $item) {
+        $key = (string) Str::of($item->label)->trim()->lower()->ucfirst();
+
+        if (array_key_exists($key, $groups)) {
+            $groups[$key] = $item->children->isNotEmpty() ? collect($item->children) : collect([$item]);
+        } else {
+            $unmatched->push($item);
+        }
+    }
+
+    if ($unmatched->isNotEmpty()) {
+        $groups['Legal'] = $groups['Legal']->merge($unmatched)->unique('id')->values();
+    }
+
+    $hasAddress = filled($contact['address'] ?? null);
+    $hasPhone = filled($contact['phone'] ?? null);
+    $hasEmail = filled($contact['email'] ?? null);
+    $hasSocial = is_array($social) && $social !== [];
+    $hasContactGroup = $hasAddress || $hasPhone || $hasEmail || $hasSocial;
+    $visibleGroups = collect($groups)->filter(
+        fn (Illuminate\Support\Collection $items): bool => $items->isNotEmpty(),
+    );
+    $hasGroupLinks = $visibleGroups->isNotEmpty();
 @endphp
 
-<footer class="border-t border-line bg-surface-subtle">
-    <div class="site-container py-12 md:py-16">
-        <div class="grid gap-10 md:grid-cols-12">
-            <div class="md:col-span-5">
-                <div class="flex items-center gap-3">
-                    @if (filled($logo))
-                        <img src="{{ $logo }}" alt="{{ $siteName }}" class="h-8 w-auto">
-                    @else
-                        <span class="text-sm font-semibold tracking-[0.22em] text-ink uppercase">{{ $siteName }}</span>
-                    @endif
-                </div>
-
-                @if (filled($tagline))
-                    <p class="mt-4 max-w-sm text-sm leading-6 text-muted">{{ $tagline }}</p>
-                @endif
-            </div>
-
-            @if ($navigation->isNotEmpty())
-                <div class="md:col-span-3">
-                    <h2 class="text-xs font-semibold tracking-[0.18em] text-muted uppercase">Explore</h2>
-                    <nav aria-label="Footer" class="mt-4">
-                        <x-site.navigation-tree :items="$navigation" variant="footer" />
-                    </nav>
-                </div>
+<footer class="site-footer">
+    <div class="site-container site-footer__top">
+        <div>
+            @if (filled($logo))
+                <img src="{{ $logo }}" alt="{{ $siteName }}" class="site-footer__logo">
+            @else
+                <p class="site-footer__brand-mark">{{ $siteName }}</p>
             @endif
 
-            @if ($hasContact || $social !== [])
-                <div class="md:col-span-4">
-                    <h2 class="text-xs font-semibold tracking-[0.18em] text-muted uppercase">Contact</h2>
+            @if (filled($tagline))
+                <p class="site-footer__tagline">{{ $tagline }}</p>
+            @endif
 
-                    @if ($hasContact)
-                        <ul class="mt-4 space-y-2 text-sm text-muted">
-                            @if (filled($contact['phone'] ?? null))
-                                <li>
-                                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $contact['phone']) }}" class="transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                                        {{ $contact['phone'] }}
-                                    </a>
-                                </li>
-                            @endif
+            @if (filled($ipoStatus))
+                <p class="site-footer__ipo">{{ $ipoStatus }}</p>
+            @endif
+        </div>
 
-                            @if (filled($contact['email'] ?? null))
-                                <li>
-                                    <a href="mailto:{{ $contact['email'] }}" class="transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                                        {{ $contact['email'] }}
-                                    </a>
-                                </li>
-                            @endif
+        @if ($hasGroupLinks)
+            <nav aria-label="Footer" class="site-footer__groups">
+                @foreach ($visibleGroups as $groupLabel => $groupItems)
+                    <div>
+                        <h2 class="site-footer__heading">{{ $groupLabel }}</h2>
 
-                            @if (filled($contact['address'] ?? null))
-                                <li>
-                                    <address class="not-italic">{{ $contact['address'] }}</address>
-                                </li>
-                            @endif
-                        </ul>
-                    @endif
+                        <ul class="site-footer__list">
+                            @foreach ($groupItems as $item)
+                                @php
+                                    $opensInNewTab = $item->opensInNewTab();
+                                @endphp
 
-                    @if ($social !== [])
-                        <ul class="mt-6 flex flex-wrap gap-4">
-                            @foreach ($social as $link)
                                 <li>
                                     <a
-                                        href="{{ $link['url'] }}"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="text-sm text-ink transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                        href="{{ $item->resolvedUrl() }}"
+                                        class="site-footer__link"
+                                        @if ($opensInNewTab) target="_blank" rel="noopener noreferrer" @endif
                                     >
+                                        {{ $item->label }}
+                                        @if ($opensInNewTab)<span class="sr-only"> (opens in a new tab)</span>@endif
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endforeach
+            </nav>
+        @endif
+
+        @if ($hasContactGroup)
+            <div>
+                <h2 class="site-footer__heading">Contact</h2>
+
+                <div class="site-footer__contact">
+                    @if ($hasAddress)
+                        <address>{{ $contact['address'] }}</address>
+                    @endif
+
+                    @if ($hasPhone)
+                        <p><a href="tel:{{ preg_replace('/[^0-9+]/', '', $contact['phone']) }}">{{ $contact['phone'] }}</a></p>
+                    @endif
+
+                    @if ($hasEmail)
+                        <p><a href="mailto:{{ $contact['email'] }}">{{ $contact['email'] }}</a></p>
+                    @endif
+
+                    @if ($hasSocial)
+                        <ul class="site-footer__list site-footer__social">
+                            @foreach ($social as $link)
+                                <li>
+                                    <a href="{{ $link['url'] }}" target="_blank" rel="noopener noreferrer">
                                         {{ $link['label'] }}
+                                        <span class="sr-only"> (opens in a new tab)</span>
                                     </a>
                                 </li>
                             @endforeach
                         </ul>
                     @endif
                 </div>
-            @endif
-        </div>
+            </div>
+        @endif
     </div>
 
-    <div class="border-t border-line">
-        <div class="site-container py-5">
-            <p class="text-xs text-muted">{{ str_replace(':year', (string) date('Y'), (string) config('site.copyright')) }}</p>
+    <div class="site-footer__bottom">
+        <div class="site-container site-footer__bottom-inner">
+            <p>{{ str_replace(':year', (string) date('Y'), (string) config('site.copyright')) }}</p>
         </div>
     </div>
 </footer>

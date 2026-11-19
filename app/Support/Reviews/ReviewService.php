@@ -6,6 +6,7 @@ use App\Enums\ReviewDecision;
 use App\Models\ContentReview;
 use App\Models\ContentRevision;
 use App\Models\Page;
+use App\Models\Person;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Revisions\ContentRevisionRecorder;
@@ -31,7 +32,7 @@ final class ReviewService
     /**
      * @return array{revision: ContentRevision, review: ContentReview}
      */
-    public function submit(Page|Project $record, User $actor, ?string $summary = null): array
+    public function submit(Page|Project|Person $record, User $actor, ?string $summary = null): array
     {
         abort_unless($actor->can('submitReview', $record), 403);
 
@@ -70,7 +71,7 @@ final class ReviewService
         });
     }
 
-    public function approve(Page|Project $record, User $actor, ?string $comments = null): ContentReview
+    public function approve(Page|Project|Person $record, User $actor, ?string $comments = null): ContentReview
     {
         abort_unless($actor->can('approveReview', $record), 403);
 
@@ -99,7 +100,7 @@ final class ReviewService
         });
     }
 
-    public function requestChanges(Page|Project $record, User $actor, string $comments): ContentReview
+    public function requestChanges(Page|Project|Person $record, User $actor, string $comments): ContentReview
     {
         abort_unless($actor->can('requestChanges', $record), 403);
 
@@ -134,7 +135,7 @@ final class ReviewService
         });
     }
 
-    private function pendingSubmissionFor(Page|Project $record): ?ContentReview
+    private function pendingSubmissionFor(Page|Project|Person $record): ?ContentReview
     {
         $latest = ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())

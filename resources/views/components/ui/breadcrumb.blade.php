@@ -6,17 +6,17 @@
 @endphp
 
 @if ($crumbs->isNotEmpty())
-    <nav aria-label="Breadcrumb" {{ $attributes }}>
-        <ol class="flex flex-wrap items-center gap-2 text-sm text-muted">
+    <nav aria-label="Breadcrumb" {{ $attributes->class(['breadcrumb']) }}>
+        <ol class="breadcrumb__list">
             @foreach ($crumbs as $crumb)
                 @php $isLast = $loop->last; @endphp
 
-                <li class="flex items-center gap-2">
+                <li class="breadcrumb__item">
                     @if (! $isLast && filled($crumb['url'] ?? null))
-                        <a href="{{ $crumb['url'] }}" class="transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-600">{{ $crumb['label'] }}</a>
-                        <span aria-hidden="true" class="text-line">/</span>
+                        <a href="{{ $crumb['url'] }}" class="breadcrumb__link">{{ $crumb['label'] }}</a>
+                        <span aria-hidden="true" class="breadcrumb__separator">/</span>
                     @else
-                        <span aria-current="page" class="font-medium text-ink">{{ $crumb['label'] }}</span>
+                        <span @if ($isLast) aria-current="page" @endif @class(['breadcrumb__current' => $isLast])>{{ $crumb['label'] }}</span>
                     @endif
                 </li>
             @endforeach

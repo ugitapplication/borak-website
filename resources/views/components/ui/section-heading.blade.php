@@ -5,22 +5,15 @@
     'intro' => null,
     'align' => 'left',
 ])
-@php
-    $alignment = $align === 'center' ? 'items-center text-center' : 'items-start text-left';
-@endphp
 
-<div {{ $attributes->class(['flex flex-col gap-4', $alignment]) }}>
+<div {{ $attributes->class(['section-heading', 'section-heading--center' => $align === 'center']) }}>
     @if (filled($eyebrow))
-        <p class="u-eyebrow">{{ $eyebrow }}</p>
+        <p class="kicker">{{ $eyebrow }}</p>
     @endif
 
-    @if (filled($title))
-        <{{ $as }} class="font-serif text-display font-normal text-ink text-balance">{{ $title }}</{{ $as }}>
-    @else
-        <{{ $as }} class="font-serif text-display font-normal text-ink text-balance">{{ $slot }}</{{ $as }}>
-    @endif
+    <{{ $as }} class="section-heading__title">{{ filled($title) ? $title : $slot }}</{{ $as }}>
 
     @if (filled($intro))
-        <p class="max-w-2xl text-lg leading-7 text-muted">{{ $intro }}</p>
+        <p class="section-heading__intro">{{ $intro }}</p>
     @endif
 </div>

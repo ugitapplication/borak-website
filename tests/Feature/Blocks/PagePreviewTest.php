@@ -3,6 +3,7 @@
 namespace Tests\Feature\Blocks;
 
 use App\Models\Page;
+use App\Models\Project;
 use App\Models\User;
 use App\Support\Pages\PagePreviewSnapshot;
 use App\Support\Roles;
@@ -259,5 +260,90 @@ class PagePreviewTest extends TestCase
 
         $this->assertContains($response->getStatusCode(), [302, 401, 403]);
         $this->assertStringNotContainsString('Confidential Draft', (string) $response->getContent());
+    }
+
+    public function test_html_homepage_preview_includes_the_public_featured_projects(): void
+    {
+        $editor = $this->userWithRole(Roles::EDITOR);
+        $home = Page::factory()->create([
+            'title' => 'Homepage Preview',
+            'slug' => 'home',
+            'content' => '<p>Homepage preview body.</p>',
+        ]);
+
+        Project::factory()->published()->create([
+            'name' => 'Preview Featured Home Project',
+            'is_featured' => true,
+        ]);
+
+        $this->actingAs($editor);
+
+        $response = $this->get(route('admin.pages.preview', ['page' => $home, 'embed' => 1]));
+
+        $response->assertOk()
+            ->assertSee('Homepage preview body.')
+            ->assertSee('Featured projects')
+            ->assertSee('Preview Featured Home Project')
+            ->assertSee('noindex, nofollow', false);
+
+        $this->assertSame('no-store, private', $response->headers->get('Cache-Control'));
+        $this->assertSame('no-referrer', $response->headers->get('Referrer-Policy'));
+    }
+
+    public function test_blocks_homepage_preview_uses_the_validated_snapshot_without_legacy_content(): void
+    {
+        $editor = $this->userWithRole(Roles::EDITOR);
+        $home = Page::factory()->create([
+            'title' => 'Homepage Draft',
+            'slug' => 'home',
+            'content_type' => Page::CONTENT_TYPE_BLOCKS,
+            'content' => null,
+        ]);
+
+        Project::factory()->published()->create([
+            'name' => 'Preview Legacy Featured Home',
+            'is_featured' => true,
+        ]);
+
+        $nonce = app(PagePreviewSnapshot::class)->store($home->id, [
+            'title' => 'Homepage Draft',
+            'slug' => 'home',
+            'excerpt' => null,
+            'content' => null,
+            'content_type' => Page::CONTENT_TYPE_BLOCKS,
+            'template' => null,
+            'meta_title' => null,
+            'meta_description' => null,
+            'canonical_url' => null,
+            'blocks' => [
+                [
+                    'block_type' => 'cta',
+                    'sort_order' => 0,
+                    'schema_version' => 1,
+                    'config' => [
+                        'heading' => 'Snapshot Home CTA',
+                        'description' => null,
+                        'button_label' => 'Go',
+                        'button_url' => '/contact',
+                    ],
+                    'label' => null,
+                    'is_enabled' => true,
+                ],
+            ],
+        ]);
+
+        $this->actingAs($editor);
+
+        $response = $this->get(route('admin.pages.preview', ['page' => $home, 'state' => $nonce, 'embed' => 1]));
+
+        $response->assertOk()
+            ->assertSee('Snapshot Home CTA')
+            ->assertSee('page--home', false)
+            ->assertSee('noindex, nofollow', false)
+            ->assertDontSee('page__header', false)
+            ->assertDontSee('Featured projects')
+            ->assertDontSee('Preview Legacy Featured Home');
+
+        $this->assertSame('no-store, private', $response->headers->get('Cache-Control'));
     }
 }

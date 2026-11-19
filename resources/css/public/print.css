@@ -1,0 +1,111 @@
+/*
+ * Public print styles.
+ *
+ * Goals: black text on white, no navigation chrome, visible URLs for links
+ * in body content, and no clipped tables. Tokens stay in charge of colour.
+ */
+
+@media print {
+    :root {
+        --color-ink: var(--color-print-ink);
+        --color-ink-soft: var(--color-print-ink);
+        --color-muted: var(--color-print-muted);
+        --color-line: #cccccc;
+        --color-surface: #ffffff;
+        --color-surface-subtle: #ffffff;
+    }
+
+    @page {
+        margin: 18mm 16mm;
+    }
+
+    html,
+    body {
+        background: #ffffff !important;
+        color: var(--color-print-ink);
+        font-size: 11pt;
+        line-height: 1.5;
+    }
+
+    .skip-link,
+    .utility-bar,
+    .site-header,
+    .mobile-nav,
+    .site-footer,
+    .preview-banner,
+    .breadcrumb,
+    .btn,
+    .error-page__actions {
+        display: none !important;
+    }
+
+    main {
+        padding: 0 !important;
+    }
+
+    .site-container,
+    .container,
+    .container--wide {
+        max-width: none;
+        padding-inline: 0;
+        width: 100%;
+    }
+
+    .page-shell,
+    .section,
+    .error-page {
+        padding-block: 0;
+    }
+
+    a {
+        color: var(--color-print-ink);
+        text-decoration: underline;
+    }
+
+    /* Reveal destinations for links inside editorial content. */
+    .prose a[href^='http']::after,
+    .prose a[href^='/']::after {
+        content: ' (' attr(href) ')';
+        font-size: 0.85em;
+        font-weight: 400;
+        word-break: break-all;
+    }
+
+    .prose a[href^='#']::after {
+        content: '';
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    img,
+    figure,
+    table,
+    .card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .card {
+        border: 1px solid #cccccc;
+        box-shadow: none;
+    }
+
+    .table {
+        font-size: 9.5pt;
+    }
+
+    .table thead th {
+        background: #eeeeee !important;
+        color: #000000;
+    }
+
+    .table tbody tr:nth-child(even) {
+        background: #ffffff;
+    }
+}

@@ -5,8 +5,12 @@ namespace Tests\Feature\Blocks;
 use App\Support\Blocks\Block;
 use App\Support\Blocks\BlockRegistry;
 use App\Support\Blocks\Types\CtaBlock;
+use App\Support\Blocks\Types\EditorialBlock;
+use App\Support\Blocks\Types\FeatureListBlock;
 use App\Support\Blocks\Types\GalleryBlock;
 use App\Support\Blocks\Types\HeroBlock;
+use App\Support\Blocks\Types\LeadershipGridBlock;
+use App\Support\Blocks\Types\NoticeBlock;
 use App\Support\Blocks\Types\ProjectGridBlock;
 use App\Support\Blocks\Types\RichTextBlock;
 use App\Support\Blocks\Types\StatisticsBlock;
@@ -26,6 +30,10 @@ class BlockRegistryTest extends TestCase
             'statistics' => StatisticsBlock::class,
             'cta' => CtaBlock::class,
             'gallery' => GalleryBlock::class,
+            'editorial' => EditorialBlock::class,
+            'feature_list' => FeatureListBlock::class,
+            'leadership_grid' => LeadershipGridBlock::class,
+            'notice' => NoticeBlock::class,
         ];
 
         $this->assertSame(array_keys($expected), array_keys($registry->all()));

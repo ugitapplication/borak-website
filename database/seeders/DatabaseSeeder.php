@@ -2,13 +2,10 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
      * Seed the application's database.
      */
@@ -16,5 +13,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolesAndPermissionsSeeder::class);
         $this->call(ProjectCategorySeeder::class);
+        $this->call(RedirectSeeder::class);
+        $this->call(NavigationSeeder::class);
+        $this->call(HomepageSeeder::class);
+        $this->call(CompanyProfileSeeder::class);
     }
 }

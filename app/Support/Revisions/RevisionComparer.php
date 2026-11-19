@@ -26,6 +26,10 @@ final class RevisionComparer
             return $this->comparePages($from, $to, $a, $b);
         }
 
+        if (($a['kind'] ?? null) === 'person' || ($b['kind'] ?? null) === 'person') {
+            return $this->comparePeople($from, $to, $a, $b);
+        }
+
         return $this->compareProjects($from, $to, $a, $b);
     }
 
@@ -67,6 +71,36 @@ final class RevisionComparer
                 is_array($a['blocks'] ?? null) ? $a['blocks'] : [],
                 is_array($b['blocks'] ?? null) ? $b['blocks'] : [],
             ),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $a
+     * @param  array<string, mixed>  $b
+     * @return array<string, mixed>
+     */
+    private function comparePeople(ContentRevision $from, ContentRevision $to, array $a, array $b): array
+    {
+        $fa = is_array($a['fields'] ?? null) ? $a['fields'] : [];
+        $fb = is_array($b['fields'] ?? null) ? $b['fields'] : [];
+        $keys = array_values(array_unique(array_merge(array_keys($fa), array_keys($fb))));
+        sort($keys);
+
+        $fields = [];
+
+        foreach ($keys as $key) {
+            $fields[] = $this->field(str($key)->replace('_', ' ')->title()->toString(), $fa[$key] ?? null, $fb[$key] ?? null);
+        }
+
+        $fields[] = $this->field('Photo', data_get($a, 'media.photo'), data_get($b, 'media.photo'));
+
+        return [
+            'from' => $this->meta($from),
+            'to' => $this->meta($to),
+            'kind' => 'person',
+            'fields' => array_values(array_filter($fields, fn (array $f) => $f['changed'])),
+            'unchanged_fields' => count(array_filter($fields, fn (array $f) => ! $f['changed'])),
+            'blocks' => ['added' => [], 'removed' => [], 'modified' => [], 'reordered' => [], 'order_changed' => false],
         ];
     }
 

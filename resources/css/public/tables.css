@@ -1,0 +1,84 @@
+/*
+ * Public data tables — financial results, specifications, documents.
+ * A table is the right element for row/column data; use .table--responsive
+ * only when the table must scroll rather than reflow on small screens.
+ */
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.table {
+    border-collapse: collapse;
+    color: var(--color-ink-soft);
+    font-size: 0.875rem;
+    margin: 0;
+    width: 100%;
+}
+
+.table caption {
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    padding-bottom: 0.75rem;
+    text-align: left;
+}
+
+.table :is(th, td) {
+    border-bottom: 1px solid var(--color-table-border);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.table thead th {
+    background-color: var(--color-table-header);
+    color: var(--color-ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.table tbody tr:nth-child(even) {
+    background-color: var(--color-table-stripe);
+}
+
+.table tbody tr:hover {
+    background-color: color-mix(in oklab, var(--color-brass-50) 60%, var(--color-table-stripe));
+}
+
+.table tfoot :is(th, td) {
+    border-top: 2px solid var(--color-table-border);
+    font-weight: 600;
+}
+
+.table__numeric {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.table--compact :is(th, td) {
+    padding: 0.5rem 0.75rem;
+}
+
+/* Rich text bodies frequently contain author-created tables. */
+.prose table {
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    margin: 1.5rem 0;
+    width: 100%;
+}
+
+.prose :is(th, td) {
+    border: 1px solid var(--color-table-border);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+}
+
+.prose th {
+    background-color: var(--color-table-header);
+    font-weight: 600;
+}

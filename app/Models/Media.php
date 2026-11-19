@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\Media\MediaDeletionNotAuthorizedException;
+use App\Support\Media\MediaInUseException;
+use App\Support\Media\MediaReferenceSynchronizer;
 use Database\Factories\MediaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -70,12 +73,12 @@ class Media extends Model
         // code path can strand page content or race a concurrent save.
         static::deleting(function (Media $media): bool {
             if (! $media->deletionAuthorized) {
-                throw new \App\Support\Media\MediaDeletionNotAuthorizedException($media);
+                throw new MediaDeletionNotAuthorizedException($media);
             }
 
             if ($media->references()->exists()) {
-                throw new \App\Support\Media\MediaInUseException(
-                    app(\App\Support\Media\MediaReferenceSynchronizer::class)->referencedBy($media),
+                throw new MediaInUseException(
+                    app(MediaReferenceSynchronizer::class)->referencedBy($media),
                 );
             }
 

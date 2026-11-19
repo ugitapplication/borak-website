@@ -1,0 +1,244 @@
+<?php
+
+namespace Tests\Feature\Company;
+
+use App\Enums\LeadershipType;
+use App\Enums\PublicationEventType;
+use App\Enums\PublicationStatus;
+use App\Filament\Resources\People\Pages\CreatePerson;
+use App\Filament\Resources\People\Pages\EditPerson;
+use App\Filament\Resources\People\Pages\ListPeople;
+use App\Models\ContentRevision;
+use App\Models\Media;
+use App\Models\Person;
+use App\Support\Publishing\ScheduledPublisher;
+use App\Support\Reviews\ReviewService;
+use App\Support\Revisions\ContentRevisionRecorder;
+use App\Support\Roles;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Livewire;
+use Tests\Feature\Concerns\SeedsAccessControl;
+use Tests\TestCase;
+
+class PersonManagementTest extends TestCase
+{
+    use RefreshDatabase, SeedsAccessControl;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seedAccessControl();
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_content_manager_can_create_a_draft_leadership_record_with_a_revision(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->fillForm([
+                'name' => 'Ayesha Rahman',
+                'position_title' => 'Chairman',
+                'leadership_type' => LeadershipType::Board->value,
+                'bio' => 'A verified professional biography.',
+                'display_order' => 3,
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $person = Person::query()->where('name', 'Ayesha Rahman')->sole();
+
+        $this->assertSame(LeadershipType::Board, $person->leadership_type);
+        $this->assertSame('Chairman', $person->position_title);
+        $this->assertSame(3, $person->display_order);
+        $this->assertSame(PublicationStatus::Draft, $person->publication_status);
+        $this->assertNull($person->published_at);
+        $this->assertSame($manager->getKey(), $person->created_by);
+        $this->assertSame($manager->getKey(), $person->updated_by);
+        $this->assertSame(0, $person->publicationEvents()->count());
+
+        $revision = $person->revisions()->sole();
+
+        $this->assertSame(ContentRevision::ORIGIN_CREATE, $revision->origin);
+        $this->assertSame('person', $revision->snapshot['kind']);
+        $this->assertSame('Ayesha Rahman', $revision->snapshot['fields']['name']);
+    }
+
+    public function test_editor_cannot_publish_a_leadership_record(): void
+    {
+        $editor = $this->userWithRole(Roles::EDITOR);
+        $person = Person::factory()->draft()->create();
+
+        $this->assertFalse(Gate::forUser($editor)->allows('publish', $person));
+        $this->assertTrue(Gate::forUser($editor)->allows('update', $person));
+
+        $this->actingAs($editor);
+
+        Livewire::test(ListPeople::class)
+            ->assertTableActionHidden('publish', $person);
+    }
+
+    public function test_content_manager_can_publish_and_unpublish_from_the_leadership_table(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $person = Person::factory()->draft()->create();
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListPeople::class)
+            ->assertTableActionVisible('publish', $person)
+            ->callTableAction('publish', $person)
+            ->assertHasNoTableActionErrors();
+
+        $person->refresh();
+
+        $this->assertSame(PublicationStatus::Published, $person->publication_status);
+        $this->assertNotNull($person->published_at);
+        $this->assertSame(
+            PublicationEventType::Published,
+            $person->publicationEvents()->firstOrFail()->event,
+        );
+
+        Livewire::test(ListPeople::class)
+            ->callTableAction('unpublish', $person)
+            ->assertHasNoTableActionErrors();
+
+        $person->refresh();
+
+        $this->assertSame(PublicationStatus::Draft, $person->publication_status);
+        $this->assertNull($person->published_at);
+        $this->assertSame(
+            PublicationEventType::Unpublished,
+            $person->publicationEvents()->firstOrFail()->event,
+        );
+    }
+
+    public function test_editing_a_leadership_record_records_a_new_revision(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $person = Person::factory()->draft()->create([
+            'name' => 'Original Name',
+            'publication_status' => PublicationStatus::Draft,
+        ]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
+            ->fillForm([
+                'name' => 'Updated Name',
+                'position_title' => 'Director',
+                'leadership_type' => LeadershipType::Executive->value,
+                'display_order' => 7,
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $person->refresh();
+
+        $this->assertSame('Updated Name', $person->name);
+        $this->assertSame(LeadershipType::Executive, $person->leadership_type);
+        $this->assertSame(7, $person->display_order);
+        $this->assertSame($manager->getKey(), $person->updated_by);
+
+        $revision = $person->revisions()->latest('revision_number')->firstOrFail();
+
+        $this->assertSame(ContentRevision::ORIGIN_SAVE, $revision->origin);
+        $this->assertSame('Updated Name', $revision->snapshot['fields']['name']);
+        $this->assertSame('executive', $revision->snapshot['fields']['leadership_type']);
+    }
+
+    public function test_review_approval_is_required_before_a_leadership_record_can_publish(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $reviewer = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $person = Person::factory()->draft()->create([
+            'name' => 'Review Person',
+            'publication_status' => PublicationStatus::Draft,
+        ]);
+
+        app(ContentRevisionRecorder::class)->record($person, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($person, $author, 'Please review the verified biography.');
+
+        $this->actingAs($reviewer);
+
+        Livewire::test(ListPeople::class)
+            ->callTableAction('publish', $person)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame(PublicationStatus::Draft, $person->fresh()->publication_status);
+        $this->assertSame(0, $person->publicationEvents()->count());
+
+        app(ReviewService::class)->approve($person, $reviewer, 'Verified.');
+
+        Livewire::test(ListPeople::class)
+            ->callTableAction('publish', $person)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame(PublicationStatus::Published, $person->fresh()->publication_status);
+        $this->assertSame(
+            PublicationEventType::Published,
+            $person->publicationEvents()->firstOrFail()->event,
+        );
+    }
+
+    public function test_due_scheduled_leadership_record_is_published_by_the_scheduler(): void
+    {
+        Carbon::setTestNow('2026-11-20 12:00:00');
+
+        $person = Person::factory()->create([
+            'publication_status' => PublicationStatus::Scheduled,
+            'published_at' => Carbon::parse('2026-11-20 10:00:00'),
+        ]);
+
+        $result = app(ScheduledPublisher::class)->run();
+
+        $this->assertSame(1, $result['people']['published']);
+        $this->assertSame(0, $result['people']['failed']);
+        $this->assertSame(0, $result['people']['blocked']);
+
+        $person->refresh();
+
+        $this->assertSame(PublicationStatus::Published, $person->publication_status);
+        $this->assertSame(
+            PublicationEventType::AutoPublished,
+            $person->publicationEvents()->firstOrFail()->event,
+        );
+        $this->assertNull($person->publicationEvents()->firstOrFail()->changed_by);
+    }
+
+    public function test_private_media_cannot_be_selected_as_a_public_portrait(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $private = Media::factory()->create([
+            'visibility' => Media::VISIBILITY_PRIVATE,
+        ]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->fillForm([
+                'name' => 'Portrait Person',
+                'position_title' => 'Director',
+                'leadership_type' => LeadershipType::Board->value,
+                'photo_media_id' => $private->getKey(),
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['photo_media_id']);
+
+        $this->assertDatabaseMissing('people', ['name' => 'Portrait Person']);
+    }
+}

@@ -5,6 +5,7 @@ namespace App\Support\Reviews;
 use App\Enums\ReviewDecision;
 use App\Models\ContentReview;
 use App\Models\Page;
+use App\Models\Person;
 use App\Models\Project;
 use App\Support\Revisions\ContentFingerprint;
 use App\Support\Revisions\ContentSnapshotFactory;
@@ -22,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class ReviewIntegrity
 {
-    public function hasReviewHistory(Page|Project $record): bool
+    public function hasReviewHistory(Page|Project|Person $record): bool
     {
         return ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())
@@ -30,7 +31,7 @@ final class ReviewIntegrity
             ->exists();
     }
 
-    public function currentMatchesApproval(Page|Project $record): bool
+    public function currentMatchesApproval(Page|Project|Person $record): bool
     {
         // The latest decision must be an approval; a newer pending
         // submission or a changes-requested rejection supersedes any older
@@ -57,7 +58,7 @@ final class ReviewIntegrity
             ->exists();
     }
 
-    public function fingerprintOf(Page|Project $record): string
+    public function fingerprintOf(Page|Project|Person $record): string
     {
         return self::fingerprint($record);
     }
@@ -65,7 +66,7 @@ final class ReviewIntegrity
     /**
      * @throws ValidationException
      */
-    public function assertPublishable(Page|Project $record, string $contentKey): void
+    public function assertPublishable(Page|Project|Person $record, string $contentKey): void
     {
         if (! $this->hasReviewHistory($record)) {
             return;
@@ -80,7 +81,7 @@ final class ReviewIntegrity
         ]);
     }
 
-    private static function fingerprint(Page|Project $record): string
+    private static function fingerprint(Page|Project|Person $record): string
     {
         return ContentFingerprint::of(ContentSnapshotFactory::forRecord($record));
     }

@@ -65,6 +65,51 @@ trait PreparesPageData
     }
 
     /**
+     * Protect the homepage identity independently of the form controls.
+     *
+     * - An existing homepage can never be renamed away from its fixed slug.
+     * - Creating or claiming the homepage slug requires publish capability.
+     * - A second homepage (including a soft-deleted row that still occupies
+     *   the unique slug) is rejected with a friendly validation message.
+     */
+    protected function guardHomepageIdentity(User $actor, string $slug, ?Page $original = null): void
+    {
+        $homeSlug = Page::homeSlug();
+
+        if ($original?->isHomepage()) {
+            if ($slug !== $homeSlug) {
+                throw ValidationException::withMessages([
+                    'data.slug' => 'The homepage address is fixed at / and cannot be changed.',
+                ]);
+            }
+
+            return;
+        }
+
+        if ($slug !== $homeSlug) {
+            return;
+        }
+
+        if (! $actor->can(Permissions::PAGES_PUBLISH)) {
+            throw ValidationException::withMessages([
+                'data.slug' => 'Creating or claiming the homepage requires publish permission.',
+            ]);
+        }
+
+        $query = Page::withTrashed()->homepage();
+
+        if ($original !== null) {
+            $query->whereKeyNot($original->getKey());
+        }
+
+        if ($query->exists()) {
+            throw ValidationException::withMessages([
+                'data.slug' => 'A homepage already exists. Edit the existing homepage instead of creating another.',
+            ]);
+        }
+    }
+
+    /**
      * Convert the publication status and scheduled datetime from the form into
      * the columns that are persisted.
      *
@@ -395,6 +440,15 @@ trait PreparesPageData
         // A scheduled page must stay publishable: the scheduler will make it
         // public without any further review.
         if ($willBeScheduled && ! $this->isCandidatePublishable($candidate, $blockRows)) {
+            throw ValidationException::withMessages([
+                $contentKey => $contentMessage,
+            ]);
+        }
+
+        // A blocks page that remains exposed must keep at least one enabled,
+        // supported block; otherwise its public body would render empty.
+        // This is generic to every blocks page, not a homepage-only rule.
+        if ($isBlocksCandidate && $willBeExposed && ! $this->isCandidatePublishable($candidate, $blockRows)) {
             throw ValidationException::withMessages([
                 $contentKey => $contentMessage,
             ]);

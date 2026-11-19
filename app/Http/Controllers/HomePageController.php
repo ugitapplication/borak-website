@@ -3,48 +3,41 @@
 namespace App\Http\Controllers;
 
 use App\Models\Page;
-use App\Models\Project;
-use Illuminate\Database\Eloquent\Collection;
+use App\Support\Projects\HomepageFeaturedProjects;
 use Illuminate\View\View;
 
 class HomePageController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(HomepageFeaturedProjects $featuredProjects): View
     {
-        $featuredProjects = $this->featuredProjects();
-
         $page = Page::query()
             ->published()
-            ->where('slug', config('pages.home_slug', 'home'))
+            ->homepage()
             ->first();
 
         if (! $page instanceof Page) {
             return view('pages.home-fallback', [
-                'featuredProjects' => $featuredProjects,
+                'featuredProjects' => $featuredProjects(),
+            ]);
+        }
+
+        if ($page->content_type === Page::CONTENT_TYPE_BLOCKS) {
+            // Blocks are authoritative on the homepage. The legacy featured
+            // strip is not appended, so its query is skipped entirely.
+            $page->load([
+                'blocks' => fn ($query) => $query->where('is_enabled', true),
+            ]);
+
+            return view('pages.show', [
+                'page' => $page,
+                'preview' => false,
             ]);
         }
 
         return view('pages.show', [
             'page' => $page,
             'preview' => false,
-            'featuredProjects' => $featuredProjects,
+            'featuredProjects' => $featuredProjects(),
         ]);
-    }
-
-    /**
-     * Featured projects use the existing `featured` and `ordered` scopes so
-     * admins control selection and position without a new field.
-     *
-     * @return Collection<int, Project>
-     */
-    private function featuredProjects(): Collection
-    {
-        return Project::query()
-            ->published()
-            ->featured()
-            ->with(['category', 'coverReference.media'])
-            ->ordered()
-            ->limit(3)
-            ->get();
     }
 }

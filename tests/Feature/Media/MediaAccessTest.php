@@ -8,7 +8,6 @@ use App\Support\Media\MediaStorageService;
 use App\Support\Permissions;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;

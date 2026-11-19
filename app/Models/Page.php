@@ -136,6 +136,14 @@ class Page extends Model
             ->where('published_at', '<=', now());
     }
 
+    /**
+     * Limit the query to the configured homepage record.
+     */
+    public function scopeHomepage(Builder $query): Builder
+    {
+        return $query->where('slug', self::homeSlug());
+    }
+
     public function scopeDraft(Builder $query): Builder
     {
         return $query->where('status', PageStatus::Draft->value);
@@ -164,6 +172,22 @@ class Page extends Model
     public function isDraft(): bool
     {
         return $this->status === PageStatus::Draft;
+    }
+
+    /**
+     * The configured public address of the homepage record.
+     */
+    public static function homeSlug(): string
+    {
+        return (string) config('pages.home_slug', 'home');
+    }
+
+    /**
+     * Homepage identity is slug-based; no separate database flag exists.
+     */
+    public function isHomepage(): bool
+    {
+        return $this->slug === self::homeSlug();
     }
 
     public function isPublishable(): bool
@@ -202,7 +226,7 @@ class Page extends Model
     {
         // The homepage slug always renders through the developer-controlled
         // homepage template, independently of the page's stored template.
-        if ($this->slug === config('pages.home_slug')) {
+        if ($this->isHomepage()) {
             return 'pages.templates.home';
         }
 
@@ -217,7 +241,7 @@ class Page extends Model
 
     public function publicUrl(): string
     {
-        if ($this->slug === config('pages.home_slug')) {
+        if ($this->isHomepage()) {
             return url('/');
         }
 

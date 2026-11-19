@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\HandleRedirects;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Public URL redirects are resolved before routing: a retired path
+        // usually has no route left to attach middleware to. Real routes
+        // still win over a redirect (see HandleRedirects).
+        $middleware->prepend(HandleRedirects::class);
+
         // Laravel's middleware priority sorting moves `Authenticate` (which
         // aborts with 403 for users that cannot access a panel) ahead of
         // middleware that is not in the priority list. Registering this check

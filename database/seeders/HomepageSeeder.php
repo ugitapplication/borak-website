@@ -1,0 +1,142 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\PageStatus;
+use App\Models\Page;
+use App\Models\PageBlock;
+use Illuminate\Database\Seeder;
+
+/**
+ * Seeds the launch homepage through the existing Page CMS and block renderer.
+ *
+ * Blocks are only added when the homepage has none, so re-running the seeder
+ * after editors have composed the page never overwrites their work. Copy is
+ * limited to facts already verified in the project brief; no statistics,
+ * awards, projects or leadership records are invented.
+ */
+class HomepageSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $page = Page::query()->firstOrCreate(
+            ['slug' => Page::homeSlug()],
+            [
+                'title' => 'BORAK',
+                'excerpt' => 'BORAK has been active in real estate development in Bangladesh since its incorporation in 1991.',
+                'content' => null,
+                'content_type' => Page::CONTENT_TYPE_BLOCKS,
+                'content_version' => 1,
+                'template' => 'home',
+                'status' => PageStatus::Published,
+                'meta_title' => 'BORAK | Real estate development in Bangladesh',
+                'meta_description' => 'BORAK has been active in real estate development in Bangladesh since 1991, with commercial operations from 1996 and public limited company status since 2010.',
+                'canonical_url' => null,
+                'published_at' => now(),
+            ],
+        );
+
+        if ($page->blocks()->exists()) {
+            return;
+        }
+
+        $blocks = [
+            [
+                'block_type' => 'hero',
+                'label' => 'Homepage hero',
+                'config' => [
+                    'eyebrow' => 'BORAK',
+                    'heading' => 'A real estate developer in Bangladesh',
+                    'description' => 'Active since 1991, with commercial operations from 1996 and public limited company status since 2010.',
+                    'background_media_id' => null,
+                    'cta_label' => 'Explore the company',
+                    'cta_url' => '/company',
+                    'align' => 'left',
+                ],
+            ],
+            [
+                'block_type' => 'editorial',
+                'label' => 'Company introduction',
+                'config' => [
+                    'eyebrow' => 'Who we are',
+                    'heading' => 'A company with a long history',
+                    'body' => '<p>BORAK was incorporated on 18 August 1991 and began commercial operations in 1996. On 28 August 2010 the company became a public limited company.</p><p>The company’s head office is at Unique Trade Centre, The Westin Dhaka. Ready-mix concrete operations are based at Patira-Khilkhet in Dhaka and Nilnagar-Konabari in Gazipur.</p>',
+                    'media_id' => null,
+                    'media_position' => 'right',
+                    'cta_label' => 'Read the company profile',
+                    'cta_url' => '/company',
+                    'tone' => 'default',
+                ],
+            ],
+            [
+                'block_type' => 'feature_list',
+                'label' => 'What the company does',
+                'config' => [
+                    'eyebrow' => 'What we do',
+                    'heading' => 'Development and building materials',
+                    'intro' => 'The company’s public activities combine real estate development with ready-mix concrete operations.',
+                    'items' => [
+                        [
+                            'title' => 'Real estate development',
+                            'description' => 'BORAK develops real estate in Bangladesh.',
+                        ],
+                        [
+                            'title' => 'Ready-mix concrete',
+                            'description' => 'Production units operate at Patira-Khilkhet in Dhaka and Nilnagar-Konabari in Gazipur.',
+                        ],
+                        [
+                            'title' => 'Public company',
+                            'description' => 'BORAK has been a public limited company since 28 August 2010.',
+                        ],
+                    ],
+                    'columns' => 3,
+                ],
+            ],
+            [
+                'block_type' => 'leadership_grid',
+                'label' => 'Leadership',
+                'config' => [
+                    'eyebrow' => 'Leadership',
+                    'heading' => 'The people steering the company',
+                    'intro' => 'Board and executive records appear here once they are verified and published.',
+                    'type' => 'all',
+                    'limit' => 4,
+                    'show_link' => true,
+                ],
+            ],
+            [
+                'block_type' => 'notice',
+                'label' => 'Investor relations notice',
+                'config' => [
+                    'eyebrow' => 'Investor relations',
+                    'body' => 'IPO application/preparation is in progress.',
+                    'tone' => 'brass',
+                    'cta_label' => 'Contact us',
+                    'cta_url' => '/contact',
+                ],
+            ],
+            [
+                'block_type' => 'cta',
+                'label' => 'Contact call to action',
+                'config' => [
+                    'heading' => 'Speak with the company',
+                    'description' => 'For company and project enquiries, contact the BORAK team.',
+                    'button_label' => 'Contact us',
+                    'button_url' => '/contact',
+                ],
+            ],
+        ];
+
+        foreach ($blocks as $index => $block) {
+            PageBlock::query()->create([
+                'page_id' => $page->getKey(),
+                'block_type' => $block['block_type'],
+                'sort_order' => $index,
+                'schema_version' => 1,
+                'config' => $block['config'],
+                'label' => $block['label'],
+                'is_enabled' => true,
+            ]);
+        }
+    }
+}

@@ -6,6 +6,7 @@ use App\Filament\Resources\Media\Pages\CreateMedia;
 use App\Filament\Resources\Media\Pages\EditMedia;
 use App\Filament\Resources\Media\Pages\ListMedia;
 use App\Models\Media;
+use App\Models\Page;
 use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Media\MediaStorageService;
 use App\Support\Roles;
@@ -76,7 +77,7 @@ class MediaLibraryTest extends TestCase
         $this->actingAs($manager);
 
         $media = Media::factory()->create();
-        $page = \App\Models\Page::factory()->create();
+        $page = Page::factory()->create();
 
         app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$media->id]);
 
@@ -94,7 +95,7 @@ class MediaLibraryTest extends TestCase
 
         $file = UploadedFile::fake()->image('protected.jpg', 400, 300);
         $media = app(MediaStorageService::class)->store($file, ['visibility' => 'public'], $manager);
-        $page = \App\Models\Page::factory()->create(['title' => 'Visibility anchor']);
+        $page = Page::factory()->create(['title' => 'Visibility anchor']);
         app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$media->id]);
 
         Livewire::test(EditMedia::class, ['record' => $media->getRouteKey()])

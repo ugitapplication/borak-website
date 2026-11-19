@@ -1,0 +1,153 @@
+/*
+ * Public typography — editorial rhythm and rich-text rendering.
+ */
+
+/* --------------------------------------------------------------------------
+   Editorial helpers
+   -------------------------------------------------------------------------- */
+
+.u-eyebrow,
+.kicker {
+    color: var(--color-muted);
+    font-size: var(--text-kicker);
+    font-weight: 600;
+    letter-spacing: var(--text-kicker--letter-spacing);
+    line-height: var(--text-kicker--line-height);
+    text-transform: uppercase;
+}
+
+.u-eyebrow--on-dark,
+.kicker--on-dark {
+    color: var(--color-brass-200);
+}
+
+.lede {
+    color: var(--color-muted);
+    font-size: var(--text-lede);
+    letter-spacing: var(--text-lede--letter-spacing);
+    line-height: var(--text-lede--line-height);
+    max-width: 42ch;
+}
+
+.display-title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--text-display);
+    letter-spacing: var(--text-display--letter-spacing);
+    line-height: var(--text-display--line-height);
+    color: var(--color-ink);
+    text-wrap: balance;
+}
+
+.display-hero {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--text-hero);
+    letter-spacing: var(--text-hero--letter-spacing);
+    line-height: var(--text-hero--line-height);
+    color: var(--color-ink);
+    text-wrap: balance;
+}
+
+/* --------------------------------------------------------------------------
+   Rich text (CMS body content, blocks)
+   -------------------------------------------------------------------------- */
+
+.prose {
+    color: var(--color-ink-soft);
+    font-size: 1.0625rem;
+    line-height: 1.75;
+}
+
+.prose > :first-child {
+    margin-top: 0;
+}
+
+.prose > :last-child {
+    margin-bottom: 0;
+}
+
+.prose p {
+    margin: 1.15rem 0;
+}
+
+.prose :is(h2, h3, h4, h5) {
+    color: var(--color-ink);
+    font-weight: 600;
+    line-height: 1.25;
+    margin: 2.5rem 0 1rem;
+    text-wrap: balance;
+}
+
+.prose h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+    font-weight: 400;
+}
+
+.prose h3 {
+    font-size: 1.25rem;
+}
+
+.prose h4 {
+    font-size: 1.125rem;
+}
+
+.prose :is(ul, ol) {
+    margin: 1.15rem 0;
+    padding-left: 1.5rem;
+}
+
+.prose ul {
+    list-style: disc;
+}
+
+.prose ol {
+    list-style: decimal;
+}
+
+.prose li {
+    margin: 0.35rem 0;
+}
+
+.prose li::marker {
+    color: var(--color-brass-500);
+}
+
+.prose a {
+    color: var(--color-brass-700);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.prose a:hover {
+    text-decoration-thickness: 2px;
+}
+
+.prose strong {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+.prose blockquote {
+    border-left: 2px solid var(--color-brass-400);
+    color: var(--color-muted);
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    line-height: 1.5;
+    margin: 2rem 0;
+    padding-left: 1.25rem;
+}
+
+.prose img {
+    border-radius: 0.125rem;
+    height: auto;
+    max-width: 100%;
+}
+
+.prose hr {
+    border: 0;
+    border-top: 1px solid var(--color-line);
+    margin: 2.5rem 0;
+}

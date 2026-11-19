@@ -61,6 +61,39 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Investor relations status
+    |--------------------------------------------------------------------------
+    |
+    | The single approved public wording for the IPO status. It is rendered
+    | only in the footer's investor context until dedicated IR pages exist.
+    | Additional regulatory disclaimers remain a legal/company-secretary
+    | responsibility, not a content-editing decision.
+    |
+    */
+
+    'ipo_status' => 'IPO application/preparation is in progress.',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Header utility navigation
+    |--------------------------------------------------------------------------
+    |
+    | Optional secondary links shown above the primary menu. Each entry names
+    | a route; it renders only when that route exists, so no dead link is
+    | ever shown. Search is intentionally absent until a real search module
+    | is implemented.
+    |
+    */
+
+    'utility_navigation' => [
+        'investors' => [
+            'label' => 'Investor Relations',
+            'route' => 'investors.index',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Copyright
     |--------------------------------------------------------------------------
     |

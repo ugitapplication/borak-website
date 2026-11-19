@@ -338,4 +338,54 @@ class RevisionHistoryTest extends TestCase
         $this->assertSame(PageStatus::Published, $page->status);
         $this->assertTrue(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
     }
+
+    public function test_restoring_a_homepage_revision_preserves_publication_state(): void
+    {
+        $actor = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $home = Page::factory()->published()->create([
+            'title' => 'Home Restore',
+            'slug' => 'home',
+            'content' => '<p>Home A</p>',
+        ]);
+
+        $recorder = app(ContentRevisionRecorder::class);
+        $r1 = $recorder->record($home, $actor, 'v1', ContentRevision::ORIGIN_CREATE);
+
+        $home->forceFill(['content' => '<p>Home B</p>'])->save();
+        $recorder->record($home, $actor, 'v2', ContentRevision::ORIGIN_SAVE);
+
+        app(ContentRevisionRestorer::class)->restore($r1, $actor);
+
+        $home->refresh();
+        $this->assertSame('<p>Home A</p>', $home->content);
+        $this->assertSame(PageStatus::Published, $home->status);
+        $this->assertSame('home', $home->slug);
+        $this->assertSame(
+            ContentRevision::ORIGIN_RESTORE,
+            $home->revisions()->latest('revision_number')->firstOrFail()->origin,
+        );
+    }
+
+    public function test_restoring_an_older_slug_never_moves_the_homepage_identity(): void
+    {
+        $actor = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->published()->create([
+            'title' => 'Legacy Landing',
+            'slug' => 'legacy-landing',
+            'content' => '<p>Legacy A</p>',
+        ]);
+
+        $recorder = app(ContentRevisionRecorder::class);
+        $r1 = $recorder->record($page, $actor, 'v1', ContentRevision::ORIGIN_CREATE);
+
+        $page->forceFill(['slug' => 'home', 'content' => '<p>Legacy B</p>'])->save();
+        $recorder->record($page, $actor, 'v2', ContentRevision::ORIGIN_SAVE);
+
+        app(ContentRevisionRestorer::class)->restore($r1, $actor);
+
+        $page->refresh();
+        $this->assertSame('home', $page->slug);
+        $this->assertSame('<p>Legacy A</p>', $page->content);
+        $this->assertSame(PageStatus::Published, $page->status);
+    }
 }

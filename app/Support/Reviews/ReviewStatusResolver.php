@@ -5,6 +5,7 @@ namespace App\Support\Reviews;
 use App\Enums\ReviewDecision;
 use App\Models\ContentReview;
 use App\Models\Page;
+use App\Models\Person;
 use App\Models\Project;
 use App\Support\Revisions\ContentFingerprint;
 use App\Support\Revisions\ContentSnapshotFactory;
@@ -35,7 +36,7 @@ final class ReviewStatusResolver
     /**
      * @return ReviewStatusSummary
      */
-    public function forRecord(Page|Project $record): array
+    public function forRecord(Page|Project|Person $record): array
     {
         $events = ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())
@@ -84,7 +85,7 @@ final class ReviewStatusResolver
         ];
     }
 
-    private static function fingerprint(Page|Project $record): string
+    private static function fingerprint(Page|Project|Person $record): string
     {
         return ContentFingerprint::of(ContentSnapshotFactory::forRecord($record));
     }

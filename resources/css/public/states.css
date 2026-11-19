@@ -1,0 +1,186 @@
+/*
+ * Public loading, empty and error states.
+ *
+ * These are shared by CMS pages, project listings and the error views so a
+ * "nothing here" message looks the same everywhere.
+ */
+
+/* --------------------------------------------------------------------------
+   Alerts
+   -------------------------------------------------------------------------- */
+
+.alert {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid var(--color-line);
+    border-left-width: 3px;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-subtle);
+    color: var(--color-ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    padding: 1rem 1.25rem;
+}
+
+.alert__body {
+    flex: 1;
+    min-width: 0;
+}
+
+.alert__title {
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+}
+
+.alert__text {
+    margin: 0;
+}
+
+.alert--info {
+    background-color: color-mix(in oklab, var(--color-info) 5%, #ffffff);
+    border-color: color-mix(in oklab, var(--color-info) 22%, transparent);
+    border-left-color: var(--color-info);
+}
+
+.alert--success {
+    background-color: color-mix(in oklab, var(--color-success) 5%, #ffffff);
+    border-color: color-mix(in oklab, var(--color-success) 22%, transparent);
+    border-left-color: var(--color-success);
+}
+
+.alert--warning {
+    background-color: color-mix(in oklab, var(--color-warning) 6%, #ffffff);
+    border-color: color-mix(in oklab, var(--color-warning) 24%, transparent);
+    border-left-color: var(--color-warning);
+}
+
+.alert--danger {
+    background-color: color-mix(in oklab, var(--color-danger) 5%, #ffffff);
+    border-color: color-mix(in oklab, var(--color-danger) 22%, transparent);
+    border-left-color: var(--color-danger);
+}
+
+/* --------------------------------------------------------------------------
+   Empty state
+   -------------------------------------------------------------------------- */
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px dashed var(--color-line);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-subtle);
+    padding: 3rem 1.5rem;
+    text-align: center;
+}
+
+.empty-state__title {
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 400;
+    margin: 0;
+}
+
+.empty-state__text {
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    margin: 0;
+    max-width: 32rem;
+}
+
+.empty-state__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   Loading skeleton (used sparingly; no spinner dependency)
+   -------------------------------------------------------------------------- */
+
+.skeleton {
+    background-color: var(--color-surface-subtle);
+    border-radius: var(--radius-sm);
+    position: relative;
+    overflow: hidden;
+}
+
+.skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in oklab, var(--color-line) 60%, transparent),
+        transparent
+    );
+    transform: translateX(-100%);
+    animation: skeleton-sweep 1.6s var(--ease-standard) infinite;
+}
+
+@keyframes skeleton-sweep {
+    to {
+        transform: translateX(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton::after {
+        animation: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Error pages
+   -------------------------------------------------------------------------- */
+
+.error-page {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+    padding-block: var(--spacing-section-sm);
+}
+
+.error-page__code {
+    color: var(--color-brass-600);
+    font-size: var(--text-kicker);
+    font-weight: 600;
+    letter-spacing: var(--text-kicker--letter-spacing);
+    text-transform: uppercase;
+}
+
+.error-page__title {
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: var(--text-display);
+    font-weight: 400;
+    letter-spacing: var(--text-display--letter-spacing);
+    line-height: var(--text-display--line-height);
+    margin: 0;
+    text-wrap: balance;
+}
+
+.error-page__text {
+    color: var(--color-muted);
+    font-size: var(--text-lede);
+    line-height: var(--text-lede--line-height);
+    margin: 0;
+    max-width: 40rem;
+}
+
+.error-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}

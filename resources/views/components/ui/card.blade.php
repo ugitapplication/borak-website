@@ -6,9 +6,9 @@
 
 <{{ $tag }}
     {{ $attributes->class([
-        'rounded-lg border border-line bg-surface shadow-xs',
-        'u-lift' => $interactive,
-        'p-6 md:p-8' => $padded,
+        'card',
+        'card--padded' => $padded,
+        'card--interactive' => $interactive,
     ]) }}
 >
     {{ $slot }}

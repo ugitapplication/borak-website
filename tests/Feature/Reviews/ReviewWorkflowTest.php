@@ -539,4 +539,80 @@ class ReviewWorkflowTest extends TestCase
         $this->assertSame(PageStatus::Published, $page->status);
         $this->assertSame('<p>Updated</p>', $page->content);
     }
+
+    public function test_published_homepage_edit_cannot_bypass_approval(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $home = Page::factory()->create([
+            'title' => 'Homepage Review',
+            'slug' => 'home',
+            'content' => '<p>Original homepage</p>',
+            'template' => 'default',
+        ]);
+
+        app(ContentRevisionRecorder::class)->record($home, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($home, $author);
+        app(ReviewService::class)->approve($home, $manager);
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditPage::class, ['record' => $home->getRouteKey()])
+            ->fillForm([
+                'title' => 'Homepage Review',
+                'slug' => 'home',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Original homepage</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $home->refresh();
+        $this->assertSame(PageStatus::Published, $home->status);
+        $beforeRevisions = $home->revisions()->count();
+        $beforeEvents = $home->publicationEvents()->count();
+
+        Livewire::test(EditPage::class, ['record' => $home->getRouteKey()])
+            ->fillForm([
+                'title' => 'Homepage Review',
+                'slug' => 'home',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Changed live homepage</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['content']);
+
+        $home->refresh();
+        $this->assertSame('<p>Original homepage</p>', $home->content);
+        $this->assertSame(PageStatus::Published, $home->status);
+        $this->assertSame($beforeRevisions, $home->revisions()->count());
+        $this->assertSame($beforeEvents, $home->publicationEvents()->count());
+    }
+
+    public function test_scheduler_does_not_publish_an_unapproved_homepage(): void
+    {
+        Carbon::setTestNow('2026-11-18 06:00:00');
+
+        $author = $this->userWithRole(Roles::EDITOR);
+        $home = Page::factory()->scheduled(Carbon::parse('2026-11-17 04:30:00'))->create([
+            'title' => 'Scheduled Homepage',
+            'slug' => 'home',
+            'content' => '<p>Homepage body</p>',
+        ]);
+
+        app(ContentRevisionRecorder::class)->record($home, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($home, $author);
+
+        $result = app(ScheduledPublisher::class)->run();
+
+        $home->refresh();
+        $this->assertSame(PageStatus::Scheduled, $home->status);
+        $this->assertSame(0, $result['pages']['published']);
+        $this->assertSame(1, $result['pages']['blocked']);
+        $this->assertSame(0, $home->publicationEvents()->count());
+    }
 }

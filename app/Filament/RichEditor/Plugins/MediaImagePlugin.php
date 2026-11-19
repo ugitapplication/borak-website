@@ -21,7 +21,7 @@ use Tiptap\Core\Extension;
  * between Page content and the Media Library is deliberately out of scope for
  * this phase.
  */
-final class MediaImagePlugin implements RichContentPlugin, HasToolbarButtons
+final class MediaImagePlugin implements HasToolbarButtons, RichContentPlugin
 {
     public static function make(): self
     {

@@ -9,6 +9,7 @@ use App\Models\ContentRevision;
 use App\Models\Page;
 use App\Models\User;
 use App\Support\Blocks\Block;
+use App\Support\Permissions;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Revisions\ContentRevisionRecorder;
 use Filament\Resources\Pages\CreateRecord;
@@ -24,6 +25,27 @@ class CreatePage extends CreateRecord
     protected static string $resource = PageResource::class;
 
     /**
+     * Prefill the dedicated "Create homepage" entry point. The address and
+     * composition mode are defaults only; the author still controls the
+     * title, content, SEO and publication state.
+     */
+    public function mount(): void
+    {
+        parent::mount();
+
+        if (! request()->boolean('homepage')) {
+            return;
+        }
+
+        abort_unless(Auth::user()?->can(Permissions::PAGES_PUBLISH), 403);
+
+        $this->form->fill([
+            'slug' => Page::homeSlug(),
+            'content_type' => Page::CONTENT_TYPE_BLOCKS,
+        ]);
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -34,6 +56,8 @@ class CreatePage extends CreateRecord
         abort_unless($actor instanceof User, 403);
 
         [$slug, $status] = $this->normalizeSlugAndStatus($data);
+
+        $this->guardHomepageIdentity($actor, $slug);
 
         $data['slug'] = $slug;
         $data['status'] = $status->value;

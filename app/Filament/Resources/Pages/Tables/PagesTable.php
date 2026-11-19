@@ -30,6 +30,16 @@ class PagesTable
                 TextColumn::make('title')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('homepage')
+                    ->label('Homepage')
+                    ->badge()
+                    ->state(fn (Page $record): ?string => $record->isHomepage() ? 'Homepage' : null)
+                    ->color('warning')
+                    ->placeholder('')
+                    ->tooltip(fn (Page $record): ?string => $record->isHomepage()
+                        ? 'Served at the site root. It cannot be deleted or moved from its slug.'
+                        : null)
+                    ->toggleable(),
                 TextColumn::make('slug')
                     ->label('Slug')
                     ->searchable()
@@ -204,7 +214,8 @@ class PagesTable
                     ->visible(fn (Page $record): bool => $record->isPublished())
                     ->authorize('view'),
                 DeleteAction::make()
-                    ->authorize('delete'),
+                    ->authorize('delete')
+                    ->hidden(fn (Page $record): bool => $record->isHomepage()),
             ]);
     }
 }

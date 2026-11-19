@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Person;
+use App\Models\User;
+use App\Support\Permissions;
+
+class PersonPolicy
+{
+    public function viewAny(User $actor): bool
+    {
+        return $actor->can(Permissions::PEOPLE_VIEW);
+    }
+
+    public function view(User $actor, Person $person): bool
+    {
+        return $actor->can(Permissions::PEOPLE_VIEW);
+    }
+
+    public function create(User $actor): bool
+    {
+        return $actor->can(Permissions::PEOPLE_CREATE);
+    }
+
+    public function update(User $actor, Person $person): bool
+    {
+        if (! $actor->can(Permissions::PEOPLE_UPDATE)) {
+            return false;
+        }
+
+        // Without the publish capability, an editor may only change drafts.
+        return $actor->can(Permissions::PEOPLE_PUBLISH) || $person->isDraft();
+    }
+
+    public function delete(User $actor, Person $person): bool
+    {
+        return $actor->can(Permissions::PEOPLE_DELETE);
+    }
+
+    public function restore(User $actor, Person $person): bool
+    {
+        return $this->update($actor, $person);
+    }
+
+    public function publish(User $actor, Person $person): bool
+    {
+        return $actor->can(Permissions::PEOPLE_PUBLISH)
+            && ($person->isDraft() || $person->isScheduled());
+    }
+
+    public function schedule(User $actor, Person $person): bool
+    {
+        return $this->publish($actor, $person);
+    }
+
+    public function cancelSchedule(User $actor, Person $person): bool
+    {
+        return $actor->can(Permissions::PEOPLE_PUBLISH)
+            && $person->isScheduled();
+    }
+
+    public function unpublish(User $actor, Person $person): bool
+    {
+        return $actor->can(Permissions::PEOPLE_PUBLISH)
+            && $person->isPublished();
+    }
+
+    public function submitReview(User $actor, Person $person): bool
+    {
+        return $actor->can(Permissions::PEOPLE_UPDATE);
+    }
+
+    public function approveReview(User $actor, Person $person): bool
+    {
+        return $actor->can(Permissions::PEOPLE_APPROVE);
+    }
+
+    public function requestChanges(User $actor, Person $person): bool
+    {
+        return $actor->can(Permissions::PEOPLE_REJECT_REVIEW);
+    }
+}

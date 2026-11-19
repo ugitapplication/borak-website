@@ -3,24 +3,32 @@
 namespace App\Providers;
 
 use App\Models\Amenity;
+use App\Models\CompanyProfile;
 use App\Models\NavigationItem;
 use App\Models\Office;
 use App\Models\Page;
+use App\Models\Person;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\SiteSetting;
 use App\Policies\AmenityPolicy;
+use App\Policies\CompanyProfilePolicy;
 use App\Policies\NavigationItemPolicy;
 use App\Policies\OfficePolicy;
 use App\Policies\PagePolicy;
+use App\Policies\PersonPolicy;
 use App\Policies\ProjectCategoryPolicy;
 use App\Policies\ProjectPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingsPolicy;
 use App\Support\Blocks\BlockRegistry;
 use App\Support\Blocks\Types\CtaBlock;
+use App\Support\Blocks\Types\EditorialBlock;
+use App\Support\Blocks\Types\FeatureListBlock;
 use App\Support\Blocks\Types\GalleryBlock;
 use App\Support\Blocks\Types\HeroBlock;
+use App\Support\Blocks\Types\LeadershipGridBlock;
+use App\Support\Blocks\Types\NoticeBlock;
 use App\Support\Blocks\Types\ProjectGridBlock;
 use App\Support\Blocks\Types\RichTextBlock;
 use App\Support\Blocks\Types\StatisticsBlock;
@@ -47,6 +55,10 @@ class AppServiceProvider extends ServiceProvider
             new StatisticsBlock,
             new CtaBlock,
             new GalleryBlock,
+            new EditorialBlock,
+            new FeatureListBlock,
+            new LeadershipGridBlock,
+            new NoticeBlock,
         ]));
     }
 
@@ -63,6 +75,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Amenity::class, AmenityPolicy::class);
         Gate::policy(SiteSetting::class, SettingsPolicy::class);
         Gate::policy(Office::class, OfficePolicy::class);
+        Gate::policy(CompanyProfile::class, CompanyProfilePolicy::class);
+        Gate::policy(Person::class, PersonPolicy::class);
 
         FilamentAsset::register([
             Js::make('borak-media-image', resource_path('js/filament/borak-media-image.js'))->module(),

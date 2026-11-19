@@ -1,13 +1,35 @@
 {{--
-    Developer-controlled homepage template.
+    Homepage template.
 
-    CMS content is rendered through the shared article partial so the
-    existing PageContentRenderer sanitization and media handling stay in
-    force. Future BORAK homepage sections belong in this file, not in the
-    CMS body.
+    Blocks mode is authoritative: blocks render through the shared
+    PageContentRenderer/BlockRenderer pipeline without the legacy article
+    wrapper or the automatic featured strip. A Hero-first composition
+    therefore produces the page's single main heading.
+
+    HTML mode preserves the original article + featured strip for existing
+    content. Developers should not add homepage sections here; structure
+    belongs in the page builder.
 --}}
-<div class="container container--wide page--home">
-    @include('pages.partials.article', ['page' => $page])
-</div>
+@if ($page->content_type === \App\Models\Page::CONTENT_TYPE_BLOCKS)
+    @php
+        $homepageHtml = $page->renderedContent()->toHtml();
+        $hasRenderableContent = trim(strip_tags($homepageHtml)) !== ''
+            || str_contains($homepageHtml, '<img');
+    @endphp
 
-@include('projects.partials.featured', ['featuredProjects' => $featuredProjects ?? collect()])
+    <div class="page--home">
+        @if ($hasRenderableContent)
+            {!! $homepageHtml !!}
+        @else
+            <div class="container">
+                <p>Homepage content is currently unavailable.</p>
+            </div>
+        @endif
+    </div>
+@else
+    <div class="container container--wide page--home">
+        @include('pages.partials.article', ['page' => $page])
+    </div>
+
+    @include('projects.partials.featured', ['featuredProjects' => $featuredProjects ?? collect()])
+@endif

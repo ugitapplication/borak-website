@@ -47,6 +47,25 @@
     --color-surface: #ffffff;
     --color-surface-subtle: #f8f7f4;
 
+    /*
+     * Dark editorial surface. Sections that invert the page (statement bands,
+     * the footer contact block) use these instead of borrowing `ink` as a
+     * background token, so the intent is explicit and the foreground contrast
+     * is guaranteed by the pair.
+     */
+    --color-surface-dark: #141a23;
+    --color-on-dark: #f6f3ec;
+    --color-on-dark-muted: #c3bdb1;
+
+    /* Data surfaces — financial and specification tables */
+    --color-table-header: #f2efe8;
+    --color-table-border: #e4e7ec;
+    --color-table-stripe: #faf9f6;
+
+    /* Print — used by the print stylesheet, never on screen */
+    --color-print-ink: #000000;
+    --color-print-muted: #444444;
+
     /* Semantic status tones (muted, editorial) */
     --color-success: #236447;
     --color-warning: #8a5a13;
@@ -74,7 +93,17 @@
     --text-display--line-height: 1.12;
     --text-display--letter-spacing: -0.015em;
 
+    /* Editorial supporting steps (text-kicker / text-lede utilities) */
+    --text-kicker: 0.75rem;
+    --text-kicker--line-height: 1.4;
+    --text-kicker--letter-spacing: 0.18em;
+    --text-lede: clamp(1.125rem, 1.4vw, 1.3125rem);
+    --text-lede--line-height: 1.6;
+    --text-lede--letter-spacing: -0.005em;
+
     /* Section rhythm */
+    --spacing-gutter: 1.5rem;
     --spacing-section-sm: 3.5rem;
     --spacing-section: 6rem;
+    --spacing-section-lg: 8rem;
 }

@@ -36,6 +36,22 @@ class PagePolicy
 
     public function delete(User $actor, Page $page): bool
     {
+        // The homepage is the site root. Deleting it would leave `/` on the
+        // fallback while the unique slug stayed occupied, so it is never
+        // deletable regardless of role.
+        if ($page->isHomepage()) {
+            return false;
+        }
+
+        return $actor->can(Permissions::PAGES_DELETE);
+    }
+
+    public function forceDelete(User $actor, Page $page): bool
+    {
+        if ($page->isHomepage()) {
+            return false;
+        }
+
         return $actor->can(Permissions::PAGES_DELETE);
     }
 

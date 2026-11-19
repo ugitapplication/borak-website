@@ -8,9 +8,8 @@ use App\Models\User;
 use App\Support\Media\MediaInUseException;
 use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Media\MediaStorageService;
-use App\Support\Media\MediaValidationException;
 use App\Support\Media\MediaUrlResolver;
-use App\Support\Roles;
+use App\Support\Media\MediaValidationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -137,7 +136,7 @@ class MediaStorageServiceTest extends TestCase
         // JPEG magic bytes but an undecodable body: passes finfo, fails GD.
         $file = UploadedFile::fake()->createWithContent(
             'broken.jpg',
-            "\xFF\xD8\xFF\xE0" . str_repeat('A', 512),
+            "\xFF\xD8\xFF\xE0".str_repeat('A', 512),
         );
 
         $this->assertValidationFails(fn () => $this->service()->store($file));

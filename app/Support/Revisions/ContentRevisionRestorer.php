@@ -6,8 +6,10 @@ use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Amenity;
 use App\Models\ContentRevision;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Models\Person;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\User;
@@ -35,16 +37,16 @@ final class ContentRevisionRestorer
         private readonly MediaReferenceSynchronizer $media,
     ) {}
 
-    public function restore(ContentRevision $revision, User $actor): Page|Project
+    public function restore(ContentRevision $revision, User $actor): Page|Project|Person
     {
-        return DB::transaction(function () use ($revision, $actor): Page|Project {
-            /** @var Page|Project|null $record */
+        return DB::transaction(function () use ($revision, $actor): Page|Project|Person {
+            /** @var Page|Project|Person|null $record */
             $record = $revision->revisionable()
                 ->lockForUpdate()
                 ->withTrashed()
                 ->first();
 
-            if (! $record instanceof Page && ! $record instanceof Project) {
+            if (! $record instanceof Page && ! $record instanceof Project && ! $record instanceof Person) {
                 throw new RuntimeException('The content for this revision could not be found.');
             }
 
@@ -62,6 +64,8 @@ final class ContentRevisionRestorer
                 $this->restorePage($record, $snapshot, $actor);
             } elseif (($snapshot['kind'] ?? null) === 'project' && $record instanceof Project) {
                 $this->restoreProject($record, $snapshot, $actor);
+            } elseif (($snapshot['kind'] ?? null) === 'person' && $record instanceof Person) {
+                $this->restorePerson($record, $snapshot, $actor);
             } else {
                 throw new RuntimeException('This revision does not belong to a compatible record.');
             }
@@ -84,6 +88,9 @@ final class ContentRevisionRestorer
                 $key = $record->content_type === Page::CONTENT_TYPE_BLOCKS
                     ? Block::VALIDATION_KEY
                     : 'data.content';
+            } elseif ($record instanceof Person) {
+                $exposed = $record->isPublished() || $record->isScheduled();
+                $key = 'data.name';
             } else {
                 $exposed = $record->publication_status === PublicationStatus::Published
                     || $record->publication_status === PublicationStatus::Scheduled;
@@ -107,9 +114,22 @@ final class ContentRevisionRestorer
             ? Page::CONTENT_TYPE_BLOCKS
             : Page::CONTENT_TYPE_HTML;
 
+        // A historical snapshot must never reclaim a path that now belongs
+        // to the application (or to a module introduced after the snapshot).
+        // The homepage keeps its fixed address for the same reason.
+        $restoredSlug = $page->isHomepage()
+            ? $page->slug
+            : (string) ($snapshot['slug'] ?? $page->slug);
+
+        if (! $page->isHomepage() && Page::isReservedSlug($restoredSlug)) {
+            $restoredSlug = $page->slug;
+        }
+
         $page->forceFill([
             'title' => $snapshot['title'] ?? $page->title,
-            'slug' => $snapshot['slug'] ?? $page->slug,
+            // The homepage address is an identity, not content: a historical
+            // snapshot must never move the live homepage away from its slug.
+            'slug' => $restoredSlug,
             'excerpt' => $snapshot['excerpt'] ?? null,
             'content' => $snapshot['content'] ?? null,
             'content_type' => $contentType,
@@ -177,6 +197,35 @@ final class ContentRevisionRestorer
             // description embeds) so the revision reconstructs faithfully.
             $this->media->sync($project, $field, $ids);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private function restorePerson(Person $person, array $snapshot, User $actor): void
+    {
+        $fields = is_array($snapshot['fields'] ?? null) ? $snapshot['fields'] : [];
+
+        $photoId = data_get($snapshot, 'media.photo.0');
+        $photoId = is_numeric($photoId) ? (int) $photoId : null;
+
+        if ($photoId !== null && ! Media::query()
+            ->whereKey($photoId)
+            ->where('category', Media::CATEGORY_IMAGE)
+            ->where('visibility', Media::VISIBILITY_PUBLIC)
+            ->exists()) {
+            $photoId = null;
+        }
+
+        $person->forceFill([
+            'name' => $fields['name'] ?? $person->name,
+            'position_title' => $fields['position_title'] ?? $person->position_title,
+            'leadership_type' => $fields['leadership_type'] ?? $person->leadership_type,
+            'bio' => $fields['bio'] ?? null,
+            'display_order' => (int) ($fields['display_order'] ?? $person->display_order),
+            'photo_media_id' => $photoId,
+            'updated_by' => $actor->getKey(),
+        ])->save();
     }
 
     /**

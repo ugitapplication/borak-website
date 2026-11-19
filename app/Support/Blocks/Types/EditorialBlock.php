@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Support\Blocks\Types;
+
+use App\Filament\RichEditor\Plugins\MediaImagePlugin;
+use App\Support\Blocks\Block;
+use App\Support\Blocks\Concerns\HasPublicImageSelect;
+use App\Support\Pages\PageMediaReferenceExtractor;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Editorial — a two-column statement section pairing formatted body copy
+ * with an optional public image. Used for premium homepage storytelling.
+ */
+final class EditorialBlock extends Block
+{
+    use HasPublicImageSelect;
+
+    public function type(): string
+    {
+        return 'editorial';
+    }
+
+    public function label(): string
+    {
+        return 'Editorial';
+    }
+
+    public function category(): string
+    {
+        return 'Content';
+    }
+
+    public function description(): string
+    {
+        return 'A two-column editorial section with formatted copy and an optional image.';
+    }
+
+    public function icon(): Heroicon
+    {
+        return Heroicon::OutlinedNewspaper;
+    }
+
+    public function defaultConfig(): array
+    {
+        return [
+            'eyebrow' => null,
+            'heading' => '',
+            'body' => '',
+            'media_id' => null,
+            'media_position' => 'right',
+            'cta_label' => null,
+            'cta_url' => null,
+            'tone' => 'default',
+        ];
+    }
+
+    public function rules(): array
+    {
+        return [
+            'eyebrow' => ['nullable', 'string', 'max:120'],
+            'heading' => ['required', 'string', 'max:180'],
+            'body' => ['required', 'string', 'max:200000'],
+            'media_id' => ['nullable', 'integer'],
+            'media_position' => ['required', 'string', Rule::in(['left', 'right'])],
+            'cta_label' => ['nullable', 'string', 'max:60'],
+            'cta_url' => ['nullable', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
+            'tone' => ['required', 'string', Rule::in(['default', 'subtle', 'dark'])],
+        ];
+    }
+
+    public function formSchema(): array
+    {
+        return [
+            TextInput::make('eyebrow')
+                ->maxLength(120)
+                ->columnSpanFull(),
+            TextInput::make('heading')
+                ->required()
+                ->maxLength(180)
+                ->live(onBlur: true)
+                ->columnSpanFull(),
+            RichEditor::make('body')
+                ->fileAttachments(false)
+                ->plugins([MediaImagePlugin::make()])
+                ->helperText('Images are picked from the Media Library; only public images are allowed.')
+                ->columnSpanFull(),
+            $this->publicImageSelect('media_id', 'Supporting image')
+                ->columnSpanFull(),
+            Select::make('media_position')
+                ->label('Image position')
+                ->options(['right' => 'Right', 'left' => 'Left'])
+                ->default('right')
+                ->native(false)
+                ->required(),
+            Select::make('tone')
+                ->label('Section tone')
+                ->options(['default' => 'Default', 'subtle' => 'Subtle', 'dark' => 'Dark editorial'])
+                ->default('default')
+                ->native(false)
+                ->required(),
+            TextInput::make('cta_label')
+                ->label('Link label')
+                ->maxLength(60),
+            TextInput::make('cta_url')
+                ->label('Link URL')
+                ->maxLength(255)
+                ->helperText('http(s), mailto, tel, or a root-relative path.'),
+        ];
+    }
+
+    public function mediaIds(array $config): array
+    {
+        $ids = [];
+
+        if (($config['media_id'] ?? null) !== null) {
+            $ids[] = (int) $config['media_id'];
+        }
+
+        $body = $config['body'] ?? null;
+
+        if (is_string($body) && $this->visibleText($body) !== '') {
+            $ids = [...$ids, ...app(PageMediaReferenceExtractor::class)->extract($body, self::VALIDATION_KEY)];
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    public function summary(array $config): ?string
+    {
+        $heading = trim((string) ($config['heading'] ?? ''));
+
+        return $heading !== '' ? $heading : null;
+    }
+
+    protected function assertSemantics(array $config): void
+    {
+        $label = trim((string) ($config['cta_label'] ?? ''));
+        $url = trim((string) ($config['cta_url'] ?? ''));
+
+        if (($label === '') !== ($url === '')) {
+            throw ValidationException::withMessages([
+                self::VALIDATION_KEY => 'An editorial link needs both a label and a URL.',
+            ]);
+        }
+
+        if ($this->visibleTextFromState($config['body'] ?? null) === '') {
+            throw ValidationException::withMessages([
+                self::VALIDATION_KEY => 'An Editorial block needs visible body text.',
+            ]);
+        }
+    }
+
+    private function visibleText(string $html): string
+    {
+        $html = preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', ' ', $html) ?? $html;
+
+        return trim(preg_replace('/\s+/', ' ', strip_tags($html)) ?? '');
+    }
+
+    private function visibleTextFromState(mixed $content): string
+    {
+        if (is_string($content)) {
+            return $this->visibleText($content);
+        }
+
+        $parts = [];
+        $this->collectProseMirrorText($content, $parts);
+
+        return trim(preg_replace('/\s+/', ' ', implode(' ', $parts)) ?? '');
+    }
+
+    /**
+     * @param  array<int, string>  $parts
+     */
+    private function collectProseMirrorText(mixed $node, array &$parts): void
+    {
+        if (! is_array($node)) {
+            return;
+        }
+
+        if (isset($node['text']) && is_string($node['text'])) {
+            $parts[] = $node['text'];
+        }
+
+        foreach ((array) ($node['content'] ?? []) as $child) {
+            $this->collectProseMirrorText($child, $parts);
+        }
+    }
+}

@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Models\Project;
 use App\Support\Pages\PagePreviewSnapshot;
+use App\Support\Projects\HomepageFeaturedProjects;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -44,10 +47,13 @@ class PagePreviewController extends Controller
             'Cache-Control' => 'no-store, private',
         ];
 
+        $featuredProjects = $this->featuredProjectsFor($previewPage);
+
         if ($request->boolean('embed')) {
             return response()->view('pages.show', [
                 'page' => $previewPage,
                 'preview' => true,
+                'featuredProjects' => $featuredProjects,
             ], 200, $headers);
         }
 
@@ -58,7 +64,24 @@ class PagePreviewController extends Controller
             'usingSnapshot' => $usingSnapshot,
             'requestedSnapshot' => $requestedSnapshot,
             'editUrl' => route('filament.admin.resources.pages.edit', ['record' => $page]),
+            'featuredProjects' => $featuredProjects,
         ], 200, $headers);
+    }
+
+    /**
+     * The legacy featured strip only exists on the HTML homepage. Blocks-mode
+     * previews use authored Project Grid blocks instead, so the query is
+     * skipped entirely.
+     *
+     * @return Collection<int, Project>
+     */
+    private function featuredProjectsFor(Page $page): Collection
+    {
+        if (! $page->isHomepage() || $page->content_type === Page::CONTENT_TYPE_BLOCKS) {
+            return new Collection;
+        }
+
+        return app(HomepageFeaturedProjects::class)();
     }
 
     /**

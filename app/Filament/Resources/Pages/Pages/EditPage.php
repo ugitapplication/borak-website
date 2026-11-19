@@ -83,6 +83,8 @@ class EditPage extends EditRecord
 
         [$slug, $status] = $this->normalizeSlugAndStatus($data);
 
+        $this->guardHomepageIdentity($actor, $slug, $this->record);
+
         $data['slug'] = $slug;
         $data['status'] = $status->value;
         $data['updated_by'] = $actor->getKey();
@@ -177,7 +179,8 @@ class EditPage extends EditRecord
             ViewAction::make()
                 ->authorize('view'),
             DeleteAction::make()
-                ->authorize('delete'),
+                ->authorize('delete')
+                ->hidden(fn (): bool => $this->record instanceof Page && $this->record->isHomepage()),
         ];
     }
 

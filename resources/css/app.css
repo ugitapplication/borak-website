@@ -1,265 +1,43 @@
+/*
+ * BORAK public website bundle.
+ *
+ * Tailwind supplies the utility layer used for layout composition inside
+ * templates. All reusable presentation lives in the modular public layers
+ * below, so a class such as `.card` has exactly one definition.
+ *
+ * The Filament admin panel has its own entry point
+ * (resources/css/filament/admin/theme.css) and imports only the shared
+ * design-system tokens — never these public layers.
+ */
+
 @import 'tailwindcss';
 @import './design-system/tokens.css';
 @import './design-system/fonts.css';
 @import './design-system/motion.css';
+
+@import './public/base.css';
+@import './public/typography.css';
+@import './public/layout.css';
+@import './public/components.css';
+@import './public/forms.css';
+@import './public/tables.css';
+@import './public/navigation.css';
+@import './public/states.css';
+@import './public/corporate.css';
+@import './public/print.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../../resources/views/**/*.blade.php';
 
 @layer base {
-    html {
-        color-scheme: light;
-    }
-
     body {
-        background-color: var(--color-surface);
-        color: var(--color-ink);
-        line-height: 1.65;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
     }
 
-    ::selection {
-        background-color: color-mix(in oklab, var(--color-brass-200) 70%, transparent);
-        color: var(--color-ink);
+    main {
+        flex: 1;
     }
-}
-
-/* --------------------------------------------------------------------------
-   Site shell
-   -------------------------------------------------------------------------- */
-
-.site-container {
-    width: 100%;
-    max-width: 76rem;
-    margin-inline: auto;
-    padding-inline: 1.5rem;
-}
-
-.site-container-wide {
-    max-width: 88rem;
-}
-
-.site-container-narrow {
-    max-width: 44rem;
-}
-
-@media (min-width: 40rem) {
-    .site-container {
-        padding-inline: 2rem;
-    }
-}
-
-.skip-link {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    z-index: 50;
-    padding: 0.65rem 1rem;
-    background-color: var(--color-ink);
-    color: var(--color-surface);
-    font-size: 0.875rem;
-    font-weight: 600;
-    border-radius: 0.125rem;
-    transform: translateY(-200%);
-    transition: transform var(--duration-fast) var(--ease-standard);
-}
-
-.skip-link:focus {
-    transform: translateY(0);
-}
-
-.preview-banner {
-    background-color: #fff4d6;
-    border-bottom: 1px solid #e9c46a;
-    color: #6b4e00;
-    font-size: 0.875rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    padding: 0.65rem 1rem;
-    text-align: center;
-}
-
-#main-content:focus {
-    outline: none;
-}
-
-/* Desktop dropdowns use direct-child scoping so a hovered parent does not
-   also open every nested submenu. */
-.site-menu-item > .site-submenu {
-    display: none;
-}
-
-.site-menu-item:hover > .site-submenu,
-.site-menu-item:focus-within > .site-submenu {
-    display: block;
-}
-
-/* --------------------------------------------------------------------------
-   Page content
-   -------------------------------------------------------------------------- */
-
-.container {
-    width: min(100% - 3rem, 52rem);
-    margin-inline: auto;
-    padding-block: 4rem;
-}
-
-.container--wide {
-    width: min(100% - 3rem, 76rem);
-}
-
-.page__header {
-    border-bottom: 1px solid var(--color-line);
-    margin-bottom: 2rem;
-    padding-bottom: 1.5rem;
-}
-
-.page__header h1 {
-    font-size: clamp(2rem, 4vw, 3rem);
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.15;
-    margin: 0;
-}
-
-.page__excerpt {
-    color: var(--color-muted);
-    font-size: 1.125rem;
-    margin: 1rem 0 0;
-}
-
-.page__content {
-    font-size: 1.0625rem;
-}
-
-.page__content > :first-child {
-    margin-top: 0;
-}
-
-.page__content > :last-child {
-    margin-bottom: 0;
-}
-
-.page__content p {
-    margin: 1.15rem 0;
-}
-
-.page__content :is(h2, h3, h4) {
-    font-weight: 600;
-    line-height: 1.25;
-    margin: 2.5rem 0 1rem;
-}
-
-.page__content h2 {
-    font-size: 1.5rem;
-}
-
-.page__content h3 {
-    font-size: 1.25rem;
-}
-
-.page__content h4 {
-    font-size: 1.125rem;
-}
-
-.page__content :is(ul, ol) {
-    margin: 1.15rem 0;
-    padding-left: 1.5rem;
-}
-
-.page__content ul {
-    list-style: disc;
-}
-
-.page__content ol {
-    list-style: decimal;
-}
-
-.page__content li {
-    margin: 0.35rem 0;
-}
-
-.page__content a {
-    color: var(--color-accent);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
-.page__content a:hover {
-    text-decoration-thickness: 2px;
-}
-
-.page__content strong {
-    font-weight: 600;
-}
-
-.page__content blockquote {
-    border-left: 3px solid var(--color-accent);
-    color: var(--color-muted);
-    margin: 2rem 0;
-    padding-left: 1.25rem;
-}
-
-.page__content img {
-    height: auto;
-    max-width: 100%;
-}
-
-.page__content hr {
-    border: 0;
-    border-top: 1px solid var(--color-line);
-    margin: 2.5rem 0;
-}
-
-.page__content table {
-    border-collapse: collapse;
-    margin: 1.5rem 0;
-    width: 100%;
-}
-
-.page__content :is(th, td) {
-    border: 1px solid var(--color-line);
-    padding: 0.5rem 0.75rem;
-    text-align: left;
-}
-
-.page__content th {
-    background-color: var(--color-surface-subtle);
-    font-weight: 600;
-}
-
-/* --------------------------------------------------------------------------
-   UI primitive helpers
-   -------------------------------------------------------------------------- */
-
-.u-eyebrow {
-    color: var(--color-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-}
-
-/* Purposeful, subtle card feedback. The global reduced-motion rule wins. */
-.u-lift {
-    transition:
-        transform var(--duration-slow) var(--ease-emphasized),
-        box-shadow var(--duration-slow) var(--ease-emphasized),
-        border-color var(--duration-base) var(--ease-standard);
-}
-
-.u-lift:hover {
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
-}
-
-/* Focus ring helpers for composites (the global :focus-visible rule still applies). */
-.u-focus-ring:focus-visible {
-    outline: 2px solid var(--color-brass-600);
-    outline-offset: 2px;
-}
-
-/* Eyebrow on dark imagery (hero block). */
-.u-eyebrow--on-dark {
-    color: var(--color-brass-200);
 }

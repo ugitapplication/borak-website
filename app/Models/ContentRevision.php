@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
- * Immutable snapshot of a Page or Project at a point in time.
+ * Immutable snapshot of a Page, Project or Person at a point in time.
  *
  * Rows are append-only: the application never updates or deletes them.
  * `fingerprint` is a SHA-256 of the canonical snapshot and is used to

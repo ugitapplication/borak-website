@@ -1,0 +1,77 @@
+/*
+ * Public base layer — reset-adjacent normalisation and the page canvas.
+ * Loaded only by the public bundle (resources/css/app.css).
+ */
+
+@layer base {
+    html {
+        color-scheme: light;
+        -webkit-text-size-adjust: 100%;
+        text-rendering: optimizeLegibility;
+    }
+
+    body {
+        background-color: var(--color-surface);
+        color: var(--color-ink);
+        line-height: 1.65;
+        min-height: 100vh;
+    }
+
+    ::selection {
+        background-color: color-mix(in oklab, var(--color-brass-200) 70%, transparent);
+        color: var(--color-ink);
+    }
+
+    :where(img, svg, video, canvas) {
+        display: block;
+        max-width: 100%;
+    }
+
+    hr {
+        border: 0;
+        border-top: 1px solid var(--color-line);
+    }
+}
+
+/* Site-wide skip link — visible only on keyboard focus. */
+.skip-link {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 60;
+    padding: 0.65rem 1rem;
+    background-color: var(--color-ink);
+    color: var(--color-surface);
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: 0.125rem;
+    transform: translateY(-200%);
+    transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.skip-link:focus {
+    transform: translateY(0);
+}
+
+.preview-banner {
+    background-color: #fff4d6;
+    border-bottom: 1px solid #e9c46a;
+    color: #6b4e00;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 0.65rem 1rem;
+    text-align: center;
+}
+
+#main-content:focus {
+    outline: none;
+}
+
+/* Respect the user's preference for less data and motion. */
+@media (prefers-reduced-motion: reduce) {
+    .u-reveal {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}

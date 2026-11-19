@@ -8,14 +8,17 @@ use App\Filament\RichEditor\MediaPicker\MediaPickerTable;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Models\Media;
 use App\Models\Page;
-use App\Support\Media\MediaUrlResolver;
+use App\Models\User;
 use App\Support\Media\MediaStorageService;
+use App\Support\Media\MediaUrlResolver;
 use App\Support\Permissions;
 use App\Support\Roles;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
@@ -47,12 +50,12 @@ class RichEditorMediaPickerTest extends TestCase
     /**
      * A user who can edit pages but cannot browse the Media Library.
      */
-    private function userWithoutMediaView(): \App\Models\User
+    private function userWithoutMediaView(): User
     {
-        \Spatie\Permission\Models\Role::findByName(Roles::EDITOR)
+        Role::findByName(Roles::EDITOR)
             ->revokePermissionTo(Permissions::MEDIA_VIEW);
 
-        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $user = $this->userWithRole(Roles::EDITOR);
         $user->unsetRelation('roles')->unsetRelation('permissions');
