@@ -17,7 +17,7 @@
     $onImage = $backgroundUrl !== null;
 @endphp
 
-<section class="relative {{ $onImage ? 'overflow-hidden' : 'border-b border-line bg-surface-subtle' }}">
+<section class="relative {{ $onImage ? 'overflow-hidden' : 'border-b border-line bg-surface-subtle' }}" data-block-uuid="{{ $block->uuid }}">
     @if ($onImage)
         <img
             src="{{ $backgroundUrl }}"

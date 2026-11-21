@@ -30,6 +30,7 @@ interface WindowWithVisualEditor extends Window {
       publish: string;
       'review-status': string;
       media: string;
+      'preview-embed': string;
     };
   };
 }
@@ -46,6 +47,7 @@ export function App() {
     pageTitle: string;
     saveUrl: string;
     previewSnapshotUrl: string;
+    previewEmbedUrl: string;
     submitUrl: string;
     approveUrl: string;
     requestChangesUrl: string;
@@ -65,6 +67,7 @@ export function App() {
       pageTitle: ve.page?.title ?? 'Visual Editor',
       saveUrl: ve.routes.save,
       previewSnapshotUrl: ve.routes['preview-snapshot'],
+      previewEmbedUrl: ve.routes['preview-embed'],
       submitUrl: ve.routes.submit,
       approveUrl: ve.routes.approve,
       requestChangesUrl: ve.routes['request-changes'],
@@ -120,6 +123,7 @@ export function App() {
       pageTitle={config.pageTitle}
       saveUrl={config.saveUrl}
       previewSnapshotUrl={config.previewSnapshotUrl}
+      previewEmbedUrl={config.previewEmbedUrl}
       submitUrl={config.submitUrl}
       approveUrl={config.approveUrl}
       requestChangesUrl={config.requestChangesUrl}

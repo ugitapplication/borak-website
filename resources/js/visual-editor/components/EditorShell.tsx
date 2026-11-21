@@ -43,6 +43,7 @@ interface EditorShellProps {
   requestChangesUrl: string;
   publishUrl: string;
   previewSnapshotUrl: string;
+  previewEmbedUrl: string;
   reviewStatusUrl: string;
 }
 
@@ -56,11 +57,13 @@ export function EditorShell({
   requestChangesUrl,
   publishUrl,
   previewSnapshotUrl,
+  previewEmbedUrl,
   reviewStatusUrl,
 }: EditorShellProps) {
   const {
     document: editorDocument,
     blocks,
+    childrenByParent,
     selection,
     selectedBlock,
     isLoading,
@@ -72,9 +75,7 @@ export function EditorShell({
     addBlock,
     removeBlock,
     updateBlockConfig,
-    updateBlockDesign,
     updateBlockEnabled,
-    reorderBlocks,
     canUndo,
     canRedo,
     undo,
@@ -390,6 +391,8 @@ export function EditorShell({
       <div className="flex-1 flex overflow-hidden">
         <aside className="w-72 border-r border-gray-200 bg-white flex flex-col z-10">
           <LayerTree
+            blocks={blocks}
+            childrenByParent={childrenByParent}
             selectedBlockId={selection.blockId ?? null}
             onSelect={selectBlock}
             onRemove={removeBlock}
@@ -404,15 +407,11 @@ export function EditorShell({
             <Canvas
               blocks={blocks}
               selectedBlockId={selection.blockId ?? null}
-              onSelect={selectBlock}
-              onRemoveBlock={removeBlock}
-              onUpdateConfig={updateBlockConfig}
-              onUpdateDesign={updateBlockDesign}
-              onReorder={reorderBlocks}
               canvasWidth={canvasWidth}
               isLoading={isLoading}
               error={error}
               selectedBlockRef={selectedBlockRef}
+              previewEmbedUrl={previewEmbedUrl}
             />
           </div>
         </main>

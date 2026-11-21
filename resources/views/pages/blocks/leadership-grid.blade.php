@@ -13,7 +13,7 @@
 @endphp
 
 @if ($people->isNotEmpty())
-    <section class="site-container py-16 md:py-24">
+    <section class="site-container py-16 md:py-24" data-block-uuid="{{ $block->uuid }}">
         <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div class="max-w-2xl">
                 @if (filled($config['eyebrow'] ?? null))

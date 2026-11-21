@@ -8,7 +8,7 @@
     $eyebrowClass = $tone === 'dark' ? 'u-eyebrow u-eyebrow--on-dark' : 'u-eyebrow';
 @endphp
 
-<section class="site-container py-12 md:py-16">
+<section class="site-container py-12 md:py-16" data-block-uuid="{{ $block->uuid }}">
     <div class="border px-6 py-10 md:px-12 md:py-12 {{ $classes }}">
         <div class="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
             <div class="max-w-3xl">

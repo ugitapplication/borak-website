@@ -26,7 +26,7 @@
     $body = PageContentRenderer::sanitizer()->sanitize((string) $config['body']);
 @endphp
 
-<section class="{{ $sectionClass }}">
+<section class="{{ $sectionClass }}" data-block-uuid="{{ $block->uuid }}">
     <div class="site-container py-16 md:py-24">
         @if ($imageUrl !== null)
             <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">

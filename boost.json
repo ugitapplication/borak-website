@@ -4,11 +4,16 @@
     ],
     "cloud": false,
     "guidelines": true,
+    "packages": [
+        "filament/filament",
+        "spatie/laravel-permission"
+    ],
     "skills": [
-        "filament-development",
         "infer-conventions",
         "laravel-best-practices",
         "testing-best-practices",
-        "tailwindcss-development"
+        "tailwindcss-development",
+        "filament-development",
+        "laravel-permission-development"
     ]
 }

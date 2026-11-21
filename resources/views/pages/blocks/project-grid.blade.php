@@ -27,7 +27,7 @@
 @endphp
 
 @if ($ordered->isNotEmpty())
-    <section class="site-container py-12 md:py-16">
+    <section class="site-container py-12 md:py-16" data-block-uuid="{{ $block->uuid }}">
         <div class="grid gap-6 {{ $gridClass }}">
             @foreach ($ordered as $project)
                 @include('projects.partials.card', ['project' => $project, 'showExcerpt' => $showExcerpt])

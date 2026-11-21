@@ -23,6 +23,7 @@
                     publish: '{{ route('api.visual-editor.publish', $page) }}',
                     'review-status': '{{ route('api.visual-editor.review-status', $page) }}',
                     media: '{{ route('api.visual-editor.media') }}',
+                    'preview-embed': '{{ route('admin.pages.preview', $page).'?embed=1' }}',
                 },
             };
         </script>

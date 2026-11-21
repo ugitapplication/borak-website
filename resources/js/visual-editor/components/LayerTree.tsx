@@ -8,9 +8,10 @@
 
 import { useMemo } from 'react';
 import type { BlockNode } from '@/types/document';
-import { useDocument } from '@/hooks/useDocument';
 
 interface LayerTreeProps {
+  blocks: BlockNode[];
+  childrenByParent: Map<string | null, BlockNode[]>;
   selectedBlockId: string | null;
   onSelect: (uuid: string) => void;
   onRemove: (uuid: string) => void;
@@ -111,12 +112,12 @@ function LayerNode({
 }
 
 export function LayerTree({
+  blocks,
+  childrenByParent,
   selectedBlockId,
   onSelect,
   onRemove,
 }: LayerTreeProps) {
-  const { blocks, childrenByParent } = useDocument();
-
   const renderNode = (block: BlockNode): React.ReactNode => {
     const children = (childrenByParent.get(block.uuid) ?? []).sort(
       (a, b) => a.sort_order - b.sort_order

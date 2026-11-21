@@ -1,4 +1,4 @@
-<section class="site-container py-14 md:py-20">
+<section class="site-container py-14 md:py-20" data-block-uuid="{{ $block->uuid }}">
     <div class="flex flex-col items-center gap-6 border border-line bg-surface-subtle px-6 py-14 text-center md:px-16">
         <h2 class="max-w-3xl font-serif text-display font-normal text-balance text-ink">
             {{ $config['heading'] }}

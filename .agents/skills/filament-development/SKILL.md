@@ -9,12 +9,11 @@ description:
 # Filament Development
 
 - Filament is an open-source framework for building polished, maintainable business software with Laravel. Built on Livewire, Alpine.js, and Tailwind CSS, it uses fluent, chainable PHP components to define interfaces and connect them to application behavior. Follow existing conventions in this app.
-- Use the `search-docs` tool for official documentation on Artisan commands, code examples, testing, relationships, and idiomatic practices when the Laravel Boost MCP server is registered. If `search-docs` is unavailable, refer to https://filamentphp.com/docs and inspect the installed package under `vendor/filament`.
-- This project runs Filament 5 on Laravel 13. The admin panel is registered in `app/Providers/Filament/AdminPanelProvider.php`, served at `/admin`, and discovers resources, pages, and widgets from `app/Filament/**`.
+- Use the `search-docs` tool for official documentation on Artisan commands, code examples, testing, relationships, and idiomatic practices. If `search-docs` is unavailable, refer to https://filamentphp.com/docs.
 
 ## Artisan
 
-- Always use Filament-specific Artisan commands to create files. Find available commands with `php artisan list` (and `php artisan list filament`), or the `list-artisan-commands` tool when the Boost MCP server is registered.
+- Always use Filament-specific Artisan commands to create files. Find available commands with the `list-artisan-commands` tool, or run `php artisan list`.
 - Inspect required options before running, and always pass `--no-interaction`.
 
 ## Patterns
@@ -145,19 +144,17 @@ Action::make('updateEmail')
 
 ## Testing
 
-This project uses PHPUnit 12, not Pest. Test Filament pages and resources as Livewire components with `Livewire::test()`, then use the Filament testing macros that Filament mixes into Livewire's `Testable`.
+Testing setup (requires `pestphp/pest-plugin-livewire` in `composer.json`):
 
-- Put these tests in `tests/Feature` and extend `Tests\TestCase`.
 - Always call `$this->actingAs(User::factory()->create())` before testing panel functionality.
-- For edit pages, pass `['record' => $user->getRouteKey()]` and use `->call('save')` (not `->call('create')`). Edit pages do not redirect after saving by default, so only assert a redirect when one is configured or `getRedirectUrl()` is overridden.
+- For edit pages, pass `['record' => $user->id]` and use `->call('save')` (not `->call('create')`). Edit pages do not redirect after saving by default, so only assert a redirect when one is configured or `getRedirectUrl()` is overridden.
 
 ### Table test
 
 ```php
-use App\Filament\Resources\Users\Pages\ListUsers;
-use Livewire\Livewire;
+use function Pest\Livewire\livewire;
 
-Livewire::test(ListUsers::class)
+livewire(ListUsers::class)
     ->assertCanSeeTableRecords($users)
     ->searchTable($users->first()->name)
     ->assertCanSeeTableRecords($users->take(1))
@@ -167,10 +164,9 @@ Livewire::test(ListUsers::class)
 ### Create resource test
 
 ```php
-use App\Filament\Resources\Users\Pages\CreateUser;
-use Livewire\Livewire;
+use function Pest\Laravel\assertDatabaseHas;
 
-Livewire::test(CreateUser::class)
+livewire(CreateUser::class)
     ->fillForm([
         'name' => 'Test',
         'email' => 'test@example.com',
@@ -180,7 +176,7 @@ Livewire::test(CreateUser::class)
     ->assertHasNoFormErrors()
     ->assertRedirect();
 
-$this->assertDatabaseHas('users', [
+assertDatabaseHas(User::class, [
     'name' => 'Test',
     'email' => 'test@example.com',
 ]);
@@ -189,16 +185,13 @@ $this->assertDatabaseHas('users', [
 ### Edit resource test
 
 ```php
-use App\Filament\Resources\Users\Pages\EditUser;
-use Livewire\Livewire;
-
-Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+livewire(EditUser::class, ['record' => $user->id])
     ->fillForm(['name' => 'Updated'])
     ->call('save')
     ->assertNotified()
     ->assertHasNoFormErrors();
 
-$this->assertDatabaseHas('users', [
+assertDatabaseHas(User::class, [
     'id' => $user->id,
     'name' => 'Updated',
 ]);
@@ -207,7 +200,7 @@ $this->assertDatabaseHas('users', [
 ### Testing validation
 
 ```php
-Livewire::test(CreateUser::class)
+livewire(CreateUser::class)
     ->fillForm([
         'name' => null,
         'email' => 'invalid-email',
@@ -226,9 +219,8 @@ Use `->callAction(DeleteAction::class)` for page actions, or `->callAction(TestA
 
 ```php
 use Filament\Actions\Testing\TestAction;
-use Livewire\Livewire;
 
-Livewire::test(ListUsers::class)
+livewire(ListUsers::class)
     ->callAction(TestAction::make('promote')->table($user), [
         'role' => 'admin',
     ])

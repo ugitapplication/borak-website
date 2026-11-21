@@ -8,7 +8,7 @@
     };
 @endphp
 
-<section class="border-y border-line bg-surface-subtle">
+<section class="border-y border-line bg-surface-subtle" data-block-uuid="{{ $block->uuid }}">
     <div class="site-container py-12 md:py-16">
         <dl class="grid gap-8 sm:grid-cols-2 {{ $gridClass }}">
             @foreach ($config['items'] as $item)

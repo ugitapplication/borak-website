@@ -5,7 +5,7 @@
         : 'sm:grid-cols-2 lg:grid-cols-3';
 @endphp
 
-<section class="site-container py-16 md:py-24">
+<section class="site-container py-16 md:py-24" data-block-uuid="{{ $block->uuid }}">
     <div class="max-w-3xl">
         @if (filled($config['eyebrow'] ?? null))
             <p class="u-eyebrow">{{ $config['eyebrow'] }}</p>

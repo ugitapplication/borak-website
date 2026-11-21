@@ -32,7 +32,7 @@
 @endphp
 
 @if ($ids->isNotEmpty())
-    <section class="site-container py-12 md:py-16">
+    <section class="site-container py-12 md:py-16" data-block-uuid="{{ $block->uuid }}">
         <div class="grid gap-4 {{ $gridClass }}">
             @foreach ($ids as $id)
                 @php $item = $media->get($id); @endphp

@@ -4,7 +4,7 @@
     $safe = \App\Support\Pages\PageContentRenderer::sanitizer()->sanitize((string) $config['content']);
 @endphp
 
-<section class="site-container py-12 md:py-16">
+<section class="site-container py-12 md:py-16" data-block-uuid="{{ $block->uuid }}">
     <div class="page__content max-w-3xl">
         {!! $safe !!}
     </div>
