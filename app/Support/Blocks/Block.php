@@ -59,6 +59,42 @@ abstract class Block
         return self::SCHEMA_VERSION;
     }
 
+    /**
+     * Whether this block can contain child blocks in a nested document tree.
+     */
+    public function isContainer(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Block type strings allowed as direct children. Empty when not a
+     * container or when any child type is allowed.
+     *
+     * @return array<int, string>
+     */
+    public function allowedChildTypes(): array
+    {
+        return [];
+    }
+
+    /**
+     * Maximum number of direct child blocks. Zero means no limit.
+     */
+    public function maxChildCount(): int
+    {
+        return 0;
+    }
+
+    /**
+     * Blade partial used to wrap child blocks when rendering a container.
+     * Null means children render inline without a wrapper.
+     */
+    public function childWrapperView(): ?string
+    {
+        return null;
+    }
+
     public function icon(): Heroicon
     {
         return Heroicon::OutlinedSquare3Stack3d;

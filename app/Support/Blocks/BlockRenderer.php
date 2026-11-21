@@ -16,9 +16,20 @@ use Illuminate\Validation\ValidationException;
  * separate preview-only path. Every block passes through the registry and a
  * fresh server-side config validation before its partial is rendered;
  * anything unverifiable is skipped (fail closed).
+ *
+ * Builds a nested tree from `parent_uuid` and renders recursively. Root
+ * blocks have `parent_uuid IS NULL`. Child blocks are nested under their
+ * parent. Container blocks (isContainer()) render their children through
+ * `childWrapperView()` or inline.
  */
 final class BlockRenderer
 {
+    /**
+     * Maximum nesting depth enforced at render time as a last line of
+     * defense against malformed or adversarial stored trees.
+     */
+    public const MAX_RENDER_DEPTH = 6;
+
     public function __construct(
         private readonly BlockRegistry $registry,
     ) {}
@@ -30,12 +41,12 @@ final class BlockRenderer
      */
     public function render(Page $page, ?Collection $blocks = null): HtmlString
     {
-        $blocks = $this->enabledBlocks($page, $blocks);
+        $tree = $this->buildTree($page, $blocks);
 
         $html = '';
 
-        foreach ($blocks as $block) {
-            $blockHtml = $this->renderBlock($page, $block);
+        foreach ($tree as $root) {
+            $blockHtml = $this->renderBlock($page, $root, 0);
 
             if ($blockHtml !== null) {
                 $html .= $blockHtml;
@@ -46,32 +57,100 @@ final class BlockRenderer
     }
 
     /**
-     * @param  Collection<int, PageBlock>|null  $blocks
-     * @return Collection<int, PageBlock>
+     * Build a nested block tree indexed by root blocks.
+     *
+     * @return Collection<int, PageBlock> Root blocks with children loaded via
+     *                                    the `children` relationship (eager-loaded where possible).
      */
-    private function enabledBlocks(Page $page, ?Collection $blocks): Collection
+    private function buildTree(Page $page, ?Collection $blocks): Collection
     {
-        if ($blocks !== null) {
-            return $blocks
-                ->filter(fn (PageBlock $block): bool => (bool) $block->is_enabled)
-                ->sortBy('sort_order')
-                ->values();
+        $source = $blocks ?? $page->blocks;
+
+        if ($source === null || ! $source instanceof Collection) {
+            $source = $page->blocks()->where('is_enabled', true)->get();
         }
 
-        if ($page->relationLoaded('blocks')) {
-            return $page->blocks
-                ->filter(fn (PageBlock $block): bool => (bool) $block->is_enabled)
-                ->sortBy('sort_order')
-                ->values();
+        $blocksByUuid = $source->keyBy('uuid');
+        $roots = new Collection;
+        $linked = [];
+
+        foreach ($source as $block) {
+            if (! (bool) $block->is_enabled) {
+                continue;
+            }
+
+            $parentUuid = $block->parent_uuid;
+
+            if ($parentUuid === null || $parentUuid === '') {
+                $roots->push($block);
+
+                continue;
+            }
+
+            $parent = $blocksByUuid->get($parentUuid);
+
+            if ($parent === null) {
+                // Orphaned child: fail closed — skip rendering rather than
+                // promoting to root (which could change layout).
+                Log::warning('BlockRenderer: orphaned block skipped', [
+                    'block_id' => $block->id,
+                    'page_id' => $page->id,
+                    'block_uuid' => $block->uuid,
+                    'parent_uuid' => $parentUuid,
+                ]);
+
+                continue;
+            }
+
+            // Attach child to parent using a dynamic attribute so the
+            // renderer can traverse without additional queries.
+            $linked[$parent->uuid][] = $block;
         }
 
-        return $page->blocks()
-            ->where('is_enabled', true)
-            ->get();
+        $this->attachChildren($roots, $linked);
+
+        return $roots->sortBy('sort_order')->values();
     }
 
-    private function renderBlock(Page $page, PageBlock $block): ?string
+    /**
+     * Recursively attach children to their parent blocks.
+     *
+     * @param  Collection<int, PageBlock>  $parents
+     * @param  array<string, array<int, PageBlock>>  $linked  uuid => children
+     */
+    private function attachChildren(Collection $parents, array &$linked): void
     {
+        foreach ($parents as $parent) {
+            $uuid = $parent->uuid;
+
+            if (isset($linked[$uuid])) {
+                $children = collect($linked[$uuid])
+                    ->sortBy('sort_order')
+                    ->values();
+
+                $this->attachChildren($children, $linked);
+
+                $parent->setRelation('children', $children);
+            }
+        }
+    }
+
+    /**
+     * @param  int  $depth  Current nesting depth (0 = root)
+     */
+    private function renderBlock(Page $page, PageBlock $block, int $depth): ?string
+    {
+        if ($depth > self::MAX_RENDER_DEPTH) {
+            Log::warning('BlockRenderer: maximum render depth exceeded', [
+                'block_id' => $block->id,
+                'page_id' => $page->id,
+                'block_type' => $block->block_type,
+                'depth' => $depth,
+            ]);
+
+            return null;
+        }
+
         $definition = $this->registry->get((string) $block->block_type);
 
         if ($definition === null) {
@@ -109,11 +188,75 @@ final class BlockRenderer
             return null;
         }
 
+        $children = $block->relationLoaded('children')
+            ? $block->children
+            : new Collection;
+
+        // Enforce container rules at render time (defense in depth).
+        if ($definition->isContainer()) {
+            $allowed = $definition->allowedChildTypes();
+            $max = $definition->maxChildCount();
+
+            foreach ($children as $child) {
+                if ($allowed !== [] && ! in_array($child->block_type, $allowed, true)) {
+                    Log::warning('BlockRenderer: disallowed child type skipped', [
+                        'parent_block_id' => $block->id,
+                        'parent_block_type' => $block->block_type,
+                        'child_block_id' => $child->id,
+                        'child_block_type' => $child->block_type,
+                    ]);
+
+                    continue;
+                }
+            }
+
+            if ($max > 0 && $children->count() > $max) {
+                Log::warning('BlockRenderer: child count exceeds maximum', [
+                    'parent_block_id' => $block->id,
+                    'parent_block_type' => $block->block_type,
+                    'child_count' => $children->count(),
+                    'max_child_count' => $max,
+                ]);
+            }
+        } elseif ($children->count() > 0) {
+            // Non-container blocks should not have children; skip them to
+            // fail closed.
+            Log::warning('BlockRenderer: non-container block has children, skipping', [
+                'block_id' => $block->id,
+                'page_id' => $page->id,
+                'block_type' => $block->block_type,
+            ]);
+
+            return null;
+        }
+
+        $renderedChildren = '';
+
+        if ($children->count() > 0) {
+            foreach ($children as $child) {
+                $childHtml = $this->renderBlock($page, $child, $depth + 1);
+
+                if ($childHtml !== null) {
+                    $renderedChildren .= $childHtml;
+                }
+            }
+        }
+
         try {
+            if ($definition->isContainer() && $definition->childWrapperView() !== null) {
+                return view($definition->childWrapperView(), [
+                    'config' => $config,
+                    'block' => $block,
+                    'page' => $page,
+                    'children' => new HtmlString($renderedChildren),
+                ])->render();
+            }
+
             return view($definition->view(), [
                 'config' => $config,
                 'block' => $block,
                 'page' => $page,
+                'children' => new HtmlString($renderedChildren),
             ])->render();
         } catch (\Throwable $e) {
             Log::error('BlockRenderer: block partial failed', [

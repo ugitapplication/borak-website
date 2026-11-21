@@ -24,14 +24,18 @@ final class ContentRevisionRecorder
     /**
      * @param  Page|Project|Person|CompanyProfile  $record  Persisted record, post-save.
      * @param  'create'|'save'|'restore'|'review_submission'  $origin
+     * @param  string|null  $branchId  Draft branch uuid (origin 'save' only)
+     * @param  int|null  $baseRevisionId  Canonical baseline revision id
      */
     public function record(
         Page|Project|Person|CompanyProfile $record,
         User $actor,
         ?string $summary = null,
         string $origin = ContentRevision::ORIGIN_SAVE,
+        ?string $branchId = null,
+        ?int $baseRevisionId = null,
     ): ?ContentRevision {
-        return DB::transaction(function () use ($record, $actor, $summary, $origin): ?ContentRevision {
+        return DB::transaction(function () use ($record, $actor, $summary, $origin, $branchId, $baseRevisionId): ?ContentRevision {
             // Serialize concurrent writers for this record so revision
             // numbers stay unique and gap-free.
             $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->first();
@@ -62,6 +66,8 @@ final class ContentRevisionRecorder
                 'author_id' => $actor->getKey(),
                 'summary' => self::cleanSummary($summary),
                 'origin' => $origin,
+                'branch_id' => $branchId,
+                'base_revision_id' => $baseRevisionId,
                 'created_at' => now(),
             ]);
         });

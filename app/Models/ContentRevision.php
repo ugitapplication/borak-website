@@ -32,6 +32,8 @@ class ContentRevision extends Model
         'snapshot',
         'fingerprint',
         'author_id',
+        'base_revision_id',
+        'branch_id',
         'summary',
         'origin',
         'created_at',
@@ -45,12 +47,32 @@ class ContentRevision extends Model
             'snapshot' => 'array',
             'revision_number' => 'integer',
             'created_at' => 'datetime',
+            'base_revision_id' => 'integer',
+            'branch_id' => 'string',
         ];
     }
 
     public function revisionable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * The canonical baseline revision this draft branches from, or null.
+     */
+    public function baseRevision(): BelongsTo
+    {
+        return $this->belongsTo(ContentRevision::class, 'base_revision_id');
+    }
+
+    /**
+     * All draft revisions (origin 'save') that share this branch_id.
+     */
+    public function branchRevisions(): HasMany
+    {
+        return $this->hasMany(ContentRevision::class, 'branch_id', 'branch_id')
+            ->where('origin', ContentRevision::ORIGIN_SAVE)
+            ->orderBy('revision_number');
     }
 
     public function author(): BelongsTo

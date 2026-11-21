@@ -291,7 +291,7 @@ final class ContentRevisionRestorer
     }
 
     /**
-     * @return array<int, array{uuid: string, block_type: string, sort_order: int, schema_version: int, config: array<string, mixed>, label: ?string, is_enabled: bool}>
+     * @return array<int, array{uuid: string, block_type: string, sort_order: int, schema_version: int, config: array<string, mixed>, label: ?string, is_enabled: bool, parent_uuid: string|null, design: array<string, mixed>|null}>
      */
     private function normalizePageBlocks(mixed $blocks): array
     {
@@ -309,6 +309,7 @@ final class ContentRevisionRestorer
 
             $type = (string) ($block['block_type'] ?? '');
             $config = is_array($block['config'] ?? null) ? $block['config'] : [];
+            $design = is_array($block['design'] ?? null) ? $block['design'] : null;
             $definition = $registry->get($type);
 
             $rows[] = [
@@ -319,8 +320,12 @@ final class ContentRevisionRestorer
                 'sort_order' => $index,
                 'schema_version' => (int) ($block['schema_version'] ?? ($definition?->schemaVersion() ?? 1)),
                 'config' => $config,
+                'design' => $design,
                 'label' => isset($block['label']) && is_string($block['label']) ? $block['label'] : null,
                 'is_enabled' => (bool) ($block['is_enabled'] ?? true),
+                'parent_uuid' => is_string($block['parent_uuid'] ?? null) && $block['parent_uuid'] !== ''
+                    ? $block['parent_uuid']
+                    : null,
             ];
         }
 
@@ -328,7 +333,7 @@ final class ContentRevisionRestorer
     }
 
     /**
-     * @param  array<int, array{uuid: string, block_type: string, sort_order: int, schema_version: int, config: array<string, mixed>, label: ?string, is_enabled: bool}>  $rows
+     * @param  array<int, array{uuid: string, block_type: string, sort_order: int, schema_version: int, config: array<string, mixed>, label: ?string, is_enabled: bool, parent_uuid: string|null, design: array<string, mixed>|null}>  $rows
      */
     private function syncPageBlocks(Page $page, array $rows, User $actor): void
     {
@@ -338,16 +343,29 @@ final class ContentRevisionRestorer
         foreach ($rows as $row) {
             $current = $existing->get($row['uuid']);
 
+            // Foreign-page UUID ownership: a block UUID belonging to another
+            // page must never be reassigned through an upsert.
+            if ($current === null && PageBlock::query()
+                ->where('uuid', $row['uuid'])
+                ->where('page_id', '!=', $page->id)
+                ->exists()) {
+                throw new RuntimeException(sprintf(
+                    'Block [%s] belongs to another page and cannot be restored to this page.',
+                    $row['uuid'],
+                ));
+            }
+
             PageBlock::query()->updateOrCreate(
-                ['uuid' => $row['uuid']],
+                ['uuid' => $row['uuid'], 'page_id' => $page->id],
                 [
-                    'page_id' => $page->id,
                     'block_type' => $row['block_type'],
                     'sort_order' => $row['sort_order'],
                     'schema_version' => $row['schema_version'],
                     'config' => $row['config'],
+                    'design' => $row['design'],
                     'label' => $row['label'],
                     'is_enabled' => $row['is_enabled'],
+                    'parent_uuid' => $row['parent_uuid'],
                     'created_by' => $current?->created_by ?? $actor->id,
                     'updated_by' => $actor->id,
                 ],

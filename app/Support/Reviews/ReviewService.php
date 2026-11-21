@@ -32,30 +32,40 @@ final class ReviewService
 
     /**
      * @return array{revision: ContentRevision, review: ContentReview}
+     *
+     * @throws ReviewWorkflowException
      */
-    public function submit(Page|Project|Person|CompanyProfile $record, User $actor, ?string $summary = null): array
-    {
+    public function submit(
+        Page|Project|Person|CompanyProfile $record,
+        User $actor,
+        ?string $summary = null,
+        ?ContentRevision $revision = null,
+    ): array {
         abort_unless($actor->can('submitReview', $record), 403);
 
-        return DB::transaction(function () use ($record, $actor, $summary): array {
-            $revision = $this->revisions->record(
-                $record,
-                $actor,
-                $summary ?? 'Submitted for review',
-                ContentRevision::ORIGIN_REVIEW_SUBMISSION,
-            );
-
+        return DB::transaction(function () use ($record, $actor, $summary, $revision): array {
             if ($revision === null) {
-                $revision = ContentRevision::query()
-                    ->where('revisionable_type', $record->getMorphClass())
-                    ->where('revisionable_id', $record->getKey())
-                    ->orderByDesc('revision_number')
-                    ->lockForUpdate()
-                    ->firstOrFail();
+                $revision = $this->revisions->record(
+                    $record,
+                    $actor,
+                    $summary ?? 'Submitted for review',
+                    ContentRevision::ORIGIN_REVIEW_SUBMISSION,
+                );
 
-                if ($this->pendingSubmissionFor($record)?->revision_id === $revision->getKey()) {
-                    throw new ReviewWorkflowException('This content is already awaiting review. Wait for a decision or make changes and resubmit.');
+                if ($revision === null) {
+                    $revision = ContentRevision::query()
+                        ->where('revisionable_type', $record->getMorphClass())
+                        ->where('revisionable_id', $record->getKey())
+                        ->orderByDesc('revision_number')
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    if ($this->pendingSubmissionFor($record)?->revision_id === $revision->getKey()) {
+                        throw new ReviewWorkflowException('This content is already awaiting review. Wait for a decision or make changes and resubmit.');
+                    }
                 }
+            } elseif ($this->pendingSubmissionFor($record)?->revision_id === $revision->getKey()) {
+                throw new ReviewWorkflowException('This content is already awaiting review. Wait for a decision or make changes and resubmit.');
             }
 
             $review = ContentReview::query()->create([

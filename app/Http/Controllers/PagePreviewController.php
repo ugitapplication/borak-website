@@ -102,7 +102,7 @@ class PagePreviewController extends Controller
             'content_type' => ($snapshot['content_type'] ?? Page::CONTENT_TYPE_HTML) === Page::CONTENT_TYPE_BLOCKS
                 ? Page::CONTENT_TYPE_BLOCKS
                 : Page::CONTENT_TYPE_HTML,
-            'content_version' => 1,
+            'content_version' => (int) ($snapshot['content_version'] ?? 1),
             'template' => $snapshot['template'] ?? null,
             'meta_title' => $snapshot['meta_title'] ?? null,
             'meta_description' => $snapshot['meta_description'] ?? null,
@@ -115,9 +115,11 @@ class PagePreviewController extends Controller
                 $block = new PageBlock;
                 $block->forceFill([
                     'block_type' => $row['block_type'],
+                    'parent_uuid' => $row['parent_uuid'] ?? null,
                     'sort_order' => (int) ($row['sort_order'] ?? 0),
                     'schema_version' => (int) ($row['schema_version'] ?? 1),
                     'config' => is_array($row['config'] ?? null) ? $row['config'] : [],
+                    'design' => is_array($row['design'] ?? null) ? $row['design'] : null,
                     'label' => $row['label'] ?? null,
                     'is_enabled' => (bool) ($row['is_enabled'] ?? true),
                 ]);

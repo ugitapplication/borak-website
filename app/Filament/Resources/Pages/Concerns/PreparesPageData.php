@@ -342,10 +342,24 @@ trait PreparesPageData
         foreach ($rows as $row) {
             $current = $existing->get($row['uuid']);
 
+            // Foreign-page UUID ownership: a block UUID belonging to another
+            // page must never be reassigned through an upsert. Reject before
+            // touching the database so no cross-page block leakage can occur.
+            if ($current === null && PageBlock::query()
+                ->where('uuid', $row['uuid'])
+                ->where('page_id', '!=', $page->id)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    Block::VALIDATION_KEY => sprintf(
+                        'Block [%s] belongs to another page and cannot be reassigned.',
+                        $row['uuid'],
+                    ),
+                ]);
+            }
+
             PageBlock::query()->updateOrCreate(
-                ['uuid' => $row['uuid']],
+                ['uuid' => $row['uuid'], 'page_id' => $page->id],
                 [
-                    'page_id' => $page->id,
                     'block_type' => $row['block_type'],
                     'sort_order' => $row['sort_order'],
                     'schema_version' => $row['schema_version'],

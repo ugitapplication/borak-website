@@ -1,0 +1,32 @@
+/**
+ * Block component barrel export.
+ * Registers all block components with the block registry.
+ */
+
+import { registerBlock } from '../BlockRegistry';
+import { HeroBlock } from './Hero';
+import { RichTextBlock } from './RichText';
+import { ProjectGridBlock } from './ProjectGrid';
+import { StatisticsBlock } from './Statistics';
+import { CtaBlock } from './Cta';
+import { GalleryBlock } from './Gallery';
+import { EditorialBlock } from './Editorial';
+import { FeatureListBlock } from './FeatureList';
+import { LeadershipGridBlock } from './LeadershipGrid';
+import { NoticeBlock } from './Notice';
+import { UnknownBlock } from './Unknown';
+
+registerBlock('hero', HeroBlock);
+registerBlock('rich_text', RichTextBlock);
+registerBlock('project_grid', ProjectGridBlock);
+registerBlock('statistics', StatisticsBlock);
+registerBlock('cta', CtaBlock);
+registerBlock('gallery', GalleryBlock);
+registerBlock('editorial', EditorialBlock);
+registerBlock('feature_list', FeatureListBlock);
+registerBlock('leadership_grid', LeadershipGridBlock);
+registerBlock('notice', NoticeBlock);
+
+// Fallback for unknown types — registered under a sentinel key so the
+// canvas can look it up when a block type has no component.
+registerBlock('__unknown__', UnknownBlock);

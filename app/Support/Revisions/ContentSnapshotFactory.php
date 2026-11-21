@@ -49,9 +49,11 @@ final class ContentSnapshotFactory
             ->map(static fn (PageBlock $block): array => [
                 'block_type' => (string) $block->block_type,
                 'uuid' => (string) $block->uuid,
+                'parent_uuid' => $block->parent_uuid,
                 'sort_order' => (int) $block->sort_order,
                 'schema_version' => (int) $block->schema_version,
                 'config' => is_array($block->config) ? $block->config : [],
+                'design' => is_array($block->design) ? $block->design : null,
                 'label' => $block->label,
                 'is_enabled' => (bool) $block->is_enabled,
             ])

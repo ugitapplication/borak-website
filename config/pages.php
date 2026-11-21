@@ -77,4 +77,17 @@ return [
         'up',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Visual Editor limits
+    |--------------------------------------------------------------------------
+    |
+    | Constraints for nested block documents managed by the Visual Editor.
+    | These are enforced by PageDocumentValidator on every save.
+    */
+
+    'visual_editor' => [
+        'max_nesting_depth' => 6,
+        'max_total_nodes' => 200,
+    ],
 ];

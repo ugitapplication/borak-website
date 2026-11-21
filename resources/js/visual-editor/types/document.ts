@@ -1,0 +1,230 @@
+/**
+ * Visual Editor document types.
+ *
+ * Mirrors the canonical document schema from VE-1 architecture:
+ * - `props` (stored as `config` column) ↔ block configuration
+ * - `design` ↔ design tokens (responsive, color, spacing, etc.)
+ * - `parent_uuid` ↔ self-referencing tree link
+ * - `sort_order` ↔ deterministic sibling ordering
+ */
+
+export type BlockType = string;
+
+export interface BlockDesign {
+  color?: string;
+  spacing?: string;
+  responsive?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface BlockConfig {
+  [key: string]: unknown;
+}
+
+export interface BlockNode {
+  uuid: string;
+  parent_uuid: string | null;
+  block_type: BlockType;
+  sort_order: number;
+  schema_version: number;
+  config: BlockConfig;
+  design: BlockDesign | null;
+  label: string | null;
+  is_enabled: boolean;
+}
+
+export interface PageDocument {
+  page: {
+    id: number;
+    title: string;
+    slug: string;
+    content_type: string;
+    content_version: number;
+    template: string | null;
+  };
+  blocks: BlockNode[];
+}
+
+export interface BlockManifestEntry {
+  type: string;
+  label: string;
+  category: string;
+  description: string;
+  schema_version: number;
+  is_container: boolean;
+  allowed_child_types: string[];
+  max_child_count: number;
+  child_wrapper_view: string | null;
+  view: string;
+}
+
+export interface BlockManifest {
+  blocks: BlockManifestEntry[];
+}
+
+export interface EditorSelection {
+  blockId: string | null;
+}
+
+export interface EditorViewport {
+  device: 'desktop' | 'tablet' | 'mobile';
+}
+
+export interface SaveStatus {
+  saved: boolean;
+  saving: boolean;
+  error: string | null;
+  conflict: boolean;
+  conflictMessage: string | null;
+  lastSavedAt: string | null;
+  etag: string | null;
+  branchId: string | null;
+  revisionId: number | null;
+}
+
+/**
+ * Review workflow status summary returned by the backend.
+ */
+export interface ReviewStatus {
+  status: 'draft' | 'in_review' | 'changes_requested' | 'approved';
+  label: string;
+  current: boolean;
+  submitted_revision: number | null;
+  approved_revision: number | null;
+}
+
+/**
+ * Publication state of the page.
+ */
+export interface PublishState {
+  status: string;
+  published_at: string | null;
+  canPublish: boolean;
+  publishError: string | null;
+  publishing: boolean;
+}
+
+/**
+ * Undo/redo history stack. Each entry is a full document snapshot.
+ */
+export interface EditorHistory {
+  past: PageDocument[];
+  future: PageDocument[];
+}
+
+/**
+ * Standard preview canvas widths (CSS pixels). Centralised so they can be
+ * adjusted in one place. Only the preview canvas changes dimensions — the
+ * editor chrome is unaffected.
+ */
+export const VIEWPORT_SIZES: Record<EditorViewport['device'], number> = {
+  desktop: 1200,
+  tablet: 768,
+  mobile: 375,
+};
+
+/**
+ * Maximum number of history entries to keep. Older entries are discarded.
+ */
+export const HISTORY_LIMIT = 50;
+
+/**
+ * Debounce delay (ms) for consecutive text edits before a new history entry
+ * is created. Prevents one history entry per keystroke.
+ */
+export const TEXT_EDIT_DEBOUNCE_MS = 300;
+
+/**
+ * Property field descriptor for the Inspector. Describes a single editable
+ * property of a block's configuration.
+ */
+export interface PropertyField {
+  key: string;
+  label: string;
+  type: 'text' | 'textarea' | 'number' | 'toggle' | 'select' | 'media';
+  options?: Array<{ label: string; value: string | number }>;
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  required?: boolean;
+  maxLength?: number;
+  description?: string;
+  section?: string;
+  rows?: number;
+}
+
+/**
+ * Default configuration for each block type, mirroring the backend
+ * `defaultConfig()`. Used when inserting a new block.
+ */
+export interface BlockDefaults {
+  [blockType: string]: BlockConfig;
+}
+
+export const BLOCK_DEFAULTS: BlockDefaults = {
+  hero: {
+    eyebrow: null,
+    heading: '',
+    description: null,
+    background_media_id: null,
+    cta_label: null,
+    cta_url: null,
+    align: 'left',
+  },
+  rich_text: {
+    content: '',
+  },
+  project_grid: {
+    project_ids: [],
+    columns: 3,
+    limit: 6,
+    show_excerpt: true,
+  },
+  statistics: {
+    items: [],
+  },
+  cta: {
+    heading: '',
+    description: null,
+    button_label: '',
+    button_url: '',
+  },
+  gallery: {
+    images: [],
+    columns: 3,
+    aspect: 'landscape',
+  },
+  editorial: {
+    eyebrow: null,
+    heading: '',
+    body: '',
+    media_id: null,
+    media_position: 'right',
+    cta_label: null,
+    cta_url: null,
+    tone: 'default',
+  },
+  feature_list: {
+    eyebrow: null,
+    heading: '',
+    intro: null,
+    items: [],
+    columns: 3,
+  },
+  leadership_grid: {
+    eyebrow: null,
+    heading: 'Leadership',
+    intro: null,
+    type: 'all',
+    limit: 4,
+    show_link: true,
+  },
+  notice: {
+    eyebrow: null,
+    body: '',
+    tone: 'brass',
+    cta_label: null,
+    cta_url: null,
+  },
+};
