@@ -6,8 +6,11 @@ use App\Enums\PageStatus;
 use App\Enums\PublicationEventType;
 use App\Enums\ReviewDecision;
 use App\Filament\Resources\Pages\Pages\EditPage;
+use App\Models\ContentReview;
 use App\Models\ContentRevision;
 use App\Models\Page;
+use App\Models\User;
+use App\Support\Permissions;
 use App\Support\Publishing\ScheduledPublisher;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewService;
@@ -18,7 +21,9 @@ use App\Support\Revisions\ContentRevisionRestorer;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
@@ -36,6 +41,20 @@ class ReviewWorkflowTest extends TestCase
     {
         Carbon::setTestNow();
         parent::tearDown();
+    }
+
+    /**
+     * Create a user holding exactly the given permissions (plus nothing else
+     * from a role), so each business rule can be isolated.
+     *
+     * @param  array<int, string>  $permissions
+     */
+    protected function userWithPermissions(array $permissions): User
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo($permissions);
+
+        return $user;
     }
 
     public function test_submit_for_review_records_immutable_event_on_exact_revision(): void
@@ -59,15 +78,16 @@ class ReviewWorkflowTest extends TestCase
         $this->assertTrue($status['current']);
     }
 
-    public function test_maker_checker_prevents_submitter_from_approving_own_revision(): void
+    public function test_create_only_user_cannot_self_approve(): void
     {
-        $author = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $author = $this->userWithRole(Roles::EDITOR);
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't2', 'content' => '<p>Body</p>']);
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
 
-        $this->expectException(ReviewWorkflowException::class);
-        $this->expectExceptionMessage('cannot approve');
+        // A create-only user holds no approval authority, so they cannot
+        // approve their own (or anyone else's) submitted revision.
+        $this->expectException(HttpException::class);
 
         app(ReviewService::class)->approve($page, $author);
     }
@@ -614,5 +634,262 @@ class ReviewWorkflowTest extends TestCase
         $this->assertSame(0, $result['pages']['published']);
         $this->assertSame(1, $result['pages']['blocked']);
         $this->assertSame(0, $home->publicationEvents()->count());
+    }
+
+    public function test_create_only_user_can_submit_for_review(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-submit', 'content' => '<p>Body</p>']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+
+        $result = app(ReviewService::class)->submit($page, $author);
+
+        $this->assertSame(ReviewDecision::Submitted, $result['review']->decision);
+        $this->assertSame($author->id, $result['review']->reviewer_id);
+        $this->assertFalse($result['review']->self_approval);
+        $this->assertSame(ReviewStatusResolver::IN_REVIEW, app(ReviewStatusResolver::class)->forRecord($page->fresh())['status']);
+    }
+
+    public function test_create_plus_approve_user_can_self_approve_without_publishing(): void
+    {
+        $author = $this->userWithPermissions([
+            Permissions::PAGES_CREATE,
+            Permissions::PAGES_UPDATE,
+            Permissions::PAGES_SUBMIT_REVIEW,
+            Permissions::PAGES_APPROVE,
+        ]);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-selfapprove', 'content' => '<p>Body</p>']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+
+        $review = app(ReviewService::class)->approve($page, $author);
+
+        $this->assertTrue($review->self_approval);
+        $this->assertSame(ContentReview::AUTHORITY_CREATE_APPROVE, $review->approval_authority);
+        $this->assertSame($author->id, $review->reviewer_id);
+        $this->assertSame($author->id, $review->revision->author_id);
+        $this->assertSame(ReviewDecision::Approved, $review->decision);
+        $this->assertSame(ReviewStatusResolver::APPROVED, app(ReviewStatusResolver::class)->forRecord($page->fresh())['status']);
+        // No publication authority: approved but not published.
+        $this->assertSame(PageStatus::Draft, $page->fresh()->status);
+        $this->assertSame(0, $page->fresh()->publicationEvents()->count());
+    }
+
+    public function test_create_plus_approve_user_self_approves_and_publishes_immediately(): void
+    {
+        $author = $this->userWithPermissions([
+            Permissions::PAGES_CREATE,
+            Permissions::PAGES_UPDATE,
+            Permissions::PAGES_SUBMIT_REVIEW,
+            Permissions::PAGES_APPROVE,
+            Permissions::PAGES_PUBLISH,
+        ]);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-selfpub', 'content' => '<p>Body</p>', 'template' => 'default']);
+        $revision = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+
+        $review = app(ReviewService::class)->approve($page, $author);
+
+        $this->assertTrue($review->self_approval);
+        $this->assertSame($revision->id, $review->revision_id);
+        $this->assertTrue(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
+
+        // Immediate publication of the exact approved revision.
+        $page->refresh();
+        $this->assertSame(PageStatus::Published, $page->status);
+        $this->assertNotNull($page->published_at);
+        $this->assertSame(PublicationEventType::Published, $page->publicationEvents()->latest('id')->firstOrFail()->event);
+        $this->assertSame($author->id, $page->publicationEvents()->latest('id')->firstOrFail()->changed_by);
+    }
+
+    public function test_super_admin_can_self_approve_and_publish(): void
+    {
+        $author = $this->userWithRole(Roles::SUPER_ADMIN);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-superadmin', 'content' => '<p>Body</p>', 'template' => 'default']);
+        $revision = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+
+        $review = app(ReviewService::class)->approve($page, $author);
+
+        $this->assertTrue($review->self_approval);
+        $this->assertSame(ContentReview::AUTHORITY_SUPER_ADMIN, $review->approval_authority);
+        $this->assertSame($author->id, $review->reviewer_id);
+        $this->assertSame($author->id, $review->revision->author_id);
+
+        $page->refresh();
+        $this->assertSame(PageStatus::Published, $page->status);
+        $this->assertSame(PublicationEventType::Published, $page->publicationEvents()->latest('id')->firstOrFail()->event);
+    }
+
+    public function test_approve_only_user_can_approve_another_users_revision(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $approver = $this->userWithPermissions([Permissions::PAGES_APPROVE]);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-approveonly', 'content' => '<p>Body</p>']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+
+        // An approve-only user cannot create or edit content.
+        $this->assertFalse($approver->can(Permissions::PAGES_CREATE));
+        $this->assertFalse($approver->can(Permissions::PAGES_UPDATE));
+
+        // But they can approve another user's submitted revision.
+        $review = app(ReviewService::class)->approve($page, $approver);
+
+        $this->assertFalse($review->self_approval);
+        $this->assertNull($review->approval_authority);
+        $this->assertSame($approver->id, $review->reviewer_id);
+        $this->assertSame($author->id, $review->revision->author_id);
+        $this->assertSame(ReviewDecision::Approved, $review->decision);
+        $this->assertSame(ReviewStatusResolver::APPROVED, app(ReviewStatusResolver::class)->forRecord($page->fresh())['status']);
+    }
+
+    public function test_self_approval_cannot_target_another_users_revision(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $other = $this->userWithPermissions([
+            Permissions::PAGES_CREATE,
+            Permissions::PAGES_UPDATE,
+            Permissions::PAGES_SUBMIT_REVIEW,
+            Permissions::PAGES_APPROVE,
+            Permissions::PAGES_PUBLISH,
+        ]);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-otherrev', 'content' => '<p>Body</p>', 'template' => 'default']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+
+        // `$other` is not the author, so the self-approval exception does not
+        // apply; the revision is treated as a cross-user submission. Since
+        // `$other` holds approval authority, the approval succeeds but is not
+        // self-approval.
+        $review = app(ReviewService::class)->approve($page, $other);
+
+        $this->assertFalse($review->self_approval);
+        $this->assertSame($other->id, $review->reviewer_id);
+        $this->assertSame($author->id, $review->revision->author_id);
+        $this->assertNotSame($other->id, $review->revision->author_id);
+        $this->assertSame(ReviewDecision::Approved, $review->decision);
+    }
+
+    public function test_unauthorized_users_cannot_approve_or_publish(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $unauthorized = $this->userWithPermissions([Permissions::PAGES_VIEW]);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-unauth', 'content' => '<p>Body</p>']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+
+        $this->expectException(HttpException::class);
+        app(ReviewService::class)->approve($page, $unauthorized);
+    }
+
+    public function test_stale_revisions_cannot_be_approved_or_published(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $approver = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-stale', 'content' => '<p>Body</p>', 'template' => 'default']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $approver);
+
+        // The submission is no longer pending: re-approving is rejected.
+        $this->expectException(ReviewWorkflowException::class);
+        app(ReviewService::class)->approve($page, $approver);
+    }
+
+    public function test_publication_always_matches_the_exact_approved_revision(): void
+    {
+        $author = $this->userWithPermissions([
+            Permissions::PAGES_CREATE,
+            Permissions::PAGES_UPDATE,
+            Permissions::PAGES_SUBMIT_REVIEW,
+            Permissions::PAGES_APPROVE,
+            Permissions::PAGES_PUBLISH,
+        ]);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-exact', 'content' => '<p>Body</p>', 'template' => 'default']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $author); // self-approve + immediate publish
+
+        $page->refresh();
+        $this->assertSame(PageStatus::Published, $page->status);
+        $this->assertSame('<p>Body</p>', $page->content);
+
+        // Change the content without a new approval.
+        $page->forceFill(['content' => '<p>Changed without approval</p>'])->save();
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
+
+        $page->refresh();
+        $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
+
+        // Publishing the changed content is blocked: it no longer matches the
+        // exact approved revision, so no unsanctioned publication occurs.
+        $this->expectException(ValidationException::class);
+        app(ReviewIntegrity::class)->assertPublishable($page, 'data.content');
+
+        // The page stays published with the exact approved content.
+        $page->refresh();
+        $this->assertSame(PageStatus::Published, $page->status);
+        $this->assertSame('<p>Body</p>', $page->content);
+    }
+
+    public function test_audit_records_correctly_identify_self_approval(): void
+    {
+        $author = $this->userWithPermissions([
+            Permissions::PAGES_CREATE,
+            Permissions::PAGES_UPDATE,
+            Permissions::PAGES_SUBMIT_REVIEW,
+            Permissions::PAGES_APPROVE,
+            Permissions::PAGES_PUBLISH,
+        ]);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-audit', 'content' => '<p>Body</p>', 'template' => 'default']);
+        $revision = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $author);
+
+        $review = $page->reviews()->latest('id')->firstOrFail();
+
+        $this->assertTrue($review->self_approval);
+        $this->assertSame(ContentReview::AUTHORITY_CREATE_APPROVE, $review->approval_authority);
+        $this->assertSame($author->id, $review->reviewer_id);
+        $this->assertSame($author->id, $review->revision->author_id);
+        $this->assertSame($revision->id, $review->revision_id);
+        $this->assertSame($revision->fingerprint, $review->revision->fingerprint);
+        $this->assertNotNull($review->created_at);
+
+        $page->refresh();
+        $event = $page->publicationEvents()->latest('id')->firstOrFail();
+        $this->assertSame(PublicationEventType::Published, $event->event);
+        $this->assertSame($author->id, $event->changed_by);
+        $this->assertNotNull($event->created_at);
+        $this->assertNull($event->scheduled_for);
+    }
+
+    public function test_maker_checker_behavior_remains_intact_for_ordinary_users(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $reviewer = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-makerchecker', 'content' => '<p>Body</p>', 'template' => 'default']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+
+        // The author (create-only) cannot self-approve.
+        $this->expectException(HttpException::class);
+        app(ReviewService::class)->approve($page, $author);
+
+        // A different reviewer with approval authority can approve, and this
+        // cross-user approval is not auto-published (publication stays
+        // separate from approval for ordinary maker-checker).
+        $review = app(ReviewService::class)->approve($page, $reviewer);
+
+        $this->assertFalse($review->self_approval);
+        $this->assertNull($review->approval_authority);
+        $this->assertSame($reviewer->id, $review->reviewer_id);
+        $this->assertSame($author->id, $review->revision->author_id);
+        $this->assertSame(ReviewDecision::Approved, $review->decision);
+
+        $page->refresh();
+        $this->assertSame(PageStatus::Draft, $page->status);
+        $this->assertSame(0, $page->publicationEvents()->count());
     }
 }

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleRedirects;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Security headers are applied to every response as defense in depth.
+        $middleware->append(SecurityHeaders::class);
+
         // Public URL redirects are resolved before routing: a retired path
         // usually has no route left to attach middleware to. Real routes
         // still win over a redirect (see HandleRedirects).

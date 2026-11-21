@@ -97,6 +97,7 @@ Route::get('/admin/pages/{page}/preview', PagePreviewController::class)
 
 use App\Http\Controllers\VisualEditor\DocumentController;
 use App\Http\Controllers\VisualEditor\ManifestController;
+use App\Models\Page;
 use App\Support\Permissions;
 use Illuminate\Support\Facades\Gate;
 
@@ -137,6 +138,7 @@ Route::post('/api/visual-editor/pages/{page}/save', [DocumentController::class, 
     ->middleware([
         EnsureUserIsActive::class,
         FilamentAuthenticate::class,
+        'throttle:60,1',
     ])
     ->name('api.visual-editor.save');
 
@@ -144,6 +146,7 @@ Route::post('/api/visual-editor/pages/{page}/preview-snapshot', [DocumentControl
     ->middleware([
         EnsureUserIsActive::class,
         FilamentAuthenticate::class,
+        'throttle:30,1',
     ])
     ->name('api.visual-editor.preview-snapshot');
 
@@ -151,6 +154,7 @@ Route::post('/api/visual-editor/pages/{page}/submit', [DocumentController::class
     ->middleware([
         EnsureUserIsActive::class,
         FilamentAuthenticate::class,
+        'throttle:30,1',
     ])
     ->name('api.visual-editor.submit');
 
@@ -158,6 +162,7 @@ Route::post('/api/visual-editor/pages/{page}/approve', [DocumentController::clas
     ->middleware([
         EnsureUserIsActive::class,
         FilamentAuthenticate::class,
+        'throttle:30,1',
     ])
     ->name('api.visual-editor.approve');
 
@@ -165,6 +170,7 @@ Route::post('/api/visual-editor/pages/{page}/request-changes', [DocumentControll
     ->middleware([
         EnsureUserIsActive::class,
         FilamentAuthenticate::class,
+        'throttle:30,1',
     ])
     ->name('api.visual-editor.request-changes');
 
@@ -172,6 +178,7 @@ Route::post('/api/visual-editor/pages/{page}/publish', [DocumentController::clas
     ->middleware([
         EnsureUserIsActive::class,
         FilamentAuthenticate::class,
+        'throttle:20,1',
     ])
     ->name('api.visual-editor.publish');
 

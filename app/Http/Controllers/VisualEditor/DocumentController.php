@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\VisualEditor;
 
 use App\Enums\PageStatus;
+use App\Enums\ReviewDecision;
 use App\Http\Controllers\Controller;
+use App\Models\ContentReview;
+use App\Models\ContentRevision;
 use App\Models\Page;
 use App\Support\Documents\PageDocumentService;
 use App\Support\Pages\PagePreviewSnapshot;
@@ -13,6 +16,9 @@ use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewService;
 use App\Support\Reviews\ReviewStatusResolver;
 use App\Support\Reviews\ReviewWorkflowException;
+use App\Support\Revisions\ContentFingerprint;
+use App\Support\Revisions\ContentRevisionRestorer;
+use App\Support\Revisions\ContentSnapshotFactory;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +42,7 @@ final class DocumentController extends Controller
         private readonly ReviewStatusResolver $reviewStatus,
         private readonly PagePreviewSnapshot $snapshots,
         private readonly PublicationRecorder $publicationRecorder,
+        private readonly ContentRevisionRestorer $restorer,
     ) {}
 
     /**
@@ -43,27 +50,26 @@ final class DocumentController extends Controller
      */
     public function __invoke(Page $page): JsonResponse
     {
-        if (! $page->content_type === Page::CONTENT_TYPE_BLOCKS) {
-            return response()->json([
-                'error' => 'Visual Editor requires a blocks-based page.',
-            ], 422);
-        }
-
         abort_unless(Gate::allows(Permissions::PAGES_UPDATE, $page), 403);
 
-        $blocks = $page->blocks()->get()->map(function ($block) {
-            return [
-                'uuid' => (string) $block->uuid,
-                'parent_uuid' => $block->parent_uuid,
-                'block_type' => (string) $block->block_type,
-                'sort_order' => (int) $block->sort_order,
-                'schema_version' => (int) $block->schema_version,
-                'config' => is_array($block->config) ? $block->config : [],
-                'design' => is_array($block->design) ? $block->design : null,
-                'label' => $block->label,
-                'is_enabled' => (bool) $block->is_enabled,
-            ];
-        })->values()->all();
+        // Legacy pages (content_type = 'html') have no page_blocks records
+        // and are loaded with an empty blocks array so they can be opened
+        // in the Visual Editor without mutating existing content.
+        $blocks = $page->content_type === Page::CONTENT_TYPE_BLOCKS
+            ? $page->blocks()->get()->map(function ($block) {
+                return [
+                    'uuid' => (string) $block->uuid,
+                    'parent_uuid' => $block->parent_uuid,
+                    'block_type' => (string) $block->block_type,
+                    'sort_order' => (int) $block->sort_order,
+                    'schema_version' => (int) $block->schema_version,
+                    'config' => is_array($block->config) ? $block->config : [],
+                    'design' => is_array($block->design) ? $block->design : null,
+                    'label' => $block->label,
+                    'is_enabled' => (bool) $block->is_enabled,
+                ];
+            })->values()->all()
+            : [];
 
         return response()->json([
             'page' => [
@@ -137,6 +143,12 @@ final class DocumentController extends Controller
 
         $validated = $request->validate([
             'page' => 'required|array',
+            'page.id' => 'required|integer',
+            'page.title' => 'required|string|max:255',
+            'page.slug' => 'required|string|max:255',
+            'page.content_type' => 'required|string|in:html,blocks',
+            'page.content_version' => 'required|integer',
+            'page.template' => 'nullable|string|max:255',
             'blocks' => 'required|array',
         ]);
 
@@ -260,8 +272,9 @@ final class DocumentController extends Controller
      *
      * Only authorized publishers (PAGES_PUBLISH) may publish. The content
      * must match an approved revision fingerprint (ReviewIntegrity gate).
-     * Publication is atomic: status + published_at + audit event in one
-     * transaction.
+     * Publication atomically restores the approved revision snapshot into
+     * the live record, then sets status to published, all in one
+     * transaction with an audit event.
      *
      * Response: { status, published_at, event_id }
      */
@@ -275,20 +288,29 @@ final class DocumentController extends Controller
             ], 422);
         }
 
-        try {
-            // Publication-time integrity gate: content must match an
-            // approved revision fingerprint.
-            $this->integrity->assertPublishable($page, 'content');
-        } catch (ValidationException $e) {
+        // Publication must apply the exact approved revision, not whatever
+        // happens to be on the page record at this moment. Find the
+        // approved revision whose fingerprint matches current content.
+        $approvedRevision = $this->findApprovedRevisionMatching($page);
+
+        if ($approvedRevision === null) {
             return response()->json([
-                'message' => $e->errors(),
+                'message' => 'No approved revision matches the current content. Submit for review and approval first.',
             ], 422);
         }
 
         $beforeStatus = $page->status->value;
         $beforePublishedAt = $page->published_at;
 
-        DB::transaction(function () use ($page, $request, $beforeStatus, $beforePublishedAt): void {
+        DB::transaction(function () use ($page, $request, $approvedRevision, $beforeStatus, $beforePublishedAt): void {
+            // Atomically apply the exact approved revision snapshot to the
+            // live record. This restores content, blocks and media references
+            // from the approved snapshot and appends a restore revision.
+            $this->restorer->restore($approvedRevision, $request->user());
+
+            // Re-fetch the page after the restore (it may have been modified).
+            $page->refresh();
+
             $page->forceFill([
                 'status' => PageStatus::Published->value,
                 'published_at' => now(),
@@ -312,6 +334,33 @@ final class DocumentController extends Controller
             'published_at' => $page->published_at?->toISOString(),
             'event_id' => $page->publicationEvents()->latest('id')->first()?->getKey(),
         ]);
+    }
+
+    /**
+     * Find the approved revision whose snapshot fingerprint matches the
+     * current page content, or null if none exists.
+     */
+    private function findApprovedRevisionMatching(Page $page): ?ContentRevision
+    {
+        $fingerprint = ContentFingerprint::of(
+            app(ContentSnapshotFactory::class)->forPage($page)
+        );
+
+        $approved = ContentReview::query()
+            ->where('reviewable_type', $page->getMorphClass())
+            ->where('reviewable_id', $page->getKey())
+            ->where('decision', ReviewDecision::Approved->value)
+            ->with('revision')
+            ->latest('id')
+            ->first();
+
+        if ($approved === null) {
+            return null;
+        }
+
+        return $approved->revision->fingerprint === $fingerprint
+            ? $approved->revision
+            : null;
     }
 
     /**

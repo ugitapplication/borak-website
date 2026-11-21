@@ -13,8 +13,7 @@ return new class extends Migration
     {
         Schema::table('projects', function (Blueprint $table): void {
             $table->enum('progress_calculation_mode', ['manual', 'automatic'])
-                ->default('manual')
-                ->after('specifications');
+                ->default('manual');
             $table->unsignedTinyInteger('manual_progress_percentage')
                 ->nullable()
                 ->after('progress_calculation_mode');

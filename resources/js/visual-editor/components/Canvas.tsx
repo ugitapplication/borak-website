@@ -208,23 +208,9 @@ export function Canvas({
 
   const dndRef = useRef<HTMLDivElement>(null);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center text-gray-500">
-        Loading document…
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center p-6 text-center text-red-600">
-        <p className="text-sm">{error}</p>
-      </div>
-    );
-  }
-
   // Scroll the selected block into view when selection changes.
+  // Called unconditionally every render — hooks must not be gated behind
+  // early returns, or React's hook order is violated (error #310).
   useEffect(() => {
     if (selectedBlockId && selectedBlockRef.current) {
       const blockEl = selectedBlockRef.current.querySelector(
@@ -249,6 +235,22 @@ export function Canvas({
     },
     [blocks]
   );
+
+  if (isLoading) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center text-gray-500">
+        Loading document…
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center p-6 text-center text-red-600">
+        <p className="text-sm">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <DndContext

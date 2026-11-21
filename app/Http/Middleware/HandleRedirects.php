@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Redirect;
 use App\Support\Redirects\RedirectPath;
 use Closure;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -35,10 +36,17 @@ final class HandleRedirects
         }
 
         /** @var Redirect|null $redirect */
-        $redirect = Redirect::query()
-            ->active()
-            ->where('source_path', $path)
-            ->first();
+        try {
+            $redirect = Redirect::query()
+                ->active()
+                ->where('source_path', $path)
+                ->first();
+        } catch (QueryException $e) {
+            // Redirects table may not exist in environments where the
+            // redirects migration has not been applied. Pass through
+            // and let routing handle the request normally.
+            return $next($request);
+        }
 
         if (! $redirect instanceof Redirect) {
             return $next($request);

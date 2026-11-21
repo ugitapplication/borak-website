@@ -8,6 +8,10 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 
+// Import the shared Tailwind + design-system CSS bundle so the editor
+// receives utility classes, tokens, and component styles.
+import '../../css/app.css';
+
 const rootElement = document.getElementById('visual-editor-root');
 if (!rootElement) {
   throw new Error(

@@ -34,6 +34,30 @@ export function Inspector({
   onUpdateEnabled,
   mediaUrl,
 }: InspectorProps) {
+  // Hooks must be called unconditionally every render — before any early
+  // return — to avoid React hook-order violations (error #310).
+  const fields = useMemo(
+    () => (selectedBlock ? getPropertyFields(selectedBlock.block_type) : []),
+    [selectedBlock?.block_type]
+  );
+
+  const sections = useMemo(
+    () => (selectedBlock ? getPropertySections(selectedBlock.block_type) : []),
+    [selectedBlock?.block_type]
+  );
+
+  const handleFieldChange = useCallback(
+    (key: string, value: unknown) => {
+      if (!selectedBlock) return;
+      const nextConfig = {
+        ...selectedBlock.config,
+        [key]: value,
+      };
+      onUpdateConfig(selectedBlock.uuid, nextConfig);
+    },
+    [selectedBlock, onUpdateConfig]
+  );
+
   if (!selectedBlock) {
     return (
       <div className="h-full flex flex-col border-l border-gray-200 bg-white">
@@ -48,27 +72,6 @@ export function Inspector({
       </div>
     );
   }
-
-  const fields = useMemo(
-    () => getPropertyFields(selectedBlock.block_type),
-    [selectedBlock.block_type]
-  );
-
-  const sections = useMemo(
-    () => getPropertySections(selectedBlock.block_type),
-    [selectedBlock.block_type]
-  );
-
-  const handleFieldChange = useCallback(
-    (key: string, value: unknown) => {
-      const nextConfig = {
-        ...selectedBlock.config,
-        [key]: value,
-      };
-      onUpdateConfig(selectedBlock.uuid, nextConfig);
-    },
-    [selectedBlock, onUpdateConfig]
-  );
 
   return (
     <div className="h-full flex flex-col border-l border-gray-200 bg-white z-10">

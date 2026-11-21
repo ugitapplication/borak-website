@@ -2,6 +2,7 @@
 
 namespace App\Support\Reviews;
 
+use App\Enums\PageStatus;
 use App\Enums\ReviewDecision;
 use App\Models\CompanyProfile;
 use App\Models\ContentReview;
@@ -10,7 +11,10 @@ use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\Permissions;
+use App\Support\Publishing\PublicationRecorder;
 use App\Support\Revisions\ContentRevisionRecorder;
+use App\Support\Roles;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,8 +24,11 @@ use Illuminate\Support\Facades\DB;
  * Approval is bound to that revision id; content changed afterwards no
  * longer corresponds to the approval. Maker-checker is enforced here (not
  * just hidden buttons): the author of the submitted revision cannot approve
- * or request changes on it. Publication is a separate, authorized action
- * and is never triggered by this service.
+ * or request changes on it unless they hold combined content-authoring and
+ * approval authority (or are a Super Admin). Publication is a separate,
+ * authorized action and is never triggered by this service, except that a
+ * user who self-approves and holds publication authority publishes the exact
+ * approved revision immediately within the same transaction.
  */
 final class ReviewService
 {
@@ -75,6 +82,7 @@ final class ReviewService
                 'reviewer_id' => $actor->getKey(),
                 'decision' => ReviewDecision::Submitted,
                 'comments' => self::cleanText($summary),
+                'self_approval' => false,
                 'created_at' => now(),
             ]);
 
@@ -95,7 +103,9 @@ final class ReviewService
 
             $revision = $submission->revision;
 
-            if ($revision->author_id === $actor->getKey()) {
+            $isSelfApproval = $revision->author_id === $actor->getKey();
+
+            if ($isSelfApproval && ! $this->maySelfApprove($actor, $record)) {
                 throw new ReviewWorkflowException('You cannot approve an item you submitted for review.');
             }
 
@@ -106,16 +116,129 @@ final class ReviewService
                 throw new ReviewWorkflowException('You cannot approve a company profile review submission you made yourself.');
             }
 
-            return ContentReview::query()->create([
+            $authority = $isSelfApproval ? $this->selfApprovalAuthority($actor) : null;
+
+            $review = ContentReview::query()->create([
                 'revision_id' => $revision->getKey(),
                 'reviewable_type' => $record->getMorphClass(),
                 'reviewable_id' => $record->getKey(),
                 'reviewer_id' => $actor->getKey(),
                 'decision' => ReviewDecision::Approved,
                 'comments' => self::cleanText($comments),
+                'self_approval' => $isSelfApproval,
+                'approval_authority' => $authority,
                 'created_at' => now(),
             ]);
+
+            // A user who self-approves and holds publication authority
+            // publishes the exact approved revision immediately, within the
+            // same transaction. Ordinary cross-user approvals are never
+            // auto-published here; publication remains a separate action.
+            if ($isSelfApproval && $record instanceof Page && $actor->can(Permissions::PAGES_PUBLISH)) {
+                $this->publishPage($record, $actor);
+            }
+
+            return $review;
         });
+    }
+
+    /**
+     * Centralized, explicit self-approval authorization decision.
+     *
+     * An ordinary user cannot self-approve. Self-approval is permitted when
+     * the actor is a Super Admin, or holds combined authority: the approval
+     * permission together with content creation or update authority for the
+     * record's type. Existing permissions are reused; no new permission
+     * system is introduced.
+     */
+    public function maySelfApprove(User $actor, Page|Project|Person|CompanyProfile $record): bool
+    {
+        // Super Admin is never blocked by the ordinary self-approval restriction.
+        if ($actor->hasRole(Roles::SUPER_ADMIN)) {
+            return true;
+        }
+
+        $permissions = $this->selfApprovalPermissions($record->getMorphClass());
+
+        // Company profiles and any record type without a defined approval
+        // permission keep the strict maker-checker rule: no self-approval.
+        if ($permissions === null) {
+            return false;
+        }
+
+        // Combined authority: the actor can both author/edit content and
+        // approve revisions for this record type.
+        return $actor->can($permissions['approve'])
+            && ($actor->can($permissions['create']) || $actor->can($permissions['update']));
+    }
+
+    /**
+     * Map a record type to the existing permissions that govern whether its
+     * author may self-approve a submission.
+     *
+     * @return array{approve: string, create: string, update: string}|null
+     */
+    private function selfApprovalPermissions(string $morphClass): ?array
+    {
+        return match ($morphClass) {
+            Page::class => [
+                'approve' => Permissions::PAGES_APPROVE,
+                'create' => Permissions::PAGES_CREATE,
+                'update' => Permissions::PAGES_UPDATE,
+            ],
+            Project::class => [
+                'approve' => Permissions::PROJECTS_APPROVE,
+                'create' => Permissions::PROJECTS_CREATE,
+                'update' => Permissions::PROJECTS_UPDATE,
+            ],
+            Person::class => [
+                'approve' => Permissions::PEOPLE_APPROVE,
+                'create' => Permissions::PEOPLE_CREATE,
+                'update' => Permissions::PEOPLE_UPDATE,
+            ],
+            default => null,
+        };
+    }
+
+    private function selfApprovalAuthority(User $actor): string
+    {
+        return $actor->hasRole(Roles::SUPER_ADMIN)
+            ? ContentReview::AUTHORITY_SUPER_ADMIN
+            : ContentReview::AUTHORITY_CREATE_APPROVE;
+    }
+
+    /**
+     * Publish the exact approved revision immediately.
+     *
+     * Reuses the existing publication integrity gate and the existing audit
+     * recorder so no separate publication system is created and every
+     * publication is audited.
+     */
+    private function publishPage(Page $page, User $actor): void
+    {
+        if (! $page->isDraft() && ! $page->isScheduled()) {
+            return;
+        }
+
+        app(ReviewIntegrity::class)->assertPublishable($page, 'data.content');
+
+        $beforeStatus = $page->status->value;
+        $beforePublishedAt = $page->published_at;
+
+        $page->forceFill([
+            'status' => PageStatus::Published->value,
+            'published_at' => now(),
+            'updated_by' => $actor->getKey(),
+        ])->save();
+
+        app(PublicationRecorder::class)->recordStatusChange(
+            $page,
+            $beforeStatus,
+            PageStatus::Published->value,
+            $beforePublishedAt,
+            now(),
+            $actor,
+        );
     }
 
     public function requestChanges(Page|Project|Person|CompanyProfile $record, User $actor, string $comments): ContentReview
@@ -152,6 +275,7 @@ final class ReviewService
                 'reviewer_id' => $actor->getKey(),
                 'decision' => ReviewDecision::ChangesRequested,
                 'comments' => $comments,
+                'self_approval' => false,
                 'created_at' => now(),
             ]);
         });
