@@ -5,6 +5,7 @@ namespace App\Support\Revisions;
 use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Amenity;
+use App\Models\CompanyProfile;
 use App\Models\ContentRevision;
 use App\Models\Media;
 use App\Models\Page;
@@ -18,6 +19,7 @@ use App\Support\Blocks\BlockRegistry;
 use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Pages\PageMediaReferenceExtractor;
 use App\Support\Reviews\ReviewIntegrity;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -37,20 +39,20 @@ final class ContentRevisionRestorer
         private readonly MediaReferenceSynchronizer $media,
     ) {}
 
-    public function restore(ContentRevision $revision, User $actor): Page|Project|Person
+    public function restore(ContentRevision $revision, User $actor): Page|Project|Person|CompanyProfile
     {
-        return DB::transaction(function () use ($revision, $actor): Page|Project|Person {
-            /** @var Page|Project|Person|null $record */
-            $record = $revision->revisionable()
-                ->lockForUpdate()
-                ->withTrashed()
-                ->first();
+        return DB::transaction(function () use ($revision, $actor): Page|Project|Person|CompanyProfile {
+            /** @var Page|Project|Person|CompanyProfile|null $record */
+            $record = $this->loadRevisionable($revision);
 
-            if (! $record instanceof Page && ! $record instanceof Project && ! $record instanceof Person) {
+            if (! $record instanceof Page
+                && ! $record instanceof Project
+                && ! $record instanceof Person
+                && ! $record instanceof CompanyProfile) {
                 throw new RuntimeException('The content for this revision could not be found.');
             }
 
-            if ($record->trashed()) {
+            if (method_exists($record, 'trashed') && $record->trashed()) {
                 throw new RuntimeException('Restore the record from the trash before restoring a historical revision.');
             }
 
@@ -66,6 +68,8 @@ final class ContentRevisionRestorer
                 $this->restoreProject($record, $snapshot, $actor);
             } elseif (($snapshot['kind'] ?? null) === 'person' && $record instanceof Person) {
                 $this->restorePerson($record, $snapshot, $actor);
+            } elseif (($snapshot['kind'] ?? null) === 'company_profile' && $record instanceof CompanyProfile) {
+                $this->restoreCompanyProfile($record, $snapshot, $actor);
             } else {
                 throw new RuntimeException('This revision does not belong to a compatible record.');
             }
@@ -91,6 +95,9 @@ final class ContentRevisionRestorer
             } elseif ($record instanceof Person) {
                 $exposed = $record->isPublished() || $record->isScheduled();
                 $key = 'data.name';
+            } elseif ($record instanceof CompanyProfile) {
+                $exposed = $record->isPublished() || $record->isScheduled();
+                $key = 'data.publication_status';
             } else {
                 $exposed = $record->publication_status === PublicationStatus::Published
                     || $record->publication_status === PublicationStatus::Scheduled;
@@ -103,6 +110,61 @@ final class ContentRevisionRestorer
 
             return $record;
         });
+    }
+
+    private function loadRevisionable(ContentRevision $revision): Page|Project|Person|CompanyProfile|null
+    {
+        $query = $revision->revisionable();
+
+        if (in_array(SoftDeletes::class, class_uses_recursive($revision->revisionable_type), true)) {
+            $query->withTrashed();
+        }
+
+        /** @var Page|Project|Person|CompanyProfile|null $record */
+        $record = $query->lockForUpdate()->first();
+
+        return $record;
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private function restoreCompanyProfile(CompanyProfile $profile, array $snapshot, User $actor): void
+    {
+        $fields = is_array($snapshot['fields'] ?? null) ? $snapshot['fields'] : [];
+
+        $ogImageId = data_get($snapshot, 'media.og_image.0');
+        $ogImageId = is_numeric($ogImageId) ? (int) $ogImageId : null;
+
+        if ($ogImageId !== null && ! Media::query()
+            ->whereKey($ogImageId)
+            ->where('category', Media::CATEGORY_IMAGE)
+            ->where('visibility', Media::VISIBILITY_PUBLIC)
+            ->exists()) {
+            $ogImageId = null;
+        }
+
+        $profile->forceFill([
+            'eyebrow' => $fields['eyebrow'] ?? null,
+            'heading' => $fields['heading'] ?? $profile->heading,
+            'intro' => $fields['intro'] ?? $profile->intro,
+            'about' => $fields['about'] ?? null,
+            'history_intro' => $fields['history_intro'] ?? null,
+            'milestones' => is_array($fields['milestones'] ?? null) ? array_values($fields['milestones']) : [],
+            'mission' => $fields['mission'] ?? null,
+            'vision' => $fields['vision'] ?? null,
+            'values' => is_array($fields['values'] ?? null) ? array_values($fields['values']) : [],
+            'founded_on' => $fields['founded_on'] ?? null,
+            'commercial_operations_year' => $fields['commercial_operations_year'] ?? null,
+            'public_company_since' => $fields['public_company_since'] ?? null,
+            'head_office' => $fields['head_office'] ?? null,
+            'registered_address' => $fields['registered_address'] ?? null,
+            'meta_title' => data_get($snapshot, 'seo.meta_title'),
+            'meta_description' => data_get($snapshot, 'seo.meta_description'),
+            'canonical_url' => data_get($snapshot, 'seo.canonical_url'),
+            'og_image_media_id' => $ogImageId,
+            'updated_by' => $actor->getKey(),
+        ])->save();
     }
 
     /**

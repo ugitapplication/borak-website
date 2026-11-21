@@ -5,10 +5,13 @@ namespace App\Filament\Pages;
 use App\Enums\PublicationStatus;
 use App\Filament\Pages\Schemas\CompanyProfileForm;
 use App\Models\CompanyProfile;
+use App\Models\ContentRevision;
 use App\Models\Media;
 use App\Models\User;
 use App\Support\Permissions;
 use App\Support\Publishing\PublicationRecorder;
+use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Revisions\ContentRevisionRecorder;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -85,6 +88,18 @@ class ManageCompanyProfile extends Page
         ]);
     }
 
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('history')
+                ->label('History & review')
+                ->icon(Heroicon::OutlinedClock)
+                ->url(fn (): string => ManageCompanyProfileHistory::getUrl())
+                ->visible(fn (): bool => $this->record()->exists
+                    && (Auth::user()?->can('view', $this->record()) ?? false)),
+        ];
+    }
+
     public function save(): void
     {
         $actor = Auth::user();
@@ -114,6 +129,7 @@ class ManageCompanyProfile extends Page
         $this->callHook('beforeSave');
 
         DB::transaction(function () use ($data, $record, $actor): void {
+            $isNew = ! $record->exists;
             $beforeStatus = $record->exists ? $record->publication_status->value : null;
             $beforePublishedAt = $record->exists ? $record->published_at : null;
 
@@ -122,7 +138,26 @@ class ManageCompanyProfile extends Page
 
             $record->fill($data)->save();
 
-            $this->recordId = $record->getKey();
+            $newRevision = app(ContentRevisionRecorder::class)->record(
+                $record,
+                $actor,
+                $isNew ? 'Initial version.' : null,
+                $isNew ? ContentRevision::ORIGIN_CREATE : ContentRevision::ORIGIN_SAVE,
+            );
+
+            $willBeExposed = $record->publication_status === PublicationStatus::Published
+                || $record->publication_status === PublicationStatus::Scheduled;
+            $wasExposed = in_array($beforeStatus, [
+                PublicationStatus::Published->value,
+                PublicationStatus::Scheduled->value,
+            ], true);
+
+            // Company profiles require an approval of the exact current
+            // content before any publication, including the first one. A
+            // content edit on live content re-checks eligibility as well.
+            if ($willBeExposed && (! $wasExposed || $newRevision !== null)) {
+                app(ReviewIntegrity::class)->assertPublishable($record, 'data.publication_status');
+            }
 
             app(PublicationRecorder::class)->recordStatusChange(
                 $record,
@@ -133,6 +168,8 @@ class ManageCompanyProfile extends Page
                 $actor,
             );
         });
+
+        $this->recordId = $record->getKey();
 
         $this->callHook('afterSave');
 

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\PublicationStatus;
 use App\Models\CompanyProfile;
+use App\Support\Revisions\CompanyProfileBaseline;
 use Illuminate\Database\Seeder;
 
 /**
@@ -62,5 +63,9 @@ class CompanyProfileSeeder extends Seeder
         ]);
 
         $profile->save();
+
+        // Seeded content exists before editorial governance starts, so give
+        // it the same immutable baseline as any pre-existing record.
+        app(CompanyProfileBaseline::class)->ensure($profile);
     }
 }

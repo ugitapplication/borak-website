@@ -116,6 +116,12 @@ final class Permissions
 
     public const COMPANY_PROFILE_PUBLISH = 'company_profile.publish';
 
+    public const COMPANY_PROFILE_SUBMIT_REVIEW = 'company_profile.submit_review';
+
+    public const COMPANY_PROFILE_APPROVE = 'company_profile.approve';
+
+    public const COMPANY_PROFILE_REJECT_REVIEW = 'company_profile.reject_review';
+
     public const PEOPLE_VIEW = 'people.view';
 
     public const PEOPLE_CREATE = 'people.create';
@@ -194,6 +200,9 @@ final class Permissions
             self::COMPANY_PROFILE_VIEW => 'View the company profile',
             self::COMPANY_PROFILE_UPDATE => 'Update the company profile',
             self::COMPANY_PROFILE_PUBLISH => 'Publish and unpublish the company profile',
+            self::COMPANY_PROFILE_SUBMIT_REVIEW => 'Submit the company profile for review',
+            self::COMPANY_PROFILE_APPROVE => 'Approve the company profile for publication',
+            self::COMPANY_PROFILE_REJECT_REVIEW => 'Request changes on the company profile',
             self::PEOPLE_VIEW => 'View leadership records',
             self::PEOPLE_CREATE => 'Create leadership records',
             self::PEOPLE_UPDATE => 'Update leadership records',

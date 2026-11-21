@@ -4,9 +4,12 @@ namespace App\Filament\Pages\Schemas;
 
 use App\Enums\PublicationStatus;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
+use App\Models\CompanyProfile;
 use App\Models\Media;
 use App\Models\User;
 use App\Support\Permissions;
+use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Reviews\ReviewStatusResolver;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
@@ -181,8 +184,12 @@ class CompanyProfileForm
                     ])
                     ->columns(2),
                 Section::make('Publication')
-                    ->description('Drafts are private. Publishing makes the profile available at /company.')
+                    ->description('Drafts are private. Publishing makes the profile available at /company and requires an approved revision.')
                     ->schema([
+                        Placeholder::make('publication_governance')
+                            ->hiddenLabel()
+                            ->content(fn (): string => self::publicationGovernanceHint())
+                            ->columnSpanFull(),
                         Select::make('publication_status')
                             ->label('Publication status')
                             ->options(fn (): array => self::publishOptions())
@@ -190,8 +197,8 @@ class CompanyProfileForm
                             ->required()
                             ->native(false)
                             ->helperText(fn (): string => self::canPublish()
-                                ? 'Publish only when every claim and fact is verified.'
-                                : 'You can save drafts. A user with publish permission must publish the profile.'),
+                                ? 'Publish only after a different reviewer has approved the exact saved revision.'
+                                : 'You can save drafts. Submit the saved revision for review; a user with publish permission must approve and publish it.'),
                     ]),
             ]);
     }
@@ -243,6 +250,28 @@ class CompanyProfileForm
         $actor = Auth::user();
 
         return $actor instanceof User && $actor->can(Permissions::COMPANY_PROFILE_PUBLISH);
+    }
+
+    /**
+     * Summarize the persisted record's publication eligibility. The form
+     * state may already contain unsaved edits, so this deliberately speaks
+     * about the saved revision that any decision applies to.
+     */
+    private static function publicationGovernanceHint(): string
+    {
+        $profile = CompanyProfile::query()->first();
+
+        if ($profile === null) {
+            return 'A new profile must be saved as a draft, submitted for review, and approved by a different reviewer before it can be published.';
+        }
+
+        if (app(ReviewIntegrity::class)->publicationAllowed($profile)) {
+            return 'The saved content has an exact, current approval and is eligible for publication.';
+        }
+
+        $status = app(ReviewStatusResolver::class)->forRecord($profile);
+
+        return 'The saved content is not approved ('.strtolower($status['label']).'). Submit this exact revision for review from History & review; publication stays blocked until a different reviewer approves it.';
     }
 
     private static function characterGuidance(mixed $value, int $recommended, string $hint): string

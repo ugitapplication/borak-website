@@ -30,6 +30,10 @@ final class RevisionComparer
             return $this->comparePeople($from, $to, $a, $b);
         }
 
+        if (($a['kind'] ?? null) === 'company_profile' || ($b['kind'] ?? null) === 'company_profile') {
+            return $this->compareCompanyProfiles($from, $to, $a, $b);
+        }
+
         return $this->compareProjects($from, $to, $a, $b);
     }
 
@@ -98,6 +102,40 @@ final class RevisionComparer
             'from' => $this->meta($from),
             'to' => $this->meta($to),
             'kind' => 'person',
+            'fields' => array_values(array_filter($fields, fn (array $f) => $f['changed'])),
+            'unchanged_fields' => count(array_filter($fields, fn (array $f) => ! $f['changed'])),
+            'blocks' => ['added' => [], 'removed' => [], 'modified' => [], 'reordered' => [], 'order_changed' => false],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $a
+     * @param  array<string, mixed>  $b
+     * @return array<string, mixed>
+     */
+    private function compareCompanyProfiles(ContentRevision $from, ContentRevision $to, array $a, array $b): array
+    {
+        $fa = is_array($a['fields'] ?? null) ? $a['fields'] : [];
+        $fb = is_array($b['fields'] ?? null) ? $b['fields'] : [];
+        $keys = array_values(array_unique(array_merge(array_keys($fa), array_keys($fb))));
+        sort($keys);
+
+        $fields = [];
+
+        foreach ($keys as $key) {
+            $fields[] = $this->field(str($key)->replace('_', ' ')->title()->toString(), $fa[$key] ?? null, $fb[$key] ?? null);
+        }
+
+        $fields[] = $this->field('Social image', data_get($a, 'media.og_image'), data_get($b, 'media.og_image'));
+
+        foreach (['meta_title', 'meta_description', 'canonical_url'] as $key) {
+            $fields[] = $this->field(str($key)->replace('_', ' ')->title()->toString(), data_get($a, 'seo.'.$key), data_get($b, 'seo.'.$key));
+        }
+
+        return [
+            'from' => $this->meta($from),
+            'to' => $this->meta($to),
+            'kind' => 'company_profile',
             'fields' => array_values(array_filter($fields, fn (array $f) => $f['changed'])),
             'unchanged_fields' => count(array_filter($fields, fn (array $f) => ! $f['changed'])),
             'blocks' => ['added' => [], 'removed' => [], 'modified' => [], 'reordered' => [], 'order_changed' => false],

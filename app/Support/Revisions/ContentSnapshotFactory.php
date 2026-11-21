@@ -5,6 +5,7 @@ namespace App\Support\Revisions;
 use App\Enums\LandAreaUnit;
 use App\Enums\LeadershipType;
 use App\Enums\ProjectStatus;
+use App\Models\CompanyProfile;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Person;
@@ -31,11 +32,12 @@ final class ContentSnapshotFactory
 {
     public const FORMAT = 1;
 
-    public static function forRecord(Page|Project|Person $record): array
+    public static function forRecord(Page|Project|Person|CompanyProfile $record): array
     {
         return match (true) {
             $record instanceof Page => self::forPage($record),
             $record instanceof Project => self::forProject($record),
+            $record instanceof CompanyProfile => self::forCompanyProfile($record),
             default => self::forPerson($record),
         };
     }
@@ -146,6 +148,107 @@ final class ContentSnapshotFactory
                 'photo' => $person->photo_media_id !== null ? [(int) $person->photo_media_id] : [],
             ],
         ];
+    }
+
+    /**
+     * The structured `/company` profile is a singleton record, so its
+     * snapshot carries every editorial field plus its public social image.
+     * Publication lifecycle and audit metadata stay out: they are recorded
+     * separately and must never be restored through a revision.
+     *
+     * @return array<string, mixed>
+     */
+    public static function forCompanyProfile(CompanyProfile $profile): array
+    {
+        return [
+            'revision_format' => self::FORMAT,
+            'kind' => 'company_profile',
+            'fields' => [
+                'eyebrow' => $profile->eyebrow,
+                'heading' => $profile->heading,
+                'intro' => $profile->intro,
+                'about' => $profile->about,
+                'history_intro' => $profile->history_intro,
+                'milestones' => self::companyProfileMilestones($profile->milestones),
+                'mission' => $profile->mission,
+                'vision' => $profile->vision,
+                'values' => self::companyProfileValues($profile->values),
+                'founded_on' => $profile->founded_on?->toDateString(),
+                'commercial_operations_year' => $profile->commercial_operations_year,
+                'public_company_since' => $profile->public_company_since?->toDateString(),
+                'head_office' => $profile->head_office,
+                'registered_address' => $profile->registered_address,
+            ],
+            'seo' => [
+                'meta_title' => $profile->meta_title,
+                'meta_description' => $profile->meta_description,
+                'canonical_url' => $profile->canonical_url,
+            ],
+            'media' => [
+                'og_image' => $profile->og_image_media_id !== null
+                    ? [(int) $profile->og_image_media_id]
+                    : [],
+            ],
+        ];
+    }
+
+    /**
+     * Keep the editor-supplied order (milestones are chronological by
+     * design) but project each row onto a fixed key set so stray state can
+     * never destabilize the fingerprint.
+     *
+     * @return list<array{year: string, title: string, description: string|null}>
+     */
+    private static function companyProfileMilestones(mixed $milestones): array
+    {
+        if (! is_array($milestones)) {
+            return [];
+        }
+
+        $normalized = [];
+
+        foreach (array_values($milestones) as $milestone) {
+            if (! is_array($milestone)) {
+                continue;
+            }
+
+            $description = trim((string) ($milestone['description'] ?? ''));
+
+            $normalized[] = [
+                'year' => trim((string) ($milestone['year'] ?? '')),
+                'title' => trim((string) ($milestone['title'] ?? '')),
+                'description' => $description === '' ? null : $description,
+            ];
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * @return list<array{title: string, description: string|null}>
+     */
+    private static function companyProfileValues(mixed $values): array
+    {
+        if (! is_array($values)) {
+            return [];
+        }
+
+        $normalized = [];
+
+        foreach (array_values($values) as $value) {
+            if (! is_array($value)) {
+                continue;
+            }
+
+            $description = trim((string) ($value['description'] ?? ''));
+
+            $normalized[] = [
+                'title' => trim((string) ($value['title'] ?? '')),
+                'description' => $description === '' ? null : $description,
+            ];
+        }
+
+        return $normalized;
     }
 
     /**

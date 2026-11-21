@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Company;
 
-use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Filament\Pages\ManageCompanyProfile;
 use App\Models\CompanyProfile;
@@ -25,7 +24,7 @@ class CompanyProfileManagementTest extends TestCase
         $this->seedAccessControl();
     }
 
-    public function test_content_manager_can_create_and_publish_the_structured_profile(): void
+    public function test_content_manager_can_create_the_structured_profile_as_a_draft(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
 
@@ -50,7 +49,7 @@ class CompanyProfileManagementTest extends TestCase
                 'head_office' => 'Unique Trade Centre, The Westin Dhaka',
                 'meta_title' => 'Company profile | BORAK',
                 'meta_description' => 'A verified company description.',
-                'publication_status' => PublicationStatus::Published->value,
+                'publication_status' => PublicationStatus::Draft->value,
             ])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -58,7 +57,7 @@ class CompanyProfileManagementTest extends TestCase
         $profile = CompanyProfile::query()->sole();
 
         $this->assertSame('A verified company heading', $profile->heading);
-        $this->assertSame(PublicationStatus::Published, $profile->publication_status);
+        $this->assertSame(PublicationStatus::Draft, $profile->publication_status);
         $this->assertSame('1991-08-18', $profile->founded_on?->toDateString());
         $this->assertSame(1996, $profile->commercial_operations_year);
         $this->assertSame('2010-08-28', $profile->public_company_since?->toDateString());
@@ -66,10 +65,12 @@ class CompanyProfileManagementTest extends TestCase
         $this->assertCount(1, $profile->normalizedValues());
         $this->assertSame($manager->getKey(), $profile->created_by);
         $this->assertSame($manager->getKey(), $profile->updated_by);
-        $this->assertSame(
-            PublicationEventType::Published,
-            $profile->publicationEvents()->firstOrFail()->event,
-        );
+        $this->assertSame(0, $profile->publicationEvents()->count());
+
+        $revision = $profile->revisions()->sole();
+        $this->assertSame(1, $revision->revision_number);
+        $this->assertSame('company_profile', $revision->snapshot['kind']);
+        $this->assertSame('A verified company heading', $revision->snapshot['fields']['heading']);
     }
 
     public function test_content_manager_can_update_an_existing_draft_profile(): void

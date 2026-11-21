@@ -3,6 +3,7 @@
 namespace App\Support\Reviews;
 
 use App\Enums\ReviewDecision;
+use App\Models\CompanyProfile;
 use App\Models\ContentReview;
 use App\Models\Page;
 use App\Models\Person;
@@ -14,16 +15,20 @@ use Illuminate\Validation\ValidationException;
 /**
  * Publication-time integrity gate.
  *
- * Records that have never entered the review workflow keep the legacy
- * behavior: publishing/scheduling follows the existing permission rules.
- * Once a record enters review, its current content must correspond to a
- * revision that was explicitly approved — anything else blocks publication,
- * including the scheduler. Approval sticks to the exact approved revision;
- * it is never inherited by later edits.
+ * Pages, projects and people that have never entered the review workflow
+ * keep the legacy behavior: publishing/scheduling follows the existing
+ * permission rules. Once such a record enters review, its current content
+ * must correspond to a revision that was explicitly approved — anything
+ * else blocks publication, including the scheduler. Approval sticks to the
+ * exact approved revision; it is never inherited by later edits.
+ *
+ * The company profile is a mandatory maker-checker record from the outset:
+ * it never receives the legacy no-review-history exemption, because its
+ * absence of review history must not authorize an initial publication.
  */
 final class ReviewIntegrity
 {
-    public function hasReviewHistory(Page|Project|Person $record): bool
+    public function hasReviewHistory(Page|Project|Person|CompanyProfile $record): bool
     {
         return ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())
@@ -31,7 +36,7 @@ final class ReviewIntegrity
             ->exists();
     }
 
-    public function currentMatchesApproval(Page|Project|Person $record): bool
+    public function currentMatchesApproval(Page|Project|Person|CompanyProfile $record): bool
     {
         // The latest decision must be an approval; a newer pending
         // submission or a changes-requested rejection supersedes any older
@@ -58,7 +63,22 @@ final class ReviewIntegrity
             ->exists();
     }
 
-    public function fingerprintOf(Page|Project|Person $record): string
+    /**
+     * Whether the current content may be exposed publicly.
+     *
+     * Company profiles always require an exact, current approval; the other
+     * content types only do so once they have entered the review workflow.
+     */
+    public function publicationAllowed(Page|Project|Person|CompanyProfile $record): bool
+    {
+        if ($record instanceof CompanyProfile) {
+            return $this->currentMatchesApproval($record);
+        }
+
+        return ! $this->hasReviewHistory($record) || $this->currentMatchesApproval($record);
+    }
+
+    public function fingerprintOf(Page|Project|Person|CompanyProfile $record): string
     {
         return self::fingerprint($record);
     }
@@ -66,22 +86,20 @@ final class ReviewIntegrity
     /**
      * @throws ValidationException
      */
-    public function assertPublishable(Page|Project|Person $record, string $contentKey): void
+    public function assertPublishable(Page|Project|Person|CompanyProfile $record, string $contentKey): void
     {
-        if (! $this->hasReviewHistory($record)) {
-            return;
-        }
-
-        if ($this->currentMatchesApproval($record)) {
+        if ($this->publicationAllowed($record)) {
             return;
         }
 
         throw ValidationException::withMessages([
-            $contentKey => 'This content has entered the review workflow. Publishing or scheduling requires an approval of the current content exactly as it stands. Submit it for review instead.',
+            $contentKey => $record instanceof CompanyProfile
+                ? 'The company profile requires approval of the current content by a different reviewer before it can be published or scheduled. Submit this exact revision for review first.'
+                : 'This content has entered the review workflow. Publishing or scheduling requires an approval of the current content exactly as it stands. Submit it for review instead.',
         ]);
     }
 
-    private static function fingerprint(Page|Project|Person $record): string
+    private static function fingerprint(Page|Project|Person|CompanyProfile $record): string
     {
         return ContentFingerprint::of(ContentSnapshotFactory::forRecord($record));
     }

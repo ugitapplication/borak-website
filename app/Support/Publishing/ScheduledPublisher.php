@@ -5,6 +5,7 @@ namespace App\Support\Publishing;
 use App\Enums\PageStatus;
 use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
+use App\Models\CompanyProfile;
 use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
@@ -24,7 +25,9 @@ use Throwable;
  *
  * Records that entered the editorial review workflow are not published
  * unless their current content matches an explicitly approved revision;
- * otherwise they stay scheduled and the skip is logged for attention.
+ * otherwise they stay scheduled and the skip is logged for attention. The
+ * company profile always requires that exact approval, even before its first
+ * submission.
  */
 final class ScheduledPublisher
 {
@@ -35,7 +38,7 @@ final class ScheduledPublisher
     ) {}
 
     /**
-     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}, people: array{published: int, failed: int, blocked: int}}
+     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}, people: array{published: int, failed: int, blocked: int}, company_profiles: array{published: int, failed: int, blocked: int}}
      */
     public function run(?DateTimeInterface $now = null): array
     {
@@ -63,11 +66,18 @@ final class ScheduledPublisher
                 PublicationStatus::Published,
                 $now,
             ),
+            'company_profiles' => $this->publishDue(
+                CompanyProfile::class,
+                'publication_status',
+                PublicationStatus::Scheduled,
+                PublicationStatus::Published,
+                $now,
+            ),
         ];
     }
 
     /**
-     * @param  class-string<Page|Project|Person>  $modelClass
+     * @param  class-string<Page|Project|Person|CompanyProfile>  $modelClass
      * @return array{published: int, failed: int, blocked: int}
      */
     private function publishDue(
@@ -106,7 +116,7 @@ final class ScheduledPublisher
                             $publishedStatus,
                             $now,
                         ): string {
-                            /** @var Page|Project|Person|null $fresh */
+                            /** @var Page|Project|Person|CompanyProfile|null $fresh */
                             $fresh = $modelClass::query()
                                 ->whereKey($record->getKey())
                                 ->lockForUpdate()
@@ -128,8 +138,7 @@ final class ScheduledPublisher
 
                             $integrity = app(ReviewIntegrity::class);
 
-                            if ($integrity->hasReviewHistory($fresh)
-                                && ! $integrity->currentMatchesApproval($fresh)) {
+                            if (! $integrity->publicationAllowed($fresh)) {
                                 Log::warning('Scheduled publication blocked pending review approval.', [
                                     'model' => $modelClass,
                                     'id' => $fresh->getKey(),

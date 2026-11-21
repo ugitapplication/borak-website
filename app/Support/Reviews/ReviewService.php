@@ -3,6 +3,7 @@
 namespace App\Support\Reviews;
 
 use App\Enums\ReviewDecision;
+use App\Models\CompanyProfile;
 use App\Models\ContentReview;
 use App\Models\ContentRevision;
 use App\Models\Page;
@@ -32,7 +33,7 @@ final class ReviewService
     /**
      * @return array{revision: ContentRevision, review: ContentReview}
      */
-    public function submit(Page|Project|Person $record, User $actor, ?string $summary = null): array
+    public function submit(Page|Project|Person|CompanyProfile $record, User $actor, ?string $summary = null): array
     {
         abort_unless($actor->can('submitReview', $record), 403);
 
@@ -71,7 +72,7 @@ final class ReviewService
         });
     }
 
-    public function approve(Page|Project|Person $record, User $actor, ?string $comments = null): ContentReview
+    public function approve(Page|Project|Person|CompanyProfile $record, User $actor, ?string $comments = null): ContentReview
     {
         abort_unless($actor->can('approveReview', $record), 403);
 
@@ -88,6 +89,13 @@ final class ReviewService
                 throw new ReviewWorkflowException('You cannot approve an item you submitted for review.');
             }
 
+            // For the company profile the act of submission itself is part
+            // of maker-checker, so a resubmission by another editor cannot be
+            // approved by that same editor.
+            if ($record instanceof CompanyProfile && $submission->reviewer_id === $actor->getKey()) {
+                throw new ReviewWorkflowException('You cannot approve a company profile review submission you made yourself.');
+            }
+
             return ContentReview::query()->create([
                 'revision_id' => $revision->getKey(),
                 'reviewable_type' => $record->getMorphClass(),
@@ -100,7 +108,7 @@ final class ReviewService
         });
     }
 
-    public function requestChanges(Page|Project|Person $record, User $actor, string $comments): ContentReview
+    public function requestChanges(Page|Project|Person|CompanyProfile $record, User $actor, string $comments): ContentReview
     {
         abort_unless($actor->can('requestChanges', $record), 403);
 
@@ -123,6 +131,10 @@ final class ReviewService
                 throw new ReviewWorkflowException('You cannot review an item you submitted for review.');
             }
 
+            if ($record instanceof CompanyProfile && $submission->reviewer_id === $actor->getKey()) {
+                throw new ReviewWorkflowException('You cannot request changes on a company profile review submission you made yourself.');
+            }
+
             return ContentReview::query()->create([
                 'revision_id' => $revision->getKey(),
                 'reviewable_type' => $record->getMorphClass(),
@@ -135,7 +147,7 @@ final class ReviewService
         });
     }
 
-    private function pendingSubmissionFor(Page|Project|Person $record): ?ContentReview
+    private function pendingSubmissionFor(Page|Project|Person|CompanyProfile $record): ?ContentReview
     {
         $latest = ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())
