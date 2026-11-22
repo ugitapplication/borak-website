@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\Amenity;
+use App\Models\Committee;
 use App\Models\CompanyProfile;
+use App\Models\InvestorDocument;
 use App\Models\NavigationItem;
 use App\Models\Office;
 use App\Models\Page;
@@ -12,7 +14,9 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\SiteSetting;
 use App\Policies\AmenityPolicy;
+use App\Policies\CommitteePolicy;
 use App\Policies\CompanyProfilePolicy;
+use App\Policies\InvestorDocumentPolicy;
 use App\Policies\NavigationItemPolicy;
 use App\Policies\OfficePolicy;
 use App\Policies\PagePolicy;
@@ -77,6 +81,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Office::class, OfficePolicy::class);
         Gate::policy(CompanyProfile::class, CompanyProfilePolicy::class);
         Gate::policy(Person::class, PersonPolicy::class);
+        Gate::policy(InvestorDocument::class, InvestorDocumentPolicy::class);
+        Gate::policy(Committee::class, CommitteePolicy::class);
 
         FilamentAsset::register([
             Js::make('borak-media-image', resource_path('js/filament/borak-media-image.js'))->module(),

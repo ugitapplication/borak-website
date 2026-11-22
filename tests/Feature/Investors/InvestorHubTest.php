@@ -1,0 +1,97 @@
+<?php
+
+namespace Tests\Feature\Investors;
+
+use App\Enums\InvestorDocumentCategory;
+use App\Models\InvestorDocument;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class InvestorHubTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_investors_hub_returns_200_with_an_honest_empty_state(): void
+    {
+        $this->get(route('investors.index'))
+            ->assertOk()
+            ->assertSee('Investor Relations')
+            ->assertSee('Financial Results')
+            ->assertSee('Annual Reports')
+            ->assertSee('Dividends')
+            ->assertSee((string) config('site.ipo_status'), false);
+    }
+
+    public function test_every_investor_category_page_returns_200(): void
+    {
+        foreach ([
+            'investors.financials',
+            'investors.annual-reports',
+            'investors.agm',
+            'investors.dividends',
+            'investors.shareholding',
+            'investors.ipo',
+            'investors.disclosures',
+        ] as $route) {
+            $this->get(route($route))->assertOk();
+        }
+    }
+
+    public function test_dividends_page_states_honestly_that_history_is_not_published_yet(): void
+    {
+        $this->get(route('investors.dividends'))
+            ->assertOk()
+            ->assertSee('Dividend history will be published here');
+    }
+
+    public function test_published_documents_list_on_their_category_page_and_drafts_do_not(): void
+    {
+        $published = InvestorDocument::factory()->published()->create([
+            'category' => InvestorDocumentCategory::Financials,
+            'title' => 'Audited Financial Statements FY 2023-24',
+        ]);
+
+        InvestorDocument::factory()->create([
+            'category' => InvestorDocumentCategory::Financials,
+            'title' => 'Draft Financial Statements Nobody Sees',
+        ]);
+
+        $this->get(route('investors.financials'))
+            ->assertOk()
+            ->assertSee($published->title)
+            ->assertDontSee('Draft Financial Statements Nobody Sees');
+    }
+
+    public function test_disclosures_page_lists_both_disclosures_and_notices(): void
+    {
+        $disclosure = InvestorDocument::factory()->published()->create([
+            'category' => InvestorDocumentCategory::Disclosure,
+            'title' => 'Price Sensitive Disclosure One',
+        ]);
+
+        $notice = InvestorDocument::factory()->published()->create([
+            'category' => InvestorDocumentCategory::Notice,
+            'title' => 'General Notice One',
+        ]);
+
+        $this->get(route('investors.disclosures'))
+            ->assertOk()
+            ->assertSee($disclosure->title)
+            ->assertSee($notice->title);
+    }
+
+    public function test_investors_contact_page_returns_200_with_an_honest_empty_state(): void
+    {
+        $this->get(route('investors.contact'))
+            ->assertOk()
+            ->assertSee('Investor relations contact details are not published yet');
+    }
+
+    public function test_ipo_page_shows_the_approved_ipo_status_wording(): void
+    {
+        $this->get(route('investors.ipo'))
+            ->assertOk()
+            ->assertSee((string) config('site.ipo_status'), false)
+            ->assertDontSee('BSEC rejected');
+    }
+}

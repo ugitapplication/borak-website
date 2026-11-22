@@ -10,6 +10,23 @@ Status key: `Missing` = not supplied yet. `Unverified` = found somewhere
 (old site, a directory, a news report) but not confirmed by the owner.
 `Ready` = supplied and verified.
 
+## Phase 1 sign-off (2026-11-22)
+
+| Item | Status |
+|---|---|
+| Company Secretary sign-off for Investors + Governance copy (in writing) | **Pending — NOT obtained** |
+| Board names, bios, photos, committee memberships | Missing (see table below) |
+| Corporate Governance Statement, committee charters, Code of Conduct, policies | Missing |
+| Audited financial statements FY2021–FY2024 (PDFs), annual reports | Missing |
+| AGM / EGM notices, minutes, dividend history, shareholding pattern | Missing |
+| IPO status wording (decision Q3) | Missing — nothing about the IPO is published from this plan |
+
+Phase 1 code is complete, but **no Phase 1 content is published**: the
+investor/governance pages render honest "to be published" states, and the
+company sub-pages, legal pages and Sustainability page are CMS drafts.
+Nothing may be published until the Company Secretary signs off the copy
+in writing and Finance supplies verified documents.
+
 ## Brand & contact (blocks the header, footer and contact page)
 
 | Item | Owner | Needed by | Status | Notes |

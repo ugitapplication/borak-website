@@ -229,6 +229,113 @@ Unit tests directory currently only holds the default `ExampleTest`.
   called fully verified. Hero direction is also still unpicked
   (management decision).
 
+### Phase 1 — Investors & Governance (2026-11-22, branch `feature/borak-phase1-investors-governance`)
+
+- **One document system.** `InvestorDocument` covers financials,
+  annual reports, AGM, dividends, shareholding, IPO, disclosures, notices
+  and policies via `InvestorDocumentCategory` (9 cases). No separate
+  PolicyDocument or Announcement model was built. Categories map to their
+  hub page through `InvestorDocumentCategory::hubRoute()`. No `Faq` model:
+  the plan prefers the `faq` page block; building both was avoided.
+- **Committees.** `Committee` + `committee_person` pivot (role, display
+  order, started/ended dates), `chair_person_id` to a published board
+  `Person`. Members are published leadership records only — a director's
+  name and biography live in exactly one place. No separate committee
+  fields were added to the people table (decision Q5: a Committee model).
+- **Migrations.** `create_investor_documents_table` (category, year,
+  period label, title, summary, media file, gated flag, publication
+  status, published/approved audit columns, soft deletes) and
+  `create_committees_table` (+ `committee_person` pivot).
+- **Maker-checker — deliberate deviation from `ReviewService`.** The core
+  review service (`ReviewService`, `ReviewIntegrity`,
+  `ContentSnapshotFactory`, `ContentRevisionRecorder`) is typed to exactly
+  four record types (Page, Project, Person, CompanyProfile) across seven
+  classes and cannot be safely extended and verified on PHP 8.3 here, so
+  investor documents and committees get a small dedicated gate instead:
+  `App\Support\Reviews\MakerCheckerGate`. The rule is the same — the
+  author can never approve their own record, and nothing publishes
+  without approval by a different user — and deliberately stricter than
+  `ReviewService`: even a super admin may not approve their own investor
+  or governance record. Approval is stored on the record
+  (`approved_by`/`approved_at`) and shown in the admin infolist.
+  Publication events are still recorded through `PublicationRecorder`.
+  Consequence to know: with only one admin user in the system, nothing
+  can ever be published — a second reviewer account (e.g. content
+  manager) is required. A future phase may migrate these records into
+  `ReviewService` once tests can run on PHP 8.4+. Content edits to an
+  approved draft clear the approval; published content cannot be edited
+  in place — it must return to draft first.
+- **Public routes (all before the catch-all).** `/investors` hub plus
+  `/investors/financials`, `/annual-reports`, `/agm`, `/dividends`,
+  `/shareholding`, `/ipo`, `/disclosures`, `/investors/contact`;
+  `/governance` hub plus `/governance/committees`,
+  `/governance/committees/{slug}`, `/governance/policies`,
+  `/governance/compliance`; `/company/message-chairperson`,
+  `/company/message-md`, `/company/business-units`, `/company/group`
+  (CMS pages, canonical `/company/...`); legal pages `/privacy`,
+  `/terms`, `/cookies`, `/accessibility` (CMS pages). `/sustainability`
+  needs no route — it is a CMS page via the catch-all once published.
+  The existing `investors.index` utility-nav link in `config/site.php`
+  now resolves. Every hub/category page renders an honest empty state
+  ("Dividend history will be published here", etc.) when no verified
+  data exists; no board name, financial number, dividend or IPO claim
+  is invented anywhere. IPO wording is unchanged:
+  `config/site.php` `ipo_status` stays
+  "IPO application/preparation is in progress." (decision Q3 — the
+  reported BSEC rejection must be verified by the Company Secretary
+  before anything else is published).
+- **Document download.** `GET /investors/documents/{document}/download`
+  streams the file from storage after the published + gating checks:
+  drafts 404, gated documents 403 for guests, missing file 404. It does
+  not use the auth-gated `/media/{media}/file` route. Public documents
+  are downloadable without sign-in (decision Q4, default `is_gated`
+  false).
+- **Admin.** Two Filament resources in the "Investors & Governance"
+  group: `InvestorDocuments` (category filter, gated toggle, Approve /
+  Request changes / Publish / Return to draft / Duplicate actions) and
+  `Committees` (chair + members pickers limited to published board
+  people, same review actions, Duplicate copies members and pivot
+  roles). Plain labels and helper text on every field; 16 new
+  permissions (`investor_documents.*`, `committees.*`) with policies
+  registered in `AppServiceProvider` and role defaults in `Roles.php`
+  (administrator: all; content manager: view/create/update/publish/
+  submit/approve/reject; editor: view/create/update/submit; viewer:
+  view). No History page for these two resources yet — there are no
+  review/revision records for them under the dedicated gate (see above).
+- **Navigation.** `NavigationSeeder` adds Investors and Governance roots
+  with children to the header and footer (DB-backed, toggleable). No nav
+  items were seeded for the company sub-pages, legal pages or
+  Sustainability: those pages are drafts, and a URL nav item would
+  render even while its page is a draft — a dead link. Add the item once
+  the page is published.
+- **Seeded content (all drafts).** `CorporatePagesSeeder` creates the
+  four company sub-pages, four legal pages and the Sustainability page
+  as CMS drafts with honest placeholder copy; `DatabaseSeeder` calls it.
+  No investor document or committee is seeded — no verified content
+  exists. Financial statements FY2021–FY2024 remain "to obtain from
+  Finance" (old links are dead 404 — never linked).
+- **Sitemap.** Company sub-page slugs are excluded from the generic
+  pages list and added at their `/company/...` canonical URLs; the
+  investors/governance hub and section URLs are listed; published,
+  public investor documents (gated excluded) and published committees
+  are listed with lastmod.
+- **Company Secretary sign-off: PENDING, not obtained.** No Investors
+  or Governance copy has been signed off in writing. All content-pack
+  items for Phase 1 remain Missing (see `docs/CONTENT_PACK.md`).
+- **Known limitation — tests not run in this environment, again.**
+  During this phase the VM was rebuilt and PHP disappeared entirely
+  (uptime showed a fresh boot; `php` no longer on `PATH`, apt locked by
+  the VM's own startup replay). The replay later reinstalled PHP 8.3.6,
+  so `php -l` passed on all 51 new/changed PHP files and Pint passed
+  (4 files auto-fixed for unused imports/spacing, then clean) — but the
+  app still cannot boot: `php artisan --version` fails parsing
+  Symfony's `Request.php` (PHP 8.4 property hooks in the Phase 0 lock,
+  which requires PHP >= 8.4.1). The 6 new test files (see §8) are
+  therefore written but **unrun here** and must be run on PHP 8.4+
+  (HASAN's machine/CI) before this phase is called verified. Files were
+  created manually following sibling structure because
+  `php artisan make:*` cannot run without a booting app on this VM.
+
 ### Done & working (implemented + tested)
 - Public homepage, dynamic CMS pages, catch-all routing with reserved-slug protection
 - Project listing, project detail, construction-progress page

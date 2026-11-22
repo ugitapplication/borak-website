@@ -517,3 +517,38 @@
 .prose--on-dark hr {
     border-top-color: color-mix(in oklab, var(--color-on-dark) 18%, transparent);
 }
+
+/* --------------------------------------------------------------------------
+   Investors & Governance (Phase 1)
+   -------------------------------------------------------------------------- */
+
+.corporate-grid {
+    display: grid;
+    gap: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+    .corporate-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 64rem) {
+    .corporate-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.document-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.document-row__summary {
+    flex-basis: 100%;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    margin: 0;
+}

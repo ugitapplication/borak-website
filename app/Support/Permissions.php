@@ -122,6 +122,38 @@ final class Permissions
 
     public const COMPANY_PROFILE_REJECT_REVIEW = 'company_profile.reject_review';
 
+    public const INVESTOR_DOCUMENTS_VIEW = 'investor_documents.view';
+
+    public const INVESTOR_DOCUMENTS_CREATE = 'investor_documents.create';
+
+    public const INVESTOR_DOCUMENTS_UPDATE = 'investor_documents.update';
+
+    public const INVESTOR_DOCUMENTS_DELETE = 'investor_documents.delete';
+
+    public const INVESTOR_DOCUMENTS_PUBLISH = 'investor_documents.publish';
+
+    public const INVESTOR_DOCUMENTS_SUBMIT_REVIEW = 'investor_documents.submit_review';
+
+    public const INVESTOR_DOCUMENTS_APPROVE = 'investor_documents.approve';
+
+    public const INVESTOR_DOCUMENTS_REJECT_REVIEW = 'investor_documents.reject_review';
+
+    public const COMMITTEES_VIEW = 'committees.view';
+
+    public const COMMITTEES_CREATE = 'committees.create';
+
+    public const COMMITTEES_UPDATE = 'committees.update';
+
+    public const COMMITTEES_DELETE = 'committees.delete';
+
+    public const COMMITTEES_PUBLISH = 'committees.publish';
+
+    public const COMMITTEES_SUBMIT_REVIEW = 'committees.submit_review';
+
+    public const COMMITTEES_APPROVE = 'committees.approve';
+
+    public const COMMITTEES_REJECT_REVIEW = 'committees.reject_review';
+
     public const PEOPLE_VIEW = 'people.view';
 
     public const PEOPLE_CREATE = 'people.create';
@@ -203,6 +235,22 @@ final class Permissions
             self::COMPANY_PROFILE_SUBMIT_REVIEW => 'Submit the company profile for review',
             self::COMPANY_PROFILE_APPROVE => 'Approve the company profile for publication',
             self::COMPANY_PROFILE_REJECT_REVIEW => 'Request changes on the company profile',
+            self::INVESTOR_DOCUMENTS_VIEW => 'View investor documents',
+            self::INVESTOR_DOCUMENTS_CREATE => 'Create investor documents',
+            self::INVESTOR_DOCUMENTS_UPDATE => 'Update investor documents',
+            self::INVESTOR_DOCUMENTS_DELETE => 'Delete investor documents',
+            self::INVESTOR_DOCUMENTS_PUBLISH => 'Publish and unpublish investor documents',
+            self::INVESTOR_DOCUMENTS_SUBMIT_REVIEW => 'Submit investor documents for review',
+            self::INVESTOR_DOCUMENTS_APPROVE => 'Approve investor documents for publication',
+            self::INVESTOR_DOCUMENTS_REJECT_REVIEW => 'Request changes on investor documents',
+            self::COMMITTEES_VIEW => 'View committees',
+            self::COMMITTEES_CREATE => 'Create committees',
+            self::COMMITTEES_UPDATE => 'Update committees',
+            self::COMMITTEES_DELETE => 'Delete committees',
+            self::COMMITTEES_PUBLISH => 'Publish and unpublish committees',
+            self::COMMITTEES_SUBMIT_REVIEW => 'Submit committees for review',
+            self::COMMITTEES_APPROVE => 'Approve committees for publication',
+            self::COMMITTEES_REJECT_REVIEW => 'Request changes on committees',
             self::PEOPLE_VIEW => 'View leadership records',
             self::PEOPLE_CREATE => 'Create leadership records',
             self::PEOPLE_UPDATE => 'Update leadership records',
@@ -241,6 +289,8 @@ final class Permissions
             'Redirects' => self::redirectOptions(),
             'Company Profile' => self::companyProfileOptions(),
             'Leadership' => self::peopleOptions(),
+            'Investor Documents' => self::investorDocumentOptions(),
+            'Committees' => self::committeeOptions(),
         ];
     }
 
@@ -384,6 +434,30 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'company_profile.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function investorDocumentOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'investor_documents.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function committeeOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'committees.'),
             ARRAY_FILTER_USE_KEY,
         );
     }
