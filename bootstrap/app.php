@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CacheHeaders;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleRedirects;
 use App\Http\Middleware\SecurityHeaders;
@@ -18,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Security headers are applied to every response as defense in depth.
         $middleware->append(SecurityHeaders::class);
+
+        // Public cache headers (Phase 4): short shared cache for published
+        // public pages, no-store for preview/admin/API. Registered after
+        // SecurityHeaders so it never interferes with it.
+        $middleware->append(CacheHeaders::class);
 
         // Public URL redirects are resolved before routing: a retired path
         // usually has no route left to attach middleware to. Real routes

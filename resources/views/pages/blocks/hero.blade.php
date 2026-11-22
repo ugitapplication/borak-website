@@ -13,21 +13,19 @@
             ->first();
     }
 
-    $backgroundUrl = $background ? app(\App\Support\Media\MediaUrlResolver::class)->url($background, 'original') : null;
-    $onImage = $backgroundUrl !== null;
+    $onImage = $background !== null;
 @endphp
 
 <section class="relative {{ $onImage ? 'overflow-hidden' : 'border-b border-line bg-surface-subtle' }}" data-block-uuid="{{ $block->uuid }}">
     @if ($onImage)
-        <img
-            src="{{ $backgroundUrl }}"
-            alt="{{ $background->alt_text ?? '' }}"
-            width="{{ $background->width }}"
-            height="{{ $background->height }}"
+        <x-ui.image
+            :media="$background"
+            alt=""
+            loading="eager"
             fetchpriority="high"
-            decoding="async"
+            sizes="100vw"
             class="absolute inset-0 h-full w-full object-cover"
-        >
+        />
         <div aria-hidden="true" class="absolute inset-0 bg-ink/65"></div>
     @endif
 

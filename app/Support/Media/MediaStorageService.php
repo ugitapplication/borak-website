@@ -502,11 +502,16 @@ final class MediaStorageService
     /**
      * Generate a single variant. Returns the stored path, or null if the
      * variant could not be produced (never silently half-generated).
+     *
+     * Variants configured with `'optional' => true` (WebP / AVIF /
+     * placeholder) return null on encode failure instead of throwing:
+     * whether the server's GD build can encode AVIF, for example, must
+     * never fail an upload. Required variants (thumb, medium) still throw.
      */
     private function generateVariant(string $source, string $uuid, array $validated, string $variant, string $disk): ?string
     {
         $config = $this->variantConfig()[$variant];
-        $variantExtension = $validated['extension'] === 'gif' ? 'png' : $validated['extension'];
+        $variantExtension = $this->variantExtensionFor($validated, $config);
         $variantPath = trim(config('media.variants_path', 'media/variants'), '/').'/'.$variant.'/'.$uuid.'.'.$variantExtension;
 
         // Animated GIFs: decode only the first (static) frame. Originals are never modified.
@@ -527,6 +532,10 @@ final class MediaStorageService
             $quality = (int) config('media.variant_quality', 82);
             $encoded = $image->encodeUsingFileExtension($variantExtension, quality: $quality);
         } catch (Throwable $e) {
+            if ($config['optional'] ?? false) {
+                return null;
+            }
+
             throw new \RuntimeException('Could not generate the "'.$variant.'" image variant.', 0, $e);
         }
 
@@ -536,11 +545,30 @@ final class MediaStorageService
     }
 
     /**
-     * @return array<string, array{width: int, height: int, fit: string}>
+     * Encoded extension for one variant. A configured `format` wins;
+     * otherwise GIF originals encode as PNG and everything else keeps its
+     * original extension.
+     *
+     * @param  array{mime_type: string, extension: string, category: string, variantable: bool, width: ?int, height: ?int}  $validated
+     * @param  array{width: int, height: int, fit: string, format?: string, optional?: bool}  $config
+     */
+    private function variantExtensionFor(array $validated, array $config): string
+    {
+        $format = $config['format'] ?? null;
+
+        if (is_string($format) && $format !== '') {
+            return strtolower($format);
+        }
+
+        return $validated['extension'] === 'gif' ? 'png' : $validated['extension'];
+    }
+
+    /**
+     * @return array<string, array{width: int, height: int, fit: string, format?: string, optional?: bool}>
      */
     private function variantConfig(): array
     {
-        /** @var array<string, array{width: int, height: int, fit: string}> $variants */
+        /** @var array<string, array{width: int, height: int, fit: string, format?: string, optional?: bool}> $variants */
         $variants = config('media.variants', []);
 
         return $variants;

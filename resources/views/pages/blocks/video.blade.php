@@ -22,24 +22,20 @@
             ->first();
     }
 
-    $posterUrl = $poster ? app(\App\Support\Media\MediaUrlResolver::class)->url($poster, 'medium') : null;
     $title = filled($config['title'] ?? null) ? $config['title'] : 'Video';
 @endphp
 
 @if ($embedUrl)
     <div class="site-container py-6 md:py-8" data-block-uuid="{{ $block->uuid }}">
         <div class="relative aspect-video w-full overflow-hidden bg-surface-subtle">
-            @if ($posterUrl)
-                <img
-                    src="{{ $posterUrl }}"
+            @if ($poster)
+                <x-ui.image
+                    :media="$poster"
                     alt=""
                     aria-hidden="true"
-                    width="{{ $poster->width }}"
-                    height="{{ $poster->height }}"
-                    loading="lazy"
-                    decoding="async"
+                    sizes="100vw"
                     class="absolute inset-0 h-full w-full object-cover"
-                >
+                />
             @endif
 
             <iframe

@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Enums\InvestorDocumentCategory;
 use App\Models\InvestorDocument;
+use App\Support\Seo\SeoService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InvestorController extends Controller
 {
-    public function index(): View
+    public function index(SeoService $seoService): View
     {
         $counts = collect(InvestorDocumentCategory::cases())
             ->mapWithKeys(fn (InvestorDocumentCategory $category): array => [
@@ -34,24 +35,13 @@ class InvestorController extends Controller
             ->ordered()
             ->first();
 
-        $seo = [
-            'title' => 'Investor Relations',
-            'description' => 'Investor relations of BORAK — financial results, annual reports, meetings, dividends and disclosures.',
-            'canonical' => route('investors.index'),
-            'og_type' => 'website',
-            'structured_data' => [
-                [
-                    '@context' => 'https://schema.org',
-                    '@type' => 'CollectionPage',
-                    'name' => 'Investor Relations',
-                    'url' => route('investors.index'),
-                    'description' => 'Investor relations of BORAK — financial results, annual reports, meetings, dividends and disclosures.',
-                ],
-                $this->breadcrumbs([
-                    ['name' => 'Investor Relations', 'item' => route('investors.index')],
-                ]),
-            ],
-        ];
+        $seo = $seoService->simple(
+            'Investor Relations',
+            'Investor relations of BORAK — financial results, annual reports, meetings, dividends and disclosures.',
+            route('investors.index'),
+            'website',
+            [['name' => 'Investor Relations', 'item' => route('investors.index')]],
+        )->toArray();
 
         return view('investors.index', [
             'counts' => $counts,
@@ -142,20 +132,18 @@ class InvestorController extends Controller
         );
     }
 
-    public function contact(): View
+    public function contact(SeoService $seoService): View
     {
-        $seo = [
-            'title' => 'Investor Relations Contact',
-            'description' => 'How to contact BORAK investor relations.',
-            'canonical' => route('investors.contact'),
-            'og_type' => 'website',
-            'structured_data' => [
-                $this->breadcrumbs([
-                    ['name' => 'Investor Relations', 'item' => route('investors.index')],
-                    ['name' => 'Contact', 'item' => route('investors.contact')],
-                ]),
+        $seo = $seoService->simple(
+            'Investor Relations Contact',
+            'How to contact BORAK investor relations.',
+            route('investors.contact'),
+            'website',
+            [
+                ['name' => 'Investor Relations', 'item' => route('investors.index')],
+                ['name' => 'Contact', 'item' => route('investors.contact')],
             ],
-        ];
+        )->toArray();
 
         return view('investors.contact', [
             'seo' => $seo,
@@ -213,25 +201,16 @@ class InvestorController extends Controller
 
         $url = route($category->hubRoute());
 
-        $seo = [
-            'title' => $title,
-            'description' => $intro,
-            'canonical' => $url,
-            'og_type' => 'website',
-            'structured_data' => [
-                [
-                    '@context' => 'https://schema.org',
-                    '@type' => 'CollectionPage',
-                    'name' => $title,
-                    'url' => $url,
-                    'description' => $intro,
-                ],
-                $this->breadcrumbs([
-                    ['name' => 'Investor Relations', 'item' => route('investors.index')],
-                    ['name' => $title, 'item' => $url],
-                ]),
+        $seo = app(SeoService::class)->simple(
+            $title,
+            $intro,
+            $url,
+            'website',
+            [
+                ['name' => 'Investor Relations', 'item' => route('investors.index')],
+                ['name' => $title, 'item' => $url],
             ],
-        ];
+        )->toArray();
 
         return view('investors.category', [
             'category' => $category,
@@ -243,36 +222,5 @@ class InvestorController extends Controller
             'emptyText' => $emptyText,
             'seo' => $seo,
         ]);
-    }
-
-    /**
-     * @param  array<int, array{name: string, item: string}>  $trail
-     * @return array<string, mixed>
-     */
-    private function breadcrumbs(array $trail): array
-    {
-        $items = [
-            [
-                '@type' => 'ListItem',
-                'position' => 1,
-                'name' => 'Home',
-                'item' => url('/'),
-            ],
-        ];
-
-        foreach ($trail as $index => $crumb) {
-            $items[] = [
-                '@type' => 'ListItem',
-                'position' => $index + 2,
-                'name' => $crumb['name'],
-                'item' => $crumb['item'],
-            ];
-        }
-
-        return [
-            '@context' => 'https://schema.org',
-            '@type' => 'BreadcrumbList',
-            'itemListElement' => $items,
-        ];
     }
 }

@@ -13,21 +13,17 @@
         ->where('visibility', Media::VISIBILITY_PUBLIC)
         ->first();
 
-    $resolver = app(\App\Support\Media\MediaUrlResolver::class);
-    $alt = filled($config['alt'] ?? null) ? $config['alt'] : ($item?->alt_text ?: ($item?->title ?: $item?->original_name));
+    $alt = filled($config['alt'] ?? null) ? $config['alt'] : $item?->displayAlt();
 @endphp
 
 @if ($item)
     <figure class="site-container py-6 md:py-8 {{ $alignClass }}" data-block-uuid="{{ $block->uuid }}">
-        <img
-            src="{{ $resolver->url($item, 'medium') }}"
-            alt="{{ $alt }}"
-            width="{{ $item->width }}"
-            height="{{ $item->height }}"
-            loading="lazy"
-            decoding="async"
+        <x-ui.image
+            :media="$item"
+            :alt="$alt ?? ''"
+            sizes="(max-width: 768px) 100vw, 1280px"
             class="inline-block max-w-full"
-        >
+        />
 
         @if (filled($config['caption'] ?? null))
             <figcaption class="mt-3 text-sm leading-6 text-muted">{{ $config['caption'] }}</figcaption>

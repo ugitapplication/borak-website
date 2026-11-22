@@ -168,7 +168,7 @@ class PageForm
                             ->helperText(fn (Get $get): string => self::characterGuidance(
                                 $get('meta_description'),
                                 160,
-                                'Falls back to the excerpt. Recommended: up to 160 characters.',
+                                'Falls back to the excerpt. Recommended: up to 160 characters. Fill this in before launch — every published page needs its own description; an empty field falls back to the site tagline, which is not unique to this page.',
                             )),
                         TextInput::make('canonical_url')
                             ->label('Canonical URL')

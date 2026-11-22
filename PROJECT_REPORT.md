@@ -559,6 +559,144 @@ Unit tests directory currently only holds the default `ExampleTest`.
   two demo folders are gone — is **NOT MET pending review**: deletion
   is a separate commit after HASAN reviews this merge.
 
+### Phase 4 — SEO, performance, mobile-first UX, accessibility (2026-11-22, branch `feature/borak-phase4-seo-performance`)
+
+- **SEO extracted into a service.** `app/Support/Seo/SeoData.php` (value
+  object, keeps the existing `$seo` array contract) + `SeoService.php`
+  (Organization, BreadcrumbList, CollectionPage, WebPage, Residence /
+  RealEstateListing, FAQPage builder, Event builder). Every public
+  controller now uses it: PublicProjectController (its private
+  breadcrumb/residence helpers are deleted), InvestorController (its
+  private breadcrumbs helper is deleted), GovernanceController (its
+  private breadcrumbs helper is deleted), PublicPageController,
+  HomePageController, CompanyController, CompanyLeadershipController,
+  CompanySubpageController, LegalPageController, ContactController, and
+  the SitemapController human page. The layout keeps its
+  Organization fallback but now calls the service instead of building
+  the schema inline. Twitter card meta is added to the layout
+  (`summary_large_image` with an OG image, `summary` without).
+- **OG image from Hero (P0.17 deferred item, done).** `SeoService::forPage()`
+  resolves the explicit `og_image_id` first, then the first enabled hero
+  block's background image — only live, public images.
+- **No Event (AGM) schema emitted.** `InvestorDocument` has no
+  meeting-date field (only year / period label / published_at, and
+  published_at is the publication date). The `event()` builder exists
+  for when a verified date is supplied; emitting it from published_at
+  would be inventing a meeting date. Recorded as a content gap in
+  `docs/CONTENT_PACK.md`. No Article schema either — no Article model
+  until Phase 5. FAQPage schema is emitted only by the `faq` block
+  view, never duplicated by the service.
+- **Segmented sitemap.** `/sitemap.xml` is now an index pointing at
+  `/sitemap-pages.xml`, `/sitemap-projects.xml`,
+  `/sitemap-documents.xml` (new `resources/views/sitemap/*.blade.php`).
+  No news segment — no Article model, and an empty segment is not
+  emitted. Redirected slugs and drafts stay excluded; gated documents
+  stay excluded. Human-readable `/sitemap` lists the same public URLs.
+  Note: the old single-file `resources/views/sitemap.blade.php` is now
+  unused — snapshot pushes cannot delete files, so it is left in place
+  and must be deleted in a cleanup commit that supports deletions.
+- **robots.txt** updated in place: `Disallow: /admin`, `/preview/`,
+  `/media/`, plus `Sitemap: https://borakbd.com/sitemap.xml`.
+- **Images.** `config/media.php` gains optional `webp` + `avif`
+  (1280×960 inside) and `placeholder` (32px WebP) variants.
+  `MediaStorageService::generateVariant()` returns null on encode
+  failure for optional variants instead of failing the upload (AVIF
+  depends on the server's GD build); thumb/medium still throw.
+  `Media::variantExtensionFor()` carries the per-variant format.
+  `MediaUrlResolver` gains `srcset()` (thumb 200w + medium 1280w),
+  `srcsetForFormat()` (null when the optional file does not exist) and
+  `variantExists()` / `placeholderUrl()`. The `x-ui.image` component
+  now takes a `Media` record and renders `<picture>` with AVIF/WebP
+  `<source>` elements, `srcset`/`sizes`, `width`/`height`,
+  `fetchpriority`, lazy loading (except hero/cover, which are eager +
+  high priority) and a blurred placeholder background. Hero, image,
+  gallery, editorial and video-poster blocks, the project card, and the
+  project detail cover/gallery/floor-plans all use it; no new view
+  hand-writes `<img>` tags.
+- **Alt text.** `Media::displayAlt()` is the honest fallback chain
+  (alt_text → title → null); views fall back to a real label they
+  already have (e.g. the project name) or an empty alt for decorative
+  images, and never invent a description. The Media Filament form now
+  requires alt text when the uploaded file is an image (PDFs exempt),
+  with helper text explaining why. The service deliberately still does
+  not require alt (existing tests create media without it).
+- **Performance.** `PageRenderCache` + `BlockRenderer` cache the
+  rendered HTML of persisted block pages, keyed by page id, a
+  per-page generation counter, content version and newest block update
+  time; preview snapshots (explicit block collections) are never
+  cached. Bust is redundant by design: the key changes on any
+  page/block update, and the `Page::updated` model hook bumps the
+  generation counter, so every publish path (visual-editor publish,
+  review approve, scheduled publisher, Filament edit) busts without
+  each flow remembering to. `CacheHeaders` middleware (registered in
+  `bootstrap/app.php`, SecurityHeaders untouched) sends `public,
+  max-age=300, stale-while-revalidate=60` for published public GET
+  routes and `no-store` for preview/admin/API/media; it never overrides
+  a Cache-Control a controller already set. Font preloads for the three
+  critical-path weights only (Instrument Sans 400/600, Instrument
+  Serif 400). `npm run build` was **not** run here (no `node_modules`)
+  and must run on a machine with dependencies before measuring.
+- **Core Web Vitals: NOT RUN.** No running app and no browser profile
+  run exist in this environment. `docs/CORE_WEB_VITALS.md` records the
+  procedure (4 pages, mid-range Android profile, budget LCP ≤2.5s /
+  CLS ≤0.1 / INP ≤200ms) and an empty results table for HASAN/CI to
+  fill in. Do not treat any number in this report as measured.
+- **Mobile UX.** Sticky mobile-only bottom bar (Call via `tel:` from
+  site settings when a phone is set + Enquire → contact) in the layout,
+  public pages only, hidden on preview. No WhatsApp: no number has
+  been supplied (Q8). Filter controls, enquiry inputs and sticky CTA
+  buttons are all `min-h-11` (44px tap targets). Sticky filter bar
+  with `<details>` collapse from Phase 2 is kept; video block keeps
+  its poster + lazy iframe + no autoplay.
+- **Accessibility.** WCAG 2.2 AA static fixes: alt/width/height on
+  every public image, labels on every filter/search/enquiry input,
+  `aria-label` on the sticky CTA and search form, `role="status"` on
+  result counts/empty states, focus-visible rings already present.
+  Move up / Move down buttons in the editor Layers panel give a
+  keyboard alternative to drag-and-drop (`useDocument.moveBlock()`,
+  wired through `EditorShell` → `LayerTree`); the rest of the editor
+  is **not** claimed keyboard-audited. Contrast was verified by
+  calculation and needs no change: ink/white 15.59, muted/white 5.98,
+  muted/subtle 5.58, brass-500/white 4.65 (passes AA, marginal),
+  brass-600 5.67. A full live axe audit is still outstanding — see
+  known limitations.
+- **Search.** `SiteSearch` (DB LIKE across published Pages, published
+  Projects, published public InvestorDocuments; drafts and gated
+  documents excluded) + `SearchController` + `GET /search` + grouped
+  results view with empty states. Results page is `noindex, follow`.
+  Query validated 2–100 chars; out-of-range queries render an
+  explanatory empty state, not a redirect.
+- **Meta descriptions.** Code enforces what the CMS provides: page and
+  project forms now warn that an empty description falls back to the
+  site tagline and is not unique. Every published page/project still
+  needs its description filled by an editor — the gaps are listed in
+  `docs/CONTENT_PACK.md`; nothing was invented to fill them.
+- **Tests (written, UNRUN here).** New: `tests/Feature/Seo/SeoMetaTest.php`
+  (meta/canonical/OG/Twitter/JSON-LD per page type, draft noindex via
+  preview, OG image from hero), `ImageVariantsTest.php` (variants,
+  srcset, alt chain), `RenderCacheTest.php` (cache hit, bust on
+  republish, preview snapshot not cached), `CacheHeadersTest.php`
+  (public max-age, preview no-store), `AccessibilitySmokeTest.php`
+  (skip link, alt + dimensions, labels, sticky CTA, 44px targets),
+  `tests/Feature/Search/SiteSearchTest.php` (project/page/document
+  hits, drafts and gated documents excluded, empty state, noindex).
+  Updated: `tests/Feature/Projects/SitemapTest.php` for the segmented
+  sitemap. Same PHP blocker as Phases 0–3: PHP 8.3.6 here vs
+  Symfony 8.1 requiring PHP >=8.4.1, so the app does not boot and 0
+  tests can run here. `php -l` passed on every new/changed PHP file
+  and Pint passed on the changed files; TypeScript (`tsc`) is
+  unverified (no `node_modules`). All new tests must run on PHP 8.4+
+  (HASAN's machine/CI) before this phase is called verified.
+- **Known limitations.** (1) Tests + Core Web Vitals + `npm run build`
+  + `tsc` all UNRUN here (see above). (2) No live WCAG audit — only
+  static fixes; a live axe/manual audit of the launch pages is still
+  needed. (3) `MediaForm` alt-required rule depends on the uploaded
+  file object exposing `getMimeType()`; verify in the admin panel on
+  PHP 8.4+. (4) The old `resources/views/sitemap.blade.php` is
+  orphaned (see sitemap note above). (5) Event (AGM) schema and
+  Article schema are intentionally absent until their content/models
+  exist.
+
 ### Done & working (implemented + tested)
 - Public homepage, dynamic CMS pages, catch-all routing with reserved-slug protection
 - Project listing with filters (category, location, size, status, search, sort), project detail with At A Glance panel, construction-progress table and map, construction-progress page

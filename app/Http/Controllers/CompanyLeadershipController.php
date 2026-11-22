@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Enums\LeadershipType;
 use App\Models\Person;
+use App\Support\Seo\SeoService;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class CompanyLeadershipController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(SeoService $seo): View
     {
         $people = Person::query()
             ->published()
@@ -30,49 +31,30 @@ class CompanyLeadershipController extends Controller
             ->filter(fn (array $group): bool => $group['people']->isNotEmpty())
             ->values();
 
-        $seo = [
+        $collection = $seo->collectionPage(
+            'Leadership',
+            'Board and executive leadership of BORAK.',
+            url('/company/leadership'),
+        );
+        $collection['mainEntity'] = $this->itemList($people);
+
+        $seoData = [
             'title' => 'Leadership',
             'description' => 'Board and executive leadership of BORAK.',
             'canonical' => url('/company/leadership'),
             'og_type' => 'website',
-            'structured_data' => [
-                [
-                    '@context' => 'https://schema.org',
-                    '@type' => 'CollectionPage',
-                    'name' => 'Leadership',
-                    'url' => url('/company/leadership'),
-                    'mainEntity' => $this->itemList($people),
-                ],
-                [
-                    '@context' => 'https://schema.org',
-                    '@type' => 'BreadcrumbList',
-                    'itemListElement' => [
-                        [
-                            '@type' => 'ListItem',
-                            'position' => 1,
-                            'name' => 'Home',
-                            'item' => url('/'),
-                        ],
-                        [
-                            '@type' => 'ListItem',
-                            'position' => 2,
-                            'name' => 'Company',
-                            'item' => url('/company'),
-                        ],
-                        [
-                            '@type' => 'ListItem',
-                            'position' => 3,
-                            'name' => 'Leadership',
-                            'item' => url('/company/leadership'),
-                        ],
-                    ],
-                ],
-            ],
+            'structured_data' => $seo->withOrganization([
+                $collection,
+                $seo->breadcrumbs([
+                    ['name' => 'Company', 'item' => url('/company')],
+                    ['name' => 'Leadership', 'item' => url('/company/leadership')],
+                ]),
+            ]),
         ];
 
         return view('company.leadership', [
             'groups' => $orderedGroups,
-            'seo' => $seo,
+            'seo' => $seoData,
         ]);
     }
 

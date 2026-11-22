@@ -420,7 +420,7 @@ class ProjectForm
                                             ->live(debounce: 400)
                                             ->helperText(fn (Get $get): string => self::characterGuidance(
                                                 $get('seo_description'),
-                                                'Falls back to the short description. Recommended: up to 160 characters.',
+                                                'Falls back to the short description. Recommended: up to 160 characters. Fill this in before launch — every published project needs its own description.',
                                             )),
                                         TextInput::make('canonical_url')
                                             ->label('Canonical URL')

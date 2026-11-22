@@ -15,6 +15,7 @@ interface LayerTreeProps {
   selectedBlockId: string | null;
   onSelect: (uuid: string) => void;
   onRemove: (uuid: string) => void;
+  onMove: (uuid: string, direction: 'up' | 'down') => void;
 }
 
 const LABELS: Record<string, string> = {
@@ -58,6 +59,9 @@ interface LayerNodeProps {
   selectedBlockId: string | null;
   onSelect: (uuid: string) => void;
   onRemove: (uuid: string) => void;
+  onMove: (uuid: string, direction: 'up' | 'down') => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
   expanded: boolean;
   onToggleExpand: (uuid: string) => void;
 }
@@ -68,6 +72,9 @@ function LayerNode({
   selectedBlockId,
   onSelect,
   onRemove,
+  onMove,
+  canMoveUp,
+  canMoveDown,
   expanded,
   onToggleExpand,
 }: LayerNodeProps) {
@@ -113,6 +120,37 @@ function LayerNode({
       <span className="ml-auto text-[10px] text-gray-400 flex-shrink-0">
         {block.uuid.slice(0, 8)}
       </span>
+      {/*
+        Keyboard alternative to drag-and-drop reordering (Phase 4, WCAG
+        2.2 AA): these buttons move the layer one step among its
+        siblings, the same reorder the canvas drag performs.
+      */}
+      <button
+        type="button"
+        className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30 disabled:hover:text-gray-400"
+        disabled={!canMoveUp}
+        onClick={(e) => {
+          e.stopPropagation();
+          onMove(block.uuid, 'up');
+        }}
+        title="Move layer up"
+        aria-label={`Move ${blockLabel(block)} up`}
+      >
+        <span className="text-[10px]" aria-hidden="true">↑</span>
+      </button>
+      <button
+        type="button"
+        className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30 disabled:hover:text-gray-400"
+        disabled={!canMoveDown}
+        onClick={(e) => {
+          e.stopPropagation();
+          onMove(block.uuid, 'down');
+        }}
+        title="Move layer down"
+        aria-label={`Move ${blockLabel(block)} down`}
+      >
+        <span className="text-[10px]" aria-hidden="true">↓</span>
+      </button>
       <button
         type="button"
         className="p-1 text-gray-300 hover:text-red-600"
@@ -135,11 +173,16 @@ export function LayerTree({
   selectedBlockId,
   onSelect,
   onRemove,
+  onMove,
 }: LayerTreeProps) {
   const renderNode = (block: BlockNode): React.ReactNode => {
     const children = (childrenByParent.get(block.uuid) ?? []).sort(
       (a, b) => a.sort_order - b.sort_order
     );
+    const siblings = (childrenByParent.get(block.parent_uuid ?? null) ?? []).sort(
+      (a, b) => a.sort_order - b.sort_order
+    );
+    const position = siblings.findIndex((sibling) => sibling.uuid === block.uuid);
 
     return (
       <LayerNode
@@ -149,6 +192,9 @@ export function LayerTree({
         selectedBlockId={selectedBlockId}
         onSelect={onSelect}
         onRemove={onRemove}
+        onMove={onMove}
+        canMoveUp={position > 0}
+        canMoveDown={position >= 0 && position < siblings.length - 1}
         expanded={true}
         onToggleExpand={() => {
           // Expand/collapse state is per-node; kept simple for VE-3.

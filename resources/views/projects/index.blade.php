@@ -27,7 +27,7 @@
         --}}
         <div class="sticky top-0 z-10 border border-line bg-surface py-4">
             <details @if ($hasActiveFilters) open @endif>
-                <summary class="cursor-pointer text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:hidden">
+                <summary class="flex min-h-11 cursor-pointer items-center text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:hidden">
                     Filter projects
                     @if ($hasActiveFilters)
                         <span class="text-accent">(filters applied)</span>
@@ -43,7 +43,7 @@
                             type="search"
                             value="{{ $filters['search'] ?? '' }}"
                             placeholder="Name, address or area"
-                            class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                     </div>
 
@@ -52,7 +52,7 @@
                         <select
                             id="filter-category"
                             name="category"
-                            class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                             <option value="">All types</option>
                             @foreach ($categories as $category)
@@ -66,7 +66,7 @@
                         <select
                             id="filter-location"
                             name="location"
-                            class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                             <option value="">All locations</option>
                             @foreach ($locations as $location)
@@ -80,7 +80,7 @@
                         <select
                             id="filter-size"
                             name="size"
-                            class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                             <option value="">Any size</option>
                             @foreach ($sizeOptions as $value => $label)
@@ -94,7 +94,7 @@
                         <select
                             id="filter-status"
                             name="status"
-                            class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                             <option value="">All statuses</option>
                             @foreach ($statusOptions as $value => $label)
@@ -108,7 +108,7 @@
                         <select
                             id="filter-sort"
                             name="sort"
-                            class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                             @foreach ($sortOptions as $value => $label)
                                 <option value="{{ $value }}" @selected(($filters['sort'] ?? 'newest') === $value)>{{ $label }}</option>
@@ -119,7 +119,7 @@
                     <div class="flex flex-wrap items-end gap-3 lg:col-span-6">
                         <button
                             type="submit"
-                            class="inline-flex items-center gap-2 border border-accent bg-accent px-5 py-2.5 text-sm font-medium text-surface transition-colors hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            class="inline-flex min-h-11 items-center gap-2 border border-accent bg-accent px-5 py-2.5 text-sm font-medium text-surface transition-colors hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                             Search projects
                         </button>
@@ -127,7 +127,7 @@
                         @if ($hasActiveFilters)
                             <a
                                 href="{{ route('projects.index') }}"
-                                class="inline-flex items-center gap-2 border border-line px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                class="inline-flex min-h-11 items-center gap-2 border border-line px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             >
                                 Clear filters
                             </a>
@@ -157,7 +157,7 @@
                 @if ($hasActiveFilters || $activeCategory)
                     <a
                         href="{{ route('projects.index') }}"
-                        class="mt-6 inline-flex items-center gap-2 border border-accent px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        class="mt-6 inline-flex min-h-11 items-center gap-2 border border-accent px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                         View all projects
                     </a>
