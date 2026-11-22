@@ -31,7 +31,7 @@ class EnquiryResource extends Resource
 
     protected static ?string $pluralModelLabel = 'enquiries';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sales';
+    protected static string|\UnitEnum|null $navigationGroup = 'Sales';
 
     protected static ?int $navigationSort = 1;
 
