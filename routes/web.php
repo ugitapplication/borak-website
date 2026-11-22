@@ -2,8 +2,12 @@
 
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CompanyLeadershipController;
+use App\Http\Controllers\CompanySubpageController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\GovernanceController;
 use App\Http\Controllers\HomePageController;
+use App\Http\Controllers\InvestorController;
+use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PagePreviewController;
 use App\Http\Controllers\PublicPageController;
@@ -33,6 +37,89 @@ Route::get('/company', CompanyController::class)->name('company.index');
 
 Route::get('/company/leadership', CompanyLeadershipController::class)
     ->name('company.leadership');
+
+/*
+|--------------------------------------------------------------------------
+| Company sub-pages (Phase 1)
+|--------------------------------------------------------------------------
+|
+| Message from the Chairperson / MD, business units and group pages are CMS
+| pages whose public address is `/company/<slug>`. They are drafts until
+| verified content is supplied; a draft is never reachable here.
+|
+*/
+
+Route::get('/company/message-chairperson', [CompanySubpageController::class, 'show'])
+    ->defaults('slug', 'message-chairperson')
+    ->name('company.message-chairperson');
+
+Route::get('/company/message-md', [CompanySubpageController::class, 'show'])
+    ->defaults('slug', 'message-md')
+    ->name('company.message-md');
+
+Route::get('/company/business-units', [CompanySubpageController::class, 'show'])
+    ->defaults('slug', 'business-units')
+    ->name('company.business-units');
+
+Route::get('/company/group', [CompanySubpageController::class, 'show'])
+    ->defaults('slug', 'group')
+    ->name('company.group');
+
+/*
+|--------------------------------------------------------------------------
+| Investors & Governance (Phase 1)
+|--------------------------------------------------------------------------
+|
+| Documents list only published, approved records; drafts and gated files
+| are never advertised. Downloads stream from storage after the published
+| and gating checks in the controller.
+|
+*/
+
+Route::get('/investors', [InvestorController::class, 'index'])->name('investors.index');
+Route::get('/investors/financials', [InvestorController::class, 'financials'])->name('investors.financials');
+Route::get('/investors/annual-reports', [InvestorController::class, 'annualReports'])->name('investors.annual-reports');
+Route::get('/investors/agm', [InvestorController::class, 'agm'])->name('investors.agm');
+Route::get('/investors/dividends', [InvestorController::class, 'dividends'])->name('investors.dividends');
+Route::get('/investors/shareholding', [InvestorController::class, 'shareholding'])->name('investors.shareholding');
+Route::get('/investors/ipo', [InvestorController::class, 'ipo'])->name('investors.ipo');
+Route::get('/investors/disclosures', [InvestorController::class, 'disclosures'])->name('investors.disclosures');
+Route::get('/investors/contact', [InvestorController::class, 'contact'])->name('investors.contact');
+Route::get('/investors/documents/{document}/download', [InvestorController::class, 'download'])->name('investors.documents.download');
+
+Route::get('/governance', [GovernanceController::class, 'index'])->name('governance.index');
+Route::get('/governance/committees', [GovernanceController::class, 'committees'])->name('governance.committees');
+Route::get('/governance/committees/{slug}', [GovernanceController::class, 'committee'])
+    ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+    ->name('governance.committees.show');
+Route::get('/governance/policies', [GovernanceController::class, 'policies'])->name('governance.policies');
+Route::get('/governance/compliance', [GovernanceController::class, 'compliance'])->name('governance.compliance');
+
+/*
+|--------------------------------------------------------------------------
+| Legal pages (Phase 1)
+|--------------------------------------------------------------------------
+|
+| CMS pages under reserved slugs, so they need explicit routes instead of
+| the catch-all. Draft until verified legal text is supplied.
+|
+*/
+
+Route::get('/privacy', [LegalPageController::class, 'show'])
+    ->defaults('slug', 'privacy')
+    ->name('legal.privacy');
+
+Route::get('/terms', [LegalPageController::class, 'show'])
+    ->defaults('slug', 'terms')
+    ->name('legal.terms');
+
+Route::get('/cookies', [LegalPageController::class, 'show'])
+    ->defaults('slug', 'cookies')
+    ->name('legal.cookies');
+
+Route::get('/accessibility', [LegalPageController::class, 'show'])
+    ->defaults('slug', 'accessibility')
+    ->name('legal.accessibility');
 
 /*
 |--------------------------------------------------------------------------

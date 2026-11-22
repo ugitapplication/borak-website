@@ -12,8 +12,11 @@ use Illuminate\Database\Seeder;
  * Menus are database-backed: this seeder is the initial deployment state, not
  * a second source of truth. It replaces the legacy page links that pointed at
  * `/about-us`, `/company-profile` and `/land-owners` with the consolidated
- * company structure. Sustainability is intentionally absent until a verified
- * page exists.
+ * company structure. Sustainability, company sub-pages and legal pages are
+ * intentionally absent until their pages are published: a URL menu item
+ * would render even while its page is a draft, which would be a dead link.
+ * Investors and Governance are seeded because their routes render honest
+ * empty states even before any document or committee is published.
  */
 class NavigationSeeder extends Seeder
 {
@@ -35,12 +38,38 @@ class NavigationSeeder extends Seeder
         $company = $this->item('Company', '/company', NavigationItem::LOCATION_HEADER, 10);
         $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_HEADER, 10, $company);
         $this->item('Projects', '/projects', NavigationItem::LOCATION_HEADER, 20);
+        $investors = $this->item('Investors', '/investors', NavigationItem::LOCATION_HEADER, 25);
+        $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_HEADER, 10, $investors);
+        $this->item('Annual Reports', '/investors/annual-reports', NavigationItem::LOCATION_HEADER, 20, $investors);
+        $this->item('Annual General Meetings', '/investors/agm', NavigationItem::LOCATION_HEADER, 30, $investors);
+        $this->item('Dividends', '/investors/dividends', NavigationItem::LOCATION_HEADER, 40, $investors);
+        $this->item('Shareholding', '/investors/shareholding', NavigationItem::LOCATION_HEADER, 50, $investors);
+        $this->item('IPO', '/investors/ipo', NavigationItem::LOCATION_HEADER, 60, $investors);
+        $this->item('Disclosures', '/investors/disclosures', NavigationItem::LOCATION_HEADER, 70, $investors);
+        $this->item('Contact', '/investors/contact', NavigationItem::LOCATION_HEADER, 80, $investors);
+        $governance = $this->item('Governance', '/governance', NavigationItem::LOCATION_HEADER, 26);
+        $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_HEADER, 10, $governance);
+        $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_HEADER, 20, $governance);
+        $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_HEADER, 30, $governance);
         $this->item('Contact', '/contact', NavigationItem::LOCATION_HEADER, 30);
 
         $footerCompany = $this->item('Company', '/company', NavigationItem::LOCATION_FOOTER, 10);
         $this->item('Company profile', '/company', NavigationItem::LOCATION_FOOTER, 10, $footerCompany);
         $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_FOOTER, 20, $footerCompany);
         $this->item('Projects', '/projects', NavigationItem::LOCATION_FOOTER, 20);
+        $footerInvestors = $this->item('Investors', '/investors', NavigationItem::LOCATION_FOOTER, 30);
+        $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_FOOTER, 10, $footerInvestors);
+        $this->item('Annual Reports', '/investors/annual-reports', NavigationItem::LOCATION_FOOTER, 20, $footerInvestors);
+        $this->item('Annual General Meetings', '/investors/agm', NavigationItem::LOCATION_FOOTER, 30, $footerInvestors);
+        $this->item('Dividends', '/investors/dividends', NavigationItem::LOCATION_FOOTER, 40, $footerInvestors);
+        $this->item('Shareholding', '/investors/shareholding', NavigationItem::LOCATION_FOOTER, 50, $footerInvestors);
+        $this->item('IPO', '/investors/ipo', NavigationItem::LOCATION_FOOTER, 60, $footerInvestors);
+        $this->item('Disclosures', '/investors/disclosures', NavigationItem::LOCATION_FOOTER, 70, $footerInvestors);
+        $this->item('Contact', '/investors/contact', NavigationItem::LOCATION_FOOTER, 80, $footerInvestors);
+        $footerGovernance = $this->item('Governance', '/governance', NavigationItem::LOCATION_FOOTER, 40);
+        $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_FOOTER, 10, $footerGovernance);
+        $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_FOOTER, 20, $footerGovernance);
+        $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_FOOTER, 30, $footerGovernance);
     }
 
     private function item(

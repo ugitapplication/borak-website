@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\CommitteeType;
+use App\Enums\PublicationStatus;
+use Database\Factories\CommitteeFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+
+/**
+ * A board committee (Audit, Nomination & Remuneration, Investment & Risk,
+ * CSR & Sustainability).
+ *
+ * Members are published leadership records (Person) attached through the
+ * pivot — a director's name and biography live in exactly one place.
+ * The charter is plain text written by the Company Secretary. Like
+ * investor documents, a committee is maker-checker gated (MakerCheckerGate)
+ * and is only public once published and approved by a different user.
+ */
+class Committee extends Model
+{
+    /** @use HasFactory<CommitteeFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected $fillable = [
+        'name',
+        'slug',
+        'type',
+        'charter',
+        'chair_person_id',
+        'display_order',
+        'publication_status',
+        'published_at',
+        'created_by',
+        'updated_by',
+        'approved_by',
+        'approved_at',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'type' => CommitteeType::class,
+            'display_order' => 'integer',
+            'publication_status' => PublicationStatus::class,
+            'published_at' => 'datetime',
+            'approved_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Committee $committee): void {
+            if (blank($committee->slug)) {
+                $committee->slug = Str::slug((string) $committee->name);
+            }
+
+            if ($committee->publication_status === PublicationStatus::Published) {
+                $committee->published_at ??= now();
+
+                return;
+            }
+
+            if ($committee->publication_status === PublicationStatus::Scheduled) {
+                return;
+            }
+
+            $committee->published_at = null;
+        });
+    }
+
+    public function publicationEvents(): MorphMany
+    {
+        return $this->morphMany(PublicationEvent::class, 'eventable')->latest('id');
+    }
+
+    /**
+     * @return BelongsToMany<Person, $this>
+     */
+    public function members(): BelongsToMany
+    {
+        return $this->belongsToMany(Person::class, 'committee_person')
+            ->withPivot(['role', 'display_order', 'started_on', 'ended_on'])
+            ->withTimestamps()
+            ->orderByPivot('display_order')
+            ->orderBy('people.name');
+    }
+
+    public function chair(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'chair_person_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query
+            ->where('publication_status', PublicationStatus::Published->value)
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+    }
+
+    public function scopeDraft(Builder $query): Builder
+    {
+        return $query->where('publication_status', PublicationStatus::Draft->value);
+    }
+
+    public function scopeOrdered(Builder $query): Builder
+    {
+        return $query->orderBy('display_order')->orderBy('id');
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->publication_status === PublicationStatus::Published
+            && $this->published_at !== null
+            && $this->published_at->lte(now());
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->publication_status === PublicationStatus::Draft;
+    }
+
+    public function isScheduled(): bool
+    {
+        return $this->publication_status === PublicationStatus::Scheduled
+            && $this->published_at !== null;
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->approved_by !== null
+            && $this->approved_at !== null
+            && (int) $this->approved_by !== (int) $this->created_by;
+    }
+}
