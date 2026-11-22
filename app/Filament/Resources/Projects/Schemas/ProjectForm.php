@@ -231,7 +231,7 @@ class ProjectForm
                                     ->reorderable()
                                     ->addActionLabel('Add specification group')
                                     ->defaultItems(0)
-                                    ->helperText('Any specification that is not a core field: structural engineer, lift count, generator capacity, RAJUK reference, etc. Do not duplicate core fields.')
+                                    ->helperText('Any specification that is not a core field: structural engineer, lift count, generator capacity, RAJUK reference, etc. Do not duplicate core fields. For the public “At A Glance” panel, add items labelled exactly “Unit size” and “Road size” here.')
                                     ->columnSpanFull(),
                                 Textarea::make('internal_source_note')
                                     ->label('Internal source note')

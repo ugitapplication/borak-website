@@ -68,6 +68,22 @@
             @if ($locationLines !== [])
                 <p class="page__excerpt">{{ implode(' · ', $locationLines) }}</p>
             @endif
+
+            <p class="mt-6 flex flex-wrap items-center gap-3">
+                <a
+                    href="#enquire"
+                    class="inline-flex items-center gap-2 border border-accent bg-accent px-5 py-2.5 text-sm font-medium text-surface transition-colors hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                    Enquire
+                </a>
+                <a
+                    href="#enquire"
+                    class="inline-flex items-center gap-2 border border-line px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                    Book a site visit
+                </a>
+                <span class="text-sm text-muted">Enquire for price — pricing is confirmed by the sales team.</span>
+            </p>
         </header>
 
         @if ($cover)
@@ -82,12 +98,34 @@
             </figure>
         @endif
 
-        @if ($facts !== [])
-            <section aria-labelledby="project-facts-heading" class="mb-12">
-                <h2 id="project-facts-heading" class="text-lg font-semibold">Project overview</h2>
+        @if ($atAGlance !== [])
+            <section aria-labelledby="project-glance-heading" class="mb-12">
+                <h2 id="project-glance-heading" class="text-lg font-semibold">At A Glance</h2>
 
                 <dl class="mt-6 grid gap-x-8 gap-y-4 border-t border-line pt-6 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($facts as $label => $value)
+                    @foreach ($atAGlance as $row)
+                        <div>
+                            <dt class="text-xs font-semibold tracking-[0.12em] text-muted uppercase">{{ $row['label'] }}</dt>
+                            <dd class="mt-1 text-sm text-ink">{{ $row['value'] }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </section>
+        @endif
+
+        @php
+            $moreFacts = collect($facts)->except([
+                'Category', 'Status', 'Land area', 'Floors', 'Floor label',
+                'Basement floors', 'Total units', 'RAJUK approval',
+            ])->all();
+        @endphp
+
+        @if ($moreFacts !== [])
+            <section aria-labelledby="project-details-heading" class="mb-12">
+                <h2 id="project-details-heading" class="text-lg font-semibold">More details</h2>
+
+                <dl class="mt-6 grid gap-x-8 gap-y-4 border-t border-line pt-6 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($moreFacts as $label => $value)
                         <div>
                             <dt class="text-xs font-semibold tracking-[0.12em] text-muted uppercase">{{ $label }}</dt>
                             <dd class="mt-1 text-sm text-ink">{{ $value }}</dd>
@@ -104,6 +142,28 @@
                 <div class="mt-6">
                     <x-project.progress-summary :report="$report" />
                 </div>
+
+                @if ($report->workItems->isNotEmpty())
+                    <table class="mt-6 w-full border-t border-line text-sm">
+                        <caption class="sr-only">Construction progress by work item</caption>
+                        <thead>
+                            <tr class="border-b border-line text-left text-xs tracking-[0.12em] text-muted uppercase">
+                                <th scope="col" class="py-3 pr-4 font-semibold">Work item</th>
+                                <th scope="col" class="py-3 pr-4 font-semibold">Status</th>
+                                <th scope="col" class="py-3 text-right font-semibold">Complete</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-line">
+                            @foreach ($report->workItems as $item)
+                                <tr>
+                                    <td class="py-3 pr-4 text-ink">{{ $item['name'] }}</td>
+                                    <td class="py-3 pr-4 text-muted">{{ $item['status'] }}</td>
+                                    <td class="py-3 text-right font-semibold text-ink tabular-nums">{{ $item['percentage'] }}%</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
 
                 <a
                     href="{{ route('projects.construction-progress', ['slug' => $project->slug]) }}"
@@ -123,6 +183,34 @@
                         <span class="block">{{ $line }}</span>
                     @endforeach
                 </address>
+
+                @if ($project->hasCoordinates())
+                    {{-- Server-rendered map embed. No JavaScript map library
+                         is required, so the page never shows a JS-only
+                         "Loading maps…" state. --}}
+                    <div class="mt-6 overflow-hidden border border-line bg-surface-subtle">
+                        <iframe
+                            title="Map of {{ $project->name }}"
+                            src="https://www.google.com/maps?q={{ $project->latitude }},{{ $project->longitude }}&output=embed"
+                            width="800"
+                            height="450"
+                            style="border: 0; width: 100%;"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"
+                            allowfullscreen
+                        ></iframe>
+                    </div>
+                    <p class="mt-3 text-sm">
+                        <a
+                            href="https://www.google.com/maps?q={{ $project->latitude }},{{ $project->longitude }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="font-medium text-accent transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                            Open in Google Maps
+                        </a>
+                    </p>
+                @endif
             </section>
         @endif
 
@@ -288,6 +376,8 @@
                 </div>
             </section>
         @endif
+
+        @include('enquiries.form', ['enquiryProject' => $project, 'sourcePage' => $project->publicUrl()])
 
         @if ($relatedProjects->isNotEmpty())
             <section aria-labelledby="related-projects-heading" class="mb-4 border-t border-line pt-12">

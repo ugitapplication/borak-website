@@ -1,0 +1,71 @@
+<?php
+
+namespace Tests\Feature\Enquiries;
+
+use App\Enums\EnquiryStatus;
+use App\Filament\Resources\Enquiries\Pages\EditEnquiry;
+use App\Filament\Resources\Enquiries\Pages\ListEnquiries;
+use App\Models\Enquiry;
+use App\Support\Roles;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\Feature\Concerns\SeedsAccessControl;
+use Tests\TestCase;
+
+class EnquiryInboxTest extends TestCase
+{
+    use RefreshDatabase, SeedsAccessControl;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seedAccessControl();
+    }
+
+    public function test_administrator_can_list_enquiries_in_the_inbox(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        Enquiry::factory()->create(['name' => 'Ayesha Rahman', 'phone' => '+8801712345678']);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ListEnquiries::class)
+            ->assertOk()
+            ->assertSee('Ayesha Rahman');
+    }
+
+    public function test_administrator_can_mark_an_enquiry_as_contacted(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+        $enquiry = Enquiry::factory()->create(['status' => EnquiryStatus::New]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(EditEnquiry::class, ['record' => $enquiry->getKey()])
+            ->fillForm(['status' => EnquiryStatus::Contacted->value])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $enquiry->refresh();
+
+        $this->assertSame(EnquiryStatus::Contacted, $enquiry->status);
+        $this->assertSame($admin->getKey(), $enquiry->handled_by);
+        $this->assertNotNull($enquiry->handled_at);
+    }
+
+    public function test_guest_is_redirected_from_the_enquiry_inbox(): void
+    {
+        $this->get('/admin/enquiries')->assertRedirectContains('/admin/login');
+    }
+
+    public function test_viewer_role_has_no_access_to_enquiries(): void
+    {
+        $viewer = $this->userWithRole(Roles::VIEWER);
+
+        $this->actingAs($viewer);
+
+        $this->get('/admin/enquiries')->assertForbidden();
+    }
+}

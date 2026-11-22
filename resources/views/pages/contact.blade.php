@@ -137,6 +137,8 @@
                     Contact details will appear here once they are configured.
                 </p>
             @endif
+
+            @include('enquiries.form', ['enquiryProject' => $enquiryProject ?? null, 'sourcePage' => '/contact'])
         </article>
     </div>
 @endsection

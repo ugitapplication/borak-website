@@ -64,7 +64,8 @@ in writing and Finance supplies verified documents.
 
 | Item | Owner | Needed by | Status | Notes |
 |---|---|---|---|---|
-| Verify all 28 seeded draft projects | Sales | Before Phase 2 | Missing | `OldSiteProjectSeeder` seeded them from `projects.html` — all drafts, none published. Priority: Borak Park Valley, Zahir Tower, Biz Centre, Unique Promenade |
+| Verify all 28 seeded draft projects | Sales | Before Phase 2 | Missing | `OldSiteProjectSeeder` seeded them from `projects.html` — all drafts, none published. Priority: Borak Park Valley, Zahir Tower, Biz Centre, Unique Promenade. Per-project status is in "Phase 2 project verification" below |
+| Enquiry inbox + sales notification email | Sales | Phase 2 | Ready (code) / Missing (address) | Phase 2 ships the inbox and the notifier, but no enquiry email is sent until Sales configures the sales address in Settings (SiteSetting `primary_email`). Until then every enquiry is still stored in the Filament inbox, which is the source of truth |
 | Real project names for "At Rampura", "Progoti Soroni", "Gulshan Main Avenue", "Hatirjheel" | Sales | Before Phase 2 | Missing | Old page lists locations, not project names |
 | Category confirmations (incl. Westin Dhaka / Proposed Aloft as Hospitality) | Sales | Before Phase 2 | Missing | Name-only drafts are in "Other" until Sales confirms |
 | Project photography (new, not the old JPGs) | Sales | Before Phase 2 | Missing | Old JPGs are reference only |
@@ -72,6 +73,53 @@ in writing and Finance supplies verified documents.
 | RAJUK approval refs for every project | Sales | Before Phase 2 | Missing | Only Park Valley and Biz Centre have refs from the old page |
 | Price bands / "starting from" (decision Q7) | Sales / Management | Before Phase 2 | Missing | No prices are published until Q7 is answered |
 | Construction progress data per project | Sales / Engineering | Before Phase 2 | Missing | Feeds the progress table in Phase 2 |
+
+## Phase 2 project verification (2026-11-22)
+
+Phase 2 code is complete, but **0 of the 28 seeded projects are published**.
+A project may only be published (in the admin panel, by a reviewer) once
+Sales has verified every item in the "Still to verify" column for it.
+A project with only a name is never published; empty fields stay empty —
+never guessed. Prices are not shown anywhere until decision Q7 is answered
+(see the Projects table above).
+
+Publication checklist (applies to every project): cover image (new
+photography, not the old JPGs), At A Glance fields (type, status, total
+units, unit size, floors, basement, road size, land size, land area in
+katha, RAJUK ref), at least one gallery image, verified status
+(Upcoming / Ongoing / Completed), brochure and floor plans where they
+exist, construction-progress work items where the project is ongoing.
+
+| Project | Seeded data (unverified, from the old site) | Still to verify before publish |
+|---|---|---|
+| Borak Park Valley | 16 katha, 24 units, 15 floors, 1 basement, 48 parking, architect DOORS, RAJUK 1262/4/46 (17-01-2012), unit sizes 3190 & 6380 sft in source note | Status (seeded Upcoming — confirm), cover + gallery photography, "Unit size" / "Road size" specification items, coordinates, brochure / floor plans |
+| Borak Zahir Tower | 19.03 katha, 24 floors (4B+20), 84 parking, architect Nusrat Jahan, 3949–8856 sft per floor | Status (seeded Upcoming — old page is silent; confirm whether ongoing or completed), RAJUK ref, cover + gallery photography, specification items, coordinates, brochure / floor plans |
+| Borak Biz Centre | GF+12, architect Ajmal Ahmed, RAJUK 5437 TIP, 3749 sft per floor (approx.) | Land area and address (not stated on the old page — obtain from Sales), status (seeded Upcoming — confirm), cover + gallery photography, specification items, coordinates, brochure / floor plans |
+| Unique Promenade | Address "UN Road, Baridhara"; old page says "Completed and handed over" | Everything else: units, land size, floors, RAJUK ref, cover + gallery photography, specification items, coordinates, brochure / floor plans |
+| Borak Minerva | Address "Road 59, North Gulshan"; "upcoming lakeside luxurious residential" | All specs, land size, floors, RAJUK ref, status, cover + gallery photography |
+| At Rampura | Location only | Real project name, and every other field |
+| Progoti Soroni | Location only | Real project name, and every other field |
+| Gulshan Main Avenue | Location only | Real project name, and every other field |
+| Hatirjheel | Location only | Real project name, and every other field |
+| Unique Castle | Name only | Address, status, all specs, photography |
+| Borak Mehnur | Name only | Address, status, all specs, photography |
+| Borak Lavendar | Name only | Address, status, all specs, photography |
+| Unique Heights | Name only | Address, status, all specs, photography |
+| Acropolis | Name only | Address, status, all specs, photography |
+| The Westin Dhaka | Name only | Address, status, all specs, photography; confirm category (Hospitality) |
+| Banani DCC Unique Complex | Name only | Address, status, all specs, photography |
+| Unique Trade Center | Name only | Address, status, all specs, photography |
+| South Park | Name only | Address, status, all specs, photography |
+| Unique Oval | Name only | Address, status, all specs, photography |
+| Unique Corner | Name only | Address, status, all specs, photography |
+| Unique Garden | Name only | Address, status, all specs, photography |
+| Unique Lake Side | Name only | Address, status, all specs, photography |
+| Unique Lake View | Name only | Address, status, all specs, photography |
+| Unique Loft | Name only | Address, status, all specs, photography |
+| Unique Park View | Name only | Address, status, all specs, photography |
+| Unique View | Name only | Address, status, all specs, photography |
+| Proposed Aloft | Name only | Address, status, all specs, photography; confirm category (Hospitality) |
+| Red Crescent Borak Tower | Name only | Address, status, all specs, photography |
 
 ## Design & launch
 

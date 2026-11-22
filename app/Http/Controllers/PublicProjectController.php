@@ -8,9 +8,10 @@ use App\Models\MediaReference;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Support\Media\MediaUrlResolver;
+use App\Support\Projects\ProjectAtAGlance;
+use App\Support\Projects\ProjectFilterService;
 use App\Support\Projects\ProjectSpecifications;
 use App\Support\Settings\SettingsService;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -18,12 +19,9 @@ use Illuminate\View\View;
 
 class PublicProjectController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, ProjectFilterService $filters): View
     {
-        $categories = ProjectCategory::query()
-            ->whereHas('projects', static fn (Builder $query): Builder => $query->published())
-            ->ordered()
-            ->get();
+        $categories = $filters->categories();
 
         $activeCategory = null;
 
@@ -35,14 +33,16 @@ class PublicProjectController extends Controller
             abort_if($activeCategory === null, 404);
         }
 
-        $projects = Project::query()
-            ->published()
-            ->with(['category', 'coverReference.media'])
-            ->when(
-                $activeCategory instanceof ProjectCategory,
-                static fn (Builder $query): Builder => $query->where('category_id', $activeCategory->getKey()),
-            )
-            ->ordered()
+        // A location with no published projects is treated like a
+        // category with none: it 404s, so a guessed value is
+        // indistinguishable from a missing one. Unknown size, status and
+        // sort values are simply ignored by the filter service.
+        if ($request->filled('location')
+            && ! $filters->locations()->contains((string) $request->query('location'))) {
+            abort(404);
+        }
+
+        $projects = $filters->apply($request, Project::query())
             ->paginate(12)
             ->withQueryString();
 
@@ -51,7 +51,19 @@ class PublicProjectController extends Controller
         return view('projects.index', [
             'projects' => $projects,
             'categories' => $categories,
+            'locations' => $filters->locations(),
             'activeCategory' => $activeCategory,
+            'activeFilters' => [
+                'category' => $request->query('category'),
+                'location' => $request->query('location'),
+                'size' => $request->query('size'),
+                'status' => $request->query('status'),
+                'search' => $request->query('search'),
+                'sort' => $request->query('sort', ProjectFilterService::SORT_NEWEST),
+            ],
+            'sizeOptions' => ProjectFilterService::sizeOptions(),
+            'statusOptions' => ProjectFilterService::statusOptions(),
+            'sortOptions' => ProjectFilterService::sortOptions(),
             'seo' => [
                 'title' => ($activeCategory?->name ?? 'Projects').' — '.$settings->companyName(),
                 'description' => filled($activeCategory?->description)
@@ -114,6 +126,7 @@ class PublicProjectController extends Controller
             'brochures' => $brochures,
             'documents' => $documents,
             'amenities' => $project->amenities,
+            'atAGlance' => ProjectAtAGlance::forProject($project),
             'specifications' => ProjectSpecifications::forDisplay($project->specifications),
             'relatedProjects' => $relatedProjects,
             'report' => $report,

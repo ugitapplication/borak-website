@@ -1,6 +1,6 @@
 # BORAK Website — Project Report
 
-_Last updated: 2026-11-22 (Phase 0)_
+_Last updated: 2026-11-22 (Phase 2)_
 
 This document describes the **current state** of the BORAK real-estate website so that anyone new to the project can understand what has been built, how it is organised, and what is still outstanding.
 
@@ -176,8 +176,9 @@ A substantial PHPUnit feature-test suite exists under `tests/Feature`, covering:
 - **DesignSystem** — font consistency (1)
 - **Media** — access, deletion protection, library, reference synchroniser, storage service, URL resolver (6)
 - **Navigation** — internal links, management, rendering (3)
-- **Pages** — homepage, page management, media reference sync, rendering, layout, rich-editor round-trip & picker (7)
-- **Projects** — amenities, construction progress, featured projects, authorisation, categories, enums, information, management, media picker/sync/upload, relationships, schema, public pages, sitemap (19)
+- **Enquiries** — submission (valid/invalid/honeypot/draft-project/mail-failure/throttle), Filament inbox (list, status update, guest redirect, viewer denied) (2, Phase 2)
+- **Pages** — homepage, homepage search, page management, media reference sync, rendering, layout, rich-editor round-trip & picker (8)
+- **Projects** — amenities, construction progress, featured projects, authorisation, categories, enums, information, management, media picker/sync/upload, relationships, schema, public pages, sitemap, filters, detail At A Glance (21)
 - **Publishing** — content visibility, page/project scheduling, repeated scheduler runs, timezone boundaries (5)
 - **Reviews** / **Revisions** — directories exist but currently contain **no tests** (see §9)
 - **Settings** — global settings, office management, public integration (3)
@@ -336,10 +337,106 @@ Unit tests directory currently only holds the default `ExampleTest`.
   created manually following sibling structure because
   `php artisan make:*` cannot run without a booting app on this VM.
 
+### Phase 2 — Projects as DB + Enquiry Capture (2026-11-22, branch `feature/borak-phase2-projects-enquiry`)
+
+- **Listing filters — logic in a service, not the controller.**
+  `App\Support\Projects\ProjectFilterService` owns every filter:
+  Category (CMS-managed, unknown slug 404s as before), Location
+  (derived from the distinct `area` of published projects — unknown
+  location 404s), Size (land-area bands in katha: small < 10, medium
+  10–20, large > 20; 1 katha = 720 sq ft, 1 acre = 60.5 katha
+  approx.), Status (Upcoming / Ongoing / Completed only), Search
+  (name / address / area), Sort (newest by `published_at`, size by
+  land area in katha desc, status Ongoing → Upcoming → Completed).
+  Unknown size/status/sort values are ignored, never error. The
+  controller only passes the service's `locations`, `activeFilters`,
+  `sizeOptions`, `statusOptions` and `sortOptions` to the view.
+  Pagination stays at 12. No price filter exists: decision Q7 is
+  unanswered, so no prices are shown anywhere and the cards say
+  "Enquire for price". A price band can be added later in the service
+  without touching the controller or views.
+- **Listing view.** `projects/index.blade.php` is a plain GET form
+  (bookmarkable, works without JavaScript, server-rendered for SEO)
+  inside a sticky filter bar; on small screens the filters collapse
+  behind a `<details>` element — no JS-only bottom sheet that can
+  fail to open. Result count, a helpful empty state ("No projects
+  match these filters" with a clear-filters link; the existing
+  "No projects to show yet" text is kept for the unfiltered empty
+  state), and the existing pagination are preserved.
+- **Detail — "At A Glance".** `App\Support\Projects\ProjectAtAGlance`
+  builds the panel only from stored fields: Type, Present Status,
+  Total Units, Unit Size, Floors, Basement, Road Size, Land Size, Land
+  Area in Katha (converted, labelled "(approx.)" unless the stored
+  unit is already katha), RAJUK Approval. "Unit size" and "Road size"
+  come from specification items labelled exactly that (case-insensitive);
+  rows with no stored value are omitted, never guessed. The old facts
+  list survives as a "More details" section for the remaining stored
+  fields (code, buildings, parking, dates, architect). The detail page
+  also renders the construction-progress work-item table (from the
+  existing `ConstructionProgressReport`, no new calculation), a
+  server-rendered Google Maps embed (`q=lat,lng&output=embed`) only
+  when coordinates exist — address only, plus an "Open in Google Maps"
+  link, when they do not; never a JS-only "Loading maps…" state — and
+  "Enquire" / "Book a site visit" CTAs that anchor to the enquiry form.
+- **Enquiry capture (launch gate).** `Enquiry` model + migration
+  `create_enquiries_table` + `StoreEnquiryRequest` (name/phone
+  required, email optional, `project_id` must be a published project,
+  purpose in `EnquiryPurpose`, message max 2000, consent required,
+  honeypot field `website` must stay empty) + `EnquiryController`
+  (`POST /enquiries`, `throttle:5,1`) + `EnquiryNotifier` (mails the
+  sales address from `SiteSetting` via `SettingsService::primaryEmail()`;
+  on failure it records `email_error`, logs, and returns false — the
+  submission is still stored and the visitor still sees success).
+  `EnquiryReceived` mailable + Blade email view. The shared form
+  partial `enquiries/form.blade.php` is used on the project detail page
+  and the contact page. No enquiry is lost silently: the Filament
+  inbox (`EnquiryResource`, navigation group "Sales", no Create page —
+  visitors create enquiries) is the source of truth. New permissions
+  `enquiries.view/create/update/delete`; Administrator gets
+  view/update/delete, Content Manager view/update, Editor view only,
+  Viewer deliberately gets none (enquiries contain personal contact
+  details). Saving away from New stamps `handled_by`/`handled_at`;
+  returning to New clears them.
+- **Homepage.** The fallback template (`pages/home-fallback.blade.php`,
+  used while no CMS home page is published) gains a hero search form
+  (GET `/projects`, type/location/size/status — options from the CMS /
+  published projects, never hard-coded), the existing featured-projects
+  section (CMS `is_featured` + `display_order`), the company intro from
+  settings, and an enquiry CTA to `/contact`. Trust statistics are
+  deliberately omitted: no years/projects/units figure has been
+  verified (see `docs/CONTENT_PACK.md`). No news teaser — there is no
+  news model until Phase 5. Published-snapshot rendering for the
+  homepage (deferred item P0.17) was **not** attempted in this phase:
+  it is recorded as a known limitation, not half-implemented — editing
+  the homepage in admin still takes the live page down until Phase 3
+  or a later phase addresses it.
+- **Content — 0 of 28 projects published.** All seeded projects stay
+  Draft in `OldSiteProjectSeeder`; nothing was published in code or
+  seed data. `docs/CONTENT_PACK.md` now has a per-project verification
+  table (Park Valley, Zahir Tower, Biz Centre, Unique Promenade first)
+  stating exactly what Sales must verify per project. A project is
+  only published from the admin panel once its cover, At A Glance
+  fields, gallery image and status are all verified.
+- **Decisions applied.** Q7 price band unanswered → no prices, filter
+  built so a price band can be added later without code changes; card
+  and detail CTAs say "Enquire for price". Q8 enquiry CTA default:
+  "Enquire" + "Book a site visit" (form purpose); no WhatsApp until a
+  number is supplied.
+- **Known limitation — tests not run in this environment, again.**
+  Same blocker as Phases 0–1: PHP 8.3.6 here, the committed
+  `composer.lock` resolves Symfony 8.1 requiring PHP >= 8.4.1, so the
+  app does not boot and 0 tests can run here. `php -l` passed on all
+  new/changed PHP files and Pint passed (3 files auto-fixed), plus
+  static checks (every `route()` name in the changed views resolves;
+  no hard-coded project, category or price in any view). The 5 new
+  test files (see §8) are written but **unrun here** and must run on
+  PHP 8.4+ (HASAN's machine/CI) before this phase is called verified.
+
 ### Done & working (implemented + tested)
 - Public homepage, dynamic CMS pages, catch-all routing with reserved-slug protection
-- Project listing, project detail, construction-progress page
-- Contact page (display of verified settings/offices)
+- Project listing with filters (category, location, size, status, search, sort), project detail with At A Glance panel, construction-progress table and map, construction-progress page
+- Enquiry capture: public form on project pages and the contact page, Filament inbox, sales email notification with failure logging (Phase 2)
+- Contact page (display of verified settings/offices, plus the enquiry form)
 - Full Filament admin: Pages, Projects, Categories, Media, Navigation, Amenities, Offices, Users, Roles, Settings
 - Media library with upload hardening, variants, private delivery, deletion protection
 - Publishing workflow with scheduling + scheduler command
@@ -352,7 +449,6 @@ Unit tests directory currently only holds the default `ExampleTest`.
 ### Scaffolded but incomplete / needs attention
 - **Reviews & Revisions tests are missing** — `tests/Feature/Reviews` and `tests/Feature/Revisions` are empty, despite the underlying support code existing. These are prime candidates for new coverage.
 - **Unit tests** are essentially absent (only the default example).
-- **Contact form submission** — the contact route currently displays information only; enquiry submission is noted in code as "a later phase."
 - **Real BORAK content** — `config/site.php` intentionally has no logo, phone, email, address, or social links yet; these await verified company data. The header falls back to a text wordmark.
 - **SEO default metadata** (`config/site.php` → `seo.description`) is reserved and currently null.
 - **Rich-text / Visual Page Builder** is described as evolving; the block system is V1.
@@ -777,12 +873,14 @@ borak-website/
 │   │   │           MediaReferenceSynchronizerTest.php, MediaStorageServiceTest.php, MediaUrlResolverTest.php
 │   │   ├── Navigation/ InternalNavigationLinkTest.php, NavigationManagementTest.php,
 │   │   │                NavigationRenderingTest.php
-│   │   ├── Pages/ HomepageTest.php, PageManagementTest.php, PageMediaReferenceSyncTest.php,
-│   │   │           PageRenderingTest.php, PublicLayoutTest.php, RichEditorMediaIdRoundTripTest.php,
-│   │   │           RichEditorMediaPickerTest.php
+│   │   ├── Enquiries/ EnquiryInboxTest.php, EnquirySubmissionTest.php
+│   │   ├── Pages/ HomepageSearchTest.php, HomepageTest.php, PageManagementTest.php,
+│   │   │           PageMediaReferenceSyncTest.php, PageRenderingTest.php, PublicLayoutTest.php,
+│   │   │           RichEditorMediaIdRoundTripTest.php, RichEditorMediaPickerTest.php
 │   │   ├── Projects/ AmenityManagementTest.php, ConstructionProgressManagementTest.php,
 │   │   │              HomepageFeaturedProjectsTest.php, ProjectAuthorizationTest.php,
 │   │   │              ProjectCategoryManagementTest.php, ProjectCategorySeederTest.php, ProjectEnumTest.php,
+│   │   │              ProjectDetailAtAGlanceTest.php, ProjectFilterTest.php,
 │   │   │              ProjectInformationTest.php, ProjectManagementTest.php, ProjectMediaPickerTest.php,
 │   │   │              ProjectMediaSyncTest.php, ProjectMediaUploadTest.php, ProjectRelationshipTest.php,
 │   │   │              ProjectSchemaTest.php, PublicConstructionProgressPageTest.php,

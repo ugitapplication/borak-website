@@ -127,6 +127,9 @@ final class Roles
                 Permissions::COMMITTEES_SUBMIT_REVIEW,
                 Permissions::COMMITTEES_APPROVE,
                 Permissions::COMMITTEES_REJECT_REVIEW,
+                Permissions::ENQUIRIES_VIEW,
+                Permissions::ENQUIRIES_UPDATE,
+                Permissions::ENQUIRIES_DELETE,
             ],
             self::CONTENT_MANAGER => [
                 Permissions::PAGES_VIEW,
@@ -194,6 +197,8 @@ final class Roles
                 Permissions::COMMITTEES_SUBMIT_REVIEW,
                 Permissions::COMMITTEES_APPROVE,
                 Permissions::COMMITTEES_REJECT_REVIEW,
+                Permissions::ENQUIRIES_VIEW,
+                Permissions::ENQUIRIES_UPDATE,
             ],
             self::EDITOR => [
                 Permissions::PAGES_VIEW,
@@ -226,6 +231,7 @@ final class Roles
                 Permissions::COMMITTEES_CREATE,
                 Permissions::COMMITTEES_UPDATE,
                 Permissions::COMMITTEES_SUBMIT_REVIEW,
+                Permissions::ENQUIRIES_VIEW,
             ],
             self::VIEWER => [
                 Permissions::PAGES_VIEW,
