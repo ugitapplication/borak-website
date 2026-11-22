@@ -17,10 +17,13 @@ trait PreparesInvestorDocumentData
      * Normalise the form payload into persisted columns and enforce the
      * publication lifecycle independently of action visibility.
      *
-     * Maker-checker rules (see MakerCheckerGate):
-     * - A brand-new document cannot be created already published: save it
-     *   as a draft first, get approval from a different reviewer, then
-     *   publish it.
+     * Maker-checker rules (see MakerCheckerGate, decided 2026-11-22):
+     * - A user with the approve permission publishes directly: creating
+     *   or editing no longer needs a separate approval step, and the
+     *   approval is stamped on the record as they publish.
+     * - A user without the approve permission cannot publish: a brand-new
+     *   document cannot be created already published, and publishing a
+     *   draft needs an approver.
      * - Changing the content of a published document is refused: return it
      *   to draft first. Editing an approved draft clears the approval, so
      *   the changed content needs a fresh approval before publication.
@@ -67,6 +70,8 @@ trait PreparesInvestorDocumentData
             $this->guardPublishedContentChange($data, $original);
         }
 
+        $this->stampApprovalOnPublish($actor, $data, $original);
+
         return $data;
     }
 
@@ -86,38 +91,56 @@ trait PreparesInvestorDocumentData
             return;
         }
 
-        // A new record has no approval yet: it must be saved as a draft
-        // first, approved by a different reviewer, and then published.
+        // A new record has no approval yet. A user with the approve
+        // permission publishes it directly; anyone else must save it as a
+        // draft first, for an approver to approve and publish.
         if ($original === null) {
+            if ($actor->can(Permissions::INVESTOR_DOCUMENTS_APPROVE)) {
+                return;
+            }
+
             throw ValidationException::withMessages([
-                'data.publication_status' => 'Save the document as a draft first. A different reviewer must approve it before it can be published.',
+                'data.publication_status' => 'Save the document as a draft first. A user with approval permission must approve it before it can be published.',
             ]);
         }
 
-        app(MakerCheckerGate::class)->assertPublishable($original);
+        // An approval only covers the content it was given for: if the
+        // content changed since the approval, the approval no longer
+        // counts and only an approver may publish the new content.
+        $contentApproved = $original->isApproved() && ! $this->contentChanged($data, $original);
+
+        app(MakerCheckerGate::class)->assertPublishable($original, $actor, $contentApproved, 'data.publication_status');
+    }
+
+    /**
+     * Whether the normalised payload changes any stored content field.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function contentChanged(array $data, InvestorDocument $original): bool
+    {
+        $contentFields = ['title', 'category', 'year', 'period_label', 'summary', 'media_id', 'is_gated'];
+
+        foreach ($contentFields as $field) {
+            if (($data[$field] ?? null) != $original->getAttribute($field)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
      * Published content cannot be edited in place: return the document to
      * draft first. Editing an approved draft clears the approval, because
-     * the approval was for the previous content.
+     * the approval was for the previous content; stampApprovalOnPublish
+     * re-stamps it when the publisher holds the approve permission.
      *
      * @param  array<string, mixed>  $data
      */
     protected function guardPublishedContentChange(array &$data, InvestorDocument $original): void
     {
-        $contentFields = ['title', 'category', 'year', 'period_label', 'summary', 'media_id', 'is_gated'];
-
-        $changed = false;
-
-        foreach ($contentFields as $field) {
-            if (($data[$field] ?? null) != $original->getAttribute($field)) {
-                $changed = true;
-                break;
-            }
-        }
-
-        if (! $changed) {
+        if (! $this->contentChanged($data, $original)) {
             return;
         }
 
@@ -138,6 +161,36 @@ trait PreparesInvestorDocumentData
             $data['approved_by'] = null;
             $data['approved_at'] = null;
         }
+    }
+
+    /**
+     * When the save publishes the document and the actor holds the approve
+     * permission, the publish IS the approval: record the actor as the
+     * approver, unless an approval for the unchanged content already
+     * stands (then the original approver is kept).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function stampApprovalOnPublish(User $actor, array &$data, ?InvestorDocument $original): void
+    {
+        if (($data['publication_status'] ?? null) !== PublicationStatus::Published->value) {
+            return;
+        }
+
+        if (! $actor->can(Permissions::INVESTOR_DOCUMENTS_APPROVE)) {
+            return;
+        }
+
+        $stillApproved = $original !== null
+            && $original->isApproved()
+            && ! $this->contentChanged($data, $original);
+
+        if ($stillApproved) {
+            return;
+        }
+
+        $data['approved_by'] = $actor->getKey();
+        $data['approved_at'] = now();
     }
 
     private function normalizeYear(mixed $year): ?int

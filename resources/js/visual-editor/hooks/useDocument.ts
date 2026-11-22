@@ -631,7 +631,13 @@ export function useDocument() {
   // VE-5: Schedule an autosave when the document changes. Selection and
   // viewport changes do not trigger autosave because they are not part of
   // the document state.
-  const scheduleAutosave = useCallback(() => {
+  //
+  // The caller passes the save callback (`() => autosave(saveUrl, etag)`)
+  // because this hook does not know the save URL. The callback is invoked
+  // when the debounce fires — earlier versions of this function only
+  // cleared the timer and never saved, so edits silently never autosaved
+  // and the canvas (which renders the saved page) never showed them.
+  const scheduleAutosave = useCallback((onAutosave: () => void) => {
     if (autosaveRef.current) {
       clearTimeout(autosaveRef.current);
     }
@@ -639,6 +645,7 @@ export function useDocument() {
     autosaveRef.current = setTimeout(() => {
       autosaveRef.current = null;
       dispatch({ type: 'SET_AUTOSAVE_TIMER', payload: null });
+      onAutosave();
     }, AUTOSAVE_DEBOUNCE_MS);
 
     dispatch({ type: 'SET_AUTOSAVE_TIMER', payload: autosaveRef.current });

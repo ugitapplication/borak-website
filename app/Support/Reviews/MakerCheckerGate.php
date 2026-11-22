@@ -12,37 +12,29 @@ use Illuminate\Validation\ValidationException;
  * Maker-checker for the Phase 1 corporate records (investor documents
  * and committees).
  *
+ * Rule (decided by HASAN 2026-11-22, replacing the stricter Phase 1
+ * rule): the approval permission is what matters, not authorship. A user
+ * who holds the approve permission may approve any record — including
+ * one they created or edited — and may publish it directly; the approval
+ * is recorded on the record itself (approved_by / approved_at), so the
+ * audit trail stays visible in the admin infolist. A user WITHOUT the
+ * approve permission (for example an Editor) can neither approve nor
+ * publish: their work still needs an approver. This matches
+ * ReviewService, which already lets super admins approve their own
+ * pages and projects.
+ *
  * Why a dedicated gate instead of extending ReviewService: that service —
  * with ReviewIntegrity, ContentSnapshotFactory and the revision recorder —
  * is typed to exactly four record types (Page, Project, Person,
- * CompanyProfile) across seven classes, and its behaviour cannot be
- * verified on this VM (PHP 8.3 cannot boot the app — see AGENTS.md).
- * Extending it blind for two more types would risk the existing,
- * already-tested review workflow. These two record types therefore get
- * the same rule, enforced in one place: the author can never approve
- * their own record, and nothing publishes without an approval by a
- * different user. The approval (approved_by / approved_at) is stored on
- * the record itself, so the audit trail is visible in the admin infolist.
- *
- * The rule is deliberately stricter than ReviewService's super-admin
- * exception: for legally sensitive investor and governance content, even
- * a super admin may not approve their own document. A future phase may
- * migrate these records into ReviewService once tests can run on PHP 8.4+.
+ * CompanyProfile) across seven classes. Extending it blind for two more
+ * types would risk the existing, already-tested review workflow. These
+ * two record types therefore get the same rule, enforced in one place.
  */
 final class MakerCheckerGate
 {
     public function canApprove(User $actor, InvestorDocument|Committee $record): bool
     {
-        if (! $actor->can($this->approvePermission($record))) {
-            return false;
-        }
-
-        // The author can never approve their own record.
-        if ((int) $actor->getKey() === (int) $record->created_by) {
-            return false;
-        }
-
-        return ! $record->isApproved();
+        return $actor->can($this->approvePermission($record)) && ! $record->isApproved();
     }
 
     /**
@@ -50,10 +42,6 @@ final class MakerCheckerGate
      */
     public function approve(InvestorDocument|Committee $record, User $actor): void
     {
-        if ((int) $actor->getKey() === (int) $record->created_by) {
-            throw new ReviewWorkflowException('You cannot approve an item you created. A different reviewer must approve it.');
-        }
-
         if (! $actor->can($this->approvePermission($record))) {
             throw new ReviewWorkflowException('You do not have permission to approve this item.');
         }
@@ -75,21 +63,26 @@ final class MakerCheckerGate
     }
 
     /**
-     * Publication requires an approval by a different user than the author.
-     * The publisher's identity does not matter beyond holding the publish
-     * permission (checked by the policy): maker and checker must be two
-     * different people, whichever of them clicks Publish.
+     * Publication requires a valid approval for the CURRENT content, or
+     * an actor who holds the approve permission: their publish IS the
+     * approval, and the caller records it on the record.
+     *
+     * @param  bool  $contentApproved  whether an existing approval still
+     *                                 covers the content about to be published (false when the content
+     *                                 was changed after the approval was given)
      *
      * @throws ValidationException
      */
-    public function assertPublishable(InvestorDocument|Committee $record, string $field = 'data.title'): void
+    public function assertPublishable(InvestorDocument|Committee $record, User $actor, bool $contentApproved = true, string $field = 'data.publication_status'): void
     {
-        if ($record->isApproved()) {
+        $approved = $contentApproved && $record->isApproved();
+
+        if ($approved || $actor->can($this->approvePermission($record))) {
             return;
         }
 
         throw ValidationException::withMessages([
-            $field => 'This item needs approval by a different reviewer before it can be published. The author cannot approve it.',
+            $field => 'This item needs approval by a user with approval permission before it can be published.',
         ]);
     }
 

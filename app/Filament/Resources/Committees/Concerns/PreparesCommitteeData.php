@@ -19,10 +19,15 @@ trait PreparesCommitteeData
      * Normalise the form payload into persisted columns and enforce the
      * publication lifecycle independently of action visibility.
      *
-     * Maker-checker rules (see MakerCheckerGate): a brand-new committee
-     * cannot be created already published; changing the content of a
-     * published committee is refused unless the same save returns it to
-     * draft; editing an approved draft clears the approval.
+     * Maker-checker rules (see MakerCheckerGate, decided 2026-11-22):
+     * a user with the approve permission publishes directly: creating
+     * or editing no longer needs a separate approval step, and the
+     * approval is stamped on the record as they publish. A user without
+     * the approve permission cannot publish: a brand-new committee
+     * cannot be created already published, and publishing a draft needs
+     * an approver. Changing the content of a published committee is
+     * refused unless the same save returns it to draft; editing an
+     * approved draft clears the approval.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -64,6 +69,8 @@ trait PreparesCommitteeData
             $this->guardPublishedContentChange($data, $original);
         }
 
+        $this->stampApprovalOnPublish($actor, $data, $original);
+
         return $data;
     }
 
@@ -83,15 +90,47 @@ trait PreparesCommitteeData
             return;
         }
 
-        // A new record has no approval yet: it must be saved as a draft
-        // first, approved by a different reviewer, and then published.
+        // A new record has no approval yet. A user with the approve
+        // permission publishes it directly; anyone else must save it as a
+        // draft first, for an approver to approve and publish.
         if ($original === null) {
+            if ($actor->can(Permissions::COMMITTEES_APPROVE)) {
+                return;
+            }
+
             throw ValidationException::withMessages([
-                'data.publication_status' => 'Save the committee as a draft first. A different reviewer must approve it before it can be published.',
+                'data.publication_status' => 'Save the committee as a draft first. A user with approval permission must approve it before it can be published.',
             ]);
         }
 
-        app(MakerCheckerGate::class)->assertPublishable($original);
+        // An approval only covers the content it was given for: if the
+        // content changed since the approval, the approval no longer
+        // counts and only an approver may publish the new content.
+        $contentApproved = $original->isApproved() && ! $this->contentChanged($data, $original);
+
+        app(MakerCheckerGate::class)->assertPublishable($original, $actor, $contentApproved, 'data.publication_status');
+    }
+
+    /**
+     * Whether the normalised payload changes any stored content field
+     * (including the membership list).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function contentChanged(array $data, Committee $original): bool
+    {
+        $contentFields = ['name', 'slug', 'type', 'charter', 'display_order', 'chair_person_id'];
+
+        foreach ($contentFields as $field) {
+            if (($data[$field] ?? null) != $original->getAttribute($field)) {
+                return true;
+            }
+        }
+
+        $originalMembers = $original->members->pluck('id')->sort()->values()->all();
+        $newMembers = collect($data['members'] ?? [])->sort()->values()->all();
+
+        return $originalMembers !== $newMembers;
     }
 
     /**
@@ -99,25 +138,7 @@ trait PreparesCommitteeData
      */
     protected function guardPublishedContentChange(array &$data, Committee $original): void
     {
-        $contentFields = ['name', 'slug', 'type', 'charter', 'display_order', 'chair_person_id'];
-
-        $changed = false;
-
-        foreach ($contentFields as $field) {
-            if (($data[$field] ?? null) != $original->getAttribute($field)) {
-                $changed = true;
-                break;
-            }
-        }
-
-        $originalMembers = $original->members->pluck('id')->sort()->values()->all();
-        $newMembers = collect($data['members'] ?? [])->sort()->values()->all();
-
-        if ($originalMembers !== $newMembers) {
-            $changed = true;
-        }
-
-        if (! $changed) {
+        if (! $this->contentChanged($data, $original)) {
             return;
         }
 
@@ -138,6 +159,36 @@ trait PreparesCommitteeData
             $data['approved_by'] = null;
             $data['approved_at'] = null;
         }
+    }
+
+    /**
+     * When the save publishes the committee and the actor holds the approve
+     * permission, the publish IS the approval: record the actor as the
+     * approver, unless an approval for the unchanged content already
+     * stands (then the original approver is kept).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function stampApprovalOnPublish(User $actor, array &$data, ?Committee $original): void
+    {
+        if (($data['publication_status'] ?? null) !== PublicationStatus::Published->value) {
+            return;
+        }
+
+        if (! $actor->can(Permissions::COMMITTEES_APPROVE)) {
+            return;
+        }
+
+        $stillApproved = $original !== null
+            && $original->isApproved()
+            && ! $this->contentChanged($data, $original);
+
+        if ($stillApproved) {
+            return;
+        }
+
+        $data['approved_by'] = $actor->getKey();
+        $data['approved_at'] = now();
     }
 
     private function normalizeSlug(mixed $slug, string $name, ?Committee $original): string

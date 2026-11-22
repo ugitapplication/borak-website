@@ -6,6 +6,7 @@ use App\Enums\CommitteeType;
 use App\Enums\PublicationStatus;
 use App\Models\Committee;
 use App\Models\User;
+use App\Support\Permissions;
 use App\Support\Publishing\PublicationRecorder;
 use App\Support\Reviews\MakerCheckerGate;
 use App\Support\Reviews\ReviewWorkflowException;
@@ -88,7 +89,7 @@ class CommitteesTable
                     ->icon(Heroicon::OutlinedCheckBadge)
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalDescription('Approval records that a second person has checked this committee. The author cannot approve their own committee.')
+                    ->modalDescription('Approval records that a user with approval permission has checked this committee. The author may approve their own committee.')
                     ->visible(fn (Committee $record): bool => ! $record->trashed() && ! $record->isApproved())
                     ->authorize('approveReview')
                     ->action(function (Committee $record): void {
@@ -146,8 +147,11 @@ class CommitteesTable
                     ->action(function (Committee $record): void {
                         Gate::authorize('publish', $record);
 
+                        $actor = Auth::user();
+                        abort_unless($actor instanceof User, 403);
+
                         try {
-                            app(MakerCheckerGate::class)->assertPublishable($record);
+                            app(MakerCheckerGate::class)->assertPublishable($record, $actor);
                         } catch (ValidationException $exception) {
                             Notification::make()
                                 ->danger()
@@ -156,6 +160,16 @@ class CommitteesTable
                                 ->send();
 
                             return;
+                        }
+
+                        // Publishing by an approver IS the approval: record
+                        // it, so the published committee is never left
+                        // unapproved.
+                        if (! $record->isApproved() && $actor->can(Permissions::COMMITTEES_APPROVE)) {
+                            $record->forceFill([
+                                'approved_by' => $actor->getKey(),
+                                'approved_at' => now(),
+                            ])->save();
                         }
 
                         self::transition($record, PublicationStatus::Published, 'Committee published');

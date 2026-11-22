@@ -22,7 +22,8 @@ use Illuminate\Support\Str;
  * pivot — a director's name and biography live in exactly one place.
  * The charter is plain text written by the Company Secretary. Like
  * investor documents, a committee is maker-checker gated (MakerCheckerGate)
- * and is only public once published and approved by a different user.
+ * and is only public once published and approved by a user with approval
+ * permission.
  */
 class Committee extends Model
 {
@@ -152,10 +153,13 @@ class Committee extends Model
             && $this->published_at !== null;
     }
 
+    /**
+     * Approved by a user with approval permission — including the author
+     * themselves, when they hold that permission (see MakerCheckerGate).
+     */
     public function isApproved(): bool
     {
         return $this->approved_by !== null
-            && $this->approved_at !== null
-            && (int) $this->approved_by !== (int) $this->created_by;
+            && $this->approved_at !== null;
     }
 }
