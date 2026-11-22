@@ -41,6 +41,8 @@ export interface PageDocument {
     content_type: string;
     content_version: number;
     template: string | null;
+    /** Publication status from the backend (`draft` | `scheduled` | `published`). */
+    status: string;
   };
   blocks: BlockNode[];
 }

@@ -87,7 +87,7 @@ class InvestorDocumentForm
                             ->default(false),
                     ]),
                 Section::make('Publication')
-                    ->description('Drafts and unpublished documents never appear on the public site. A document needs approval by a different reviewer before it can be published.')
+                    ->description('Drafts and unpublished documents never appear on the public site. A document needs approval by a user with approval permission before it can be published.')
                     ->schema([
                         Select::make('publication_status')
                             ->label('Publication status')
@@ -96,7 +96,7 @@ class InvestorDocumentForm
                             ->required()
                             ->native(false)
                             ->helperText(fn (): string => self::canPublish()
-                                ? 'Publish only after a different reviewer has approved this document.'
+                                ? 'Publishing this document records your approval.'
                                 : 'You can save drafts. A user with publish permission must publish the document after approval.'),
                     ]),
             ]);

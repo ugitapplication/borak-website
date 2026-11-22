@@ -1,19 +1,22 @@
 /**
- * EditorShell — the Visual Editor workspace layout.
+ * EditorShell — the Visual Editor workspace layout, in the Demo 2
+ * (EstateCraft) style: a slim top bar, a card-based block library on the
+ * left, a full-height canvas in the center, and a Block / Page & SEO
+ * inspector on the right.
  *
- * Three-panel enterprise editor interface:
- *   - Left: Layer tree
- *   - Center: Canvas with block rendering and selection
- *   - Right: Inspector (working property editor)
- *   - Top: Toolbar with undo/redo, viewport controls, add block,
- *     save/autosave, preview, submit for review, publish, review status
+ * Wiring is unchanged from the previous shell: document/manifest loading,
+ * save, autosave, preview snapshot, review workflow, revisions and
+ * restore all call the same endpoints with the same payloads.
  *
- * VE-5: Connects local editing to the Laravel CMS via authenticated API
- * endpoints. Save, autosave, preview snapshot, review workflow and
- * publication are all real backend actions.
+ * Two behaviour fixes ride along with the redesign:
+ *  - Autosave actually saves now. The old `scheduleAutosave` only armed
+ *    a timer that cleared itself, so edits silently never autosaved and
+ *    the canvas (which renders the saved page) never showed them.
+ *  - The canvas remounts after every successful save, so it shows the
+ *    page as saved instead of staying frozen on its first load.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   BlockManifest,
   BlockManifestEntry,
@@ -36,10 +39,10 @@ import {
   fetchReviewStatus,
 } from '@/lib/api';
 import { Toolbar } from './Toolbar';
-import { LayerTree } from './LayerTree';
 import { Canvas } from './Canvas';
 import { Inspector } from './inspector/PropertyInspector';
 import { AddBlockMenu } from './AddBlockMenu';
+import { BlockLibrary, type LeftTab } from './BlockLibrary';
 
 interface EditorShellProps {
   documentUrl: string;
@@ -58,14 +61,6 @@ interface EditorShellProps {
   restoreUrl?: string;
   entitiesUrl?: string;
 }
-
-type LeftTab = 'blocks' | 'patterns' | 'layers';
-
-const LEFT_TABS: Array<{ id: LeftTab; label: string }> = [
-  { id: 'blocks', label: 'Blocks' },
-  { id: 'patterns', label: 'Patterns' },
-  { id: 'layers', label: 'Layers' },
-];
 
 export function EditorShell({
   documentUrl,
@@ -109,6 +104,7 @@ export function EditorShell({
     saveStatus,
     dirty,
     save,
+    autosave,
     scheduleAutosave,
     clearConflict,
   } = useDocument();
@@ -118,6 +114,8 @@ export function EditorShell({
   });
   const [zoom, setZoom] = useState(100);
   const [leftTab, setLeftTab] = useState<LeftTab>('blocks');
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [manifest, setManifest] = useState<BlockManifest | null>(null);
   // VE-5 workflow state
@@ -127,33 +125,15 @@ export function EditorShell({
   const [isRequestingChanges, setIsRequestingChanges] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
-  const selectedBlockRef = useRef<HTMLDivElement>(null);
+  // Incremented after every successful save so the canvas iframe remounts
+  // and renders the page as saved.
+  const [canvasReloadKey, setCanvasReloadKey] = useState(0);
 
   const canvasWidth = Math.round((VIEWPORT_SIZES[viewport.device] * zoom) / 100);
 
   const manifestBlocks: BlockManifestEntry[] = manifest?.blocks ?? [];
   const manifestPatterns: PatternDef[] = manifest?.patterns ?? [];
   const manifestStarters: PatternDef[] = manifest?.starters ?? [];
-
-  // Group manifest blocks by category, preserving manifest order.
-  // 'column' is excluded from quick-add: it is only valid inside a Columns
-  // block, and this list always inserts at root. It stays available in the
-  // Add block modal, where a parent can be chosen.
-  const blocksByCategory = useMemo(() => {
-    const groups: Array<{ category: string; entries: BlockManifestEntry[] }> = [];
-    for (const entry of manifestBlocks) {
-      if (entry.type === 'column') {
-        continue;
-      }
-      let group = groups.find((g) => g.category === entry.category);
-      if (!group) {
-        group = { category: entry.category, entries: [] };
-        groups.push(group);
-      }
-      group.entries.push(entry);
-    }
-    return groups;
-  }, [manifestBlocks]);
 
   // Warn before leaving with unsaved changes. The listener is only
   // attached while the document is dirty and removed on unmount.
@@ -221,23 +201,40 @@ export function EditorShell({
     }
   }, [blocks]);
 
-  // VE-5: Autosave — debounced save when the document changes.
-  // Runs after every render where dirty is true; the debounce in
-  // scheduleAutosave coalesces rapid changes. We only trigger the
-  // actual save when the timer fires, not on every change.
+  // VE-5: Autosave — debounced save when the document changes. The
+  // callback runs the actual save when the timer fires, then refreshes
+  // the canvas so it shows the page as saved.
   useEffect(() => {
     if (!dirty || saveStatus.saving || saveStatus.conflict || !documentLoaded) {
       return;
     }
 
-    scheduleAutosave();
-  }, [dirty, saveStatus.saving, saveStatus.conflict, scheduleAutosave, documentLoaded]);
+    scheduleAutosave(() => {
+      void autosave(saveUrl, saveStatus.etag ?? null).then((ok) => {
+        if (ok) {
+          setCanvasReloadKey((k) => k + 1);
+        }
+      });
+    });
+  }, [
+    dirty,
+    saveStatus.saving,
+    saveStatus.conflict,
+    saveStatus.etag,
+    scheduleAutosave,
+    documentLoaded,
+    autosave,
+    saveUrl,
+  ]);
 
   const handleSave = useCallback(async () => {
     if (saveStatus.saving || saveStatus.conflict) {
       return;
     }
-    await save(saveUrl, saveStatus.etag ?? null);
+    const ok = await save(saveUrl, saveStatus.etag ?? null);
+    if (ok) {
+      setCanvasReloadKey((k) => k + 1);
+    }
   }, [save, saveUrl, saveStatus.saving, saveStatus.conflict, saveStatus.etag]);
 
   // VE-5: Handle submit for review.
@@ -346,6 +343,9 @@ export function EditorShell({
           content_type: editorDocument.page.content_type,
           content_version: editorDocument.page.content_version,
           template: editorDocument.page.template,
+          // Sent for completeness; the snapshot endpoint validates only
+          // its known page keys and ignores the status.
+          status: editorDocument.page.status,
         },
         blocks: editorDocument.blocks,
       });
@@ -410,6 +410,7 @@ export function EditorShell({
   const handleReloadDocument = useCallback(async () => {
     const docData = await fetchDocument(documentUrl);
     loadDocument(docData);
+    setCanvasReloadKey((k) => k + 1);
   }, [documentUrl, loadDocument]);
 
   // Insert one pattern block (and its children, recursively) using the
@@ -456,10 +457,26 @@ export function EditorShell({
     }
   }
 
+  const handleToggleLeft = useCallback(
+    (tab: LeftTab) => {
+      if (leftOpen && leftTab === tab) {
+        setLeftOpen(false);
+      } else {
+        setLeftTab(tab);
+        setLeftOpen(true);
+      }
+    },
+    [leftOpen, leftTab]
+  );
+
+  const pageStatus = editorDocument?.page.status ?? 'draft';
+  const pageSlug = editorDocument?.page.slug ?? '';
+
   return (
-    <div className="flex flex-col h-screen bg-gray-100">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#F4F4F2]">
       <Toolbar
         pageTitle={pageTitle}
+        pageStatus={pageStatus}
         saveStatus={saveStatus}
         dirty={dirty}
         viewport={viewport}
@@ -486,6 +503,11 @@ export function EditorShell({
         revisionsUrl={revisionsUrl}
         restoreUrl={restoreUrl}
         onReloadDocument={handleReloadDocument}
+        leftTab={leftTab}
+        leftOpen={leftOpen}
+        onToggleLeft={handleToggleLeft}
+        rightOpen={rightOpen}
+        onToggleRight={() => setRightOpen((v) => !v)}
       />
 
       {publishError && (
@@ -502,189 +524,56 @@ export function EditorShell({
         availableParents={availableParents}
       />
 
-      <div className="flex-1 flex overflow-hidden">
-        <aside className="w-72 border-r border-gray-200 bg-white flex flex-col z-10">
-          <div className="flex border-b border-gray-200" role="tablist">
-            {LEFT_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={leftTab === tab.id}
-                onClick={() => setLeftTab(tab.id)}
-                className={`flex-1 px-2 py-2 text-xs font-medium ${
-                  leftTab === tab.id
-                    ? 'text-blue-700 border-b-2 border-blue-600'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+      <div className="flex-1 flex overflow-hidden relative">
+        {leftOpen && (
+          <BlockLibrary
+            leftTab={leftTab}
+            onLeftTabChange={setLeftTab}
+            manifestBlocks={manifestBlocks}
+            manifestPatterns={manifestPatterns}
+            manifestStarters={manifestStarters}
+            blocks={blocks}
+            childrenByParent={childrenByParent}
+            selectedBlockId={selection.blockId ?? null}
+            onSelectBlock={selectBlock}
+            onRemoveBlock={removeBlock}
+            onMoveBlock={moveBlock}
+            onAddBlock={(type) => handleAddBlock(type, null)}
+            onInsertPattern={handleInsertPattern}
+          />
+        )}
 
-          <div className="flex-1 overflow-y-auto min-h-0">
-            {leftTab === 'layers' && (
-              <LayerTree
-                blocks={blocks}
-                childrenByParent={childrenByParent}
-                selectedBlockId={selection.blockId ?? null}
-                onSelect={selectBlock}
-                onRemove={removeBlock}
-                onMove={moveBlock}
-              />
-            )}
-
-            {leftTab === 'blocks' && (
-              <div className="p-2 space-y-4">
-                {blocksByCategory.length === 0 && (
-                  <p className="p-2 text-sm text-gray-400 text-center">
-                    No blocks in the manifest.
-                  </p>
-                )}
-                {blocksByCategory.map((group) => (
-                  <div key={group.category}>
-                    <p className="px-2 py-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                      {group.category}
-                    </p>
-                    <div className="space-y-1">
-                      {group.entries.map((entry) => (
-                        <button
-                          key={entry.type}
-                          type="button"
-                          className="w-full flex items-center gap-3 px-3 py-2 text-left rounded-md border border-transparent hover:bg-gray-50 hover:border-gray-200 transition-colors"
-                          onClick={() => handleAddBlock(entry.type, null)}
-                          title={entry.description}
-                        >
-                          <div className="flex-1 min-w-0">
-                            <span className="text-sm font-medium text-gray-900 truncate block">
-                              {entry.label}
-                            </span>
-                            <p className="text-[10px] text-gray-500 truncate mt-0.5">
-                              {entry.description}
-                            </p>
-                          </div>
-                          <span className="text-[10px] text-gray-400 font-mono">
-                            {entry.type}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-                <p className="px-2 text-[10px] text-gray-400">
-                  Column blocks live inside a Columns block — use Add block
-                  to place one under a Columns parent.
-                </p>
-              </div>
-            )}
-
-            {leftTab === 'patterns' && (
-              <div className="p-2 space-y-4">
-                {manifestStarters.length > 0 && (
-                  <div>
-                    <p className="px-2 py-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                      Starters
-                    </p>
-                    <p className="px-2 pb-2 text-[11px] text-gray-500">
-                      Starters are designed for an empty page.
-                      {blocks.length === 0
-                        ? ' This page is empty, so inserting a starter fills it.'
-                        : ' This page already has blocks, so a starter is inserted like a normal pattern.'}
-                    </p>
-                    <div className="space-y-2">
-                      {manifestStarters.map((pattern) => (
-                        <div
-                          key={pattern.key}
-                          className="border border-blue-200 bg-blue-50/50 rounded-md p-3"
-                        >
-                          <p className="text-sm font-medium text-gray-900">
-                            {pattern.label}
-                            <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
-                              Starter
-                            </span>
-                          </p>
-                          <p className="text-[11px] text-gray-500 mt-0.5">
-                            {pattern.description}
-                          </p>
-                          <button
-                            type="button"
-                            className="mt-2 px-2.5 py-1 text-xs bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                            onClick={() => handleInsertPattern(pattern)}
-                          >
-                            Insert
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {manifestPatterns.length > 0 && (
-                  <div>
-                    <p className="px-2 py-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                      Patterns
-                    </p>
-                    <div className="space-y-2">
-                      {manifestPatterns.map((pattern) => (
-                        <div
-                          key={pattern.key}
-                          className="border border-gray-200 rounded-md p-3"
-                        >
-                          <p className="text-sm font-medium text-gray-900">
-                            {pattern.label}
-                          </p>
-                          <p className="text-[11px] text-gray-500 mt-0.5">
-                            {pattern.description}
-                          </p>
-                          <button
-                            type="button"
-                            className="mt-2 px-2.5 py-1 text-xs bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"
-                            onClick={() => handleInsertPattern(pattern)}
-                          >
-                            Insert
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {manifestStarters.length === 0 &&
-                  manifestPatterns.length === 0 && (
-                    <p className="p-2 text-sm text-gray-400 text-center">
-                      No patterns available.
-                    </p>
-                  )}
-              </div>
-            )}
-          </div>
-        </aside>
-
-        <main className="flex-1 relative min-w-0 bg-white">
-          <div
-            ref={selectedBlockRef}
-            className="absolute inset-0 flex items-center justify-center"
-          >
-            <Canvas
-              blocks={blocks}
-              selectedBlockId={selection.blockId ?? null}
-              canvasWidth={canvasWidth}
-              isLoading={isLoading}
-              error={error}
-              selectedBlockRef={selectedBlockRef}
-              previewEmbedUrl={previewEmbedUrl}
-            />
-          </div>
+        <main
+          className="flex-1 min-w-0 flex flex-col"
+          onClick={() => selectBlock(null)}
+        >
+          <Canvas
+            blocks={blocks}
+            selectedBlockId={selection.blockId ?? null}
+            canvasWidth={canvasWidth}
+            isLoading={isLoading}
+            error={error}
+            previewEmbedUrl={previewEmbedUrl}
+            reloadKey={canvasReloadKey}
+            dirty={dirty}
+            pageSlug={pageSlug}
+            viewport={viewport}
+          />
         </main>
 
-        <aside className="w-80 border-l border-gray-200 bg-white flex flex-col z-10">
-          <Inspector
-            selectedBlock={selectedBlock ?? null}
-            onUpdateConfig={updateBlockConfig}
-            onUpdateEnabled={updateBlockEnabled}
-            mediaUrl={mediaUrl}
-            entitiesUrl={entitiesUrl}
-          />
-        </aside>
+        {rightOpen && (
+          <aside className="w-[316px] shrink-0 flex flex-col z-10">
+            <Inspector
+              selectedBlock={selectedBlock ?? null}
+              onUpdateConfig={updateBlockConfig}
+              onUpdateEnabled={updateBlockEnabled}
+              mediaUrl={mediaUrl}
+              entitiesUrl={entitiesUrl}
+              manifest={manifestBlocks}
+              page={editorDocument?.page ?? null}
+            />
+          </aside>
+        )}
       </div>
     </div>
   );
