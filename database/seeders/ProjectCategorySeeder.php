@@ -15,15 +15,21 @@ class ProjectCategorySeeder extends Seeder
         return [
             'residential' => ['name' => 'Residential', 'sort_order' => 10],
             'commercial' => ['name' => 'Commercial', 'sort_order' => 20],
-            'shopping-retail' => ['name' => 'Shopping / Retail', 'sort_order' => 30],
-            'hospitality' => ['name' => 'Hospitality', 'sort_order' => 40],
-            'mixed-use' => ['name' => 'Mixed-use', 'sort_order' => 50],
+            // Added in Phase 0 (plan §8 Q11 default, per HASAN 2026-11-22):
+            // Land and Condominium are project types the company sells.
+            // Sales still to confirm the full list; categories remain
+            // editable/deletable from admin afterwards.
+            'land' => ['name' => 'Land', 'sort_order' => 30],
+            'condominium' => ['name' => 'Condominium', 'sort_order' => 40],
+            'shopping-retail' => ['name' => 'Shopping / Retail', 'sort_order' => 50],
+            'hospitality' => ['name' => 'Hospitality', 'sort_order' => 60],
+            'mixed-use' => ['name' => 'Mixed-use', 'sort_order' => 70],
             'other' => ['name' => 'Other', 'sort_order' => 99],
         ];
     }
 
     /**
-     * Seed the six approved project categories. Re-running never clobbers
+     * Seed the eight approved project categories. Re-running never clobbers
      * admin-managed edits made in the panel.
      */
     public function run(): void

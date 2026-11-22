@@ -233,6 +233,12 @@ class ProjectForm
                                     ->defaultItems(0)
                                     ->helperText('Any specification that is not a core field: structural engineer, lift count, generator capacity, RAJUK reference, etc. Do not duplicate core fields.')
                                     ->columnSpanFull(),
+                                Textarea::make('internal_source_note')
+                                    ->label('Internal source note')
+                                    ->rows(2)
+                                    ->maxLength(1000)
+                                    ->columnSpanFull()
+                                    ->helperText('For the team only — never shown publicly. Record where these details came from, e.g. "Source: borakbd.com/projects.html". Leave a field blank instead of guessing it.'),
                             ])
                             ->columns(2),
                         Tab::make('Construction Progress')

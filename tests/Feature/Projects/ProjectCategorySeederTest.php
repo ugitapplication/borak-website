@@ -18,12 +18,12 @@ class ProjectCategorySeederTest extends TestCase
         $categories = ProjectCategory::query()->ordered()->get(['slug', 'name']);
 
         $this->assertSame(
-            ['residential', 'commercial', 'shopping-retail', 'hospitality', 'mixed-use', 'other'],
+            ['residential', 'commercial', 'land', 'condominium', 'shopping-retail', 'hospitality', 'mixed-use', 'other'],
             $categories->pluck('slug')->all(),
         );
 
         $this->assertSame(
-            ['Residential', 'Commercial', 'Shopping / Retail', 'Hospitality', 'Mixed-use', 'Other'],
+            ['Residential', 'Commercial', 'Land', 'Condominium', 'Shopping / Retail', 'Hospitality', 'Mixed-use', 'Other'],
             $categories->pluck('name')->all(),
         );
     }
@@ -33,7 +33,7 @@ class ProjectCategorySeederTest extends TestCase
         $this->seed(ProjectCategorySeeder::class);
         $this->seed(ProjectCategorySeeder::class);
 
-        $this->assertSame(6, ProjectCategory::query()->count());
+        $this->assertSame(8, ProjectCategory::query()->count());
 
         ProjectCategory::query()->where('slug', 'residential')->update(['name' => 'Residential (Edited)']);
 
@@ -49,7 +49,7 @@ class ProjectCategorySeederTest extends TestCase
     {
         $this->seed(ProjectCategorySeeder::class);
 
-        $this->assertSame(6, ProjectCategory::query()->active()->count());
-        $this->assertSame(6, ProjectCategory::query()->count());
+        $this->assertSame(8, ProjectCategory::query()->active()->count());
+        $this->assertSame(8, ProjectCategory::query()->count());
     }
 }

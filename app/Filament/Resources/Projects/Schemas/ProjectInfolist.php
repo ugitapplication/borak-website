@@ -198,6 +198,10 @@ class ProjectInfolist
                             ->label('Canonical URL')
                             ->placeholder('Uses the project public URL')
                             ->columnSpanFull(),
+                        TextEntry::make('internal_source_note')
+                            ->label('Internal source note')
+                            ->placeholder('No source recorded')
+                            ->columnSpanFull(),
                     ])
                     ->columns(2)
                     ->collapsible(),
