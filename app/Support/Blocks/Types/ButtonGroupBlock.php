@@ -37,13 +37,15 @@ final class ButtonGroupBlock extends Block
 
     public function icon(): Heroicon
     {
-        return Heroicon::OutlinedSquares;
+        return Heroicon::OutlinedSquares2x2;
     }
 
     public function defaultConfig(): array
     {
         return [
-            'buttons' => [],
+            'buttons' => [
+                ['label' => 'Learn more', 'url' => '/contact'],
+            ],
             'align' => 'left',
         ];
     }

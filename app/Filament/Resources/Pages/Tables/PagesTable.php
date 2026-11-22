@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Pages\Tables;
 
 use App\Enums\PageStatus;
 use App\Models\Page;
+use App\Support\Documents\PageDocumentValidator;
 use App\Support\Pages\PageDuplicator;
 use App\Support\Publishing\PublicationRecorder;
 use Filament\Actions\Action;
@@ -20,6 +21,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class PagesTable
 {
@@ -127,6 +129,29 @@ class PagesTable
                     ->authorize('publish')
                     ->action(function (Page $record): void {
                         Gate::authorize('publish', $record);
+
+                        // Draft saves are lenient, so a blocks page may hold
+                        // incomplete blocks — but nothing may go public until
+                        // every enabled block is complete.
+                        if ($record->content_type === Page::CONTENT_TYPE_BLOCKS) {
+                            try {
+                                app(PageDocumentValidator::class)->assertBlocksPublishable(
+                                    $record->blocks()->get()->map(static fn ($block): array => [
+                                        'block_type' => (string) $block->block_type,
+                                        'config' => is_array($block->config) ? $block->config : [],
+                                        'is_enabled' => (bool) $block->is_enabled,
+                                    ])->all(),
+                                );
+                            } catch (ValidationException $exception) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Publication blocked')
+                                    ->body(collect($exception->errors())->flatten()->first())
+                                    ->send();
+
+                                return;
+                            }
+                        }
 
                         $beforeStatus = $record->status->value;
                         $beforePublishedAt = $record->published_at;

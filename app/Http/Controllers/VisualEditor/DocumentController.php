@@ -197,6 +197,11 @@ final class DocumentController extends Controller
             return response()->json([
                 'message' => $e->getMessage(),
             ], 422);
+        } catch (ValidationException $e) {
+            // The completeness gate (incomplete blocks) reports here.
+            return response()->json([
+                'message' => $e->errors(),
+            ], 422);
         }
     }
 

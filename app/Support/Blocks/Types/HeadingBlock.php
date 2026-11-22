@@ -36,13 +36,13 @@ final class HeadingBlock extends Block
 
     public function icon(): Heroicon
     {
-        return Heroicon::OutlinedBars;
+        return Heroicon::OutlinedBars3;
     }
 
     public function defaultConfig(): array
     {
         return [
-            'text' => '',
+            'text' => 'Add a heading here.',
             'level' => 'h2',
             'align' => 'left',
         ];

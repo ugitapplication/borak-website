@@ -43,7 +43,7 @@ final class ListBlock extends Block
     public function defaultConfig(): array
     {
         return [
-            'items' => [],
+            'items' => ['Add your first item here.'],
             'style' => 'bullet',
         ];
     }

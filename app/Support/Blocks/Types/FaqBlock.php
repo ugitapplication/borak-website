@@ -44,7 +44,9 @@ final class FaqBlock extends Block
     {
         return [
             'heading' => null,
-            'items' => [],
+            'items' => [
+                ['question' => 'Add your first question here.', 'answer' => 'Add the answer here.'],
+            ],
         ];
     }
 

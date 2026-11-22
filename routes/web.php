@@ -254,6 +254,7 @@ Route::get('/api/visual-editor/manifest', ManifestController::class)
 */
 
 use App\Http\Controllers\VisualEditor\MediaController;
+use App\Http\Controllers\VisualEditor\MediaUploadController;
 
 Route::post('/api/visual-editor/pages/{page}/save', [DocumentController::class, 'save'])
     ->middleware([
@@ -359,6 +360,20 @@ Route::get('/api/visual-editor/media', MediaController::class)
         FilamentAuthenticate::class,
     ])
     ->name('api.visual-editor.media');
+
+Route::post('/api/visual-editor/media/upload', [MediaUploadController::class, 'upload'])
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('api.visual-editor.media.upload');
+
+Route::post('/api/visual-editor/media/from-url', [MediaUploadController::class, 'fromUrl'])
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('api.visual-editor.media.from-url');
 
 /*
 |--------------------------------------------------------------------------

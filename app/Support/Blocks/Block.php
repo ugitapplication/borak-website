@@ -228,7 +228,26 @@ abstract class Block
      *
      * @throws ValidationException
      */
-    final public function validatedConfig(array $config): array
+    /**
+     * Validate a block config against this block's rules.
+     *
+     * Strict mode (default) is the completeness check: every required
+     * field must be filled. Lenient mode is for draft saves — a block the
+     * author has just added is usually half-filled, and a draft must be
+     * saveable in that state. Lenient mode still enforces structure
+     * (supported keys, types, formats, value ranges) and still refuses
+     * unusable media references; it only excuses emptiness: blank values
+     * are dropped before validation and `required` becomes `sometimes`,
+     * so an empty field is skipped rather than rejected. Semantic checks
+     * (visible-text and half-filled-pair rules) are skipped for drafts
+     * and run again in strict mode. Completeness is enforced where it
+     * matters — before anything can be submitted for review or published
+     * — by PageDocumentValidator::assertBlocksPublishable().
+     *
+     * Lenient mode returns the merged config unchanged (empties kept),
+     * so the stored draft is exactly what the editor sent.
+     */
+    final public function validatedConfig(array $config, bool $strict = true): array
     {
         $merged = array_merge($this->defaultConfig(), $config);
 
@@ -244,7 +263,37 @@ abstract class Block
             ]);
         }
 
-        $validator = Validator::make($merged, $this->rules());
+        $rules = $this->rules();
+
+        if (! $strict) {
+            $rules = $this->lenientRules($rules);
+            $checkable = $this->stripBlankLeaves($merged);
+
+            $validator = Validator::make($checkable, $rules);
+
+            if ($validator->fails()) {
+                throw ValidationException::withMessages([
+                    self::VALIDATION_KEY => sprintf(
+                        '%s%s',
+                        $this->errorPrefix($merged),
+                        collect($validator->errors()->all())->implode(' '),
+                    ),
+                ]);
+            }
+
+            $this->assertMediaIsUsable($merged);
+
+            // Semantic checks are skipped for drafts: every one of them
+            // is either an emptiness check (Rich Text needs visible text,
+            // Editorial needs body copy) or a half-filled-pair check (a
+            // CTA label without its URL yet) — exactly the states a draft
+            // is legitimately in mid-edit. They run again, strictly, at
+            // submit-for-review and publish, so nothing incomplete can
+            // reach the public site.
+            return $this->sanitizeConfig($merged);
+        }
+
+        $validator = Validator::make($merged, $rules);
 
         if ($validator->fails()) {
             throw ValidationException::withMessages([
@@ -263,6 +312,54 @@ abstract class Block
         $this->assertSemantics($validated);
 
         return $this->sanitizeConfig($validated);
+    }
+
+    /**
+     * Lenient rules: `required` becomes `sometimes` at every level, so a
+     * missing or blank field is skipped instead of rejected. Types,
+     * formats, value ranges and array `max` limits still apply to
+     * whatever is present.
+     *
+     * @param  array<string, array<int, mixed>>  $rules
+     * @return array<string, array<int, mixed>>
+     */
+    private function lenientRules(array $rules): array
+    {
+        foreach ($rules as $field => $fieldRules) {
+            $rules[$field] = array_map(
+                static fn (mixed $rule): mixed => $rule === 'required' ? 'sometimes' : $rule,
+                $fieldRules,
+            );
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Recursively drop blank leaves (empty strings, null, empty arrays)
+     * so lenient validation only sees values that are actually present.
+     * `false` and `0` are real values and are kept.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    private function stripBlankLeaves(array $config): array
+    {
+        $kept = [];
+
+        foreach ($config as $key => $value) {
+            if (is_array($value)) {
+                $value = $this->stripBlankLeaves($value);
+            }
+
+            if (blank($value)) {
+                continue;
+            }
+
+            $kept[$key] = $value;
+        }
+
+        return $kept;
     }
 
     /**

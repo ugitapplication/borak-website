@@ -42,7 +42,7 @@ final class QuoteBlock extends Block
     public function defaultConfig(): array
     {
         return [
-            'text' => '',
+            'text' => 'Add a customer quote here.',
             'attribution' => null,
             'cite_url' => null,
         ];
