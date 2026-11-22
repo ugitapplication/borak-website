@@ -57,8 +57,8 @@ final class SeoService
             description: $page->seoDescription() ?? $this->settings->seoDescription(),
             canonical: $page->canonicalUrl(),
             ogType: $page->isHomepage() ? 'website' : 'article',
-            ogImage: $ogImage?->url,
-            ogImageAlt: $ogImage?->alt,
+            ogImage: $ogImage['url'] ?? null,
+            ogImageAlt: $ogImage['alt'] ?? null,
             structuredData: $this->withOrganization([
                 $this->breadcrumbs([
                     ['name' => $page->seoTitle(), 'item' => $page->canonicalUrl()],
