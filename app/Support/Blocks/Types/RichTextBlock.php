@@ -44,7 +44,10 @@ final class RichTextBlock extends Block
     public function defaultConfig(): array
     {
         return [
-            'content' => '',
+            // Placeholder copy: a fresh block must save cleanly, so the
+            // default is valid copy the author replaces (see also the
+            // matching BLOCK_DEFAULTS in the visual editor).
+            'content' => 'Add your text here.',
         ];
     }
 

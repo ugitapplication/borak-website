@@ -41,7 +41,7 @@ final class MapBlock extends Block
     public function defaultConfig(): array
     {
         return [
-            'address' => '',
+            'address' => 'Dhaka, Bangladesh',
             'zoom' => 15,
         ];
     }

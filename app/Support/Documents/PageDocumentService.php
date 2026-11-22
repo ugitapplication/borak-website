@@ -67,7 +67,11 @@ final class PageDocumentService
         // Validate the full document tree before touching the database.
         $this->validator->validateDocument($page, $blocks);
 
-        // Validate each block's config and design through its definition.
+        // Draft saves are lenient: a block the author has just added is
+        // usually half-filled, and a draft must be saveable in that state.
+        // Structure (types, formats, ranges) is still enforced; only
+        // emptiness is excused. Completeness is enforced at
+        // submit-for-review by assertBlocksPublishable().
         $validatedBlocks = [];
 
         foreach ($blocks as $index => $block) {
@@ -75,6 +79,7 @@ final class PageDocumentService
                 $block['block_type'],
                 $block['config'] ?? [],
                 $block['design'] ?? null,
+                strict: false,
             );
 
             $validatedBlocks[] = array_merge($block, [
@@ -263,6 +268,22 @@ final class PageDocumentService
 
         if ($branchHead->latestDecision() === ReviewDecision::Submitted) {
             throw new ReviewWorkflowException('This branch is already awaiting review.');
+        }
+
+        // Completeness gate: draft saves are lenient, so an incomplete
+        // block can sit in the draft — but nothing may enter review (and
+        // therefore nothing may publish) until every enabled block is
+        // complete. The branch head's snapshot is what is submitted, so
+        // that is what is validated. HTML pages have no blocks and skip
+        // this gate.
+        if ($page->content_type === Page::CONTENT_TYPE_BLOCKS) {
+            $snapshotBlocks = $branchHead->snapshot['blocks'] ?? null;
+
+            if (! is_array($snapshotBlocks)) {
+                throw new ReviewWorkflowException('This branch has no blocks to submit.');
+            }
+
+            $this->validator->assertBlocksPublishable($snapshotBlocks);
         }
 
         return $this->reviews->submit($page, $actor, $summary, $branchHead);

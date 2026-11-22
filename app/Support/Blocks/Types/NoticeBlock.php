@@ -48,7 +48,7 @@ final class NoticeBlock extends Block
     {
         return [
             'eyebrow' => null,
-            'body' => '',
+            'body' => 'Add an important notice here.',
             'tone' => 'brass',
             'cta_label' => null,
             'cta_url' => null,

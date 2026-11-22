@@ -154,6 +154,27 @@ class Phase3BlocksTest extends TestCase
         $this->assertSame('https://vimeo.com/123456789', $video['url']);
     }
 
+    public function test_fresh_block_defaults_save_cleanly(): void
+    {
+        // A block fresh from the library must save: its defaults are valid
+        // placeholder copy — except the four types that need real input
+        // (an image, a gallery, a project list, a video URL), which are
+        // excused by lenient draft saves instead.
+        $needsRealInput = ['image', 'gallery', 'project_grid', 'video'];
+
+        foreach (app(BlockRegistry::class)->all() as $type => $definition) {
+            $defaults = $definition->defaultConfig();
+
+            if (! in_array($type, $needsRealInput, true)) {
+                $validated = $definition->validatedConfig($defaults);
+                $this->assertIsArray($validated, "Fresh [{$type}] defaults must pass strict validation.");
+            }
+
+            $lenient = $definition->validatedConfig($defaults, strict: false);
+            $this->assertIsArray($lenient, "Fresh [{$type}] defaults must pass lenient validation.");
+        }
+    }
+
     public function test_phase3_blocks_reject_unknown_configuration_keys(): void
     {
         $image = Media::factory()->public()->create();

@@ -9,11 +9,13 @@ use App\Models\CompanyProfile;
 use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
+use App\Support\Documents\PageDocumentValidator;
 use App\Support\Reviews\ReviewIntegrity;
 use BackedEnum;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -146,6 +148,30 @@ final class ScheduledPublisher
                                 ]);
 
                                 return 'blocked';
+                            }
+
+                            // Draft saves are lenient, so a scheduled blocks
+                            // page may hold incomplete blocks — the scheduler
+                            // must not publish those. Block and log, the
+                            // same as a pending review approval.
+                            if ($fresh instanceof Page && $fresh->content_type === Page::CONTENT_TYPE_BLOCKS) {
+                                try {
+                                    app(PageDocumentValidator::class)->assertBlocksPublishable(
+                                        $fresh->blocks()->get()->map(static fn ($block): array => [
+                                            'block_type' => (string) $block->block_type,
+                                            'config' => is_array($block->config) ? $block->config : [],
+                                            'is_enabled' => (bool) $block->is_enabled,
+                                        ])->all(),
+                                    );
+                                } catch (ValidationException $exception) {
+                                    Log::warning('Scheduled publication blocked: incomplete blocks.', [
+                                        'model' => $modelClass,
+                                        'id' => $fresh->getKey(),
+                                        'errors' => $exception->errors(),
+                                    ]);
+
+                                    return 'blocked';
+                                }
                             }
 
                             $fresh->setAttribute($statusColumn, $publishedStatus);

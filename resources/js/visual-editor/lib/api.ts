@@ -44,6 +44,60 @@ export function apiHeaders(): HeadersInit {
   return headers;
 }
 
+/**
+ * Pull the human-readable reason out of a failed response, so the editor
+ * can show *why* an action failed instead of a bare status code. Our
+ * endpoints return either `{ message: "…" }` (workflow errors) or
+ * `{ message: { field: ["…"] } }` (validation errors); Laravel's default
+ * shape is `{ message: "…", errors: { field: ["…"] } }`. Falls back to the
+ * caller's generic message when the body carries nothing usable.
+ */
+async function readErrorMessage(
+  response: Response,
+  fallback: string,
+): Promise<string> {
+  const text = await response.text();
+
+  if (text === '') {
+    return fallback;
+  }
+
+  try {
+    const data = JSON.parse(text) as {
+      message?: unknown;
+      errors?: Record<string, unknown>;
+    };
+
+    if (typeof data.message === 'string' && data.message !== '') {
+      return data.message;
+    }
+
+    const fromObject = (value: unknown): string | null => {
+      if (typeof value !== 'object' || value === null) {
+        return null;
+      }
+
+      for (const entry of Object.values(value as Record<string, unknown>)) {
+        const messages = Array.isArray(entry) ? entry : [entry];
+        const first = messages.find(
+          (item): item is string => typeof item === 'string' && item !== '',
+        );
+        if (first !== undefined) {
+          return first;
+        }
+      }
+
+      return null;
+    };
+
+    return (
+      fromObject(data.message) ?? fromObject(data.errors) ?? fallback
+    );
+  } catch {
+    return fallback;
+  }
+}
+
 export async function fetchDocument(url: string): Promise<PageDocument> {
   const response = await fetch(url, {
     method: 'GET',
@@ -112,7 +166,12 @@ export async function saveDraft(
   }
 
   if (!response.ok) {
-    throw new Error(`Failed to save draft: ${response.status} ${response.statusText}`);
+    throw new Error(
+      await readErrorMessage(
+        response,
+        `Failed to save draft: ${response.status} ${response.statusText}`,
+      ),
+    );
   }
 
   return (await response.json()) as SaveDraftResponse;
@@ -175,7 +234,12 @@ export async function submitForReview(
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to submit for review: ${response.status} ${response.statusText}`);
+    throw new Error(
+      await readErrorMessage(
+        response,
+        `Failed to submit for review: ${response.status} ${response.statusText}`,
+      ),
+    );
   }
 
   return (await response.json()) as SubmitReviewResponse;
@@ -261,7 +325,12 @@ export async function publishPage(url: string): Promise<PublishResponse> {
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to publish: ${response.status} ${response.statusText}`);
+    throw new Error(
+      await readErrorMessage(
+        response,
+        `Failed to publish: ${response.status} ${response.statusText}`,
+      ),
+    );
   }
 
   return (await response.json()) as PublishResponse;
@@ -413,5 +482,74 @@ export async function fetchMedia(url: string, search?: string): Promise<MediaIte
   }
 
   const data = (await response.json()) as MediaResponse;
+  return data.media;
+}
+
+interface MediaUploadResponse {
+  media: MediaItem;
+}
+
+/**
+ * Upload one image file to the media library. The upload endpoint lives
+ * next to the list endpoint (`<mediaUrl>/upload`); the file is stored as
+ * public media through the central storage service.
+ */
+export async function uploadMedia(url: string, file: File): Promise<MediaItem> {
+  const headers = apiHeaders() as Record<string, string>;
+  // Let the browser set the multipart boundary; a JSON content type
+  // would break the FormData body.
+  delete headers['Content-Type'];
+
+  const body = new FormData();
+  body.append('file', file);
+
+  const response = await fetch(url + '/upload', {
+    method: 'POST',
+    headers,
+    credentials: 'same-origin',
+    body,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await readErrorMessage(
+        response,
+        `Failed to upload image: ${response.status} ${response.statusText}`,
+      ),
+    );
+  }
+
+  const data = (await response.json()) as MediaUploadResponse;
+  return data.media;
+}
+
+/**
+ * Import an image from a remote URL into the media library. The import
+ * endpoint lives next to the list endpoint (`<mediaUrl>/from-url`); the
+ * server downloads and re-validates the image before storing it as
+ * public media.
+ */
+export async function importMediaFromUrl(
+  url: string,
+  imageUrl: string,
+  altText?: string,
+): Promise<MediaItem> {
+  const response = await fetch(url + '/from-url', {
+    method: 'POST',
+    headers: apiHeaders(),
+    credentials: 'same-origin',
+    body: JSON.stringify({ url: imageUrl, altText: altText ?? null }),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await readErrorMessage(
+        response,
+        `Failed to add image from URL: ${response.status} ${response.statusText}`,
+      ),
+    );
+  }
+
+  const data = (await response.json()) as MediaUploadResponse;
   return data.media;
 }

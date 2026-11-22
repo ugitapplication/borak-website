@@ -55,7 +55,7 @@ final class PageDocumentValidator
      *
      * @throws ValidationException
      */
-    public function validateBlockPayload(string $blockType, array $config, ?array $design = null): array
+    public function validateBlockPayload(string $blockType, array $config, ?array $design = null, bool $strict = true): array
     {
         $definition = $this->registry->get($blockType);
 
@@ -76,12 +76,45 @@ final class PageDocumentValidator
             ]);
         }
 
-        $validatedConfig = $definition->validatedConfig($config);
+        $validatedConfig = $definition->validatedConfig($config, $strict);
 
         return [
             'config' => $validatedConfig,
             'design' => $design,
         ];
+    }
+
+    /**
+     * Strict completeness gate for publication. Every enabled block must
+     * satisfy its full rules (required fields included), and the page
+     * must have at least one enabled block. Draft saves are lenient —
+     * this is what keeps an incomplete block off the public site. Used
+     * by submit-for-review, the Pages table publish action, the
+     * publishability check and the scheduled publisher.
+     *
+     * @param  list<array{block_type: string, config?: array<string, mixed>, is_enabled?: bool}>  $blocks
+     *
+     * @throws ValidationException
+     */
+    public function assertBlocksPublishable(array $blocks): void
+    {
+        $enabled = array_values(array_filter(
+            $blocks,
+            static fn (array $block): bool => ($block['is_enabled'] ?? true) === true,
+        ));
+
+        if ($enabled === []) {
+            throw ValidationException::withMessages([
+                self::ERROR_KEY => 'Add at least one enabled block before publishing or submitting for review.',
+            ]);
+        }
+
+        foreach ($enabled as $block) {
+            $this->validateBlockPayload(
+                (string) ($block['block_type'] ?? ''),
+                is_array($block['config'] ?? null) ? $block['config'] : [],
+            );
+        }
     }
 
     /**

@@ -42,7 +42,9 @@ final class StatisticsBlock extends Block
     public function defaultConfig(): array
     {
         return [
-            'items' => [],
+            'items' => [
+                ['label' => 'Add a label here.', 'value' => '0', 'description' => null],
+            ],
         ];
     }
 
