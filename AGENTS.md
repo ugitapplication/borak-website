@@ -129,3 +129,48 @@ Before relying on a package's API, confirm its installed version:
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+---
+
+# BORAK project rules (added Phase 0, 2026-11-22 — do not delete the Boost guidance above)
+
+## Runtime reality
+
+- `composer.json` requires PHP `^8.3` and this file states PHP 8.5, but the
+  committed `composer.lock` resolves Symfony 8.1 packages requiring PHP
+  `>= 8.4.1` (PHP 8.4 property hooks). On PHP 8.3 the app does **not** boot.
+  Run and test this project on PHP 8.4 or 8.5. Do not downgrade the lock
+  file to fit PHP 8.3 without approval — that is a dependency change.
+- `.ai/rules` does **not** exist in this repo (verified 2026-11-22). Continue
+  without it; do not invent rule files.
+- `app/Filament/Widgets/` exists but holds no widgets yet; the panel registers
+  only the built-in `AccountWidget` and `FilamentInfoWidget`.
+
+## Content rules (binding, plan §5.4)
+
+- Nothing about BORAK's content is hard-coded: project categories, project
+  lists, board/committee lists, contact details and SEO titles all come from
+  the database / CMS, never from literals in Blade, controllers or blocks.
+  Seeders may create *initial* rows only; admin must be able to edit or
+  delete them afterwards.
+- Never invent content: no board names, financial numbers, dividends, IPO
+  claims, contact details or prices unless supplied and verified. A blank
+  field is honest; an invented number is a liability for a public company.
+- All seeded projects are drafts (`publication_status = draft`) until Sales
+  verifies them. A project with only a name is never published.
+- Every menu item has an Active/Inactive toggle in admin; inactive items
+  never render publicly. Sub-menus are added by choosing a parent item.
+- Pages can be duplicated from the Pages list (deep copy of design + blocks,
+  new slug, Draft). Duplicating never publishes the copy or changes the
+  original.
+- Admin UX: plain-language labels and helper text on every field, so a
+  non-technical editor understands each field by seeing it.
+
+## Working rules
+
+- Work on a feature branch, never `main`. Never push `.env`, `vendor/`,
+  `node_modules/`, or `package-lock.json` changes that are not the project's own.
+- Use `php artisan make:` commands to create files; run
+  `vendor/bin/pint --dirty --format agent` after PHP changes.
+- Tests are PHPUnit feature tests in `tests/Feature`. Add or update tests for
+  behaviour changes. Run the narrowest set covering the change.

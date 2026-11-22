@@ -77,6 +77,7 @@ class Project extends Model
         'seo_title',
         'seo_description',
         'canonical_url',
+        'internal_source_note',
         'created_by',
         'updated_by',
     ];

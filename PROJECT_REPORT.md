@@ -1,6 +1,6 @@
 # BORAK Website — Project Report
 
-_Last updated: 2026-11-18_
+_Last updated: 2026-11-22 (Phase 0)_
 
 This document describes the **current state** of the BORAK real-estate website so that anyone new to the project can understand what has been built, how it is organised, and what is still outstanding.
 
@@ -189,6 +189,45 @@ Unit tests directory currently only holds the default `ExampleTest`.
 ---
 
 ## 9. Current Status — What's Done vs. Outstanding
+
+### Phase 0 — Foundation (2026-11-22, branch `feature/borak-phase0-foundation`)
+
+- Branding fixed: `composer.json` package renamed to `borak/website`,
+  `APP_NAME=BORAK` in `.env.example`, stock Laravel README replaced with a
+  BORAK README, BORAK rules appended to `AGENTS.md`.
+- `app/Filament/Widgets/` directory created (panel discovery had no
+  directory); empty `public/favicon.ico` replaced with a real 32×32 ICO;
+  dead `resources/views/welcome.blade.php` deleted.
+- Sessions table verified: it is created by
+  `0001_01_01_000000_create_users_table.php`, so `SESSION_DRIVER=database`
+  is valid — no migration needed.
+- Project taxonomy extended: `Land` and `Condominium` added to
+  `ProjectCategorySeeder` (now 8 categories). Categories remain fully
+  CMS-managed (create/edit/reorder/delete with restrict-on-delete).
+- `OldSiteProjectSeeder` seeds the 28 projects from
+  `https://borakbd.com/projects.html` — **all drafts**, every one with an
+  internal source note. New `internal_source_note` column on `projects`
+  (admin-only, shown in the Project form and infolist).
+- Page duplication: `App\Support\Pages\PageDuplicator` deep-copies a page's
+  design and blocks into a new Draft (new slug, fresh history); visible
+  "Duplicate" action on the Pages list.
+- Menu usability verified (not built — already present): every navigation
+  item has an Active/Inactive toggle in the form and an Enable/Disable
+  table action; sub-menus are added by choosing a parent item (max two
+  submenu levels). Helper text added to the Project Category form.
+- Docs: `docs/CONTENT_PACK.md` (owners + status per item),
+  `docs/REDIRECT_MAP.md` (old `.html` URLs as draft redirects),
+  `docs/HERO_DIRECTIONS.md` (three hero directions for management).
+  Old investors PDFs verified **dead** (404) — obtain from Finance, do
+  not link the old URLs.
+- **Known limitation — tests not run in this environment:** the committed
+  `composer.lock` requires PHP >= 8.4.1 (Symfony 8.1 property hooks) and
+  the VM has PHP 8.3.6, so the app does not boot and the test suite could
+  not run. New tests (`OldSiteProjectSeederTest`,
+  `PageDuplicatorTest`, updated `ProjectCategorySeederTest`) are written
+  and lint-clean; they must be run on PHP 8.4+ before this phase is
+  called fully verified. Hero direction is also still unpicked
+  (management decision).
 
 ### Done & working (implemented + tested)
 - Public homepage, dynamic CMS pages, catch-all routing with reserved-slug protection

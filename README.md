@@ -1,58 +1,82 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# BORAK Real Estate Ltd. — Corporate Website & CMS
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Corporate website and content management system for **Borak Real Estate Ltd.
+(BORAK)**, a public limited real-estate company in Bangladesh. The site is
+fully dynamic: every page, project, menu item, document and setting is managed
+from the Filament admin panel — no content is hard-coded in views.
 
-## About Laravel
+## Stack
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP ^8.3 (see the version note below), Laravel 13, Filament 5, Livewire 4,
+  TailwindCSS 4, Vite 8
+- Spatie Laravel Permission (roles & permissions), Intervention Image
+- React 19 + TypeScript visual page builder (in `resources/js/visual-editor`)
+- PHPUnit 12 for tests, Laravel Pint for code style
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+> **PHP version note (Phase 0, 2026-11-22):** `composer.json` requires PHP
+> `^8.3` and `AGENTS.md` states PHP 8.5, but the committed `composer.lock`
+> resolves Symfony 8.1 packages that require PHP **>= 8.4.1** (they use PHP
+> 8.4 property hooks). On PHP 8.3 the application does **not** boot
+> (`symfony/http-foundation` fails to parse). Run this project on PHP 8.4
+> or 8.5. Do not downgrade the lock file to fit PHP 8.3 without approval —
+> that is a dependency change.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Setup
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --force
+php artisan db:seed
+npm install
+npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Admin panel: `/admin`. Seeders create the initial project categories, the
+primary/footer navigation, the homepage, the company profile and the roles
+(`super_admin`, `administrator`, `content_manager`, `editor`, `viewer`).
 
-## Contributing
+## Content model
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- **Pages** — CMS pages (HTML or block content), templates, reserved slugs,
+  draft / scheduled / published lifecycle, review + revision history,
+  maker-checker on publish.
+- **Projects** — categories (CMS-managed), status, At A Glance fields,
+  gallery / floor plans / brochures, construction progress, SEO fields.
+  Seeded from the old site's `projects.html` as **drafts only** — see
+  `database/seeders/OldSiteProjectSeeder.php`.
+- **Navigation** — database-backed header/footer menus. Every item has an
+  Active/Inactive toggle; inactive items never appear publicly. Sub-menus
+  (up to two levels) are added by choosing a parent item in admin.
+- **Media library** — public/private disks, variants, deletion protection.
+- **Company profile & leadership**, **settings & offices**, **redirects**.
 
-## Code of Conduct
+Duplicating a page (Pages → Duplicate) deep-copies its design and blocks
+into a new Draft with a new slug, ready to edit in the visual editor.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Tests
 
-## Security Vulnerabilities
+```bash
+php artisan test --compact
+vendor/bin/pint --dirty --format agent   # after PHP changes
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Tests live in `tests/Feature` (PHPUnit). Run them on PHP 8.4+ (see above).
 
-## License
+## Docs
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- `docs/CONTENT_PACK.md` — what content is still needed, who supplies it
+- `docs/REDIRECT_MAP.md` — redirect map from the old static site
+- `docs/HERO_DIRECTIONS.md` — homepage hero directions for management review
+- `~/workspace/borak-website-implementation-plan.md` — the phased
+  implementation plan (audit + Phases 0–6); `docs/P0.18_*` is the earlier
+  corporate benchmark audit it builds on
+- `MEDIA_LIBRARY.md`, `P0.3_IMPLEMENTATION_REPORT.md`, `PROJECT_REPORT.md`
+
+## Deployment
+
+No production deploy is part of Phase 0. Cutover (DNS, 301 redirects,
+Search Console) is Phase 6 of the plan and needs the hosting/DNS owner
+confirmed first.

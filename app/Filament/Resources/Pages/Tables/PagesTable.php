@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Pages\Tables;
 
 use App\Enums\PageStatus;
 use App\Models\Page;
+use App\Support\Pages\PageDuplicator;
 use App\Support\Publishing\PublicationRecorder;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -96,6 +97,24 @@ class PagesTable
                     ->authorize('view'),
                 EditAction::make()
                     ->authorize('update'),
+                Action::make('duplicate')
+                    ->label('Duplicate')
+                    ->icon(Heroicon::OutlinedSquare2Stack)
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalDescription('A copy of this page is created as a private draft with a new address. The original page is not changed, and the copy is not published.')
+                    ->authorize('create')
+                    ->action(function (Page $record): void {
+                        Gate::authorize('create', Page::class);
+
+                        $copy = app(PageDuplicator::class)->duplicate($record, Auth::user());
+
+                        Notification::make()
+                            ->success()
+                            ->title('Page duplicated')
+                            ->body('The copy "'.$copy->title.'" was created as a draft. Edit it in the visual editor, then submit it for review.')
+                            ->send();
+                    }),
                 Action::make('publish')
                     ->label(fn (Page $record): string => $record->isScheduled() ? 'Publish now' : 'Publish')
                     ->icon(Heroicon::OutlinedRocketLaunch)

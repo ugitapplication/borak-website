@@ -25,6 +25,7 @@ class ProjectCategoryForm
                             ->maxLength(255)
                             ->autofocus()
                             ->unique(ignoreRecord: true)
+                            ->helperText('Shown in the project filters and the admin list.')
                             ->live(onBlur: true)
                             ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
                                 if (blank($get('slug')) && filled($state)) {
@@ -40,6 +41,7 @@ class ProjectCategoryForm
                         Textarea::make('description')
                             ->rows(3)
                             ->maxLength(1000)
+                            ->helperText('Shown under the category name on the public project listing page.')
                             ->columnSpanFull(),
                         TextInput::make('sort_order')
                             ->label('Display order')
