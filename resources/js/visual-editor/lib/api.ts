@@ -298,6 +298,101 @@ export interface MediaItem {
   created_at: string | null;
 }
 
+export interface RevisionListItem {
+  id: number;
+  revision_number: number;
+  note: string | null;
+  created_at: string;
+  author_name: string | null;
+}
+
+interface RevisionListResponse {
+  revisions: RevisionListItem[];
+}
+
+/**
+ * Fetch the revision history for the page, newest first.
+ */
+export async function fetchRevisions(url: string): Promise<RevisionListItem[]> {
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: apiHeaders(),
+    credentials: 'same-origin',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load revisions: ${response.status} ${response.statusText}`);
+  }
+
+  const data = (await response.json()) as RevisionListResponse;
+  return data.revisions ?? [];
+}
+
+interface RestoreRevisionResponse {
+  revision_id: number;
+  content_version: number;
+  etag: string;
+}
+
+/**
+ * Restore a prior revision as the current draft. Returns the new revision
+ * id, content version and etag from the server.
+ */
+export async function restoreRevision(
+  url: string,
+  revisionId: number,
+): Promise<RestoreRevisionResponse> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: apiHeaders(),
+    credentials: 'same-origin',
+    body: JSON.stringify({ revision_id: revisionId }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to restore revision: ${response.status} ${response.statusText}`);
+  }
+
+  return (await response.json()) as RestoreRevisionResponse;
+}
+
+export interface EntitySearchResult {
+  id: number;
+  label: string;
+  subtitle: string | null;
+}
+
+interface EntitySearchResponse {
+  data: EntitySearchResult[];
+}
+
+/**
+ * Search linkable records (projects or people) for the entity picker.
+ */
+export async function fetchEntities(
+  url: string,
+  type: 'project' | 'person',
+  query?: string,
+): Promise<EntitySearchResult[]> {
+  const params = new URLSearchParams({ type });
+  if (query) {
+    params.set('q', query);
+  }
+
+  const response = await fetch(`${url}?${params.toString()}`, {
+    method: 'GET',
+    headers: apiHeaders(),
+    credentials: 'same-origin',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to search: ${response.status} ${response.statusText}`);
+  }
+
+  const data = (await response.json()) as EntitySearchResponse;
+  return data.data ?? [];
+}
+
 interface MediaResponse {
   media: MediaItem[];
 }

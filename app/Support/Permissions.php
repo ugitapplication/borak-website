@@ -42,6 +42,20 @@ final class Permissions
 
     public const PAGES_REJECT_REVIEW = 'pages.reject_review';
 
+    /**
+     * Phase 3: gates the `html` block and any raw-HTML / custom-CSS
+     * capability in the merged visual editor. Never granted to editors;
+     * an author without it cannot save a document containing such blocks.
+     */
+    public const PAGES_USE_CUSTOM_HTML = 'pages.use_custom_html';
+
+    /**
+     * Phase 3: restores a historical content revision from the visual
+     * editor API (the Filament history page already restores via the
+     * same ContentRevisionRestorer).
+     */
+    public const REVISIONS_RESTORE = 'revisions.restore';
+
     public const MEDIA_VIEW = 'media.view';
 
     public const MEDIA_UPLOAD = 'media.upload';
@@ -203,6 +217,8 @@ final class Permissions
             self::PAGES_SUBMIT_REVIEW => 'Submit pages for review',
             self::PAGES_APPROVE => 'Approve pages for publication',
             self::PAGES_REJECT_REVIEW => 'Request changes on pages',
+            self::PAGES_USE_CUSTOM_HTML => 'Use raw HTML blocks in the visual editor',
+            self::REVISIONS_RESTORE => 'Restore historical content revisions',
             self::MEDIA_VIEW => 'View media',
             self::MEDIA_UPLOAD => 'Upload media',
             self::MEDIA_UPDATE => 'Update media',
@@ -304,6 +320,7 @@ final class Permissions
             'Investor Documents' => self::investorDocumentOptions(),
             'Committees' => self::committeeOptions(),
             'Enquiries' => self::enquiryOptions(),
+            'Revisions' => self::revisionOptions(),
         ];
     }
 
@@ -339,6 +356,18 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'pages.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function revisionOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'revisions.'),
             ARRAY_FILTER_USE_KEY,
         );
     }

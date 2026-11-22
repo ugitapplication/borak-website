@@ -60,6 +60,25 @@ export interface BlockManifestEntry {
 
 export interface BlockManifest {
   blocks: BlockManifestEntry[];
+  patterns?: PatternDef[];
+  starters?: PatternDef[];
+}
+
+/**
+ * A reusable group of blocks served by the backend manifest. Inserted into
+ * the document in order; `children` nest under their parent block.
+ */
+export interface PatternBlock {
+  type: string;
+  config: Record<string, unknown>;
+  children?: PatternBlock[];
+}
+
+export interface PatternDef {
+  key: string;
+  label: string;
+  description: string;
+  blocks: PatternBlock[];
 }
 
 export interface EditorSelection {
@@ -126,7 +145,7 @@ export const VIEWPORT_SIZES: Record<EditorViewport['device'], number> = {
 /**
  * Maximum number of history entries to keep. Older entries are discarded.
  */
-export const HISTORY_LIMIT = 50;
+export const HISTORY_LIMIT = 80;
 
 /**
  * Debounce delay (ms) for consecutive text edits before a new history entry
@@ -141,7 +160,7 @@ export const TEXT_EDIT_DEBOUNCE_MS = 300;
 export interface PropertyField {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'number' | 'toggle' | 'select' | 'media';
+  type: 'text' | 'textarea' | 'number' | 'toggle' | 'select' | 'media' | 'entity';
   options?: Array<{ label: string; value: string | number }>;
   placeholder?: string;
   min?: number;
@@ -152,6 +171,15 @@ export interface PropertyField {
   description?: string;
   section?: string;
   rows?: number;
+  /**
+   * Only for `type: 'entity'`: which kind of record the picker searches.
+   */
+  entityType?: 'project' | 'person';
+  /**
+   * Only for `type: 'entity'`: allow picking several records (stored as an
+   * array of ids) instead of exactly one.
+   */
+  multiple?: boolean;
 }
 
 /**
@@ -226,5 +254,80 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
     tone: 'brass',
     cta_label: null,
     cta_url: null,
+  },
+  heading: {
+    text: '',
+    level: 'h2',
+    align: 'left',
+  },
+  button: {
+    label: '',
+    url: '',
+    variant: 'primary',
+    align: 'left',
+  },
+  button_group: {
+    buttons: [],
+    align: 'left',
+  },
+  list: {
+    items: [],
+    style: 'bullet',
+  },
+  quote: {
+    text: '',
+    attribution: null,
+    cite_url: null,
+  },
+  divider: {
+    spacing: 'medium',
+  },
+  spacer: {
+    height: 40,
+  },
+  icon: {
+    icon: 'check',
+    label: null,
+    size: 'medium',
+  },
+  image: {
+    media_id: null,
+    alt: '',
+    caption: null,
+    align: 'left',
+  },
+  video: {
+    url: '',
+    title: null,
+    poster_media_id: null,
+  },
+  map: {
+    address: '',
+    zoom: 15,
+  },
+  section: {
+    background: 'none',
+    padding: 'medium',
+    anchor_id: null,
+  },
+  columns: {
+    columns: 2,
+    gap: 'medium',
+  },
+  column: {},
+  group: {
+    background: 'none',
+    padding: 'medium',
+  },
+  property_search: {
+    heading: null,
+    eyebrow: null,
+  },
+  mortgage_calculator: {
+    heading: null,
+  },
+  faq: {
+    heading: null,
+    items: [],
   },
 };

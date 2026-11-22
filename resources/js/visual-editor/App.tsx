@@ -31,6 +31,10 @@ interface WindowWithVisualEditor extends Window {
       'review-status': string;
       media: string;
       'preview-embed': string;
+      revisions?: string;
+      restore?: string;
+      'preview-link'?: string;
+      entities?: string;
     };
   };
 }
@@ -53,6 +57,11 @@ export function App() {
     requestChangesUrl: string;
     publishUrl: string;
     reviewStatusUrl: string;
+    mediaUrl: string;
+    revisionsUrl?: string;
+    restoreUrl?: string;
+    entitiesUrl?: string;
+    previewLinkUrl?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -73,6 +82,13 @@ export function App() {
       requestChangesUrl: ve.routes['request-changes'],
       publishUrl: ve.routes.publish,
       reviewStatusUrl: ve.routes['review-status'],
+      mediaUrl: ve.routes.media,
+      // The blade view emits an empty string when a route is not (yet)
+      // registered; treat that as absent so dependent UI stays hidden.
+      revisionsUrl: ve.routes.revisions || undefined,
+      restoreUrl: ve.routes.restore || undefined,
+      entitiesUrl: ve.routes.entities || undefined,
+      previewLinkUrl: ve.routes['preview-link'] || undefined,
     });
   }, []);
 
@@ -129,6 +145,10 @@ export function App() {
       requestChangesUrl={config.requestChangesUrl}
       publishUrl={config.publishUrl}
       reviewStatusUrl={config.reviewStatusUrl}
+      mediaUrl={config.mediaUrl}
+      revisionsUrl={config.revisionsUrl}
+      restoreUrl={config.restoreUrl}
+      entitiesUrl={config.entitiesUrl}
     />
   );
 }

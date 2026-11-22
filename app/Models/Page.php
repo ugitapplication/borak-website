@@ -30,6 +30,8 @@ use Illuminate\Support\Str;
     'meta_title',
     'meta_description',
     'canonical_url',
+    'settings',
+    'og_image_id',
     'published_at',
     'created_by',
     'updated_by',
@@ -67,6 +69,7 @@ class Page extends Model
             'status' => PageStatus::class,
             'published_at' => 'datetime',
             'content_version' => 'integer',
+            'settings' => 'array',
         ];
     }
 
@@ -116,6 +119,15 @@ class Page extends Model
     public function blocks(): HasMany
     {
         return $this->hasMany(PageBlock::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Open Graph image for the merged visual editor (Phase 3). Falls back
+     * to the hero/cover image at render time when unset.
+     */
+    public function ogImage(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'og_image_id');
     }
 
     public function creator(): BelongsTo

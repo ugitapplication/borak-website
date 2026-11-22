@@ -28,16 +28,34 @@ use App\Policies\ProjectPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingsPolicy;
 use App\Support\Blocks\BlockRegistry;
+use App\Support\Blocks\Types\ButtonBlock;
+use App\Support\Blocks\Types\ButtonGroupBlock;
+use App\Support\Blocks\Types\ColumnBlock;
+use App\Support\Blocks\Types\ColumnsBlock;
 use App\Support\Blocks\Types\CtaBlock;
+use App\Support\Blocks\Types\DividerBlock;
 use App\Support\Blocks\Types\EditorialBlock;
+use App\Support\Blocks\Types\FaqBlock;
 use App\Support\Blocks\Types\FeatureListBlock;
 use App\Support\Blocks\Types\GalleryBlock;
+use App\Support\Blocks\Types\GroupBlock;
+use App\Support\Blocks\Types\HeadingBlock;
 use App\Support\Blocks\Types\HeroBlock;
+use App\Support\Blocks\Types\IconBlock;
+use App\Support\Blocks\Types\ImageBlock;
 use App\Support\Blocks\Types\LeadershipGridBlock;
+use App\Support\Blocks\Types\ListBlock;
+use App\Support\Blocks\Types\MapBlock;
+use App\Support\Blocks\Types\MortgageCalculatorBlock;
 use App\Support\Blocks\Types\NoticeBlock;
 use App\Support\Blocks\Types\ProjectGridBlock;
+use App\Support\Blocks\Types\PropertySearchBlock;
+use App\Support\Blocks\Types\QuoteBlock;
 use App\Support\Blocks\Types\RichTextBlock;
+use App\Support\Blocks\Types\SectionBlock;
+use App\Support\Blocks\Types\SpacerBlock;
 use App\Support\Blocks\Types\StatisticsBlock;
+use App\Support\Blocks\Types\VideoBlock;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Facades\Gate;
@@ -65,6 +83,24 @@ class AppServiceProvider extends ServiceProvider
             new FeatureListBlock,
             new LeadershipGridBlock,
             new NoticeBlock,
+            new HeadingBlock,
+            new ButtonBlock,
+            new ButtonGroupBlock,
+            new ListBlock,
+            new QuoteBlock,
+            new DividerBlock,
+            new SpacerBlock,
+            new IconBlock,
+            new ImageBlock,
+            new VideoBlock,
+            new MapBlock,
+            new SectionBlock,
+            new ColumnsBlock,
+            new ColumnBlock,
+            new GroupBlock,
+            new PropertySearchBlock,
+            new MortgageCalculatorBlock,
+            new FaqBlock,
         ]));
     }
 
