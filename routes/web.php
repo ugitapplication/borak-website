@@ -181,6 +181,26 @@ Route::get('/admin/pages/{page}/preview', PagePreviewController::class)
 
 /*
 |--------------------------------------------------------------------------
+| Signed draft preview (Phase 3)
+|--------------------------------------------------------------------------
+|
+| A time-limited signed URL for the saved draft, issued by the visual
+| editor (preview-link endpoint) for reviewers. The `signed` middleware
+| rejects unsigned or tampered links with 403, and the route still
+| requires an authenticated admin user — it is never a public URL.
+|
+*/
+
+Route::get('/preview/{page}', PagePreviewController::class)
+    ->middleware([
+        'signed',
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('pages.preview.signed');
+
+/*
+|--------------------------------------------------------------------------
 | Visual Editor
 |--------------------------------------------------------------------------
 |
@@ -282,6 +302,49 @@ Route::get('/api/visual-editor/pages/{page}/review-status', [DocumentController:
         FilamentAuthenticate::class,
     ])
     ->name('api.visual-editor.review-status');
+
+/*
+|--------------------------------------------------------------------------
+| Visual Editor revisions + signed preview link (Phase 3)
+|--------------------------------------------------------------------------
+|
+| Revisions are listed for the editor's Revisions menu; restore is a
+| separate permission-gated action (revisions.restore) that reuses the
+| existing server-side restorer. The preview-link endpoint issues a
+| 7-day signed URL for the saved draft.
+|
+*/
+
+Route::get('/api/visual-editor/pages/{page}/revisions', [DocumentController::class, 'revisions'])
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('api.visual-editor.revisions');
+
+Route::post('/api/visual-editor/pages/{page}/restore', [DocumentController::class, 'restore'])
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+        'throttle:20,1',
+    ])
+    ->name('api.visual-editor.restore');
+
+Route::get('/api/visual-editor/pages/{page}/preview-link', [DocumentController::class, 'previewLink'])
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('api.visual-editor.preview-link');
+
+use App\Http\Controllers\VisualEditor\EntityController;
+
+Route::get('/api/visual-editor/entities', EntityController::class)
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('api.visual-editor.entities');
 
 Route::get('/api/visual-editor/media', MediaController::class)
     ->middleware([

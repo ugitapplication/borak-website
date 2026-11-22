@@ -6,15 +6,17 @@
  * existing authorized Media Library images instead of typing raw IDs.
  */
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PropertyField } from '@/types/document';
 import { MediaPicker } from '../MediaPicker';
+import { fetchEntities, type EntitySearchResult } from '@/lib/api';
 
 interface PropertyFieldEditorProps {
   field: PropertyField;
   value: unknown;
   onChange: (key: string, value: unknown) => void;
   mediaUrl?: string;
+  entitiesUrl?: string;
 }
 
 export function PropertyFieldEditor({
@@ -22,9 +24,61 @@ export function PropertyFieldEditor({
   value,
   onChange,
   mediaUrl,
+  entitiesUrl,
 }: PropertyFieldEditorProps) {
   const [isInvalid, setIsInvalid] = useState(false);
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
+
+  // Entity picker state (only used when field.type === 'entity').
+  const [entityQuery, setEntityQuery] = useState('');
+  const [entityResults, setEntityResults] = useState<EntitySearchResult[]>([]);
+  const [entityLoading, setEntityLoading] = useState(false);
+  const [entityError, setEntityError] = useState<string | null>(null);
+  const [entityOpen, setEntityOpen] = useState(false);
+  const entitySearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const loadEntities = useCallback(
+    async (query: string) => {
+      if (!entitiesUrl || !field.entityType) {
+        return;
+      }
+      setEntityLoading(true);
+      setEntityError(null);
+      try {
+        const items = await fetchEntities(entitiesUrl, field.entityType, query || undefined);
+        setEntityResults(items);
+      } catch (err) {
+        setEntityError(err instanceof Error ? err.message : 'Failed to search.');
+      } finally {
+        setEntityLoading(false);
+      }
+    },
+    [entitiesUrl, field.entityType]
+  );
+
+  // Load the first page of searchable records when an entity field mounts,
+  // so already-selected ids can show their labels when possible.
+  useEffect(() => {
+    if (field.type !== 'entity') {
+      return;
+    }
+    loadEntities('');
+    return () => {
+      if (entitySearchTimerRef.current) {
+        clearTimeout(entitySearchTimerRef.current);
+      }
+    };
+  }, [field.type, loadEntities]);
+
+  const handleEntitySearchChange = (query: string) => {
+    setEntityQuery(query);
+    if (entitySearchTimerRef.current) {
+      clearTimeout(entitySearchTimerRef.current);
+    }
+    entitySearchTimerRef.current = setTimeout(() => {
+      loadEntities(query);
+    }, 300);
+  };
 
   const handleChange = (nextValue: unknown) => {
     // Basic type validation: never silently convert invalid values.
@@ -74,16 +128,62 @@ export function PropertyFieldEditor({
         setIsInvalid(false);
         break;
       case 'select':
+        // Compare as strings: option values may be numbers while the
+        // incoming value (e.g. from a <select>) is always a string.
+        // Preserve the option's original value type on store.
         if (
           field.options &&
-          !field.options.some((o) => o.value === nextValue)
+          !field.options.some((o) => String(o.value) === String(nextValue))
         ) {
           setIsInvalid(true);
           return;
         }
-        validated = nextValue;
+        validated =
+          field.options?.find((o) => String(o.value) === String(nextValue))
+            ?.value ?? nextValue;
         setIsInvalid(false);
         break;
+      case 'entity': {
+        if (field.multiple) {
+          if (!Array.isArray(nextValue)) {
+            setIsInvalid(true);
+            return;
+          }
+          const ids = [
+            ...new Set(
+              nextValue.filter(
+                (v): v is number => typeof v === 'number' && Number.isFinite(v)
+              )
+            ),
+          ];
+          if (field.max !== undefined && ids.length > field.max) {
+            setIsInvalid(true);
+            return;
+          }
+          if (field.required && ids.length === 0) {
+            setIsInvalid(true);
+            return;
+          }
+          validated = ids;
+        } else {
+          if (nextValue === '' || nextValue === null || nextValue === undefined) {
+            if (field.required) {
+              setIsInvalid(true);
+              return;
+            }
+            validated = null;
+          } else {
+            const n = Number(nextValue);
+            if (!Number.isFinite(n)) {
+              setIsInvalid(true);
+              return;
+            }
+            validated = n;
+          }
+        }
+        setIsInvalid(false);
+        break;
+      }
       case 'media':
         if (nextValue === '' || nextValue === null) {
           validated = null;
@@ -113,6 +213,51 @@ export function PropertyFieldEditor({
   const handleMediaSelect = (mediaId: number) => {
     handleChange(mediaId);
     setMediaPickerOpen(false);
+  };
+
+  // Entity picker helpers: the stored value is an id (single) or an array
+  // of ids (multiple). Labels come from the current search results; an id
+  // outside the loaded page falls back to a plain "#id" label.
+  const selectedEntityIds: number[] =
+    field.type === 'entity'
+      ? field.multiple
+        ? Array.isArray(value)
+          ? value.filter((v): v is number => typeof v === 'number')
+          : []
+        : typeof value === 'number'
+          ? [value]
+          : []
+      : [];
+
+  const entityLabelFor = (id: number): string => {
+    const hit = entityResults.find((r) => r.id === id);
+    if (hit) {
+      return hit.label;
+    }
+    return `${field.entityType === 'person' ? 'Person' : 'Project'} #${id}`;
+  };
+
+  const handleEntityPick = (id: number) => {
+    if (field.multiple) {
+      if (selectedEntityIds.includes(id)) {
+        return;
+      }
+      if (field.max !== undefined && selectedEntityIds.length >= field.max) {
+        return;
+      }
+      handleChange([...selectedEntityIds, id]);
+    } else {
+      handleChange(id);
+      setEntityOpen(false);
+    }
+  };
+
+  const handleEntityRemove = (id: number) => {
+    if (field.multiple) {
+      handleChange(selectedEntityIds.filter((v) => v !== id));
+    } else {
+      handleChange(null);
+    }
   };
 
   return (
@@ -159,7 +304,7 @@ export function PropertyFieldEditor({
             className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none disabled:bg-gray-50"
             onChange={(e) => {
               const selected = field.options?.find(
-                (o) => o.value === e.target.value
+                (o) => String(o.value) === e.target.value
               );
               handleChange(selected ? selected.value : e.target.value);
             }}
@@ -210,6 +355,88 @@ export function PropertyFieldEditor({
             >
               Pick
             </button>
+          </div>
+        ) : field.type === 'entity' ? (
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap gap-1">
+              {selectedEntityIds.map((id) => (
+                <span
+                  key={id}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] bg-blue-50 border border-blue-200 text-blue-800 rounded-full"
+                >
+                  {entityLabelFor(id)}
+                  <button
+                    type="button"
+                    onClick={() => handleEntityRemove(id)}
+                    aria-label={`Remove ${entityLabelFor(id)}`}
+                    className="text-blue-500 hover:text-blue-800"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              {selectedEntityIds.length === 0 && (
+                <span className="text-[11px] text-gray-400">None selected.</span>
+              )}
+            </div>
+            {entitiesUrl ? (
+              <>
+                <input
+                  type="text"
+                  value={entityQuery}
+                  placeholder={`Search ${field.entityType === 'person' ? 'people' : 'projects'}…`}
+                  onChange={(e) => handleEntitySearchChange(e.target.value)}
+                  onFocus={() => setEntityOpen(true)}
+                  className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none disabled:bg-gray-50"
+                />
+                {entityOpen && (
+                  <div className="border border-gray-200 rounded-md bg-white max-h-40 overflow-y-auto">
+                    {entityLoading && (
+                      <p className="px-2 py-1.5 text-[11px] text-gray-400">
+                        Searching…
+                      </p>
+                    )}
+                    {entityError && (
+                      <p className="px-2 py-1.5 text-[11px] text-red-600">
+                        {entityError}
+                      </p>
+                    )}
+                    {!entityLoading &&
+                      !entityError &&
+                      entityResults.length === 0 && (
+                        <p className="px-2 py-1.5 text-[11px] text-gray-400">
+                          No results.
+                        </p>
+                      )}
+                    {entityResults
+                      .filter((r) =>
+                        field.multiple ? !selectedEntityIds.includes(r.id) : true
+                      )
+                      .map((r) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => handleEntityPick(r.id)}
+                          className="w-full text-left px-2 py-1.5 hover:bg-gray-50"
+                        >
+                          <span className="block text-xs text-gray-900">
+                            {r.label}
+                          </span>
+                          {r.subtitle && (
+                            <span className="block text-[10px] text-gray-400 truncate">
+                              {r.subtitle}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-[10px] text-gray-400">
+                Entity search is unavailable — no entities URL is configured.
+              </p>
+            )}
           </div>
         ) : (
           <input

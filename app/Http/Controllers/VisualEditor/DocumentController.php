@@ -24,6 +24,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -375,5 +376,100 @@ final class DocumentController extends Controller
         $status = $this->reviewStatus->forRecord($page);
 
         return response()->json($status);
+    }
+
+    /**
+     * List the page's content revisions, newest first (latest 25).
+     *
+     * The editor's Revisions menu renders this list. Restore itself is a
+     * separate, permission-gated action below — listing never mutates.
+     *
+     * Response: { revisions: [{ id, revision_number, summary, origin, created_at, author_name }] }
+     */
+    public function revisions(Page $page): JsonResponse
+    {
+        abort_unless(Gate::allows('view', $page), 403);
+
+        $revisions = ContentRevision::query()
+            ->where('revisionable_type', $page->getMorphClass())
+            ->where('revisionable_id', $page->getKey())
+            ->with('author:id,name')
+            ->orderByDesc('revision_number')
+            ->limit(25)
+            ->get();
+
+        return response()->json([
+            'revisions' => $revisions->map(static fn (ContentRevision $revision): array => [
+                'id' => (int) $revision->getKey(),
+                'revision_number' => (int) $revision->revision_number,
+                'summary' => $revision->summary,
+                'origin' => $revision->origin,
+                'created_at' => $revision->created_at?->toISOString(),
+                'author_name' => $revision->author?->name,
+            ])->values()->all(),
+        ]);
+    }
+
+    /**
+     * Restore a historical revision as the current draft (server-side).
+     *
+     * Reuses the existing ContentRevisionRestorer — the same restore the
+     * Filament history page performs — and appends a restore revision, so
+     * the restore itself is part of the audit trail. The restored content
+     * is a draft: it still needs review and approval before it can publish.
+     *
+     * Request body: { revision_id: int }
+     * Response: { revision_id, content_version, etag }
+     */
+    public function restore(Request $request, Page $page): JsonResponse
+    {
+        abort_unless($request->user()->can(Permissions::REVISIONS_RESTORE, $page), 403);
+
+        $validated = $request->validate([
+            'revision_id' => ['required', 'integer'],
+        ]);
+
+        $revision = ContentRevision::query()
+            ->where('revisionable_type', $page->getMorphClass())
+            ->where('revisionable_id', $page->getKey())
+            ->findOrFail((int) $validated['revision_id']);
+
+        $this->restorer->restore($revision, $request->user());
+
+        $page->refresh();
+
+        $latest = $page->revisions()->latest('revision_number')->first();
+
+        return response()->json([
+            'revision_id' => $latest !== null ? (int) $latest->getKey() : (int) $revision->getKey(),
+            'content_version' => (int) $page->content_version,
+            'etag' => $latest?->fingerprint,
+        ]);
+    }
+
+    /**
+     * Issue a time-limited signed preview URL for the saved draft.
+     *
+     * The URL is valid for 7 days and still requires an authenticated
+     * admin user — it is a shareable link for reviewers, not a public URL.
+     * Unsigned or tampered links are rejected with 403 by the `signed`
+     * middleware on the preview route.
+     *
+     * Response: { preview_url, expires_at }
+     */
+    public function previewLink(Page $page): JsonResponse
+    {
+        abort_unless(Gate::allows('view', $page), 403);
+
+        $expiresAt = now()->addDays(7);
+
+        return response()->json([
+            'preview_url' => URL::temporarySignedRoute(
+                'pages.preview.signed',
+                $expiresAt,
+                ['page' => $page->getKey()],
+            ),
+            'expires_at' => $expiresAt->toISOString(),
+        ]);
     }
 }

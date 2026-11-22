@@ -1,6 +1,6 @@
 # BORAK Website — Project Report
 
-_Last updated: 2026-11-22 (Phase 2)_
+_Last updated: 2026-11-22 (Phase 3)_
 
 This document describes the **current state** of the BORAK real-estate website so that anyone new to the project can understand what has been built, how it is organised, and what is still outstanding.
 
@@ -171,7 +171,8 @@ A substantial PHPUnit feature-test suite exists under `tests/Feature`, covering:
 
 - **Access** — roles, permissions, user & role management, authorisation (3 files)
 - **Auth** — admin authentication (1)
-- **Blocks** — block registry, rendering, validation, persistence, page preview (5)
+- **Blocks** — block registry, rendering, validation, persistence, page preview, Phase 3 blocks, Phase 3 patterns (7)
+- **VisualEditor** — document save/workflow, Phase 3 revisions/restore, signed preview, entities, builder page (2)
 - **Console** — `assign-super-admin`, `prune-trashed-media` commands (2)
 - **DesignSystem** — font consistency (1)
 - **Media** — access, deletion protection, library, reference synchroniser, storage service, URL resolver (6)
@@ -432,6 +433,132 @@ Unit tests directory currently only holds the default `ExampleTest`.
   test files (see §8) are written but **unrun here** and must run on
   PHP 8.4+ (HASAN's machine/CI) before this phase is called verified.
 
+### Phase 3 — Visual editor merge (2026-11-22, branch `feature/borak-phase3-visual-editor`)
+
+- **Merged editor, not a port.** The two Next.js demos in
+  `demo_visual_page_builder/` were used as design references only —
+  no demo code was copied (neither has auth or sanitisation). The
+  editor is Filament-native: the existing React canvas renders through
+  the authenticated preview iframe, so the Blade `BlockRenderer`
+  remains the single renderer for public pages, preview and the
+  editor. The demo folders are **not** deleted in this phase: per the
+  plan they go only after the merge is reviewed, as a separate
+  commit, so the merge can be reverted cleanly.
+- **Registry grows 10 → 28 blocks.** New P0 blocks: `heading`,
+  `button`, `button_group`, `list`, `quote`, `divider`, `spacer`,
+  `icon`, `image`, `video`, `map`, `section`, `columns`, `column`,
+  `group`; new P1 blocks: `property_search`, `mortgage_calculator`,
+  `faq`. Every block follows the same contract: PHP class
+  (`type/label/category/description/defaultConfig/rules/formSchema/
+  summary/mediaIds`), Blade view (static Tailwind classes only,
+  `data-block-uuid` on the root element, author text escaped),
+  registration in `AppServiceProvider`, inspector fields in the React
+  `propertySchemas` (which mirror the PHP rules), and tests. No block
+  was added without a renderer, an inspector field set, a test and a
+  public-render check. Containers (`section`, `columns`, `column`,
+  `group`) render `{{ $children }}` inline; `columns` accepts only
+  `column` children (max 4). `column` carries one nullable `align`
+  key: `validatedConfig` handles an empty ruleset, but the registry
+  contract test requires every block to declare at least one rule.
+- **No invented content in blocks.** `property_search` renders a GET
+  form to `/projects` with category/location/size/status options from
+  the CMS and published projects (field names match
+  `ProjectFilterService`); it has no price field anywhere.
+  `mortgage_calculator` ships with empty inputs — the rate is labelled
+  "your assumption", never a Borak rate or offer. `map` is a
+  server-rendered Google Maps embed with the visible address and a
+  privacy note, never a JS-only loading state. `video` allows YouTube
+  (nocookie) and Vimeo only. Statistics values in patterns are an em
+  dash with a "replace with a verified figure" note.
+- **Filament builder page.** `EditPageVisually` (resource page,
+  `/admin/pages/{record}/builder`, registered in `PageResource`) embeds
+  the React editor inside the Filament shell; the root is
+  `wire:ignore`d so Livewire never touches the editor DOM. The Edit
+  page gains a "Visual editor" header action. Only users with
+  `pages.update` on the page may open its builder; the editor's API
+  endpoints enforce save/review/publish permissions separately. The
+  standalone `/admin/pages/{page}/visual-editor` route is kept for
+  backwards compatibility.
+- **Editor behaviour (plan §5.3).** Autosave debounce is 1400 ms and
+  undo/redo history is 80 deep (both were 2000 ms / 50 before this
+  phase); a `beforeunload` warning fires only while the document is
+  dirty. The top bar has device switch + zoom (50/75/100/125%),
+  undo/redo, Revisions, Preview, Save and Publish. The left panel has
+  Blocks / Patterns / Layers tabs; the Blocks tab quick-adds from the
+  manifest, the Layers tab is the existing tree. The canvas renders
+  the server-side preview iframe, so no second rendering system
+  exists; the React `components/blocks/*` components are unused dead
+  code and were left untouched.
+- **Patterns + starters.** `BlockPatternRegistry` serves 8 patterns
+  (`hero-split`, `hero-center`, `hero-search`, `feature-grid`,
+  `stats-band`, `testimonial-row`, `faq-section`,
+  `contact-section`) and 5 starters (`blank`, `agency-home`,
+  `listings`, `about`, `contact`) through the manifest endpoint.
+  Patterns are data (block type + config, nested for containers);
+  every pattern block is validated against the registry by
+  `Phase3PatternsTest`. Starters are offered for empty pages; on a
+  non-empty page they insert appended (the UI notes the distinction).
+  Copy is generic placeholder text the editor replaces — no prices,
+  specs, names or figures, and no media IDs.
+- **EntityPicker.** The inspector gains an `entity` field type:
+  debounced search against `GET /api/visual-editor/entities?type=
+  project|person&q=`, which returns published projects and people
+  only (drafts are never offered as link targets). `project_grid`
+  project selection now uses it (multi-pick). The media field keeps
+  using the existing MediaPicker; a pre-existing gap is fixed along
+  the way — `mediaUrl` was never threaded to the Inspector, so the
+  media "Pick" button used to be always disabled.
+- **Revisions from the editor (server-side).** `GET
+  /api/visual-editor/pages/{page}/revisions` lists the latest 25
+  revisions (newest first); `POST .../restore {revision_id}`
+  (permission `revisions.restore`) reuses the existing
+  `ContentRevisionRestorer` — the same restore the Filament history
+  page performs — and appends a restore revision, so the restore is
+  in the audit trail. Restored content is a draft: it still needs
+  review and approval before it can publish. Revision-on-save already
+  existed (`PageDocumentService`) and is unchanged.
+- **Signed preview.** `GET /preview/{page}` (route
+  `pages.preview.signed`, `signed` middleware + Filament auth) renders
+  the saved draft; unsigned or tampered links get 403 and guests are
+  redirected to login. `GET .../preview-link` issues a 7-day signed
+  URL for reviewers. The existing nonce-bound preview snapshot
+  (`?state=`) for unsaved drafts is unchanged.
+- **Permissions + maker-checker.** New permissions
+  `pages.use_custom_html` (gates `html`/`embed`/`customCss` — no such
+  block ships in this phase; the permission exists so a gated block
+  fails closed in the validator, which now enforces
+  `Block::requiresPermission()` on save) and `revisions.restore`
+  (Administrator + Content Manager). The review workflow
+  (submit → approve → publish, author can never self-approve) is
+  unchanged and already covered by `VisualEditorWorkflowTest`.
+- **Page model + migration.** Migration
+  `2026_11_22_150000_add_visual_editor_fields_to_pages_table` adds
+  `settings` (JSON) and `og_image_id` (FK media) to `pages`;
+  `seo_title` was not added — `meta_title`/`meta_description` already
+  cover it. `Page::ogImage()` falls back to the hero/cover image at
+  render time when unset.
+- **EnquiryResource fix carried.** This branch was created from the
+  Phase 2 head before the `EnquiryResource::$navigationGroup`
+  `\UnitEnum` fix; the fix was verified already present in the branch
+  head's tree by direct read, and the file is re-included in this
+  push unchanged, so Phase 3 carries it.
+- **Known limitations — tests and TypeScript not run here.** Same PHP
+  blocker as Phases 0–2: 0 tests can run on PHP 8.3.6. New test files:
+  `Phase3BlocksTest` (validation + rendering for all 18 blocks),
+  `Phase3PatternsTest` (manifest + registry validation of every
+  pattern block), `Phase3EditorApiTest` (revisions/restore, signed
+  preview, preview-link, entities, builder page). `php -l` passed on
+  every new/changed PHP file and Pint passed on the changed files.
+  TypeScript is **unverified by compiler**: `node_modules` does not
+  exist here and no install was run, so `tsc`/`vite build` must run on
+  a machine with dependencies before merging. Two known risks for the
+  first PHP 8.4+ run: `ListBlock` relies on Filament's
+  `Repeater::simple()` dehydrating to flat strings, and the
+  mortgage-calculator test asserts no `value="` attribute anywhere on
+  its page (a layout change could break it). Acceptance item (4) — the
+  two demo folders are gone — is **NOT MET pending review**: deletion
+  is a separate commit after HASAN reviews this merge.
+
 ### Done & working (implemented + tested)
 - Public homepage, dynamic CMS pages, catch-all routing with reserved-slug protection
 - Project listing with filters (category, location, size, status, search, sort), project detail with At A Glance panel, construction-progress table and map, construction-progress page
@@ -441,7 +568,7 @@ Unit tests directory currently only holds the default `ExampleTest`.
 - Media library with upload hardening, variants, private delivery, deletion protection
 - Publishing workflow with scheduling + scheduler command
 - Editorial review workflow and revision history/restore
-- Block-based page builder (V1, 6 block types)
+- Block-based page builder (merged visual editor, 28 block types, Phase 3)
 - Granular RBAC (roles & permissions, policies)
 - Design system (Tailwind v4, self-hosted fonts) with consistency test
 - Sitemap

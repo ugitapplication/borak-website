@@ -65,6 +65,17 @@ final class PageDocumentValidator
             ]);
         }
 
+        // Phase 3: permission-gated blocks (e.g. raw HTML) fail closed when
+        // the saving user lacks the permission — the editor must never be
+        // able to smuggle a gated block in by hiding the picker entry.
+        $requiredPermission = $definition->requiresPermission();
+
+        if ($requiredPermission !== null && ! (auth()->user()?->can($requiredPermission) ?? false)) {
+            throw ValidationException::withMessages([
+                self::ERROR_KEY => "The {$definition->label()} block needs the \"{$requiredPermission}\" permission.",
+            ]);
+        }
+
         $validatedConfig = $definition->validatedConfig($config);
 
         return [

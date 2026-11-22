@@ -24,6 +24,7 @@ interface InspectorProps {
   onUpdateConfig: (uuid: string, config: BlockNode['config']) => void;
   onUpdateEnabled: (uuid: string, isEnabled: boolean) => void;
   mediaUrl?: string;
+  entitiesUrl?: string;
 }
 
 export type { InspectorProps };
@@ -33,6 +34,7 @@ export function Inspector({
   onUpdateConfig,
   onUpdateEnabled,
   mediaUrl,
+  entitiesUrl,
 }: InspectorProps) {
   // Hooks must be called unconditionally every render — before any early
   // return — to avoid React hook-order violations (error #310).
@@ -173,6 +175,7 @@ export function Inspector({
                       value={selectedBlock.config[field.key]}
                       onChange={handleFieldChange}
                       mediaUrl={mediaUrl}
+                      entitiesUrl={entitiesUrl}
                     />
                   ))}
                 </div>

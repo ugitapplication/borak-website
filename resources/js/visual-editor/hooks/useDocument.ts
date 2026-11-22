@@ -388,7 +388,7 @@ export function useDocument() {
   // When it fires, a save is attempted if there are unsaved changes and no
   // save is already in flight.
   const autosaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const AUTOSAVE_DEBOUNCE_MS = 2000;
+  const AUTOSAVE_DEBOUNCE_MS = 1400;
 
   // In-flight save guard: prevents duplicate concurrent requests and ensures
   // an older response cannot overwrite newer local state.
