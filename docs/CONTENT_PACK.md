@@ -27,6 +27,23 @@ company sub-pages, legal pages and Sustainability page are CMS drafts.
 Nothing may be published until the Company Secretary signs off the copy
 in writing and Finance supplies verified documents.
 
+## Phase 4 — SEO content gaps (2026-11-22, NOT invented)
+
+Phase 4 code enforces what the CMS provides, but the copy itself still
+has to come from an editor. Until these are filled, affected pages fall
+back honestly to the site tagline for their meta description — the code
+never invents a description.
+
+| Item | Owner | Status | Notes |
+|---|---|---|---|
+| Meta description (≤160 chars) for every published CMS page | Content editor | Missing | Fill `meta_description` on each page in admin; the form now warns that an empty field is not unique to the page |
+| Meta description (≤160 chars) for every published project | Sales / Content editor | Missing | Fill `seo_description` on each project in admin; 0 of 28 seeded projects are published, so this is done at publish time per project |
+| OG image for pages without a hero | Content editor | Missing | Set `og_image_id` on the page, or give the page a hero block with a background image — the SEO service then uses it automatically |
+| AGM meeting date (for Event JSON-LD) | Company Secretary | Missing | `InvestorDocument` has no meeting-date field (only year / period label / published_at, and published_at is the publication date). No Event schema is emitted until a verified meeting date exists — do not use the publication date as the meeting date |
+| Alt text for every published image | Content editor | Missing | The Media form now requires alt text for new image uploads; existing images need alt text added in admin (title is used as an honest fallback where alt is missing) |
+| Analytics choice (decision Q10) | Management / IT | Missing | No analytics until decided; Core Web Vitals must be measured first — see `docs/CORE_WEB_VITALS.md` |
+| WhatsApp number for the sticky CTA | Management / Sales | Missing | Sticky mobile CTA ships as Call + Enquire only (decision Q8 unanswered); no WhatsApp action until a number is supplied |
+
 ## Brand & contact (blocks the header, footer and contact page)
 
 | Item | Owner | Needed by | Status | Notes |

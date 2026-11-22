@@ -3,7 +3,6 @@
     $coverMedia = $coverMedia instanceof \App\Models\Media && $coverMedia->isPublic() && $coverMedia->isImage()
         ? $coverMedia
         : null;
-    $coverUrl = $coverMedia ? app(\App\Support\Media\MediaUrlResolver::class)->url($coverMedia, 'medium') : null;
     $location = collect([$project->area, $project->city])->filter(fn ($value) => filled($value))->implode(', ');
     // Optional override so block-based grids can hide the summary; defaults to visible.
     $showExcerpt = $showExcerpt ?? true;
@@ -17,16 +16,13 @@
         tabindex="-1"
         aria-hidden="true"
     >
-        @if ($coverUrl)
-            <img
-                src="{{ $coverUrl }}"
+        @if ($coverMedia)
+            <x-ui.image
+                :media="$coverMedia"
                 alt=""
-                width="{{ $coverMedia->width }}"
-                height="{{ $coverMedia->height }}"
-                loading="lazy"
-                decoding="async"
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-            >
+            />
         @else
             <span class="flex h-full items-center justify-center text-sm font-semibold tracking-[0.22em] text-muted uppercase">
                 {{ app(\App\Support\Settings\SettingsService::class)->companyName() }}

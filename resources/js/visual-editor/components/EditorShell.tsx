@@ -98,6 +98,7 @@ export function EditorShell({
     selectBlock,
     addBlock,
     removeBlock,
+    moveBlock,
     updateBlockConfig,
     updateBlockEnabled,
     canUndo,
@@ -530,6 +531,7 @@ export function EditorShell({
                 selectedBlockId={selection.blockId ?? null}
                 onSelect={selectBlock}
                 onRemove={removeBlock}
+                onMove={moveBlock}
               />
             )}
 

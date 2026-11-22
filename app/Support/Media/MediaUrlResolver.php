@@ -61,6 +61,87 @@ final class MediaUrlResolver
     }
 
     /**
+     * Width-based `srcset` for the same-format variants (thumb 200w,
+     * medium 1280w). Built from config widths; callers pass it straight
+     * into the responsive image component with a matching `sizes`.
+     */
+    public function srcset(Media $media): string
+    {
+        $candidates = [];
+
+        foreach (config('media.variants', []) as $variant => $config) {
+            // Format variants (WebP / AVIF / placeholder) are served through
+            // <picture> <source> elements, not a same-format srcset.
+            if (isset($config['format'])) {
+                continue;
+            }
+
+            $width = (int) ($config['width'] ?? 0);
+
+            if ($width > 0) {
+                $candidates[$width] = $this->url($media, (string) $variant);
+            }
+        }
+
+        ksort($candidates);
+
+        return collect($candidates)
+            ->map(fn (string $url, int $width): string => $url.' '.$width.'w')
+            ->implode(', ');
+    }
+
+    /**
+     * Single-width `srcset` entry for a format variant (WebP / AVIF), or
+     * null when that variant file does not exist — optional variants may
+     * have failed to encode at upload, and a missing <source> must be
+     * omitted rather than linked.
+     */
+    public function srcsetForFormat(Media $media, string $variant): ?string
+    {
+        if (! $this->variantExists($media, $variant)) {
+            return null;
+        }
+
+        $width = (int) (config('media.variants.'.$variant.'.width') ?? 0);
+
+        if ($width <= 0) {
+            return null;
+        }
+
+        return $this->url($media, $variant).' '.$width.'w';
+    }
+
+    /**
+     * Whether a generated variant file actually exists on the media disk.
+     * The original and required variants are assumed present; this check
+     * is for optional format variants, whose encode may have failed.
+     */
+    public function variantExists(Media $media, string $variant): bool
+    {
+        if ($media->isPrivate()) {
+            return false;
+        }
+
+        return Storage::disk($media->disk)->exists($media->variantPath($variant));
+    }
+
+    /**
+     * URL of the tiny placeholder variant, or null when it was not
+     * generated. Used as a low-quality (blurred) placeholder behind the
+     * full image while it loads.
+     */
+    public function placeholderUrl(?Media $media): ?string
+    {
+        if (! $media instanceof Media || ! $media->isPublic() || ! $media->isImage()) {
+            return null;
+        }
+
+        return $this->variantExists($media, 'placeholder')
+            ? $this->url($media, 'placeholder')
+            : null;
+    }
+
+    /**
      * Absolute filesystem path for streaming private media. Never expose.
      */
     public function absolutePath(Media $media): string

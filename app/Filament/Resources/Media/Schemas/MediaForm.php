@@ -7,6 +7,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class MediaForm
@@ -46,7 +47,9 @@ class MediaForm
                         TextInput::make('alt_text')
                             ->label('Alt text')
                             ->maxLength(255)
-                            ->placeholder('Describe the image for screen readers'),
+                            ->required(static fn (Get $get): bool => self::isImageUpload($get('file')))
+                            ->placeholder('Describe the image for screen readers')
+                            ->helperText('Required for images: screen readers read this aloud, and search engines use it to understand the image. Describe what the image shows, briefly and honestly — never invent a description. Leave blank for documents (PDFs).'),
                         Textarea::make('description')
                             ->rows(2)
                             ->maxLength(5000),
@@ -60,5 +63,21 @@ class MediaForm
                             ->helperText('Visibility controls access only. It does not make files search-engine indexable.'),
                     ]),
             ]);
+    }
+
+    /**
+     * Whether the file being uploaded in this form is an image. The alt
+     * text field is required only then — a PDF has nothing to describe.
+     * The service itself deliberately does not require alt text (tests
+     * and programmatic uploads create media without it); enforcement
+     * lives here, where a human editor is present to write it.
+     */
+    private static function isImageUpload(mixed $file): bool
+    {
+        if (is_object($file) && method_exists($file, 'getMimeType')) {
+            return str_starts_with((string) $file->getMimeType(), 'image/');
+        }
+
+        return false;
     }
 }

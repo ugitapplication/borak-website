@@ -17,24 +17,7 @@
         $structuredData = $seo['structured_data'] ?? [];
 
         if ($structuredData === []) {
-            $organization = array_filter([
-                '@context' => 'https://schema.org',
-                '@type' => 'Organization',
-                'name' => $settings->companyName(),
-                'url' => url('/'),
-                'description' => $settings->companyDescription() ?? $settings->tagline(),
-                'logo' => $settings->logoUrl(),
-                'telephone' => $settings->primaryPhone(),
-                'email' => $settings->primaryEmail(),
-            ], static fn (mixed $value): bool => filled($value));
-
-            $sameAs = array_column($settings->socialLinks(), 'url');
-
-            if ($sameAs !== []) {
-                $organization['sameAs'] = $sameAs;
-            }
-
-            $structuredData = [$organization];
+            $structuredData = [app(\App\Support\Seo\SeoService::class)->organization()];
         }
     @endphp
 
@@ -66,6 +49,23 @@
         @endif
     @endif
 
+    <meta name="twitter:card" content="{{ filled($ogImage) ? 'summary_large_image' : 'summary' }}">
+    <meta name="twitter:title" content="{{ $seoTitle }}">
+
+    @if ($description)
+        <meta name="twitter:description" content="{{ $description }}">
+    @endif
+
+    @if (filled($ogImage))
+        <meta name="twitter:image" content="{{ $ogImage }}">
+    @endif
+
+    {{-- Preload only the font weights used on the critical path. The woff2
+        files are self-hosted in /public/fonts/borak with font-display: swap. --}}
+    <link rel="preload" href="/fonts/borak/instrument-sans-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/borak/instrument-sans-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/borak/instrument-serif-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+
     @if ($preview ?? false)
         <meta name="robots" content="noindex, nofollow">
     @elseif (filled($robots))
@@ -78,7 +78,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen flex-col bg-surface font-sans text-ink antialiased">
+<body class="flex min-h-screen flex-col bg-surface font-sans text-ink antialiased @if (! ($preview ?? false)) pb-16 sm:pb-0 @endif">
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     @if ($preview ?? false)
@@ -92,5 +92,24 @@
     </main>
 
     <x-site.footer />
+
+    {{-- Sticky mobile call-to-action (public pages only, never on preview).
+        Call uses the primary phone from site settings when one is set;
+        Enquire goes to the contact/enquiry form. There is no WhatsApp
+        action: no WhatsApp number has been supplied (decision Q8). --}}
+    @if (! ($preview ?? false))
+        <div class="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-line bg-surface px-3 py-2 sm:hidden" role="navigation" aria-label="Quick actions">
+            @if (filled($settings->primaryPhone()))
+                <a
+                    href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $settings->primaryPhone()) }}"
+                    class="flex min-h-11 flex-1 items-center justify-center border border-accent bg-accent px-4 text-sm font-medium text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >Call</a>
+            @endif
+            <a
+                href="{{ route('contact') }}"
+                class="flex min-h-11 flex-1 items-center justify-center border border-line bg-surface px-4 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >Enquire</a>
+        </div>
+    @endif
 </body>
 </html>

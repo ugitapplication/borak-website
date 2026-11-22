@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Page;
+use App\Support\Seo\SeoService;
 use Illuminate\View\View;
 
 /**
@@ -24,7 +25,7 @@ class LegalPageController extends Controller
         'accessibility',
     ];
 
-    public function show(string $slug): View
+    public function show(string $slug, SeoService $seo): View
     {
         abort_unless(in_array($slug, self::SLUGS, true), 404);
 
@@ -42,6 +43,7 @@ class LegalPageController extends Controller
         return view('pages.show', [
             'page' => $page,
             'preview' => false,
+            'seo' => $seo->forPage($page)->toArray(),
         ]);
     }
 }

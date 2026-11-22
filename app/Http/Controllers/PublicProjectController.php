@@ -6,11 +6,10 @@ use App\Domain\Projects\Services\ConstructionProgressCalculator;
 use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
-use App\Models\ProjectCategory;
-use App\Support\Media\MediaUrlResolver;
 use App\Support\Projects\ProjectAtAGlance;
 use App\Support\Projects\ProjectFilterService;
 use App\Support\Projects\ProjectSpecifications;
+use App\Support\Seo\SeoService;
 use App\Support\Settings\SettingsService;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
@@ -19,7 +18,7 @@ use Illuminate\View\View;
 
 class PublicProjectController extends Controller
 {
-    public function index(Request $request, ProjectFilterService $filters): View
+    public function index(Request $request, ProjectFilterService $filters, SeoService $seo): View
     {
         $categories = $filters->categories();
 
@@ -46,8 +45,6 @@ class PublicProjectController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $settings = app(SettingsService::class);
-
         return view('projects.index', [
             'projects' => $projects,
             'categories' => $categories,
@@ -64,20 +61,11 @@ class PublicProjectController extends Controller
             'sizeOptions' => ProjectFilterService::sizeOptions(),
             'statusOptions' => ProjectFilterService::statusOptions(),
             'sortOptions' => ProjectFilterService::sortOptions(),
-            'seo' => [
-                'title' => ($activeCategory?->name ?? 'Projects').' — '.$settings->companyName(),
-                'description' => filled($activeCategory?->description)
-                    ? (string) $activeCategory->description
-                    : $settings->tagline(),
-                'canonical' => $activeCategory instanceof ProjectCategory
-                    ? route('projects.index', ['category' => $activeCategory->slug])
-                    : route('projects.index'),
-                'og_type' => 'website',
-            ],
+            'seo' => $seo->forProjectList($activeCategory)->toArray(),
         ]);
     }
 
-    public function show(string $slug): View
+    public function show(string $slug, SeoService $seo): View
     {
         $project = Project::query()
             ->published()
@@ -110,12 +98,6 @@ class PublicProjectController extends Controller
                 ->limit(3)
                 ->get();
 
-        $ogImage = $cover instanceof Media
-            ? url(app(MediaUrlResolver::class)->url($cover, 'original'))
-            : null;
-
-        $siteName = app(SettingsService::class)->companyName();
-
         $report = app(ConstructionProgressCalculator::class)->resolve($project);
 
         return view('projects.show', [
@@ -130,18 +112,7 @@ class PublicProjectController extends Controller
             'specifications' => ProjectSpecifications::forDisplay($project->specifications),
             'relatedProjects' => $relatedProjects,
             'report' => $report,
-            'seo' => [
-                'title' => $project->seoTitle().' — '.$siteName,
-                'description' => $project->seoDescription(),
-                'canonical' => $project->canonicalUrl(),
-                'og_type' => 'article',
-                'og_image' => $ogImage,
-                'og_image_alt' => $cover?->alt_text ?: $project->name,
-                'structured_data' => [
-                    $this->breadcrumbSchema($project),
-                    $this->residenceSchema($project, $ogImage),
-                ],
-            ],
+            'seo' => $seo->forProject($project, $cover)->toArray(),
         ]);
     }
 
@@ -153,7 +124,7 @@ class PublicProjectController extends Controller
      * publicly displayable progress is reachable here; drafts, scheduled,
      * deleted, unknown projects and projects without a valid report all 404.
      */
-    public function constructionProgress(string $slug): View
+    public function constructionProgress(string $slug, SeoService $seo): View
     {
         $project = Project::query()
             ->published()
@@ -165,25 +136,20 @@ class PublicProjectController extends Controller
 
         abort_if($report === null, 404);
 
-        $cover = $this->publicImages(collect([$project->coverReference]))->first();
-
-        $ogImage = $cover instanceof Media
-            ? url(app(MediaUrlResolver::class)->url($cover, 'original'))
-            : null;
-
-        $siteName = app(SettingsService::class)->companyName();
-
         return view('projects.construction-progress', [
             'project' => $project,
             'report' => $report,
-            'seo' => [
-                'title' => 'Construction progress — '.$project->name.' — '.$siteName,
-                'description' => $project->seoDescription(),
-                'canonical' => route('projects.construction-progress', ['slug' => $project->slug]),
-                'og_type' => 'article',
-                'og_image' => $ogImage,
-                'og_image_alt' => $cover?->alt_text ?: $project->name,
-            ],
+            'seo' => $seo->simple(
+                'Construction progress — '.$project->name.' — '.app(SettingsService::class)->companyName(),
+                $project->seoDescription(),
+                route('projects.construction-progress', ['slug' => $project->slug]),
+                'article',
+                [
+                    ['name' => 'Projects', 'item' => route('projects.index')],
+                    ['name' => $project->name, 'item' => $project->publicUrl()],
+                    ['name' => 'Construction progress', 'item' => route('projects.construction-progress', ['slug' => $project->slug])],
+                ],
+            )->toArray(),
         ]);
     }
 
@@ -218,73 +184,5 @@ class PublicProjectController extends Controller
                 && $media->mime_type === 'application/pdf')
             ->unique('id')
             ->values();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function breadcrumbSchema(Project $project): array
-    {
-        $items = [
-            [
-                '@type' => 'ListItem',
-                'position' => 1,
-                'name' => 'Home',
-                'item' => url('/'),
-            ],
-            [
-                '@type' => 'ListItem',
-                'position' => 2,
-                'name' => 'Projects',
-                'item' => route('projects.index'),
-            ],
-        ];
-
-        if ($project->category instanceof ProjectCategory) {
-            $items[] = [
-                '@type' => 'ListItem',
-                'position' => 3,
-                'name' => $project->category->name,
-                'item' => route('projects.index', ['category' => $project->category->slug]),
-            ];
-        }
-
-        $items[] = [
-            '@type' => 'ListItem',
-            'position' => count($items) + 1,
-            'name' => $project->name,
-            'item' => $project->publicUrl(),
-        ];
-
-        return [
-            '@context' => 'https://schema.org',
-            '@type' => 'BreadcrumbList',
-            'itemListElement' => $items,
-        ];
-    }
-
-    /**
-     * Only properties backed by actual project data are emitted.
-     *
-     * @return array<string, mixed>
-     */
-    private function residenceSchema(Project $project, ?string $ogImage): array
-    {
-        $address = array_filter([
-            'streetAddress' => $project->address,
-            'addressLocality' => $project->city,
-            'addressRegion' => $project->area,
-            'postalCode' => $project->postal_code,
-        ], static fn (?string $value): bool => filled($value));
-
-        return array_filter([
-            '@context' => 'https://schema.org',
-            '@type' => 'Residence',
-            'name' => $project->name,
-            'url' => $project->publicUrl(),
-            'description' => $project->seoDescription(),
-            'image' => $ogImage,
-            'address' => $address === [] ? null : ['@type' => 'PostalAddress'] + $address,
-        ], static fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []);
     }
 }

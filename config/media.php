@@ -67,15 +67,28 @@ return [
     | Image variants
     |--------------------------------------------------------------------------
     |
-    | Only `thumb` and `medium` are generated, synchronously at upload time.
-    | Originals are never modified. Animated GIF originals are preserved
-    | as-is; their variants are generated from the first (static) frame.
+    | Only `thumb` and `medium` are generated in the original format,
+    | synchronously at upload time. Originals are never modified. Animated
+    | GIF originals are preserved as-is; their variants are generated from
+    | the first (static) frame.
+    |
+    | `webp`, `avif` and `placeholder` are optional variants (Phase 4):
+    | they are attempted at upload, but a failure to encode one — for
+    | example AVIF support missing from the server's GD build — returns
+    | null and never fails the upload. Views must check the file exists
+    | (MediaUrlResolver::variantExists) before referencing one.
+    |
+    | `placeholder` is a tiny 32px image used as a low-quality placeholder
+    | (blurred background) while the full image loads.
     |
     */
 
     'variants' => [
         'thumb' => ['width' => 200, 'height' => 200, 'fit' => 'cover'],
         'medium' => ['width' => 1280, 'height' => 960, 'fit' => 'inside'],
+        'webp' => ['width' => 1280, 'height' => 960, 'fit' => 'inside', 'format' => 'webp', 'optional' => true],
+        'avif' => ['width' => 1280, 'height' => 960, 'fit' => 'inside', 'format' => 'avif', 'optional' => true],
+        'placeholder' => ['width' => 32, 'height' => 32, 'fit' => 'cover', 'format' => 'webp', 'optional' => true],
     ],
 
     'variant_quality' => (int) env('MEDIA_VARIANT_QUALITY', 82),

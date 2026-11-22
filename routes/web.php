@@ -13,6 +13,7 @@ use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PagePreviewController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\PublicProjectController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Filament\Http\Middleware\Authenticate as FilamentAuthenticate;
@@ -21,6 +22,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomePageController::class)->name('home');
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('/sitemap-pages.xml', [SitemapController::class, 'pages'])->name('sitemap.pages');
+Route::get('/sitemap-projects.xml', [SitemapController::class, 'projects'])->name('sitemap.projects');
+Route::get('/sitemap-documents.xml', [SitemapController::class, 'documents'])->name('sitemap.documents');
+Route::get('/sitemap', [SitemapController::class, 'human'])->name('sitemap.human');
+
+Route::get('/search', SearchController::class)->name('search.index');
 
 /*
 |--------------------------------------------------------------------------

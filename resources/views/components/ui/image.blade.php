@@ -1,11 +1,18 @@
 @props([
+    'media' => null,
     'src' => null,
-    'alt' => '',
+    'alt' => null,
     'aspect' => 'auto',
     'loading' => 'lazy',
     'sizes' => null,
+    'width' => null,
+    'height' => null,
+    'fetchpriority' => null,
+    'placeholder' => true,
 ])
 @php
+    use App\Models\Media;
+
     $aspects = [
         'auto' => '',
         'square' => 'aspect-square',
@@ -16,13 +23,67 @@
     ];
 
     $aspectClass = $aspects[$aspect] ?? '';
+
+    $resolver = app(\App\Support\Media\MediaUrlResolver::class);
+
+    // A Media record is the preferred input: src, srcset, dimensions and
+    // alt all derive from it, so no view assembles image URLs by hand.
+    $srcset = null;
+    $avifSrcset = null;
+    $webpSrcset = null;
+    $placeholderUrl = null;
+
+    if ($media instanceof Media && $media->isImage()) {
+        $src ??= $resolver->url($media, 'medium');
+        $srcset = $resolver->srcset($media);
+        $avifSrcset = $resolver->srcsetForFormat($media, 'avif');
+        $webpSrcset = $resolver->srcsetForFormat($media, 'webp');
+        $width ??= $media->width;
+        $height ??= $media->height;
+        $alt ??= $media->displayAlt();
+        $placeholderUrl = $placeholder ? $resolver->placeholderUrl($media) : null;
+    }
+
+    // Honest alt: the media fallback chain, or an explicit alt the caller
+    // already has (e.g. the project name). Never an invented description.
+    // An empty alt is deliberate for decorative images.
+    $alt ??= '';
 @endphp
 
-<img
-    src="{{ $src }}"
-    alt="{{ $alt }}"
-    loading="{{ $loading }}"
-    decoding="async"
-    @if (filled($sizes)) sizes="{{ $sizes }}" @endif
-    {{ $attributes->class(['h-full w-full object-cover', $aspectClass]) }}
->
+@if ($avifSrcset || $webpSrcset)
+    <picture class="contents">
+        @if ($avifSrcset)
+            <source type="image/avif" srcset="{{ $avifSrcset }}" @if (filled($sizes)) sizes="{{ $sizes }}" @endif>
+        @endif
+        @if ($webpSrcset)
+            <source type="image/webp" srcset="{{ $webpSrcset }}" @if (filled($sizes)) sizes="{{ $sizes }}" @endif>
+        @endif
+        <img
+            src="{{ $src }}"
+            alt="{{ $alt }}"
+            loading="{{ $loading }}"
+            decoding="async"
+            @if (filled($srcset)) srcset="{{ $srcset }}" @endif
+            @if (filled($sizes)) sizes="{{ $sizes }}" @endif
+            @if ($width) width="{{ $width }}" @endif
+            @if ($height) height="{{ $height }}" @endif
+            @if (filled($fetchpriority)) fetchpriority="{{ $fetchpriority }}" @endif
+            @if (filled($placeholderUrl)) style="background-image: url('{{ $placeholderUrl }}'); background-size: cover;" @endif
+            {{ $attributes->class(['h-full w-full object-cover', $aspectClass]) }}
+        >
+    </picture>
+@else
+    <img
+        src="{{ $src }}"
+        alt="{{ $alt }}"
+        loading="{{ $loading }}"
+        decoding="async"
+        @if (filled($srcset)) srcset="{{ $srcset }}" @endif
+        @if (filled($sizes)) sizes="{{ $sizes }}" @endif
+        @if ($width) width="{{ $width }}" @endif
+        @if ($height) height="{{ $height }}" @endif
+        @if (filled($fetchpriority)) fetchpriority="{{ $fetchpriority }}" @endif
+        @if (filled($placeholderUrl)) style="background-image: url('{{ $placeholderUrl }}'); background-size: cover;" @endif
+        {{ $attributes->class(['h-full w-full object-cover', $aspectClass]) }}
+    >
+@endif

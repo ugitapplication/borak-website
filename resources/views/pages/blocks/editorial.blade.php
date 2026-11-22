@@ -21,25 +21,21 @@
             ->first();
     }
 
-    $imageUrl = $image ? app(MediaUrlResolver::class)->url($image, 'medium') : null;
     $imageFirst = ($config['media_position'] ?? 'right') === 'left';
     $body = PageContentRenderer::sanitizer()->sanitize((string) $config['body']);
 @endphp
 
 <section class="{{ $sectionClass }}" data-block-uuid="{{ $block->uuid }}">
     <div class="site-container py-16 md:py-24">
-        @if ($imageUrl !== null)
+        @if ($image !== null)
             <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
                 <div class="{{ $imageFirst ? 'lg:order-1' : 'lg:order-2' }}">
                     <figure class="media-frame {{ $onDark ? 'border-white/15 bg-white/5' : '' }}">
-                        <img
-                            src="{{ $imageUrl }}"
-                            alt="{{ $image->alt_text ?: $image->title }}"
-                            width="{{ $image->width }}"
-                            height="{{ $image->height }}"
-                            loading="lazy"
-                            decoding="async"
-                        >
+                        <x-ui.image
+                            :media="$image"
+                            :alt="$image->displayAlt() ?? ''"
+                            sizes="(max-width: 1024px) 100vw, 50vw"
+                        />
                     </figure>
                 </div>
 

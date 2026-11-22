@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\CompanyProfile;
 use App\Models\Person;
-use App\Support\Settings\SettingsService;
+use App\Support\Seo\SeoService;
 use Illuminate\View\View;
 
 class CompanyController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(SeoService $seo): View
     {
         $profile = CompanyProfile::query()
             ->published()
@@ -23,25 +23,20 @@ class CompanyController extends Controller
             ->limit(6)
             ->get();
 
-        $settings = app(SettingsService::class);
+        $organization = $seo->organization();
+        unset($organization['@context']);
+        $organization['foundingDate'] = $profile->founded_on?->toDateString();
+        $organization['address'] = $profile->registered_address ?: $profile->head_office;
+        $organization = array_filter($organization, static fn (mixed $value): bool => filled($value));
 
-        $organization = array_filter([
-            '@type' => 'Organization',
-            'name' => $settings->companyName(),
-            'url' => url('/'),
-            'description' => $settings->companyDescription() ?? $settings->tagline(),
-            'foundingDate' => $profile->founded_on?->toDateString(),
-            'address' => $profile->registered_address ?: $profile->head_office,
-        ], static fn (mixed $value): bool => filled($value));
-
-        $seo = [
+        $seoData = [
             'title' => $profile->seoTitle(),
             'description' => $profile->seoDescription(),
             'canonical' => $profile->canonicalUrl(),
             'og_type' => 'website',
             'og_image' => $profile->ogImageUrl(),
-            'og_image_alt' => $profile->ogImage?->alt_text,
-            'structured_data' => [
+            'og_image_alt' => $profile->ogImage?->displayAlt(),
+            'structured_data' => $seo->withOrganization([
                 array_filter([
                     '@context' => 'https://schema.org',
                     '@type' => 'AboutPage',
@@ -50,31 +45,16 @@ class CompanyController extends Controller
                     'description' => $profile->seoDescription(),
                     'mainEntity' => $organization,
                 ], static fn (mixed $value): bool => filled($value)),
-                [
-                    '@context' => 'https://schema.org',
-                    '@type' => 'BreadcrumbList',
-                    'itemListElement' => [
-                        [
-                            '@type' => 'ListItem',
-                            'position' => 1,
-                            'name' => 'Home',
-                            'item' => url('/'),
-                        ],
-                        [
-                            '@type' => 'ListItem',
-                            'position' => 2,
-                            'name' => 'Company',
-                            'item' => url('/company'),
-                        ],
-                    ],
-                ],
-            ],
+                $seo->breadcrumbs([
+                    ['name' => 'Company', 'item' => url('/company')],
+                ]),
+            ]),
         ];
 
         return view('company.index', [
             'profile' => $profile,
             'leadership' => $leadership,
-            'seo' => $seo,
+            'seo' => $seoData,
         ]);
     }
 }

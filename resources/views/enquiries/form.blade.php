@@ -47,7 +47,7 @@
                     maxlength="100"
                     autocomplete="name"
                     value="{{ old('name') }}"
-                    class="mt-1 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                 @error('name')
                     <p class="mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>
@@ -65,7 +65,7 @@
                         maxlength="30"
                         autocomplete="tel"
                         value="{{ old('phone') }}"
-                        class="mt-1 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                     @error('phone')
                         <p class="mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>
@@ -81,7 +81,7 @@
                         maxlength="255"
                         autocomplete="email"
                         value="{{ old('email') }}"
-                        class="mt-1 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                     @error('email')
                         <p class="mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>
@@ -95,7 +95,7 @@
                     id="enquiry-purpose"
                     name="purpose"
                     required
-                    class="mt-1 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                     <option value="enquire" @selected(old('purpose', 'enquire') === 'enquire')>Enquire</option>
                     <option value="site_visit" @selected(old('purpose') === 'site_visit')>Book a site visit</option>
@@ -113,7 +113,7 @@
                     required
                     rows="4"
                     maxlength="2000"
-                    class="mt-1 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >{{ old('message') }}</textarea>
                 @error('message')
                     <p class="mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>
