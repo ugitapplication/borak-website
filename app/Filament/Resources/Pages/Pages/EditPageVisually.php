@@ -44,7 +44,7 @@ class EditPageVisually extends ResourcePage
         return 'Visual editor';
     }
 
-    public function getBreadcrumb(): string|Htmlable
+    public function getBreadcrumb(): string
     {
         return 'Visual editor';
     }
