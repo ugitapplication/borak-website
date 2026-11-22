@@ -45,9 +45,11 @@ final class FeatureListBlock extends Block
     {
         return [
             'eyebrow' => null,
-            'heading' => '',
+            'heading' => 'Add a heading here.',
             'intro' => null,
-            'items' => [],
+            'items' => [
+                ['title' => 'Add your first feature here.', 'description' => null],
+            ],
             'columns' => 3,
         ];
     }

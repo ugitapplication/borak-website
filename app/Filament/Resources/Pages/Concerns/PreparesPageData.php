@@ -8,6 +8,7 @@ use App\Models\PageBlock;
 use App\Models\User;
 use App\Support\Blocks\Block;
 use App\Support\Blocks\BlockRegistry;
+use App\Support\Documents\PageDocumentValidator;
 use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Pages\PageMediaReferenceExtractor;
 use App\Support\Permissions;
@@ -496,6 +497,25 @@ trait PreparesPageData
             }
 
             return false;
+        }
+
+        // No pending rows (a status-only transition): the persisted blocks
+        // decide. Draft saves are lenient, so persisted blocks may be
+        // incomplete — those must not go public.
+        if ($candidate->content_type === Page::CONTENT_TYPE_BLOCKS && $candidate->exists) {
+            try {
+                app(PageDocumentValidator::class)->assertBlocksPublishable(
+                    $candidate->blocks()->get()->map(static fn ($block): array => [
+                        'block_type' => (string) $block->block_type,
+                        'config' => is_array($block->config) ? $block->config : [],
+                        'is_enabled' => (bool) $block->is_enabled,
+                    ])->all(),
+                );
+            } catch (ValidationException) {
+                return false;
+            }
+
+            return ! blank($candidate->title) && ! blank($candidate->slug);
         }
 
         return $candidate->isPublishable();

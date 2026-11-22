@@ -50,8 +50,8 @@ final class EditorialBlock extends Block
     {
         return [
             'eyebrow' => null,
-            'heading' => '',
-            'body' => '',
+            'heading' => 'Add a heading here.',
+            'body' => 'Add your editorial copy here.',
             'media_id' => null,
             'media_position' => 'right',
             'cta_label' => null,

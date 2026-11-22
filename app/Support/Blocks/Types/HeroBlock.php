@@ -48,7 +48,7 @@ final class HeroBlock extends Block
     {
         return [
             'eyebrow' => null,
-            'heading' => '',
+            'heading' => 'Add a headline here.',
             'description' => null,
             'background_media_id' => null,
             'cta_label' => null,

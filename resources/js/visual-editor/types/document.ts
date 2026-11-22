@@ -195,7 +195,7 @@ export interface BlockDefaults {
 export const BLOCK_DEFAULTS: BlockDefaults = {
   hero: {
     eyebrow: null,
-    heading: '',
+    heading: 'Add a headline here.',
     description: null,
     background_media_id: null,
     cta_label: null,
@@ -203,7 +203,9 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
     align: 'left',
   },
   rich_text: {
-    content: '',
+    // Placeholder copy: a fresh block must save cleanly, so the default is
+    // valid copy the author replaces (mirrors the backend defaultConfig()).
+    content: 'Add your text here.',
   },
   project_grid: {
     project_ids: [],
@@ -212,13 +214,13 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
     show_excerpt: true,
   },
   statistics: {
-    items: [],
+    items: [{ label: 'Add a label here.', value: '0', description: null }],
   },
   cta: {
-    heading: '',
+    heading: 'Add a heading here.',
     description: null,
-    button_label: '',
-    button_url: '',
+    button_label: 'Learn more',
+    button_url: '/contact',
   },
   gallery: {
     images: [],
@@ -227,8 +229,8 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
   },
   editorial: {
     eyebrow: null,
-    heading: '',
-    body: '',
+    heading: 'Add a heading here.',
+    body: 'Add your editorial copy here.',
     media_id: null,
     media_position: 'right',
     cta_label: null,
@@ -237,9 +239,9 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
   },
   feature_list: {
     eyebrow: null,
-    heading: '',
+    heading: 'Add a heading here.',
     intro: null,
-    items: [],
+    items: [{ title: 'Add your first feature here.', description: null }],
     columns: 3,
   },
   leadership_grid: {
@@ -252,32 +254,32 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
   },
   notice: {
     eyebrow: null,
-    body: '',
+    body: 'Add an important notice here.',
     tone: 'brass',
     cta_label: null,
     cta_url: null,
   },
   heading: {
-    text: '',
+    text: 'Add a heading here.',
     level: 'h2',
     align: 'left',
   },
   button: {
-    label: '',
-    url: '',
+    label: 'Learn more',
+    url: '/contact',
     variant: 'primary',
     align: 'left',
   },
   button_group: {
-    buttons: [],
+    buttons: [{ label: 'Learn more', url: '/contact' }],
     align: 'left',
   },
   list: {
-    items: [],
+    items: ['Add your first item here.'],
     style: 'bullet',
   },
   quote: {
-    text: '',
+    text: 'Add a customer quote here.',
     attribution: null,
     cite_url: null,
   },
@@ -285,7 +287,7 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
     spacing: 'medium',
   },
   spacer: {
-    height: 40,
+    height: 32,
   },
   icon: {
     icon: 'check',
@@ -304,7 +306,7 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
     poster_media_id: null,
   },
   map: {
-    address: '',
+    address: 'Dhaka, Bangladesh',
     zoom: 15,
   },
   section: {
@@ -330,6 +332,8 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
   },
   faq: {
     heading: null,
-    items: [],
+    items: [
+      { question: 'Add your first question here.', answer: 'Add the answer here.' },
+    ],
   },
 };

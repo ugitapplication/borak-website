@@ -5,6 +5,7 @@ namespace Tests\Feature\VisualEditor;
 use App\Enums\PageStatus;
 use App\Enums\ReviewDecision;
 use App\Models\ContentRevision;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\User;
 use App\Support\Roles;
@@ -56,6 +57,24 @@ class VisualEditorWorkflowTest extends TestCase
     private function document(array $blocks): array
     {
         return ['blocks' => array_values($blocks)];
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     */
+    private function block(string $uuid, string $type, array $config, int $sortOrder = 0): array
+    {
+        return [
+            'uuid' => $uuid,
+            'parent_uuid' => null,
+            'block_type' => $type,
+            'sort_order' => $sortOrder,
+            'schema_version' => 1,
+            'config' => $config,
+            'design' => null,
+            'label' => null,
+            'is_enabled' => true,
+        ];
     }
 
     /* ========== Save ========== */
@@ -132,6 +151,78 @@ class VisualEditorWorkflowTest extends TestCase
 
         $this->assertNotSame($first['etag'], $second['etag']);
         $this->assertNotSame($first['revision_id'], $second['revision_id']);
+    }
+
+    public function test_save_accepts_fresh_empty_blocks(): void
+    {
+        // A block fresh from the library is half-filled: an empty Rich
+        // Text block, an Image block with no image picked yet, a Gallery
+        // with no images. Draft saves must accept that state.
+        $editor = $this->userWithRole(Roles::EDITOR);
+        $page = $this->blocksPage($editor, 'save-fresh-blocks');
+
+        $this->actingAs($editor);
+
+        $this->postJson(route('api.visual-editor.save', $page), $this->document([
+            $this->block('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01', 'rich_text', ['content' => ''], 0),
+            $this->block('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa02', 'image', ['media_id' => null, 'alt' => '', 'caption' => null, 'align' => 'center'], 1),
+            $this->block('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa03', 'gallery', ['images' => [], 'columns' => 3, 'aspect' => 'landscape'], 2),
+        ]))->assertStatus(200);
+
+        $this->assertSame(3, $page->fresh()->blocks()->count());
+    }
+
+    public function test_save_still_rejects_invalid_values(): void
+    {
+        // Lenient means "empty is fine", not "anything goes": a wrong
+        // value must still fail the save.
+        $editor = $this->userWithRole(Roles::EDITOR);
+        $page = $this->blocksPage($editor, 'save-invalid-values');
+
+        $this->actingAs($editor);
+
+        $this->postJson(route('api.visual-editor.save', $page), $this->document([
+            $this->block('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01', 'heading', ['text' => 'Hello', 'level' => 'h9', 'align' => 'left']),
+        ]))->assertStatus(422);
+    }
+
+    public function test_submit_is_blocked_while_a_block_is_incomplete(): void
+    {
+        $editor = $this->userWithRole(Roles::EDITOR);
+        $page = $this->blocksPage($editor, 'submit-incomplete');
+
+        $this->actingAs($editor);
+
+        // The incomplete Image block saves fine as a draft...
+        $this->postJson(route('api.visual-editor.save', $page), $this->document([
+            $this->block('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01', 'image', ['media_id' => null, 'alt' => '', 'caption' => null, 'align' => 'center']),
+        ]))->assertStatus(200);
+
+        // ...but it may not enter review until an image is picked.
+        $response = $this->postJson(route('api.visual-editor.submit', $page), [
+            'summary' => 'Please review',
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString('Image block', (string) json_encode($response->json()));
+    }
+
+    public function test_submit_succeeds_once_blocks_are_complete(): void
+    {
+        $editor = $this->userWithRole(Roles::EDITOR);
+        $page = $this->blocksPage($editor, 'submit-complete');
+        $image = Media::factory()->public()->create();
+
+        $this->actingAs($editor);
+
+        $this->postJson(route('api.visual-editor.save', $page), $this->document([
+            $this->block('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01', 'image', ['media_id' => $image->id, 'alt' => 'A photo', 'caption' => null, 'align' => 'center'], 0),
+            $this->block('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa02', 'rich_text', ['content' => 'Hello world.'], 1),
+        ]))->assertStatus(200);
+
+        $this->postJson(route('api.visual-editor.submit', $page), [
+            'summary' => 'Please review',
+        ])->assertStatus(200);
     }
 
     /* ========== Review workflow ========== */

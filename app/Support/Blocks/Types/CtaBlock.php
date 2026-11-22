@@ -41,10 +41,10 @@ final class CtaBlock extends Block
     public function defaultConfig(): array
     {
         return [
-            'heading' => '',
+            'heading' => 'Add a heading here.',
             'description' => null,
-            'button_label' => '',
-            'button_url' => '',
+            'button_label' => 'Learn more',
+            'button_url' => '/contact',
         ];
     }
 

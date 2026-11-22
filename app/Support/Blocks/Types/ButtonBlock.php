@@ -42,8 +42,8 @@ final class ButtonBlock extends Block
     public function defaultConfig(): array
     {
         return [
-            'label' => '',
-            'url' => '',
+            'label' => 'Learn more',
+            'url' => '/contact',
             'variant' => 'primary',
             'align' => 'left',
         ];

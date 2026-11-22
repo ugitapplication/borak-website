@@ -4,6 +4,7 @@ namespace App\Http\Controllers\VisualEditor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Media;
+use App\Support\Media\MediaUrlResolver;
 use App\Support\Permissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,9 +13,9 @@ use Illuminate\Http\Request;
  * Media listing for the Visual Editor media picker.
  *
  * Returns public image media authorized for the current user. The editor
- * reuses the existing Media Library — no new media storage or upload
- * infrastructure is introduced. Uploading new files is out of scope for
- * VE-5; this endpoint only exposes existing authorized media for selection.
+ * reuses the existing Media Library — no new media storage infrastructure
+ * is introduced. Uploads and URL imports live in MediaUploadController
+ * and share this controller's present() shape.
  */
 final class MediaController extends Controller
 {
@@ -35,24 +36,38 @@ final class MediaController extends Controller
             });
         }
 
-        $media = $query->limit(50)->get()->map(function (Media $m): array {
-            return [
-                'id' => (int) $m->getKey(),
-                'uuid' => (string) $m->uuid,
-                'title' => $m->title,
-                'original_name' => $m->original_name,
-                'mime_type' => $m->mime_type,
-                'size' => (int) $m->size,
-                'width' => (int) $m->width,
-                'height' => (int) $m->height,
-                'alt_text' => $m->alt_text,
-                'url' => $m->isPublic() ? $m->path : null,
-                'created_at' => $m->created_at?->toISOString(),
-            ];
-        });
+        $media = $query->limit(50)->get()->map(
+            static fn (Media $m): array => self::present($m),
+        );
 
         return response()->json([
-            'media' => array_values($media),
+            'media' => $media->values()->all(),
         ]);
+    }
+
+    /**
+     * The single JSON shape for one media item, shared by the list,
+     * upload and from-URL endpoints so the picker can treat a freshly
+     * created item exactly like a listed one.
+     *
+     * @return array{id: int, uuid: string, title: ?string, original_name: ?string, mime_type: ?string, size: int, width: int, height: int, alt_text: ?string, url: ?string, created_at: ?string}
+     */
+    public static function present(Media $media): array
+    {
+        return [
+            'id' => (int) $media->getKey(),
+            'uuid' => (string) $media->uuid,
+            'title' => $media->title,
+            'original_name' => $media->original_name,
+            'mime_type' => $media->mime_type,
+            'size' => (int) $media->size,
+            'width' => (int) $media->width,
+            'height' => (int) $media->height,
+            'alt_text' => $media->alt_text,
+            // A resolvable URL, not the raw storage path: the picker
+            // uses this directly as an <img> src.
+            'url' => $media->isPublic() ? app(MediaUrlResolver::class)->url($media) : null,
+            'created_at' => $media->created_at?->toISOString(),
+        ];
     }
 }
