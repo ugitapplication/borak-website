@@ -17,10 +17,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * A document is downloadable publicly only when it is published and not
  * gated. Publication itself is maker-checker gated (see MakerCheckerGate):
- * the author can never approve their own document, and publishing requires
- * an approval by a different user. No financial figure, dividend or IPO
- * claim is ever invented here — an empty library renders honestly as
- * "to be published".
+ * publishing requires approval by a user with approval permission — an
+ * approver may approve and publish their own document, while a user
+ * without the approve permission needs an approver. No financial figure,
+ * dividend or IPO claim is ever invented here — an empty library renders
+ * honestly as "to be published".
  */
 class InvestorDocument extends Model
 {
@@ -146,14 +147,13 @@ class InvestorDocument extends Model
     }
 
     /**
-     * Approved by a different user than the author. An approval by the
-     * author themselves never counts — see MakerCheckerGate.
+     * Approved by a user with approval permission — including the author
+     * themselves, when they hold that permission (see MakerCheckerGate).
      */
     public function isApproved(): bool
     {
         return $this->approved_by !== null
-            && $this->approved_at !== null
-            && (int) $this->approved_by !== (int) $this->created_by;
+            && $this->approved_at !== null;
     }
 
     public function downloadUrl(): string

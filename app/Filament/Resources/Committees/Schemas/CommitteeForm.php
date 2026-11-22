@@ -85,7 +85,7 @@ class CommitteeForm
                     ])
                     ->columns(2),
                 Section::make('Publication')
-                    ->description('Drafts and unpublished committees never appear on the public site. A committee needs approval by a different reviewer before it can be published.')
+                    ->description('Drafts and unpublished committees never appear on the public site. A committee needs approval by a user with approval permission before it can be published.')
                     ->schema([
                         Select::make('publication_status')
                             ->label('Publication status')
@@ -94,7 +94,7 @@ class CommitteeForm
                             ->required()
                             ->native(false)
                             ->helperText(fn (): string => self::canPublish()
-                                ? 'Publish only after a different reviewer has approved this committee.'
+                                ? 'Publishing this committee records your approval.'
                                 : 'You can save drafts. A user with publish permission must publish the committee after approval.'),
                     ]),
             ]);

@@ -267,6 +267,18 @@ Unit tests directory currently only holds the default `ExampleTest`.
   `ReviewService` once tests can run on PHP 8.4+. Content edits to an
   approved draft clear the approval; published content cannot be edited
   in place — it must return to draft first.
+- **2026-11-22 correction (HASAN's decision): the stricter rule above
+  was wrong for this team and has been replaced.** The approval
+  permission is now what matters, not authorship: a user who holds the
+  approve permission may approve and publish their own investor
+  document or committee, and publishing records their approval
+  (`MakerCheckerGate`, both `Prepares*Data` concerns, both tables and
+  forms, both models' `isApproved()`). A user without the approve
+  permission (e.g. an Editor) still cannot approve or publish — their
+  work needs an approver. This matches `ReviewService`, which already
+  lets super admins and approve+create/update holders self-approve
+  pages and projects. The second reviewer account is no longer a
+  blocker.
 - **Public routes (all before the catch-all).** `/investors` hub plus
   `/investors/financials`, `/annual-reports`, `/agm`, `/dividends`,
   `/shareholding`, `/ipo`, `/disclosures`, `/investors/contact`;
