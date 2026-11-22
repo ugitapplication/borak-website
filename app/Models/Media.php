@@ -116,7 +116,7 @@ class Media extends Model
      */
     public function variantPath(string $variant): string
     {
-        $extension = $this->variantExtension();
+        $extension = $this->variantExtensionFor($variant);
 
         return trim(config('media.variants_path', 'media/variants'), '/').'/'.$variant.'/'.$this->uuid.'.'.$extension;
     }
@@ -130,6 +130,44 @@ class Media extends Model
     public function variantExtension(): string
     {
         return $this->extension === 'gif' ? 'png' : $this->extension;
+    }
+
+    /**
+     * Extension for one named variant. Variants configured with a `format`
+     * (WebP / AVIF / placeholder) are encoded in that format regardless of
+     * the original; every other variant keeps the original extension
+     * (GIF still becomes PNG, see variantExtension()).
+     */
+    public function variantExtensionFor(string $variant): string
+    {
+        $format = config('media.variants.'.$variant.'.format');
+
+        if (is_string($format) && $format !== '') {
+            return strtolower($format);
+        }
+
+        return $this->variantExtension();
+    }
+
+    /**
+     * Honest alt-text fallback chain for an image.
+     *
+     * alt_text first, then the editor-supplied title. Returns null when
+     * neither exists: callers must then use a real label they already have
+     * (e.g. the project name) or an empty alt for a decorative image —
+     * never an invented description of what the image shows.
+     */
+    public function displayAlt(): ?string
+    {
+        if (filled($this->alt_text)) {
+            return (string) $this->alt_text;
+        }
+
+        if (filled($this->title)) {
+            return (string) $this->title;
+        }
+
+        return null;
     }
 
     public function hasVariants(): bool

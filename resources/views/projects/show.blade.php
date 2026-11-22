@@ -88,13 +88,14 @@
 
         @if ($cover)
             <figure class="mb-12 overflow-hidden border border-line bg-surface-subtle">
-                <img
-                    src="{{ $resolver->url($cover, 'medium') }}"
-                    alt="{{ $cover->alt_text ?: $project->name }}"
-                    width="{{ $cover->width }}"
-                    height="{{ $cover->height }}"
+                <x-ui.image
+                    :media="$cover"
+                    :alt="$cover->displayAlt() ?? $project->name"
+                    loading="eager"
+                    fetchpriority="high"
+                    sizes="100vw"
                     class="h-auto w-full object-cover"
-                >
+                />
             </figure>
         @endif
 
@@ -291,13 +292,10 @@
                                 rel="noopener noreferrer"
                                 class="block aspect-[4/3] overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
                             >
-                                <img
-                                    src="{{ $resolver->url($image, 'medium') }}"
-                                    alt="{{ $image->alt_text ?: $project->name }}"
-                                    width="{{ $image->width }}"
-                                    height="{{ $image->height }}"
-                                    loading="lazy"
-                                    decoding="async"
+                                <x-ui.image
+                                    :media="$image"
+                                    :alt="$image->displayAlt() ?? $project->name"
+                                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                                     class="h-full w-full object-cover"
                                 >
                             </a>
@@ -324,13 +322,10 @@
                                 rel="noopener noreferrer"
                                 class="block aspect-[4/3] overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
                             >
-                                <img
-                                    src="{{ $resolver->url($plan, 'medium') }}"
-                                    alt="{{ $plan->alt_text ?: $project->name.' floor plan' }}"
-                                    width="{{ $plan->width }}"
-                                    height="{{ $plan->height }}"
-                                    loading="lazy"
-                                    decoding="async"
+                                <x-ui.image
+                                    :media="$plan"
+                                    :alt="$plan->displayAlt() ?? $project->name.' floor plan'"
+                                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                                     class="h-full w-full object-contain"
                                 >
                             </a>

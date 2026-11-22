@@ -27,8 +27,6 @@
         ->where('visibility', Media::VISIBILITY_PUBLIC)
         ->get()
         ->keyBy('id');
-
-    $resolver = app(\App\Support\Media\MediaUrlResolver::class);
 @endphp
 
 @if ($ids->isNotEmpty())
@@ -39,15 +37,12 @@
 
                 @if ($item)
                     <figure class="overflow-hidden border border-line bg-surface-subtle {{ $aspectClass }}">
-                        <img
-                            src="{{ $resolver->url($item, 'medium') }}"
-                            alt="{{ $item->alt_text ?: ($item->title ?: $item->original_name) }}"
-                            width="{{ $item->width }}"
-                            height="{{ $item->height }}"
-                            loading="lazy"
-                            decoding="async"
+                        <x-ui.image
+                            :media="$item"
+                            :alt="$item->displayAlt() ?? ''"
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                             class="h-full w-full object-cover"
-                        >
+                        />
                     </figure>
                 @endif
             @endforeach

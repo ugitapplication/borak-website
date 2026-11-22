@@ -13,6 +13,7 @@ use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PagePreviewController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\PublicProjectController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Filament\Http\Middleware\Authenticate as FilamentAuthenticate;
@@ -21,6 +22,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomePageController::class)->name('home');
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('/sitemap-pages.xml', [SitemapController::class, 'pages'])->name('sitemap.pages');
+Route::get('/sitemap-projects.xml', [SitemapController::class, 'projects'])->name('sitemap.projects');
+Route::get('/sitemap-documents.xml', [SitemapController::class, 'documents'])->name('sitemap.documents');
+Route::get('/sitemap', [SitemapController::class, 'human'])->name('sitemap.human');
+
+Route::get('/search', SearchController::class)->name('search.index');
 
 /*
 |--------------------------------------------------------------------------
@@ -181,6 +188,26 @@ Route::get('/admin/pages/{page}/preview', PagePreviewController::class)
 
 /*
 |--------------------------------------------------------------------------
+| Signed draft preview (Phase 3)
+|--------------------------------------------------------------------------
+|
+| A time-limited signed URL for the saved draft, issued by the visual
+| editor (preview-link endpoint) for reviewers. The `signed` middleware
+| rejects unsigned or tampered links with 403, and the route still
+| requires an authenticated admin user — it is never a public URL.
+|
+*/
+
+Route::get('/preview/{page}', PagePreviewController::class)
+    ->middleware([
+        'signed',
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('pages.preview.signed');
+
+/*
+|--------------------------------------------------------------------------
 | Visual Editor
 |--------------------------------------------------------------------------
 |
@@ -282,6 +309,49 @@ Route::get('/api/visual-editor/pages/{page}/review-status', [DocumentController:
         FilamentAuthenticate::class,
     ])
     ->name('api.visual-editor.review-status');
+
+/*
+|--------------------------------------------------------------------------
+| Visual Editor revisions + signed preview link (Phase 3)
+|--------------------------------------------------------------------------
+|
+| Revisions are listed for the editor's Revisions menu; restore is a
+| separate permission-gated action (revisions.restore) that reuses the
+| existing server-side restorer. The preview-link endpoint issues a
+| 7-day signed URL for the saved draft.
+|
+*/
+
+Route::get('/api/visual-editor/pages/{page}/revisions', [DocumentController::class, 'revisions'])
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('api.visual-editor.revisions');
+
+Route::post('/api/visual-editor/pages/{page}/restore', [DocumentController::class, 'restore'])
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+        'throttle:20,1',
+    ])
+    ->name('api.visual-editor.restore');
+
+Route::get('/api/visual-editor/pages/{page}/preview-link', [DocumentController::class, 'previewLink'])
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('api.visual-editor.preview-link');
+
+use App\Http\Controllers\VisualEditor\EntityController;
+
+Route::get('/api/visual-editor/entities', EntityController::class)
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('api.visual-editor.entities');
 
 Route::get('/api/visual-editor/media', MediaController::class)
     ->middleware([

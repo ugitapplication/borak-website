@@ -171,6 +171,11 @@ class EditPage extends EditRecord
                 ->action(function (): void {
                     $this->previewDraft();
                 }),
+            Action::make('visual-editor')
+                ->label('Visual editor')
+                ->icon(Heroicon::OutlinedPaintBrush)
+                ->url(fn (): string => PageResource::getUrl('visual-editor', ['record' => $this->record]))
+                ->authorize('update'),
             Action::make('history')
                 ->label('History & review')
                 ->icon(Heroicon::OutlinedClock)

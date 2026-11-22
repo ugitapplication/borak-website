@@ -60,6 +60,29 @@ abstract class Block
     }
 
     /**
+     * Permission required to save a document containing this block.
+     * Null means any page editor may use it. The HTML block returns
+     * `pages.use_custom_html`; the document validator enforces it.
+     */
+    public function requiresPermission(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Post-validation normalisation of a stored config (e.g. sanitising
+     * raw HTML). Runs on every save and on every render, because the
+     * renderer re-validates stored configs before rendering.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    protected function sanitizeConfig(array $config): array
+    {
+        return $config;
+    }
+
+    /**
      * Whether this block can contain child blocks in a nested document tree.
      */
     public function isContainer(): bool
@@ -239,7 +262,7 @@ abstract class Block
         $this->assertMediaIsUsable($validated);
         $this->assertSemantics($validated);
 
-        return $validated;
+        return $this->sanitizeConfig($validated);
     }
 
     /**

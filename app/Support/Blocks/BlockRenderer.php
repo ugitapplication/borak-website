@@ -5,6 +5,7 @@ namespace App\Support\Blocks;
 use App\Models\Page;
 use App\Models\PageBlock;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,7 @@ final class BlockRenderer
 
     public function __construct(
         private readonly BlockRegistry $registry,
+        private readonly PageRenderCache $renderCache,
     ) {}
 
     /**
@@ -40,6 +42,26 @@ final class BlockRenderer
      *                                                   persisted, enabled blocks are used.
      */
     public function render(Page $page, ?Collection $blocks = null): HtmlString
+    {
+        // Explicit block sets (preview snapshots) are never cached: they
+        // are unsaved drafts, and caching them could serve one editor's
+        // draft to another request.
+        if ($blocks !== null) {
+            return $this->renderUncached($page, $blocks);
+        }
+
+        // Persisted pages render through the cache. The key changes on
+        // any page/block update and on publish (see PageRenderCache), so
+        // a republish can never serve the previous revision.
+        $html = Cache::rememberForever(
+            $this->renderCache->keyFor($page),
+            fn (): string => (string) $this->renderUncached($page, null),
+        );
+
+        return new HtmlString($html);
+    }
+
+    private function renderUncached(Page $page, ?Collection $blocks): HtmlString
     {
         $tree = $this->buildTree($page, $blocks);
 

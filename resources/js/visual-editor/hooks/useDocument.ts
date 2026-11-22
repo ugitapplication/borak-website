@@ -388,7 +388,7 @@ export function useDocument() {
   // When it fires, a save is attempted if there are unsaved changes and no
   // save is already in flight.
   const autosaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const AUTOSAVE_DEBOUNCE_MS = 2000;
+  const AUTOSAVE_DEBOUNCE_MS = 1400;
 
   // In-flight save guard: prevents duplicate concurrent requests and ensures
   // an older response cannot overwrite newer local state.
@@ -508,6 +508,35 @@ export function useDocument() {
     dispatch({ type: 'HISTORY_PUSH' });
     dispatch({ type: 'REORDER_BLOCKS', payload: blocks });
   }, []);
+
+  /**
+   * Keyboard alternative to drag-and-drop reordering (Phase 4, WCAG 2.2
+   * AA): move one block a single step among its siblings (same parent).
+   * The swapped pair gets fresh sequential sort orders before the
+   * reorder dispatch, because REORDER_BLOCKS sorts its payload by
+   * sort_order — passing the old orders back would undo the swap.
+   */
+  const moveBlock = useCallback((uuid: string, direction: 'up' | 'down') => {
+    const blocks = state.document?.blocks;
+    if (!blocks) return;
+
+    const sorted = [...blocks].sort((a, b) => a.sort_order - b.sort_order);
+    const index = sorted.findIndex((b) => b.uuid === uuid);
+    if (index < 0) return;
+
+    const parentUuid = sorted[index].parent_uuid ?? null;
+    const siblingIndices = sorted
+      .map((b, i) => ({ block: b, index: i }))
+      .filter(({ block }) => (block.parent_uuid ?? null) === parentUuid);
+    const position = siblingIndices.findIndex(({ block }) => block.uuid === uuid);
+    const target = direction === 'up' ? position - 1 : position + 1;
+    if (target < 0 || target >= siblingIndices.length) return;
+
+    const swapIndex = siblingIndices[target].index;
+    const next = [...sorted];
+    [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
+    reorderBlocks(next.map((b, i) => ({ ...b, sort_order: i })));
+  }, [state.document, reorderBlocks]);
 
   const undo = useCallback(() => {
     if (textDebounceRef.current) {
@@ -665,6 +694,7 @@ export function useDocument() {
     updateBlockDesign,
     updateBlockEnabled,
     reorderBlocks,
+    moveBlock,
     // VE-5 save actions
     save,
     autosave,

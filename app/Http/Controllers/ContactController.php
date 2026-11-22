@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Seo\SeoService;
 use App\Support\Settings\SettingsService;
 use Illuminate\View\View;
 
@@ -12,18 +13,19 @@ use Illuminate\View\View;
  */
 class ContactController extends Controller
 {
-    public function __invoke(SettingsService $settings): View
+    public function __invoke(SettingsService $settings, SeoService $seo): View
     {
         return view('pages.contact', [
             'settings' => $settings,
             'offices' => $settings->offices(),
             'enquiryProject' => null,
-            'seo' => [
-                'title' => 'Contact — '.$settings->companyName(),
-                'description' => $settings->seoDescription(),
-                'canonical' => route('contact'),
-                'og_type' => 'website',
-            ],
+            'seo' => $seo->simple(
+                'Contact — '.$settings->companyName(),
+                $settings->seoDescription(),
+                route('contact'),
+                'website',
+                [['name' => 'Contact', 'item' => route('contact')]],
+            )->toArray(),
         ]);
     }
 }
