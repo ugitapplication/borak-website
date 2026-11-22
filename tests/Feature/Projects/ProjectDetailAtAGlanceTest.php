@@ -1,0 +1,151 @@
+<?php
+
+namespace Tests\Feature\Projects;
+
+use App\Enums\LandAreaUnit;
+use App\Enums\ProjectStatus;
+use App\Models\Media;
+use App\Models\MediaReference;
+use App\Models\Project;
+use App\Models\ProjectWorkItem;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ProjectDetailAtAGlanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function attachMedia(Project $project, Media $media, string $field, ?int $sortOrder = null): MediaReference
+    {
+        return MediaReference::query()->create([
+            'media_id' => $media->getKey(),
+            'referenceable_type' => $project->getMorphClass(),
+            'referenceable_id' => $project->getKey(),
+            'reference_field' => $field,
+            'sort_order' => $sortOrder ?? 0,
+        ]);
+    }
+
+    public function test_at_a_glance_panel_shows_stored_fields_and_katha_conversion(): void
+    {
+        $project = Project::factory()->published()->create([
+            'slug' => 'glance-tower',
+            'project_status' => ProjectStatus::Ongoing,
+            'total_units' => 42,
+            'floor_count' => 12,
+            'floor_label' => 'G+12',
+            'basement_count' => 2,
+            'land_area_value' => 7200,
+            'land_area_unit' => LandAreaUnit::Sqft, // 10 katha
+            'rajuk_approval_ref' => 'RAJUK/2024/123',
+            'specifications' => [
+                ['label' => 'Unit size', 'value' => '1,450 – 2,100 sq ft'],
+                ['label' => 'Road size', 'value' => '40 ft wide'],
+            ],
+        ]);
+
+        $this->get('/projects/glance-tower')
+            ->assertOk()
+            ->assertSee('At A Glance')
+            ->assertSee('Ongoing')
+            ->assertSee('42')
+            ->assertSee('G+12')
+            ->assertSee('10 katha (approx.)')
+            ->assertSee('1,450 – 2,100 sq ft')
+            ->assertSee('40 ft wide')
+            ->assertSee('RAJUK/2024/123')
+            ->assertSee('Enquire for price');
+    }
+
+    public function test_at_a_glance_omits_fields_with_no_stored_value(): void
+    {
+        $project = Project::factory()->published()->create([
+            'slug' => 'sparse-tower',
+            'total_units' => null,
+            'rajuk_approval_ref' => null,
+            'specifications' => [],
+        ]);
+
+        $this->get('/projects/sparse-tower')
+            ->assertOk()
+            ->assertSee('At A Glance')
+            ->assertDontSee('Total Units')
+            ->assertDontSee('RAJUK Approval');
+    }
+
+    public function test_construction_progress_table_renders_on_the_detail_page(): void
+    {
+        $project = Project::factory()->published()->create([
+            'slug' => 'progress-tower',
+            'project_status' => ProjectStatus::Ongoing,
+            'manual_progress_percentage' => 45,
+        ]);
+
+        ProjectWorkItem::factory()->create([
+            'project_id' => $project->getKey(),
+            'name' => 'Foundation',
+            'progress_percentage' => 100,
+            'display_order' => 1,
+        ]);
+        ProjectWorkItem::factory()->create([
+            'project_id' => $project->getKey(),
+            'name' => 'Superstructure',
+            'progress_percentage' => 45,
+            'display_order' => 2,
+        ]);
+
+        $this->get('/projects/progress-tower')
+            ->assertOk()
+            ->assertSee('Construction progress')
+            ->assertSee('Foundation')
+            ->assertSee('Superstructure')
+            ->assertSee('45%');
+    }
+
+    public function test_brochure_download_link_is_shown_when_a_brochure_exists(): void
+    {
+        $project = Project::factory()->published()->create(['slug' => 'brochure-tower']);
+        $brochure = Media::factory()->public()->create(['title' => 'E-Brochure']);
+
+        $this->attachMedia($project, $brochure, 'brochures');
+
+        $this->get('/projects/brochure-tower')
+            ->assertOk()
+            ->assertSee('E-Brochure');
+    }
+
+    public function test_map_embed_renders_only_when_coordinates_exist(): void
+    {
+        $withCoordinates = Project::factory()->published()->create([
+            'slug' => 'mapped-tower',
+            'latitude' => 23.8103,
+            'longitude' => 90.4125,
+        ]);
+        $withoutCoordinates = Project::factory()->published()->create([
+            'slug' => 'unmapped-tower',
+            'latitude' => null,
+            'longitude' => null,
+        ]);
+
+        $this->get('/projects/mapped-tower')
+            ->assertOk()
+            ->assertSee('www.google.com/maps?q=23.8103,90.4125', false)
+            ->assertSee('Open in Google Maps');
+
+        $this->get('/projects/unmapped-tower')
+            ->assertOk()
+            ->assertDontSee('www.google.com/maps', false)
+            ->assertDontSee('Open in Google Maps');
+    }
+
+    public function test_enquiry_form_is_shown_on_the_project_detail_page(): void
+    {
+        Project::factory()->published()->create(['slug' => 'enquiry-tower']);
+
+        $this->get('/projects/enquiry-tower')
+            ->assertOk()
+            ->assertSee('Send an enquiry')
+            ->assertSee('Book a site visit')
+            ->assertSee('name="phone"', false);
+    }
+}

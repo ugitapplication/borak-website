@@ -170,6 +170,14 @@ final class Permissions
 
     public const PEOPLE_REJECT_REVIEW = 'people.reject_review';
 
+    public const ENQUIRIES_VIEW = 'enquiries.view';
+
+    public const ENQUIRIES_CREATE = 'enquiries.create';
+
+    public const ENQUIRIES_UPDATE = 'enquiries.update';
+
+    public const ENQUIRIES_DELETE = 'enquiries.delete';
+
     /**
      * @return array<string, string>
      */
@@ -259,6 +267,10 @@ final class Permissions
             self::PEOPLE_SUBMIT_REVIEW => 'Submit leadership records for review',
             self::PEOPLE_APPROVE => 'Approve leadership records for publication',
             self::PEOPLE_REJECT_REVIEW => 'Request changes on leadership records',
+            self::ENQUIRIES_VIEW => 'View enquiries',
+            self::ENQUIRIES_CREATE => 'Create enquiries',
+            self::ENQUIRIES_UPDATE => 'Update enquiries and mark them handled',
+            self::ENQUIRIES_DELETE => 'Delete enquiries',
         ];
     }
 
@@ -291,6 +303,7 @@ final class Permissions
             'Leadership' => self::peopleOptions(),
             'Investor Documents' => self::investorDocumentOptions(),
             'Committees' => self::committeeOptions(),
+            'Enquiries' => self::enquiryOptions(),
         ];
     }
 
@@ -458,6 +471,18 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'committees.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function enquiryOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'enquiries.'),
             ARRAY_FILTER_USE_KEY,
         );
     }

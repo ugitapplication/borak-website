@@ -55,6 +55,21 @@
             <p class="text-sm text-muted">{{ $location }}</p>
         @endif
 
+        @php
+            $cardSpecs = array_filter([
+                $project->land_area_value !== null && $project->land_area_unit !== null
+                    ? trim((string) $project->land_area_value).' '.$project->land_area_unit->label()
+                    : null,
+                $project->total_units !== null ? $project->total_units.' units' : null,
+            ], fn ($value) => filled($value));
+        @endphp
+
+        @if ($cardSpecs !== [])
+            <p class="text-sm text-muted">{{ implode(' · ', $cardSpecs) }}</p>
+        @endif
+
+        <p class="text-sm text-muted">Enquire for price</p>
+
         @if ($summary)
             <p class="mt-auto text-sm text-muted">{{ $summary }}</p>
         @endif

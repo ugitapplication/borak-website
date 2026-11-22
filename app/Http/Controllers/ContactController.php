@@ -6,8 +6,9 @@ use App\Support\Settings\SettingsService;
 use Illuminate\View\View;
 
 /**
- * Temporary contact page for the backend-first stage. It exposes verified
- * settings and office data only; enquiry submission belongs to a later phase.
+ * Contact page (Phase 2): verified settings and office data, plus the
+ * enquiry form. Submissions are stored in the Enquiries inbox first and
+ * emailed to the sales address second — never the other way round.
  */
 class ContactController extends Controller
 {
@@ -16,6 +17,7 @@ class ContactController extends Controller
         return view('pages.contact', [
             'settings' => $settings,
             'offices' => $settings->offices(),
+            'enquiryProject' => null,
             'seo' => [
                 'title' => 'Contact — '.$settings->companyName(),
                 'description' => $settings->seoDescription(),

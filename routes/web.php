@@ -4,6 +4,7 @@ use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CompanyLeadershipController;
 use App\Http\Controllers\CompanySubpageController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\GovernanceController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\InvestorController;
@@ -148,12 +149,18 @@ Route::get('/projects/{slug}/construction-progress', [PublicProjectController::c
 | Public contact
 |--------------------------------------------------------------------------
 |
-| Exposes verified settings and office data. Enquiry submission is a later
-| phase. `contact` is a reserved slug, so no CMS page can claim this path.
+| The contact page exposes verified settings and office data plus the
+| enquiry form. Enquiry submissions are stored in the admin inbox first
+| and emailed second, so a mail failure can never lose one. `contact` is
+| a reserved slug, so no CMS page can claim this path.
 |
 */
 
 Route::get('/contact', ContactController::class)->name('contact');
+
+Route::post('/enquiries', [EnquiryController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('enquiries.store');
 
 /*
 |--------------------------------------------------------------------------
