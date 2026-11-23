@@ -5,13 +5,16 @@ namespace Tests\Feature\Projects;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Amenities\Pages\CreateAmenity;
 use App\Filament\Resources\Amenities\Pages\EditAmenity;
+use App\Filament\Resources\Amenities\Pages\ListAmenities;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Models\Amenity;
+use App\Models\Media;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\User;
 use App\Support\Amenities\AmenityIcon;
+use App\Support\Media\MediaUrlResolver;
 use App\Support\Permissions;
 use App\Support\Roles;
 use Illuminate\Database\QueryException;
@@ -238,5 +241,119 @@ class AmenityManagementTest extends TestCase
         $this->assertNull(AmenityIcon::fromStored('made-up-icon'));
         $this->assertNull(AmenityIcon::fromStored(null));
         $this->assertArrayHasKey('parking', AmenityIcon::options());
+    }
+
+    public function test_content_manager_can_save_a_custom_icon_from_the_media_library(): void
+    {
+        $media = Media::factory()->public()->create();
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(CreateAmenity::class)
+            ->fillForm([
+                'name' => 'Rooftop Lounge',
+                'slug' => 'rooftop-lounge',
+                'icon' => AmenityIcon::Pool->value,
+                'custom_icon_media_id' => (string) $media->getKey(),
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $amenity = Amenity::query()->where('slug', 'rooftop-lounge')->firstOrFail();
+
+        $this->assertSame(AmenityIcon::Pool->value, $amenity->icon);
+        $this->assertSame((int) $media->getKey(), $amenity->custom_icon_media_id);
+    }
+
+    public function test_private_media_and_documents_are_rejected_as_a_custom_icon(): void
+    {
+        $privateImage = Media::factory()->create();
+        $publicDocument = Media::factory()->public()->document()->create();
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(CreateAmenity::class)
+            ->fillForm([
+                'name' => 'Private Icon',
+                'slug' => 'private-icon',
+                'custom_icon_media_id' => (string) $privateImage->getKey(),
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['custom_icon_media_id']);
+
+        Livewire::test(CreateAmenity::class)
+            ->fillForm([
+                'name' => 'Document Icon',
+                'slug' => 'document-icon',
+                'custom_icon_media_id' => (string) $publicDocument->getKey(),
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['custom_icon_media_id']);
+
+        $this->assertDatabaseCount('amenities', 0);
+    }
+
+    public function test_project_page_prefers_the_custom_icon_image_over_the_curated_icon(): void
+    {
+        $media = Media::factory()->public()->create();
+        $amenity = Amenity::factory()->create([
+            'icon' => AmenityIcon::Pool->value,
+            'custom_icon_media_id' => $media->getKey(),
+        ]);
+
+        $project = Project::factory()->published()->create(['slug' => 'custom-icon-tower']);
+        $project->amenities()->attach($amenity);
+
+        $url = app(MediaUrlResolver::class)->url($media, 'thumb');
+
+        $this->get('/projects/custom-icon-tower')
+            ->assertOk()
+            ->assertSee($amenity->name)
+            ->assertSee($url)
+            ->assertDontSee('M4 6a2 2 0 1 1 4 0');
+    }
+
+    public function test_project_page_falls_back_to_the_curated_icon_without_a_custom_image(): void
+    {
+        $amenity = Amenity::factory()->create(['icon' => AmenityIcon::Pool->value]);
+
+        $project = Project::factory()->published()->create(['slug' => 'curated-icon-tower']);
+        $project->amenities()->attach($amenity);
+
+        $this->get('/projects/curated-icon-tower')
+            ->assertOk()
+            ->assertSee($amenity->name)
+            ->assertSee('M4 6a2 2 0 1 1 4 0');
+    }
+
+    public function test_amenities_list_shows_the_custom_icon_image(): void
+    {
+        $media = Media::factory()->public()->create();
+        Amenity::factory()->create([
+            'name' => 'List Custom Icon',
+            'icon' => null,
+            'custom_icon_media_id' => $media->getKey(),
+        ]);
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(ListAmenities::class)
+            ->assertSee('List Custom Icon')
+            ->assertSee(app(MediaUrlResolver::class)->url($media, 'thumb'));
+    }
+
+    public function test_amenities_list_shows_the_curated_icon_when_there_is_no_custom_image(): void
+    {
+        Amenity::factory()->create([
+            'name' => 'List Curated Icon',
+            'icon' => AmenityIcon::Pool->value,
+            'custom_icon_media_id' => null,
+        ]);
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(ListAmenities::class)
+            ->assertSee('List Curated Icon')
+            ->assertSee('M4 6a2 2 0 1 1 4 0');
     }
 }

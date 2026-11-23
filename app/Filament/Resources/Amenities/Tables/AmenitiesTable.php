@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Amenities\Tables;
 
 use App\Filament\Resources\Amenities\Concerns\HandlesAmenityDeletion;
 use App\Models\Amenity;
-use App\Support\Amenities\AmenityIcon;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -12,8 +11,10 @@ use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 
 class AmenitiesTable
@@ -24,6 +25,7 @@ class AmenitiesTable
     {
         return $table
             ->defaultSort('display_order')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('customIconMedia'))
             ->columns([
                 TextColumn::make('name')
                     ->searchable()
@@ -31,9 +33,9 @@ class AmenitiesTable
                 TextColumn::make('slug')
                     ->searchable()
                     ->toggleable(),
-                TextColumn::make('icon')
+                ViewColumn::make('icon')
                     ->label('Icon')
-                    ->formatStateUsing(fn (?string $state): string => AmenityIcon::fromStored($state)?->label() ?? '—')
+                    ->view('filament.amenities.tables.icon-column')
                     ->toggleable(),
                 TextColumn::make('projects_count')
                     ->label('Projects')

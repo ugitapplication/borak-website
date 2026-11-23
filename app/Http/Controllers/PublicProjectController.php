@@ -78,6 +78,7 @@ class PublicProjectController extends Controller
                 'brochureReferences.media',
                 'documentReferences.media',
                 'amenities' => static fn (BelongsToMany $query): BelongsToMany => $query->where('amenities.is_active', true),
+                'amenities.customIconMedia',
             ])
             ->firstOrFail();
 

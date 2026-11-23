@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
 
@@ -20,6 +21,7 @@ class Amenity extends Model
         'slug',
         'description',
         'icon',
+        'custom_icon_media_id',
         'is_active',
         'display_order',
     ];
@@ -38,6 +40,15 @@ class Amenity extends Model
     public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class)->withTimestamps();
+    }
+
+    /**
+     * Optional custom icon image from the Media Library. Rendered on the
+     * public site instead of the curated icon when it is a public image.
+     */
+    public function customIconMedia(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'custom_icon_media_id');
     }
 
     public function scopeActive(Builder $query): Builder
