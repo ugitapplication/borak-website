@@ -6,6 +6,8 @@
 
     $settings = app(\App\Support\Settings\SettingsService::class);
     $siteName = $settings->companyName();
+    $darkLogo = $settings->logoUrl() ?? asset('images/borak-logo.svg');
+    $lightLogo = $settings->logoLightUrl() ?? asset('images/borak-logo-light.svg');
     $navigation = app(NavigationMenu::class)->forLocation(NavigationItem::LOCATION_HEADER);
     $hasNavigation = $navigation->isNotEmpty();
 
@@ -42,10 +44,10 @@
     data-site-header
     data-solid="{{ $overlay ? 'false' : 'true' }}"
 >
-    <div class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-5 md:h-20 md:px-10 xl:px-14">
+    <div class="site-header__bar mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-5 md:px-10 xl:px-14">
         <a href="{{ url('/') }}" class="site-header__brand" aria-label="{{ $siteName }} — home">
-            <img src="{{ asset('images/borak-logo.svg') }}" alt="{{ $siteName }}" class="site-header__logo site-header__logo--dark" width="146" height="97">
-            <img src="{{ asset('images/borak-logo-light.svg') }}" alt="" aria-hidden="true" class="site-header__logo site-header__logo--light" width="146" height="97">
+            <img src="{{ $darkLogo }}" alt="{{ $siteName }}" class="site-header__logo site-header__logo--dark" width="146" height="97">
+            <img src="{{ $lightLogo }}" alt="" aria-hidden="true" class="site-header__logo site-header__logo--light" width="146" height="97">
         </a>
 
         @if ($hasNavigation)

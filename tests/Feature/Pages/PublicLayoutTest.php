@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Pages;
 
+use App\Models\Media;
 use App\Models\NavigationItem;
 use App\Models\Page;
+use App\Models\SiteSetting;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\SeedsAccessControl;
@@ -47,7 +49,32 @@ class PublicLayoutTest extends TestCase
             ->assertSee('id="main-content"', false)
             ->assertSee('images/borak-logo.svg', false)
             ->assertSee('images/borak-logo-light.svg', false)
-            ->assertSee('id="bre-loader"', false);
+            ->assertSee('id="bre-loader"', false)
+            ->assertSee('site-header__bar', false)
+            ->assertDontSee('aria-label="Quick actions"', false);
+    }
+
+    public function test_settings_logos_override_the_built_in_svg_logos(): void
+    {
+        $dark = Media::factory()->public()->create();
+        $light = Media::factory()->public()->create();
+
+        SiteSetting::factory()->create([
+            'logo_media_id' => $dark->getKey(),
+            'logo_light_media_id' => $light->getKey(),
+        ]);
+
+        Page::factory()->published()->create([
+            'slug' => 'about-us',
+            'content' => '<p>Body copy.</p>',
+        ]);
+
+        $this->get('/about-us')
+            ->assertOk()
+            ->assertSee($dark->uuid, false)
+            ->assertSee($light->uuid, false)
+            ->assertDontSee('images/borak-logo.svg', false)
+            ->assertDontSee('images/borak-logo-light.svg', false);
     }
 
     public function test_current_page_is_marked_in_the_navigation(): void

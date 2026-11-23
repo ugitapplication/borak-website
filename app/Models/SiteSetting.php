@@ -19,6 +19,7 @@ class SiteSetting extends Model
         'company_name',
         'tagline',
         'logo_media_id',
+        'logo_light_media_id',
         'favicon_media_id',
         'company_description',
         'primary_phone',
@@ -44,6 +45,7 @@ class SiteSetting extends Model
     {
         return [
             'logo_media_id' => 'integer',
+            'logo_light_media_id' => 'integer',
             'favicon_media_id' => 'integer',
             'additional_phones' => 'array',
             'additional_emails' => 'array',
@@ -72,6 +74,11 @@ class SiteSetting extends Model
     public function logo(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'logo_media_id');
+    }
+
+    public function logoLight(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'logo_light_media_id');
     }
 
     public function favicon(): BelongsTo

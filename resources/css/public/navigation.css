@@ -114,6 +114,7 @@
 .site-header__logo {
     height: 2.25rem;
     width: auto;
+    transition: height 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* The dark logo shows once the header goes solid; over the hero photo the
@@ -128,6 +129,43 @@
 
 .site-header[data-solid='false'] .site-header__logo--light {
     display: block;
+}
+
+/* The header condenses once it goes solid: the bar shortens and the logo
+   shrinks with it, so the scrolled header feels lighter without hiding
+   the navigation or the Enquire action. */
+.site-header__bar {
+    height: 4rem;
+    transition: height 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-header[data-solid='true'] .site-header__bar {
+    height: 3.5rem;
+}
+
+@media (min-width: 48rem) {
+    .site-header__logo {
+        height: 2.75rem;
+    }
+
+    .site-header__bar {
+        height: 5rem;
+    }
+
+    .site-header[data-solid='true'] .site-header__bar {
+        height: 3.75rem;
+    }
+
+    .site-header[data-solid='true'] .site-header__bar .site-header__logo {
+        height: 2.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-header__bar,
+    .site-header__logo {
+        transition: none;
+    }
 }
 
 /* The Enquire button is the light outline over the hero; once the header
@@ -613,6 +651,13 @@
 
 .menu-overlay__footer a:hover {
     color: var(--color-on-dark);
+}
+
+/* Reserve the scrollbar gutter permanently: locking the page scroll while
+   the menu overlay is open must never shift the layout by the scrollbar's
+   width. */
+html {
+    scrollbar-gutter: stable;
 }
 
 body[data-menu-open='true'] {

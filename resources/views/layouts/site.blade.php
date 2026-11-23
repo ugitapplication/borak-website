@@ -93,7 +93,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen flex-col bg-surface font-sans text-ink antialiased @if (! ($preview ?? false)) pb-16 sm:pb-0 @endif">
+<body class="flex min-h-screen flex-col bg-surface font-sans text-ink antialiased">
     @if (! ($preview ?? false))
         <x-site.loader />
     @endif
@@ -111,24 +111,5 @@
     </main>
 
     <x-site.footer />
-
-    {{-- Sticky mobile call-to-action (public pages only, never on preview).
-        Call uses the primary phone from site settings when one is set;
-        Enquire goes to the contact/enquiry form. There is no WhatsApp
-        action: no WhatsApp number has been supplied (decision Q8). --}}
-    @if (! ($preview ?? false))
-        <div class="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-line bg-surface px-3 py-2 sm:hidden" role="navigation" aria-label="Quick actions">
-            @if (filled($settings->primaryPhone()))
-                <a
-                    href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $settings->primaryPhone()) }}"
-                    class="flex min-h-11 flex-1 items-center justify-center border border-accent bg-accent px-4 text-sm font-medium text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >Call</a>
-            @endif
-            <a
-                href="{{ route('contact') }}"
-                class="flex min-h-11 flex-1 items-center justify-center border border-line bg-surface px-4 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >Enquire</a>
-        </div>
-    @endif
 </body>
 </html>

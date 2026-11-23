@@ -8,6 +8,7 @@
     $items = collect($items);
     $settings = app(\App\Support\Settings\SettingsService::class);
     $siteName = $settings->companyName();
+    $lightLogo = $settings->logoLightUrl() ?? asset('images/borak-logo-light.svg');
     $address = $settings->registeredAddress();
     $phones = collect([$phone])->merge($settings->additionalPhones())->filter()->values();
     $socials = collect($settings->socialLinks())->filter(fn (mixed $link): bool => is_array($link) && filled($link['url'] ?? null));
@@ -29,7 +30,7 @@
         <div class="relative mx-auto flex min-h-full max-w-[1440px] flex-col px-5 md:px-10 xl:px-14">
             <div class="flex h-16 shrink-0 items-center justify-between md:h-20">
                 <a href="{{ url('/') }}" aria-label="{{ $siteName }} — home" data-menu-close-link>
-                    <img src="{{ asset('images/borak-logo-light.svg') }}" alt="{{ $siteName }}" class="site-header__logo" width="146" height="97">
+                    <img src="{{ $lightLogo }}" alt="{{ $siteName }}" class="site-header__logo" width="146" height="97">
                 </a>
 
                 <button type="button" class="menu-overlay__close" aria-label="Close menu" data-menu-close>

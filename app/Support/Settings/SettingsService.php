@@ -34,12 +34,16 @@ final class SettingsService
     public function snapshot(): array
     {
         try {
-            return Cache::rememberForever(self::CACHE_KEY, fn (): array => $this->buildSnapshot());
+            $snapshot = Cache::rememberForever(self::CACHE_KEY, fn (): array => $this->buildSnapshot());
         } catch (\Throwable) {
             // A cache outage must never take the public site down; fall back to
             // building the snapshot directly for this request.
-            return $this->buildSnapshot();
+            $snapshot = $this->buildSnapshot();
         }
+
+        // A snapshot cached before a key existed (a newly added setting) must
+        // never fatal: fill any missing top-level key with its default.
+        return array_merge(['logo_light_media_id' => null], $snapshot);
     }
 
     public static function forget(): void
@@ -167,6 +171,21 @@ final class SettingsService
         return filled($logo) ? (string) $logo : null;
     }
 
+    /**
+     * The logo for dark backgrounds (hero photo, menu overlay, footer).
+     * No configured default: callers fall back to the built-in light logo.
+     */
+    public function logoLightUrl(string $variant = 'medium'): ?string
+    {
+        $media = $this->publicMedia($this->snapshot()['logo_light_media_id']);
+
+        if ($media === null) {
+            return null;
+        }
+
+        return $this->mediaUrls->url($media, $variant);
+    }
+
     public function faviconUrl(): ?string
     {
         $media = $this->publicMedia($this->snapshot()['favicon_media_id']);
@@ -190,6 +209,7 @@ final class SettingsService
             'tagline' => $this->nullableString($settings?->tagline, config('site.tagline')),
             'company_description' => $this->nullableString($settings?->company_description),
             'logo_media_id' => $settings?->logo_media_id !== null ? (int) $settings->logo_media_id : null,
+            'logo_light_media_id' => $settings?->logo_light_media_id !== null ? (int) $settings->logo_light_media_id : null,
             'favicon_media_id' => $settings?->favicon_media_id !== null ? (int) $settings->favicon_media_id : null,
             'primary_phone' => $this->nullableString($settings?->primary_phone, data_get(config('site.contact'), 'phone')),
             'additional_phones' => $this->stringList($settings?->additional_phones),

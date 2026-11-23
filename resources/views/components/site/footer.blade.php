@@ -6,6 +6,7 @@
     $settings = app(\App\Support\Settings\SettingsService::class);
     $siteName = $settings->companyName();
     $tagline = $settings->tagline();
+    $lightLogo = $settings->logoLightUrl() ?? asset('images/borak-logo-light.svg');
     $contact = $settings->contact();
     $social = $settings->socialLinks();
     $ipoStatus = (string) config('site.ipo_status');
@@ -55,7 +56,7 @@
 <footer class="site-footer">
     <div class="site-container site-footer__top">
         <div>
-            <img src="{{ asset('images/borak-logo-light.svg') }}" alt="{{ $siteName }}" class="site-footer__logo" width="146" height="97">
+            <img src="{{ $lightLogo }}" alt="{{ $siteName }}" class="site-footer__logo" width="146" height="97">
 
             @if (filled($tagline))
                 <p class="site-footer__tagline">{{ $tagline }}</p>
