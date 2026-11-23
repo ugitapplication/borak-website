@@ -12,16 +12,8 @@
     $statusOptions = ProjectFilterService::statusOptions();
 @endphp
 
-<section class="site-container py-8 md:py-12" data-block-uuid="{{ $block->uuid }}">
-    @if (filled($config['eyebrow'] ?? null))
-        <p class="u-eyebrow">{{ $config['eyebrow'] }}</p>
-    @endif
-
-    @if (filled($config['heading'] ?? null))
-        <h2 class="mt-3 font-serif text-display font-normal text-balance text-ink">{{ $config['heading'] }}</h2>
-    @endif
-
-    <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Search projects" class="mt-6 grid gap-4 border border-line bg-surface-subtle p-4 sm:grid-cols-2 lg:grid-cols-5 md:p-6">
+<section class="site-container relative z-10 -mt-12 pb-16 md:-mt-16 md:pb-24" data-block-uuid="{{ $block->uuid }}">
+    <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Search projects" class="search-glass grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-5 md:p-6">
         <div>
             <label for="search-{{ $block->uuid }}" class="block text-xs font-semibold tracking-[0.12em] text-muted uppercase">Search</label>
             <input

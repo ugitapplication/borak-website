@@ -292,6 +292,14 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
             return;
         }
 
+        // The glass search bar overlaps the hero's bottom edge, so it is
+        // part of the hero composition: it must be visible on load, not
+        // hidden until scrolled. Its peek above the fold is also below
+        // the observer's -8% root margin, so it would never reveal here.
+        if (section.querySelector('.search-glass') !== null) {
+            return;
+        }
+
         section.setAttribute('data-reveal', '');
         revealObserver.observe(section);
     });

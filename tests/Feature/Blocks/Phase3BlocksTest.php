@@ -418,7 +418,9 @@ class Phase3BlocksTest extends TestCase
         $this->assertStringNotContainsString('name="price"', $response->getContent());
         $this->assertStringNotContainsString('name="min_price"', $response->getContent());
         $this->assertStringNotContainsString('name="max_price"', $response->getContent());
-        $response->assertSeeText('Find your home');
+        // The glass bar shows no heading: a stored heading is accepted
+        // by validation but never rendered.
+        $response->assertDontSeeText('Find your home');
     }
 
     public function test_mortgage_calculator_renders_empty_inputs_and_labels_the_rate_as_an_assumption(): void

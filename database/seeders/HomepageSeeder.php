@@ -58,6 +58,11 @@ class HomepageSeeder extends Seeder
                 ],
             ],
             [
+                'block_type' => 'property_search',
+                'label' => 'Search projects',
+                'config' => [],
+            ],
+            [
                 'block_type' => 'editorial',
                 'label' => 'Company introduction',
                 'config' => [

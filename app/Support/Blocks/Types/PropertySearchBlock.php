@@ -3,7 +3,6 @@
 namespace App\Support\Blocks\Types;
 
 use App\Support\Blocks\Block;
-use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 
 /**
@@ -12,7 +11,10 @@ use Filament\Support\Icons\Heroicon;
  * (category, location, size, status, search). Options come from the
  * database — active categories with published projects, size bands and
  * statuses from the service — never from hard-coded lists. No price
- * field exists: prices are not shown or filtered on.
+ * field exists: prices are not shown or filtered on. The bar renders as
+ * a floating glass panel overlapping the bottom of the hero, so it has
+ * no heading: the heading/eyebrow keys stay in the rules and defaults
+ * only so stored configs still validate.
  */
 final class PropertySearchBlock extends Block
 {
@@ -33,7 +35,7 @@ final class PropertySearchBlock extends Block
 
     public function description(): string
     {
-        return 'A search form sending visitors to the projects listing.';
+        return 'A glass search bar floating over the bottom of the hero, sending visitors to the projects listing.';
     }
 
     public function icon(): Heroicon
@@ -59,16 +61,9 @@ final class PropertySearchBlock extends Block
 
     public function formSchema(): array
     {
-        return [
-            TextInput::make('eyebrow')
-                ->maxLength(120)
-                ->columnSpanFull(),
-            TextInput::make('heading')
-                ->label('Heading')
-                ->maxLength(180)
-                ->live(onBlur: true)
-                ->columnSpanFull(),
-        ];
+        // No editable fields: the glass bar shows no heading and every
+        // option comes from the database.
+        return [];
     }
 
     public function summary(array $config): ?string

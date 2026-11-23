@@ -75,7 +75,7 @@
         <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-surface-dark/50 via-transparent to-transparent"></div>
     @endif
 
-    <div class="relative mx-auto flex {{ $onImage ? 'min-h-[100svh] max-w-[1440px] flex-col justify-end px-5 pb-12 pt-28 md:px-10 md:pb-16 xl:px-14' : 'site-container flex-col gap-6 py-20 md:py-28' }} {{ $centered ? 'items-center text-center' : '' }}">
+    <div class="relative mx-auto flex {{ $onImage ? 'min-h-[100svh] max-w-[1440px] flex-col justify-end px-5 pb-20 pt-28 md:px-10 md:pb-24 xl:px-14' : 'site-container flex-col gap-6 py-20 md:py-28' }} {{ $centered ? 'items-center text-center' : '' }}">
         <div class="grid w-full gap-10 {{ $centered ? 'lg:grid-cols-1 lg:justify-items-center' : 'lg:grid-cols-12 lg:items-end' }}">
             <div class="{{ $centered ? 'flex max-w-3xl flex-col items-center' : 'lg:col-span-8' }}">
                 @if (filled($config['eyebrow'] ?? null))
@@ -134,13 +134,4 @@
             @endif
         </div>
     </div>
-
-    @if ($onImage)
-        <div class="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 lg:flex" aria-hidden="true">
-            <span class="text-[9px] uppercase tracking-[0.3em] text-on-dark/50">Scroll</span>
-            <span class="block h-12 w-px overflow-hidden bg-white/15">
-                <span class="animate-scrollhint block h-full w-full bg-white/80"></span>
-            </span>
-        </div>
-    @endif
 </section>
