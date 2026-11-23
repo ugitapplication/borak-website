@@ -27,7 +27,7 @@ final class IconPickerField extends Field
     protected string $view = 'filament.amenities.icon-picker-field';
 
     /**
-     * @return list<array{value: string, label: string, svg: string}>
+     * @return list<array{value: string, label: string, search: string, svg: string}>
      */
     public function icons(): array
     {
@@ -35,10 +35,25 @@ final class IconPickerField extends Field
             static fn (AmenityIcon $icon): array => [
                 'value' => $icon->value,
                 'label' => $icon->label(),
+                'search' => $icon->searchText(),
                 'svg' => $icon->svgBody(),
             ],
             AmenityIcon::cases(),
         );
+    }
+
+    /**
+     * Provenance of the vendored icon set, shown in the picker footer.
+     *
+     * @return array{source: string, license: string, count: int}
+     */
+    public function catalog(): array
+    {
+        return [
+            'source' => AmenityIcon::SOURCE,
+            'license' => AmenityIcon::LICENSE,
+            'count' => count(AmenityIcon::cases()),
+        ];
     }
 
     public function selectedIcon(): ?AmenityIcon

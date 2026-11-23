@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Amenities\Schemas;
 use App\Filament\Amenities\Components\IconPickerField;
 use App\Models\Media;
 use App\Support\Amenities\AmenityIcon;
+use App\Support\Permissions;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -20,6 +22,9 @@ class AmenityForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $imageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        $maxKilobytes = (int) ceil(config('media.max_file_size', 10 * 1024 * 1024) / 1024);
+
         return $schema
             ->components([
                 Section::make('Amenity')
@@ -48,7 +53,19 @@ class AmenityForm
                             ->columnSpanFull(),
                         IconPickerField::make('icon')
                             ->rules(['nullable', 'string', Rule::in(array_keys(AmenityIcon::options()))])
-                            ->helperText('Optional. Choose a curated icon, or a custom image from the Media Library. A custom image overrides the curated icon on the public site.'),
+                            ->columnSpanFull()
+                            ->helperText('Optional. Pick a standard icon, or a custom image you already have in the Media Library.'),
+                        FileUpload::make('icon_upload')
+                            ->label('Upload a new icon image')
+                            ->image()
+                            ->acceptedFileTypes($imageTypes)
+                            ->maxSize($maxKilobytes)
+                            ->storeFiles(false)
+                            ->imagePreviewHeight('96')
+                            ->extraAttributes(['id' => 'amenity-icon-upload'])
+                            ->columnSpanFull()
+                            ->visible(fn (): bool => auth()->user()?->can(Permissions::MEDIA_UPLOAD) ?? false)
+                            ->helperText('Optional. Upload a square JPEG, PNG, WebP or GIF to use instead of the icon above. It is saved as public media when you save this amenity — no need to visit the Media Library first. SVG is not accepted.'),
                         Hidden::make('custom_icon_media_id')
                             ->rules(['nullable', 'integer', Rule::exists('media', 'id')->where('visibility', Media::VISIBILITY_PUBLIC)->where('category', Media::CATEGORY_IMAGE)]),
                         TextInput::make('display_order')

@@ -3,6 +3,7 @@
     $icons = $field->icons();
     $selected = $field->selectedIcon();
     $custom = $field->customIconCard();
+    $catalog = $field->catalog();
 @endphp
 
 <div class="amicon" x-data="{
@@ -22,14 +23,27 @@
     openModal() { this.open = true; this.tab = 'icons'; this.iconQuery = ''; this.query = ''; this.page = 1; this.filterIcons(''); this.fetchLibrary(); },
     filterIcons(value) {
         const needle = (value || '').trim().toLowerCase();
-        this.$refs.iconGrid.querySelectorAll('[data-icon-label]').forEach((el) => {
-            el.style.display = needle === '' || el.dataset.iconLabel.toLowerCase().includes(needle) ? '' : 'none';
+        let visible = 0;
+        this.$refs.iconGrid.querySelectorAll('[data-icon-search]').forEach((el) => {
+            const match = needle === '' || el.dataset.iconSearch.toLowerCase().includes(needle);
+            el.style.display = match ? '' : 'none';
+            if (match) { visible++; }
         });
+        if (this.$refs.iconCount) { this.$refs.iconCount.textContent = visible; }
     },
     async fetchLibrary() { this.fetching = true; try { const r = await this.call('searchCustomIconLibrary', { query: this.query, page: this.page }, { async: true }); this.items = r?.items ?? []; this.total = r?.total ?? 0; this.page = r?.page ?? 1; this.perPage = r?.perPage ?? this.perPage; this.lastPage = r?.lastPage ?? 1; this.existing = r?.existing ?? []; } finally { this.fetching = false; } },
     async pickIcon(value) { if (this.saving) { return; } this.saving = true; try { await this.call('selectIcon', { value }, { async: true }); this.open = false; } finally { this.saving = false; } },
     async pickCustom(id) { if (this.saving) { return; } this.saving = true; try { await this.call('selectCustomIcon', { mediaId: id }, { async: true }); this.open = false; } finally { this.saving = false; } },
     async removeCustom() { await this.call('clearCustomIcon', {}, { async: true }); },
+    goToUpload() {
+        this.open = false;
+        this.$nextTick(() => {
+            const el = document.getElementById('amenity-icon-upload');
+            if (! el) { return; }
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.querySelector('input[type=file]')?.focus();
+        });
+    },
 }">
     <style>
         .amicon { --am-line: #e4e7ec; --am-ink: #1d2430; --am-muted: #5b6472; --am-accent: #1d4ed8; --am-bg: #fff; }
@@ -73,6 +87,11 @@
         .amicon-btn { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 600; border-radius: .375rem; padding: .4rem .75rem; border: 1px solid transparent; cursor: pointer; }
         .amicon-btn-secondary { background: #fff; color: var(--am-ink); border-color: #d1d5db; }
         .amicon-btn-secondary:hover { background: #f9fafb; }
+        .amicon-btn-primary { background: var(--am-accent); color: #fff; }
+        .amicon-btn-primary:hover { background: #1e40af; }
+        .amicon-upload-cta { display: flex; align-items: center; justify-content: space-between; gap: .75rem; border: 1px dashed #bfd3f5; background: #f5f8ff; border-radius: .5rem; padding: .6rem .75rem; margin-bottom: .7rem; }
+        .amicon-upload-cta-title { font-size: .78rem; font-weight: 700; color: var(--am-ink); margin: 0; }
+        .amicon-upload-cta-text { font-size: .72rem; color: var(--am-muted); margin: .1rem 0 0; }
         .amicon-btn[disabled] { opacity: .5; cursor: not-allowed; }
         .amicon-icon-btn { border: 1px solid var(--am-line); background: #fff; color: var(--am-ink); border-radius: .375rem; min-width: 1.75rem; height: 1.75rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0 .35rem; font-size: .8rem; }
         .amicon-icon-btn:hover { background: #f3f4f6; }
@@ -87,7 +106,7 @@
             <span>{{ $custom['title'] }}</span>
             <span class="amicon-trigger-note">Custom image</span>
         @elseif ($selected)
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{!! $selected->svgBody() !!}</svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $selected->svgBody() !!}</svg>
             <span>{{ $selected->label() }}</span>
             <span class="amicon-trigger-caret">▾</span>
         @else
@@ -119,8 +138,8 @@
                     <input class="amicon-search" type="search" placeholder="Search icons…" x-model="iconQuery" x-on:input="filterIcons($event.target.value)" aria-label="Search icons">
                     <div class="amicon-icon-grid" x-ref="iconGrid">
                         @foreach ($icons as $icon)
-                            <button type="button" class="amicon-icon-card @if ($selected && $selected->value === $icon['value']) amicon-icon-card-selected @endif" data-icon-label="{{ $icon['label'] }}" x-on:click="pickIcon({{ \Illuminate\Support\Js::from($icon['value']) }})" title="{{ $icon['label'] }}">
-                                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{!! $icon['svg'] !!}</svg>
+                            <button type="button" class="amicon-icon-card @if ($selected && $selected->value === $icon['value']) amicon-icon-card-selected @endif" data-icon-search="{{ $icon['search'] }}" x-on:click="pickIcon({{ \Illuminate\Support\Js::from($icon['value']) }})" title="{{ $icon['label'] }}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icon['svg'] !!}</svg>
                                 <span>{{ $icon['label'] }}</span>
                                 @if ($selected && $selected->value === $icon['value'])
                                     <span class="amicon-check">✓</span>
@@ -129,12 +148,19 @@
                         @endforeach
                     </div>
                     <div class="amicon-dialog-footer">
-                        <span class="amicon-page-info">16 curated icons — always safe to render on the public site.</span>
+                        <span class="amicon-page-info"><span x-ref="iconCount">{{ count($icons) }}</span> of {{ $catalog['count'] }} {{ $catalog['source'] }} icons ({{ $catalog['license'] }} licence) — safe to render on the public site.</span>
                         <button type="button" class="amicon-btn amicon-btn-secondary" x-on:click="pickIcon(null)">No icon</button>
                     </div>
                 </div>
 
                 <div x-show="tab === 'custom'" x-cloak>
+                    <div class="amicon-upload-cta">
+                        <div>
+                            <p class="amicon-upload-cta-title">Need a brand-new image?</p>
+                            <p class="amicon-upload-cta-text">Upload it right here — no need to visit the Media Library first.</p>
+                        </div>
+                        <button type="button" class="amicon-btn amicon-btn-primary" x-on:click="goToUpload()">Upload image</button>
+                    </div>
                     <input class="amicon-search" type="search" placeholder="Search by title, file name or alt text…" x-model="query" x-on:input.debounce.300ms="page = 1; fetchLibrary()" aria-label="Search media">
                     <div class="amicon-library-grid" x-show="!fetching && items.length > 0">
                         <template x-for="item in items" :key="item.id">
@@ -154,7 +180,7 @@
                             <button type="button" class="amicon-btn amicon-btn-secondary" :disabled="page >= lastPage || fetching" x-on:click="page = page + 1; fetchLibrary()">Next →</button>
                         </span>
                     </div>
-                    <p class="amicon-hint">Only public images can be used — SVG files are never accepted. Upload a new image in the <a href="{{ route('filament.admin.resources.media.index') }}" target="_blank" rel="noopener">Media Library</a> first; it appears here right away. A custom image overrides the curated icon on the public site.</p>
+                    <p class="amicon-hint">Only public images can be used, and SVG files are never accepted. A custom image overrides the curated icon on the public site. New uploads are stored as public media and reused from the <a href="{{ route('filament.admin.resources.media.index') }}" target="_blank" rel="noopener">Media Library</a>.</p>
                 </div>
             </div>
         </div>
