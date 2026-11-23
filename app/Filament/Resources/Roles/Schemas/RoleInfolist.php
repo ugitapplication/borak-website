@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Roles\Schemas;
 use App\Support\Roles;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Spatie\Permission\Models\Role;
@@ -25,9 +26,9 @@ class RoleInfolist
                             ->boolean(),
                         TextEntry::make('users_count')
                             ->label('Users'),
-                        TextEntry::make('permissions.name')
+                        ViewEntry::make('permissions')
                             ->label('Permissions')
-                            ->badge(),
+                            ->view('filament.roles.infolists.permissions-entry'),
                     ])
                     ->columns(2),
                 Section::make('Timestamps')

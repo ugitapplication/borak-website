@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Enquiries\Tables;
 use App\Enums\EnquiryPurpose;
 use App\Enums\EnquiryStatus;
 use App\Models\Enquiry;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -74,12 +75,14 @@ class EnquiriesTable
                 EditAction::make()
                     ->authorize('update')
                     ->visible(fn (Enquiry $record): bool => ! $record->trashed()),
-                DeleteAction::make()
-                    ->authorize('delete')
-                    ->visible(fn (Enquiry $record): bool => ! $record->trashed()),
-                RestoreAction::make()
-                    ->authorize('restore')
-                    ->visible(fn (Enquiry $record): bool => $record->trashed()),
+                ActionGroup::make([
+                    DeleteAction::make()
+                        ->authorize('delete')
+                        ->visible(fn (Enquiry $record): bool => ! $record->trashed()),
+                    RestoreAction::make()
+                        ->authorize('restore')
+                        ->visible(fn (Enquiry $record): bool => $record->trashed()),
+                ]),
             ]);
     }
 }
