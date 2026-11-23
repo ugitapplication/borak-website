@@ -1,70 +1,102 @@
 @props([
     'items',
     'depth' => 0,
-    'variant' => 'desktop',
+    'variant' => 'mega',
 ])
 
 @php
     $items = collect($items);
     $isRoot = $depth === 0;
-    $isDesktop = $variant === 'desktop';
-
-    if ($isDesktop) {
-        $listClasses = $isRoot ? 'primary-nav__list' : 'primary-nav__submenu';
-        $linkClasses = $isRoot ? 'primary-nav__link' : 'primary-nav__submenu-link';
-    } else {
-        $listClasses = $isRoot ? 'mobile-nav__list' : 'mobile-nav__sublist';
-        $linkClasses = 'mobile-nav__link';
-    }
 @endphp
 
 @if ($items->isNotEmpty())
-    <ul
-        @class([$listClasses])
-        @if (! $isRoot && $isDesktop) data-nav-submenu @endif
-    >
-        @foreach ($items as $item)
-            @php
-                $hasChildren = $item->children->isNotEmpty();
-                $isCurrent = $item->isCurrent();
-                $opensInNewTab = $item->opensInNewTab();
-            @endphp
+    @if ($variant === 'mega' && $isRoot)
+        <ul class="mega-panel__list">
+            @foreach ($items as $index => $item)
+                @php
+                    $hasChildren = $item->children->isNotEmpty();
+                @endphp
 
-            <li @class(['primary-nav__item' => $isDesktop]) @if ($isDesktop && $hasChildren) data-nav-item @endif>
-                <a
-                    href="{{ $item->resolvedUrl() }}"
-                    @if ($isCurrent) aria-current="page" @endif
-                    @if ($opensInNewTab) target="_blank" rel="noopener noreferrer" @endif
-                    @class([$linkClasses])
-                    @if ($isDesktop && $isRoot) data-nav-trigger @endif
-                >
-                    <span>{{ $item->label }}</span>
+                <li>
+                    <a
+                        href="{{ $item->resolvedUrl() }}"
+                        @if ($item->isCurrent()) aria-current="page" @endif
+                        @if ($item->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
+                        class="mega-panel__link"
+                    >
+                        <span class="flex items-baseline gap-3">
+                            <span class="mega-panel__index">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="mega-panel__title">{{ $item->label }}</span>
+                        </span>
+
+                        @if ($item->opensInNewTab())
+                            <span class="sr-only"> (opens in a new tab)</span>
+                        @endif
+                    </a>
 
                     @if ($hasChildren)
-                        <svg
-                            class="{{ $isDesktop ? 'primary-nav__chevron' : 'mobile-nav__chevron' }}"
-                            viewBox="0 0 20 20"
-                            fill="currentColor"
-                            aria-hidden="true"
-                            focusable="false"
-                        >
-                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
-                        </svg>
+                        <x-site.navigation-tree
+                            :items="$item->children"
+                            :depth="$depth + 1"
+                            variant="mega"
+                        />
                     @endif
+                </li>
+            @endforeach
+        </ul>
+    @elseif ($variant === 'mega')
+        <ul class="mega-panel__sublist">
+            @foreach ($items as $item)
+                <li>
+                    <a
+                        href="{{ $item->resolvedUrl() }}"
+                        @if ($item->isCurrent()) aria-current="page" @endif
+                        @if ($item->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
+                        class="mega-panel__sublink"
+                    >
+                        {{ $item->label }}
 
-                    @if ($opensInNewTab)
-                        <span class="sr-only"> (opens in a new tab)</span>
+                        @if ($item->opensInNewTab())
+                            <span class="sr-only"> (opens in a new tab)</span>
+                        @endif
+                    </a>
+
+                    @if ($item->children->isNotEmpty())
+                        <x-site.navigation-tree
+                            :items="$item->children"
+                            :depth="$depth + 1"
+                            variant="mega"
+                        />
                     @endif
-                </a>
+                </li>
+            @endforeach
+        </ul>
+    @else
+        <ul class="menu-overlay__sublist {{ $depth > 0 ? 'menu-overlay__sublist--nested' : '' }}">
+            @foreach ($items as $item)
+                <li>
+                    <a
+                        href="{{ $item->resolvedUrl() }}"
+                        @if ($item->isCurrent()) aria-current="page" @endif
+                        @if ($item->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
+                        class="menu-overlay__sublink"
+                    >
+                        {{ $item->label }}
 
-                @if ($hasChildren)
-                    <x-site.navigation-tree
-                        :items="$item->children"
-                        :depth="$depth + 1"
-                        :variant="$variant"
-                    />
-                @endif
-            </li>
-        @endforeach
-    </ul>
+                        @if ($item->opensInNewTab())
+                            <span class="sr-only"> (opens in a new tab)</span>
+                        @endif
+                    </a>
+
+                    @if ($item->children->isNotEmpty())
+                        <x-site.navigation-tree
+                            :items="$item->children"
+                            :depth="$depth + 1"
+                            variant="overlay"
+                        />
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+    @endif
 @endif

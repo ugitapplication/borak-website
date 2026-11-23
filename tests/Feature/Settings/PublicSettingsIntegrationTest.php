@@ -8,6 +8,8 @@ use App\Models\Office;
 use App\Models\SiteSetting;
 use App\Support\Settings\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
@@ -192,6 +194,38 @@ class PublicSettingsIntegrationTest extends TestCase
 
         $this->assertNotNull($url);
         $this->assertStringContainsString($logo->uuid, $url);
+    }
+
+    public function test_public_light_logo_media_resolves_to_a_url(): void
+    {
+        $logo = Media::factory()->public()->create();
+
+        SiteSetting::factory()->create(['logo_light_media_id' => $logo->getKey()]);
+
+        $url = app(SettingsService::class)->logoLightUrl();
+
+        $this->assertNotNull($url);
+        $this->assertStringContainsString($logo->uuid, $url);
+    }
+
+    public function test_private_light_logo_media_is_never_exposed_publicly(): void
+    {
+        $private = Media::factory()->create(['visibility' => Media::VISIBILITY_PRIVATE]);
+
+        SiteSetting::factory()->create(['logo_light_media_id' => $private->getKey()]);
+
+        $this->assertNull(app(SettingsService::class)->logoLightUrl());
+    }
+
+    public function test_a_snapshot_cached_before_the_light_logo_existed_still_resolves(): void
+    {
+        $service = app(SettingsService::class);
+        $stale = Arr::except($service->snapshot(), 'logo_light_media_id');
+
+        Cache::put(SettingsService::CACHE_KEY, $stale);
+
+        $this->assertNull($service->logoLightUrl());
+        $this->assertArrayHasKey('logo_light_media_id', $service->snapshot());
     }
 
     public function test_office_changes_invalidate_the_public_cache(): void

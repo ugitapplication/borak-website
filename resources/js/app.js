@@ -1,35 +1,211 @@
-const toggle = document.querySelector('[data-mobile-navigation-toggle]');
-const panel = document.getElementById('site-mobile-navigation');
+/*
+ * Public site header: scrolled state, mega menus and the full-screen
+ * menu overlay. Vanilla JS, no framework — the same behaviour as the
+ * reference design's Header / MenuOverlay components.
+ */
 
-if (toggle && panel) {
-    const openIcon = toggle.querySelector('[data-mobile-navigation-icon="open"]');
-    const closeIcon = toggle.querySelector('[data-mobile-navigation-icon="close"]');
-    const closeButton = panel.querySelector('[data-mobile-navigation-close]');
+const header = document.querySelector('[data-site-header]');
+const isOverlayHeader = header?.classList.contains('site-header--overlay') ?? false;
+
+let openMegaKey = null;
+
+/*
+ * The header goes solid once scrolled past 32px (overlay pages only) or
+ * while a mega menu is open. Inner pages are solid from the start.
+ *
+ * The condense is scroll-linked, not a binary flip: --condense grows from
+ * 0 to 1 over the first 120px of scrolling, so the bar and logo shrink
+ * gradually with the scroll instead of snapping smaller at a threshold.
+ * Reduced motion keeps the full-size header.
+ */
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const refreshHeaderSolid = () => {
+    if (!header) {
+        return;
+    }
+
+    if (!prefersReducedMotion) {
+        header.style.setProperty('--condense', Math.min(window.scrollY / 120, 1).toFixed(3));
+    }
+
+    if (!isOverlayHeader) {
+        return;
+    }
+
+    header.dataset.solid = String(window.scrollY > 32 || openMegaKey !== null);
+};
+
+window.addEventListener('scroll', refreshHeaderSolid, { passive: true });
+refreshHeaderSolid();
+
+/*
+ * Desktop mega menus: hover intent (60ms to open, 140ms to close),
+ * keyboard-operable triggers, Escape closes and returns focus.
+ */
+const primaryNav = document.querySelector('[data-primary-nav]');
+
+let closeMegaMenus = () => {};
+
+if (primaryNav && header) {
+    const items = Array.from(primaryNav.querySelectorAll('[data-mega-item]'));
+    let showTimer = null;
+    let hideTimer = null;
+
+    const clearTimers = () => {
+        window.clearTimeout(showTimer);
+        window.clearTimeout(hideTimer);
+    };
+
+    const closeAll = () => {
+        openMegaKey = null;
+
+        items.forEach((item) => {
+            const key = item.getAttribute('data-mega-item');
+            const panel = primaryNav.querySelector(`[data-mega-panel="${key}"]`);
+            const trigger = item.querySelector('[data-mega-trigger]');
+
+            item.removeAttribute('data-open');
+            panel?.setAttribute('data-active', 'false');
+            panel?.setAttribute('aria-hidden', 'true');
+            trigger?.setAttribute('aria-expanded', 'false');
+        });
+
+        refreshHeaderSolid();
+    };
+
+    closeMegaMenus = closeAll;
+
+    const open = (key) => {
+        closeAll();
+        openMegaKey = key;
+
+        const item = primaryNav.querySelector(`[data-mega-item="${key}"]`);
+        const panel = primaryNav.querySelector(`[data-mega-panel="${key}"]`);
+        const trigger = item?.querySelector('[data-mega-trigger]');
+
+        item?.setAttribute('data-open', 'true');
+        panel?.setAttribute('data-active', 'true');
+        panel?.setAttribute('aria-hidden', 'false');
+        trigger?.setAttribute('aria-expanded', 'true');
+
+        refreshHeaderSolid();
+    };
+
+    items.forEach((item) => {
+        const key = item.getAttribute('data-mega-item');
+        const trigger = item.querySelector('[data-mega-trigger]');
+        const panel = primaryNav.querySelector(`[data-mega-panel="${key}"]`);
+
+        if (!trigger || !panel) {
+            return;
+        }
+
+        const scheduleOpen = () => {
+            clearTimers();
+            showTimer = window.setTimeout(() => open(key), 60);
+        };
+
+        const scheduleClose = () => {
+            clearTimers();
+            hideTimer = window.setTimeout(() => {
+                if (openMegaKey === key) {
+                    closeAll();
+                }
+            }, 140);
+        };
+
+        item.addEventListener('mouseenter', scheduleOpen);
+        item.addEventListener('mouseleave', scheduleClose);
+        panel.addEventListener('mouseenter', clearTimers);
+        panel.addEventListener('mouseleave', scheduleClose);
+
+        trigger.addEventListener('focus', scheduleOpen);
+
+        trigger.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && openMegaKey === key) {
+                event.preventDefault();
+                closeAll();
+                trigger.focus();
+            }
+
+            if (event.key === 'ArrowDown' && openMegaKey !== key) {
+                event.preventDefault();
+                open(key);
+                panel.querySelector('a')?.focus();
+            }
+        });
+
+        panel.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeAll();
+                trigger.focus();
+
+                return;
+            }
+
+            const links = Array.from(panel.querySelectorAll('a'));
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                links[links.indexOf(document.activeElement) + 1]?.focus();
+            }
+
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                const index = links.indexOf(document.activeElement);
+                links[index - 1]?.focus();
+            }
+        });
+
+        item.addEventListener('focusout', () => {
+            // Defer so focus moving to a panel link does not close early.
+            requestAnimationFrame(() => {
+                if (!item.contains(document.activeElement)) {
+                    scheduleClose();
+                }
+            });
+        });
+    });
+}
+
+/*
+ * Menu overlay: full-screen menu with focus trap, Escape to close,
+ * expandable sections, and body scroll lock while open.
+ */
+const overlay = document.getElementById('site-menu-overlay');
+const menuOpenButton = document.querySelector('[data-menu-open]');
+
+if (overlay && menuOpenButton) {
+    const closeButton = overlay.querySelector('[data-menu-close]');
     const focusableSelector = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
     let lastFocusedElement = null;
 
+    const isOpen = () => overlay.dataset.open === 'true';
+
     const setOpen = (open) => {
-        panel.hidden = !open;
-        toggle.setAttribute('aria-expanded', String(open));
-        openIcon?.classList.toggle('hidden', open);
-        closeIcon?.classList.toggle('hidden', !open);
-        document.body.dataset.mobileNavOpen = String(open);
+        overlay.dataset.open = String(open);
+        overlay.setAttribute('aria-hidden', String(!open));
+        menuOpenButton.setAttribute('aria-expanded', String(open));
+        document.body.dataset.menuOpen = String(open);
 
         if (open) {
+            closeMegaMenus();
             lastFocusedElement = document.activeElement;
-            panel.querySelector(focusableSelector)?.focus();
+            overlay.querySelector(focusableSelector)?.focus();
         } else if (lastFocusedElement instanceof HTMLElement) {
             lastFocusedElement.focus();
         }
     };
 
     const trapFocus = (event) => {
-        if (event.key !== 'Tab' || panel.hidden) {
+        if (event.key !== 'Tab' || !isOpen()) {
             return;
         }
 
-        const focusables = Array.from(panel.querySelectorAll(focusableSelector))
+        const focusables = Array.from(overlay.querySelectorAll(focusableSelector))
             .filter((element) => element.offsetParent !== null);
 
         if (focusables.length === 0) {
@@ -48,116 +224,43 @@ if (toggle && panel) {
         }
     };
 
-    toggle.addEventListener('click', () => {
-        setOpen(panel.hidden);
+    menuOpenButton.addEventListener('click', () => {
+        setOpen(true);
     });
 
     closeButton?.addEventListener('click', () => {
         setOpen(false);
     });
 
-    panel.addEventListener('click', (event) => {
-        if (event.target.closest('a')) {
+    overlay.addEventListener('click', (event) => {
+        if (event.target.closest('[data-menu-close-link]')) {
             setOpen(false);
         }
     });
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !panel.hidden) {
+        if (event.key === 'Escape' && isOpen()) {
             setOpen(false);
-            toggle.focus();
+            menuOpenButton.focus();
         }
     });
 
-    panel.addEventListener('keydown', trapFocus);
+    overlay.addEventListener('keydown', trapFocus);
 
-    window.matchMedia('(min-width: 48rem)').addEventListener('change', (event) => {
-        if (event.matches && !panel.hidden) {
-            setOpen(false);
-        }
-    });
-}
+    overlay.querySelectorAll('[data-menu-expand]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const section = button.closest('[data-menu-section]');
+            const expanded = section?.getAttribute('data-expanded') === 'true';
 
-/*
- * Desktop primary navigation: keyboard-operable dropdowns.
- *
- * Each top-level item opens its submenu on hover/focus and closes on blur.
- * Arrow keys move between sibling items, Escape closes the submenu and
- * returns focus to the trigger.
- */
-const primaryNav = document.querySelector('.primary-nav');
-
-if (primaryNav) {
-    const items = Array.from(primaryNav.querySelectorAll('[data-nav-item]'));
-
-    items.forEach((item) => {
-        const trigger = item.querySelector('[data-nav-trigger]');
-        const submenu = item.querySelector('[data-nav-submenu]');
-
-        if (!trigger || !submenu) {
-            return;
-        }
-
-        const open = () => item.setAttribute('data-open', 'true');
-        const close = () => item.removeAttribute('data-open');
-        const isOpen = () => item.getAttribute('data-open') === 'true';
-
-        trigger.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && isOpen()) {
-                event.preventDefault();
-                close();
-                trigger.focus();
-            }
-
-            if (event.key === 'ArrowDown' && !isOpen()) {
-                event.preventDefault();
-                open();
-                submenu.querySelector('a')?.focus();
-            }
-        });
-
-        submenu.addEventListener('keydown', (event) => {
-            const links = Array.from(submenu.querySelectorAll('a'));
-
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                close();
-                trigger.focus();
-
-                return;
-            }
-
-            if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                links[links.indexOf(document.activeElement) + 1]?.focus();
-            }
-
-            if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                const index = links.indexOf(document.activeElement);
-                links[index - 1]?.focus();
-            }
-        });
-
-        item.addEventListener('focusout', (event) => {
-            // Defer so focus moving to a submenu item does not close early.
-            requestAnimationFrame(() => {
-                if (!item.contains(document.activeElement)) {
-                    close();
-                }
-            });
+            section?.setAttribute('data-expanded', String(!expanded));
+            button.setAttribute('aria-expanded', String(!expanded));
+            button.setAttribute(
+                'aria-label',
+                (button.getAttribute('aria-label') ?? '').replace(
+                    expanded ? 'Hide' : 'Show',
+                    expanded ? 'Show' : 'Hide',
+                ),
+            );
         });
     });
 }
-
-/*
- * Close any open mobile navigation when the viewport becomes large enough
- * to show the desktop primary navigation.
- */
-window.matchMedia('(min-width: 48rem)').addEventListener('change', (event) => {
-    if (event.matches && !panel?.hidden) {
-        panel.hidden = true;
-        toggle?.setAttribute('aria-expanded', 'false');
-        document.body.dataset.mobileNavOpen = 'false';
-    }
-});

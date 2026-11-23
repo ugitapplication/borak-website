@@ -79,6 +79,55 @@ class BlockValidationTest extends TestCase
         $this->assertArrayHasKey(Block::VALIDATION_KEY, $urlOnly);
     }
 
+    public function test_hero_rejects_a_lone_second_call_to_action_half_pair(): void
+    {
+        $labelOnly = $this->validationErrors('hero', [
+            'heading' => 'Hello',
+            'secondary_cta_label' => 'For landowners',
+        ]);
+        $urlOnly = $this->validationErrors('hero', [
+            'heading' => 'Hello',
+            'secondary_cta_url' => '/contact',
+        ]);
+
+        $this->assertArrayHasKey(Block::VALIDATION_KEY, $labelOnly);
+        $this->assertArrayHasKey(Block::VALIDATION_KEY, $urlOnly);
+    }
+
+    public function test_hero_accepts_a_complete_second_call_to_action(): void
+    {
+        $validated = $this->block('hero')->validatedConfig([
+            'heading' => 'Hello',
+            'secondary_cta_label' => 'For landowners',
+            'secondary_cta_url' => '/contact',
+        ]);
+
+        $this->assertSame('For landowners', $validated['secondary_cta_label']);
+        $this->assertSame('/contact', $validated['secondary_cta_url']);
+    }
+
+    public function test_hero_rejects_an_unknown_spotlight_project(): void
+    {
+        $errors = $this->validationErrors('hero', [
+            'heading' => 'Hello',
+            'spotlight_project_id' => 999999,
+        ]);
+
+        $this->assertArrayHasKey(Block::VALIDATION_KEY, $errors);
+    }
+
+    public function test_hero_accepts_a_spotlight_project(): void
+    {
+        $project = Project::factory()->published()->create();
+
+        $validated = $this->block('hero')->validatedConfig([
+            'heading' => 'Hello',
+            'spotlight_project_id' => $project->id,
+        ]);
+
+        $this->assertSame($project->id, $validated['spotlight_project_id']);
+    }
+
     public function test_hero_rejects_scriptable_button_urls(): void
     {
         foreach (['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'vbscript:x', '//evil.test/x'] as $url) {

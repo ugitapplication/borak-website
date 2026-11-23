@@ -30,7 +30,8 @@ class SettingsForm
                             ->maxLength(255)
                             ->placeholder((string) config('site.tagline'))
                             ->helperText('Empty falls back to the configured tagline.'),
-                        self::mediaSelect('logo_media_id', 'Logo'),
+                        self::mediaSelect('logo_media_id', 'Logo (light backgrounds)', 'Shown on the solid header. Leave empty to use the built-in logo.'),
+                        self::mediaSelect('logo_light_media_id', 'Logo (dark backgrounds)', 'Shown over the hero photo, in the menu overlay and in the footer. Leave empty to use the built-in light logo.'),
                         self::mediaSelect('favicon_media_id', 'Favicon'),
                         Textarea::make('company_description')
                             ->label('Company description')
@@ -96,12 +97,18 @@ class SettingsForm
             ]);
     }
 
-    private static function mediaSelect(string $name, string $label): Select
+    private static function mediaSelect(string $name, string $label, ?string $helperText = null): Select
     {
+        $relationship = match ($name) {
+            'logo_media_id' => 'logo',
+            'logo_light_media_id' => 'logoLight',
+            default => 'favicon',
+        };
+
         return Select::make($name)
             ->label($label)
             ->relationship(
-                name: $name === 'logo_media_id' ? 'logo' : 'favicon',
+                name: $relationship,
                 titleAttribute: 'title',
                 modifyQueryUsing: fn (Builder $query): Builder => $query
                     ->where('category', Media::CATEGORY_IMAGE)
@@ -120,7 +127,7 @@ class SettingsForm
                     ->where('visibility', Media::VISIBILITY_PUBLIC)
                     ->whereNull('deleted_at'),
             )
-            ->helperText('Only public images from the Media Library are available.');
+            ->helperText($helperText ?? 'Only public images from the Media Library are available.');
     }
 
     private static function socialInput(string $name, string $label): TextInput

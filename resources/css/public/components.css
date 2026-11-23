@@ -82,6 +82,43 @@
     background-color: var(--color-surface-subtle);
 }
 
+/* Solid light button for dark surfaces (hero, menu overlay). */
+.btn--light {
+    background-color: var(--color-on-dark);
+    border-color: var(--color-on-dark);
+    color: var(--color-ink);
+}
+
+.btn--light:hover {
+    background-color: var(--color-surface);
+    border-color: var(--color-surface);
+}
+
+/* Quiet text button for dark surfaces (hero secondary CTA). */
+.btn--ghost-light {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--color-on-dark);
+}
+
+.btn--ghost-light:hover {
+    color: var(--color-surface);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* Outline button for dark surfaces (header Enquire over the hero). */
+.btn--outline-light {
+    background-color: transparent;
+    border-color: color-mix(in oklab, var(--color-on-dark) 40%, transparent);
+    color: var(--color-on-dark);
+}
+
+.btn--outline-light:hover {
+    border-color: var(--color-on-dark);
+    color: var(--color-surface);
+}
+
 .btn--sm {
     font-size: 0.8125rem;
     padding: 0.5rem 0.875rem;

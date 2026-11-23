@@ -92,8 +92,12 @@ class CorporateBlocksTest extends TestCase
 
         $response = $this->get('/')->assertOk();
 
+        // The hero headline is split across two lines in the markup, so
+        // its text is asserted as rendered text while the block order is
+        // asserted on the raw response.
+        $response->assertSeeText('Homepage hero marker');
         $response->assertSeeInOrder([
-            'Homepage hero marker',
+            'hero marker',
             'Editorial block marker',
             'Feature list marker',
             'Leadership block marker',
