@@ -12,9 +12,24 @@ let openMegaKey = null;
 /*
  * The header goes solid once scrolled past 32px (overlay pages only) or
  * while a mega menu is open. Inner pages are solid from the start.
+ *
+ * The condense is scroll-linked, not a binary flip: --condense grows from
+ * 0 to 1 over the first 120px of scrolling, so the bar and logo shrink
+ * gradually with the scroll instead of snapping smaller at a threshold.
+ * Reduced motion keeps the full-size header.
  */
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const refreshHeaderSolid = () => {
-    if (!header || !isOverlayHeader) {
+    if (!header) {
+        return;
+    }
+
+    if (!prefersReducedMotion) {
+        header.style.setProperty('--condense', Math.min(window.scrollY / 120, 1).toFixed(3));
+    }
+
+    if (!isOverlayHeader) {
         return;
     }
 

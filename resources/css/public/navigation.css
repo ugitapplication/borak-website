@@ -114,7 +114,6 @@
 .site-header__logo {
     height: 2.25rem;
     width: auto;
-    transition: height 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* The dark logo shows once the header goes solid; over the hero photo the
@@ -131,39 +130,28 @@
     display: block;
 }
 
-/* The header condenses once it goes solid: the bar shortens and the logo
-   shrinks with it, so the scrolled header feels lighter without hiding
-   the navigation or the Enquire action. */
+/* The header condenses gradually with the scroll: --condense (set from JS,
+   0 at the top, 1 after 120px) shrinks the bar and logo in proportion to
+   how far the page has scrolled, so there is no snap at a threshold. Both
+   logo variants share the same height at any scroll position, so swapping
+   between them when the header goes solid is invisible. No transition on
+   the heights: the scroll itself drives the motion. */
 .site-header__bar {
-    height: 4rem;
-    transition: height 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.site-header[data-solid='true'] .site-header__bar {
-    height: 3.5rem;
+    height: calc(4rem - 0.5rem * var(--condense, 0));
 }
 
 @media (min-width: 48rem) {
     .site-header__logo {
-        height: 2.75rem;
+        height: calc(2.75rem - 0.5rem * var(--condense, 0));
     }
 
     .site-header__bar {
-        height: 5rem;
-    }
-
-    .site-header[data-solid='true'] .site-header__bar {
-        height: 3.75rem;
-    }
-
-    .site-header[data-solid='true'] .site-header__bar .site-header__logo {
-        height: 2.25rem;
+        height: calc(5rem - 1.25rem * var(--condense, 0));
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .site-header__bar,
-    .site-header__logo {
+    .site-header--overlay {
         transition: none;
     }
 }
