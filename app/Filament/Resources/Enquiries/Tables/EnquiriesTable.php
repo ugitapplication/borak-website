@@ -78,7 +78,7 @@ class EnquiriesTable
                     ->authorize('delete')
                     ->visible(fn (Enquiry $record): bool => ! $record->trashed()),
                 RestoreAction::make()
-                    ->authorize('delete')
+                    ->authorize('restore')
                     ->visible(fn (Enquiry $record): bool => $record->trashed()),
             ]);
     }

@@ -230,4 +230,22 @@ class PageManagementTest extends TestCase
         $this->assertNull(Page::query()->find($page->getKey()));
         $this->assertNotNull(Page::withTrashed()->find($page->getKey()));
     }
+
+    public function test_a_soft_deleted_page_can_be_restored_from_the_list(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->published()->create();
+        $page->delete();
+
+        $this->assertSoftDeleted('pages', ['id' => $page->getKey()]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListPages::class)
+            ->callTableAction('restore', Page::withTrashed()->findOrFail($page->getKey()))
+            ->assertHasNoTableActionErrors();
+
+        $this->assertNotSoftDeleted('pages', ['id' => $page->getKey()]);
+        $this->assertNotNull(Page::query()->find($page->getKey()));
+    }
 }
