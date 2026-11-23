@@ -10,6 +10,8 @@ class EditAmenity extends EditRecord
 {
     protected static string $resource = AmenityResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     protected function getHeaderActions(): array
     {
         return [

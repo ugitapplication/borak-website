@@ -14,6 +14,8 @@ class EditUser extends EditRecord
 {
     protected static string $resource = UserResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     /**
      * @var array<int, string>
      */

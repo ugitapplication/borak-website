@@ -10,12 +10,14 @@ use App\Models\ContentRevision;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Publishing\PublicationSchedule;
+use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Revisions\ContentRevisionRecorder;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
@@ -31,9 +33,59 @@ class EditProject extends EditRecord
 
     protected static string $resource = ProjectResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('publish')
+                ->label(fn (): string => $this->record instanceof Project && $this->record->isScheduled() ? 'Publish now' : 'Publish')
+                ->icon(Heroicon::OutlinedRocketLaunch)
+                ->color('success')
+                ->requiresConfirmation()
+                ->modalDescription(fn (): string => ($this->record instanceof Project && $this->record->isScheduled()
+                    ? 'This project is scheduled. Publishing now ignores the scheduled time and makes it public immediately.'
+                    : 'The project will become publicly visible immediately.').' Unsaved changes will be saved first.')
+                ->visible(fn (): bool => $this->record instanceof Project && ($this->record->isDraft() || $this->record->isScheduled()))
+                ->authorize('publish')
+                ->action(function (): void {
+                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
+
+                    $actor = Auth::user();
+                    abort_unless($actor instanceof User, 403);
+
+                    try {
+                        app(PublicationService::class)->publish($this->getRecord(), $actor);
+                    } catch (ValidationException $exception) {
+                        Notification::make()
+                            ->danger()
+                            ->title('Publication blocked')
+                            ->body(collect($exception->errors())->flatten()->first())
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->fillForm();
+                }),
+            Action::make('unpublish')
+                ->label('Unpublish')
+                ->icon(Heroicon::OutlinedArrowUturnLeft)
+                ->color('warning')
+                ->requiresConfirmation()
+                ->modalDescription('The project will no longer be publicly visible. Unsaved changes will be saved first.')
+                ->visible(fn (): bool => $this->record instanceof Project && $this->record->isPublished())
+                ->authorize('unpublish')
+                ->action(function (): void {
+                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
+
+                    $actor = Auth::user();
+                    abort_unless($actor instanceof User, 403);
+
+                    app(PublicationService::class)->unpublish($this->getRecord(), $actor);
+
+                    $this->fillForm();
+                }),
             Action::make('history')
                 ->label('History & review')
                 ->icon(Heroicon::OutlinedClock)

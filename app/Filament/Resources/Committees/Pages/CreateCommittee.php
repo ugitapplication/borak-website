@@ -18,6 +18,8 @@ class CreateCommittee extends CreateRecord
 
     protected static string $resource = CommitteeResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

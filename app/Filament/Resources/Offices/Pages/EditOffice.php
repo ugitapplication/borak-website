@@ -10,6 +10,8 @@ class EditOffice extends EditRecord
 {
     protected static string $resource = OfficeResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     protected function getHeaderActions(): array
     {
         return [

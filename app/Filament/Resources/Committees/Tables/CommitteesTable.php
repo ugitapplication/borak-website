@@ -6,11 +6,11 @@ use App\Enums\CommitteeType;
 use App\Enums\PublicationStatus;
 use App\Models\Committee;
 use App\Models\User;
-use App\Support\Permissions;
-use App\Support\Publishing\PublicationRecorder;
+use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\MakerCheckerGate;
 use App\Support\Reviews\ReviewWorkflowException;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -22,7 +22,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class CommitteesTable
@@ -84,177 +83,135 @@ class CommitteesTable
                 EditAction::make()
                     ->authorize('update')
                     ->visible(fn (Committee $record): bool => ! $record->trashed()),
-                Action::make('approve')
-                    ->label('Approve')
-                    ->icon(Heroicon::OutlinedCheckBadge)
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->modalDescription('Approval records that a user with approval permission has checked this committee. The author may approve their own committee.')
-                    ->visible(fn (Committee $record): bool => ! $record->trashed() && ! $record->isApproved())
-                    ->authorize('approveReview')
-                    ->action(function (Committee $record): void {
-                        $actor = Auth::user();
-                        abort_unless($actor instanceof User, 403);
+                ActionGroup::make([
+                    Action::make('approve')
+                        ->label('Approve')
+                        ->icon(Heroicon::OutlinedCheckBadge)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalDescription('Approval records that a user with approval permission has checked this committee. The author may approve their own committee.')
+                        ->visible(fn (Committee $record): bool => ! $record->trashed() && ! $record->isApproved())
+                        ->authorize('approveReview')
+                        ->action(function (Committee $record): void {
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
-                        try {
-                            app(MakerCheckerGate::class)->approve($record, $actor);
-                        } catch (ReviewWorkflowException $exception) {
+                            try {
+                                app(MakerCheckerGate::class)->approve($record, $actor);
+                            } catch (ReviewWorkflowException $exception) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Approval blocked')
+                                    ->body($exception->getMessage())
+                                    ->send();
+
+                                return;
+                            }
+
                             Notification::make()
-                                ->danger()
-                                ->title('Approval blocked')
-                                ->body($exception->getMessage())
+                                ->success()
+                                ->title('Committee approved')
                                 ->send();
+                        }),
+                    Action::make('request_changes')
+                        ->label('Request changes')
+                        ->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->modalDescription('The approval is removed. The committee returns to draft review and needs a fresh approval before it can be published.')
+                        ->visible(fn (Committee $record): bool => ! $record->trashed() && $record->isApproved() && ! $record->isPublished())
+                        ->authorize('requestChanges')
+                        ->action(function (Committee $record): void {
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
-                            return;
-                        }
-
-                        Notification::make()
-                            ->success()
-                            ->title('Committee approved')
-                            ->send();
-                    }),
-                Action::make('request_changes')
-                    ->label('Request changes')
-                    ->icon(Heroicon::OutlinedArrowUturnLeft)
-                    ->color('warning')
-                    ->requiresConfirmation()
-                    ->modalDescription('The approval is removed. The committee returns to draft review and needs a fresh approval before it can be published.')
-                    ->visible(fn (Committee $record): bool => ! $record->trashed() && $record->isApproved() && ! $record->isPublished())
-                    ->authorize('requestChanges')
-                    ->action(function (Committee $record): void {
-                        $actor = Auth::user();
-                        abort_unless($actor instanceof User, 403);
-
-                        $record->forceFill([
-                            'approved_by' => null,
-                            'approved_at' => null,
-                            'updated_by' => $actor->getKey(),
-                        ])->save();
-
-                        Notification::make()
-                            ->success()
-                            ->title('Approval removed — changes requested')
-                            ->send();
-                    }),
-                Action::make('publish')
-                    ->label('Publish')
-                    ->icon(Heroicon::OutlinedRocketLaunch)
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->modalDescription('The committee will appear on the public Governance page immediately.')
-                    ->visible(fn (Committee $record): bool => $record->isDraft())
-                    ->authorize('publish')
-                    ->action(function (Committee $record): void {
-                        Gate::authorize('publish', $record);
-
-                        $actor = Auth::user();
-                        abort_unless($actor instanceof User, 403);
-
-                        try {
-                            app(MakerCheckerGate::class)->assertPublishable($record, $actor);
-                        } catch (ValidationException $exception) {
-                            Notification::make()
-                                ->danger()
-                                ->title('Publication blocked')
-                                ->body(collect($exception->errors())->flatten()->first())
-                                ->send();
-
-                            return;
-                        }
-
-                        // Publishing by an approver IS the approval: record
-                        // it, so the published committee is never left
-                        // unapproved.
-                        if (! $record->isApproved() && $actor->can(Permissions::COMMITTEES_APPROVE)) {
                             $record->forceFill([
-                                'approved_by' => $actor->getKey(),
-                                'approved_at' => now(),
+                                'approved_by' => null,
+                                'approved_at' => null,
+                                'updated_by' => $actor->getKey(),
                             ])->save();
-                        }
 
-                        self::transition($record, PublicationStatus::Published, 'Committee published');
-                    }),
-                Action::make('unpublish')
-                    ->label('Return to draft')
-                    ->icon(Heroicon::OutlinedArrowUturnLeft)
-                    ->color('warning')
-                    ->requiresConfirmation()
-                    ->visible(fn (Committee $record): bool => $record->isPublished())
-                    ->authorize('unpublish')
-                    ->action(function (Committee $record): void {
-                        Gate::authorize('unpublish', $record);
+                            Notification::make()
+                                ->success()
+                                ->title('Approval removed — changes requested')
+                                ->send();
+                        }),
+                    Action::make('publish')
+                        ->label('Publish')
+                        ->icon(Heroicon::OutlinedRocketLaunch)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalDescription('The committee will appear on the public Governance page immediately.')
+                        ->visible(fn (Committee $record): bool => $record->isDraft())
+                        ->authorize('publish')
+                        ->action(function (Committee $record): void {
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
-                        self::transition($record, PublicationStatus::Draft, 'Committee returned to draft');
-                    }),
-                Action::make('duplicate')
-                    ->label('Duplicate')
-                    ->icon(Heroicon::OutlinedDocumentDuplicate)
-                    ->requiresConfirmation()
-                    ->modalDescription('A copy is created as a draft with a new name and web address. Members are copied. The original is unchanged.')
-                    ->visible(fn (Committee $record): bool => ! $record->trashed())
-                    ->authorize('create')
-                    ->action(function (Committee $record): void {
-                        $actor = Auth::user();
-                        abort_unless($actor instanceof User, 403);
+                            try {
+                                app(PublicationService::class)->publish($record, $actor);
+                            } catch (ValidationException $exception) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Publication blocked')
+                                    ->body(collect($exception->errors())->flatten()->first())
+                                    ->send();
+                            }
+                        }),
+                    Action::make('unpublish')
+                        ->label('Unpublish')
+                        ->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->visible(fn (Committee $record): bool => $record->isPublished())
+                        ->authorize('unpublish')
+                        ->action(function (Committee $record): void {
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
-                        /** @var Committee $copy */
-                        $copy = $record->replicate(['slug', 'published_at', 'approved_by', 'approved_at']);
-                        $copy->name = mb_substr($record->name.' (copy)', 0, 150);
-                        $copy->slug = null;
-                        $copy->publication_status = PublicationStatus::Draft;
-                        $copy->created_by = $actor->getKey();
-                        $copy->updated_by = $actor->getKey();
-                        $copy->save();
+                            app(PublicationService::class)->unpublish($record, $actor);
+                        }),
+                    Action::make('duplicate')
+                        ->label('Duplicate')
+                        ->icon(Heroicon::OutlinedDocumentDuplicate)
+                        ->requiresConfirmation()
+                        ->modalDescription('A copy is created as a draft with a new name and web address. Members are copied. The original is unchanged.')
+                        ->visible(fn (Committee $record): bool => ! $record->trashed())
+                        ->authorize('create')
+                        ->action(function (Committee $record): void {
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
-                        $copy->members()->sync(
-                            $record->members->mapWithKeys(fn ($member) => [
-                                $member->getKey() => [
-                                    'role' => $member->pivot->role ?? 'member',
-                                    'display_order' => $member->pivot->display_order ?? 0,
-                                ],
-                            ])->all(),
-                        );
+                            /** @var Committee $copy */
+                            $copy = $record->replicate(['slug', 'published_at', 'approved_by', 'approved_at']);
+                            $copy->name = mb_substr($record->name.' (copy)', 0, 150);
+                            $copy->slug = null;
+                            $copy->publication_status = PublicationStatus::Draft;
+                            $copy->created_by = $actor->getKey();
+                            $copy->updated_by = $actor->getKey();
+                            $copy->save();
 
-                        Notification::make()
-                            ->success()
-                            ->title('Committee duplicated as a draft')
-                            ->send();
-                    }),
-                RestoreAction::make()
-                    ->authorize('restore')
-                    ->visible(fn (Committee $record): bool => $record->trashed()),
-                DeleteAction::make()
-                    ->authorize('delete')
-                    ->visible(fn (Committee $record): bool => ! $record->trashed()),
+                            $copy->members()->sync(
+                                $record->members->mapWithKeys(fn ($member) => [
+                                    $member->getKey() => [
+                                        'role' => $member->pivot->role ?? 'member',
+                                        'display_order' => $member->pivot->display_order ?? 0,
+                                    ],
+                                ])->all(),
+                            );
+
+                            Notification::make()
+                                ->success()
+                                ->title('Committee duplicated as a draft')
+                                ->send();
+                        }),
+                    RestoreAction::make()
+                        ->authorize('restore')
+                        ->visible(fn (Committee $record): bool => $record->trashed()),
+                    DeleteAction::make()
+                        ->authorize('delete')
+                        ->visible(fn (Committee $record): bool => ! $record->trashed()),
+                ]),
             ]);
-    }
-
-    private static function transition(Committee $committee, PublicationStatus $status, string $title): void
-    {
-        $actor = Auth::user();
-        abort_unless($actor instanceof User, 403);
-
-        $beforeStatus = $committee->publication_status?->value;
-        $beforePublishedAt = $committee->published_at;
-
-        $committee->update([
-            'publication_status' => $status,
-            'published_at' => $status === PublicationStatus::Published ? now() : null,
-            'updated_by' => $actor->getKey(),
-        ]);
-
-        app(PublicationRecorder::class)->recordStatusChange(
-            $committee,
-            $beforeStatus,
-            $committee->publication_status->value,
-            $beforePublishedAt,
-            $committee->published_at,
-            $actor,
-        );
-
-        Notification::make()
-            ->success()
-            ->title($title)
-            ->send();
     }
 }

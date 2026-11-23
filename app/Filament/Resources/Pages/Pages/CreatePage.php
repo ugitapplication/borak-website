@@ -24,6 +24,8 @@ class CreatePage extends CreateRecord
 
     protected static string $resource = PageResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     /**
      * Prefill the dedicated "Create homepage" entry point. The address and
      * composition mode are defaults only; the author still controls the

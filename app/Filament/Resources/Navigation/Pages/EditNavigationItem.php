@@ -16,6 +16,8 @@ class EditNavigationItem extends EditRecord
 
     protected static string $resource = NavigationItemResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     /**
      * The link type is a UI-only switch; derive it from the stored record so
      * external items never reopen as empty CMS-page forms.

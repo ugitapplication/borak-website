@@ -22,6 +22,8 @@ class EditEnquiry extends EditRecord
 {
     protected static string $resource = EnquiryResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     protected function getHeaderActions(): array
     {
         return [

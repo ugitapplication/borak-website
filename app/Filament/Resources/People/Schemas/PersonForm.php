@@ -4,6 +4,7 @@ namespace App\Filament\Resources\People\Schemas;
 
 use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
+use App\Filament\Schemas\PublicationPanel;
 use App\Models\Media;
 use App\Models\User;
 use App\Support\Permissions;
@@ -20,8 +21,11 @@ class PersonForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $record = $schema->getRecord();
+
         return $schema
             ->components([
+                ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Section::make('Identity')
                     ->description('Use the person’s verified professional name, role and approved biography.')
                     ->schema([

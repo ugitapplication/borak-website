@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Committees\Schemas;
 use App\Enums\CommitteeType;
 use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
+use App\Filament\Schemas\PublicationPanel;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
@@ -20,8 +21,11 @@ class CommitteeForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $record = $schema->getRecord();
+
         return $schema
             ->components([
+                ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Section::make('Committee')
                     ->description('The committee name and charter visitors see on the Governance pages. Use the verified name and charter.')
                     ->schema([

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Enums\PageStatus;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
+use App\Filament\Schemas\PublicationPanel;
 use App\Models\Page;
 use App\Models\User;
 use App\Rules\ValidPageSlug;
@@ -42,6 +43,7 @@ class PageForm
 
         return $schema
             ->components([
+                ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Section::make('Content')
                     ->description('The page title, public address, and body content.')
                     ->schema([

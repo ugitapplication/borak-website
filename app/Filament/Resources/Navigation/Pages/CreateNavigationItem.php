@@ -14,6 +14,8 @@ class CreateNavigationItem extends CreateRecord
 
     protected static string $resource = NavigationItemResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
