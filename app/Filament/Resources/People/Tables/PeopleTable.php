@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Publishing\PublicationRecorder;
 use App\Support\Reviews\ReviewIntegrity;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -90,55 +91,57 @@ class PeopleTable
                 EditAction::make()
                     ->authorize('update')
                     ->visible(fn (Person $record): bool => ! $record->trashed()),
-                Action::make('publish')
-                    ->label('Publish')
-                    ->icon(Heroicon::OutlinedRocketLaunch)
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->modalDescription('The record will appear in the public leadership module immediately.')
-                    ->visible(fn (Person $record): bool => $record->isDraft())
-                    ->authorize('publish')
-                    ->action(function (Person $record): void {
-                        Gate::authorize('publish', $record);
+                ActionGroup::make([
+                    Action::make('publish')
+                        ->label('Publish')
+                        ->icon(Heroicon::OutlinedRocketLaunch)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalDescription('The record will appear in the public leadership module immediately.')
+                        ->visible(fn (Person $record): bool => $record->isDraft())
+                        ->authorize('publish')
+                        ->action(function (Person $record): void {
+                            Gate::authorize('publish', $record);
 
-                        try {
-                            app(ReviewIntegrity::class)->assertPublishable($record, 'data.name');
-                        } catch (ValidationException $exception) {
-                            Notification::make()
-                                ->danger()
-                                ->title('Publication blocked')
-                                ->body(collect($exception->errors())->flatten()->first())
-                                ->send();
+                            try {
+                                app(ReviewIntegrity::class)->assertPublishable($record, 'data.name');
+                            } catch (ValidationException $exception) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Publication blocked')
+                                    ->body(collect($exception->errors())->flatten()->first())
+                                    ->send();
 
-                            return;
-                        }
+                                return;
+                            }
 
-                        self::transition($record, PublicationStatus::Published, 'Leadership record published');
-                    }),
-                Action::make('unpublish')
-                    ->label('Return to draft')
-                    ->icon(Heroicon::OutlinedArrowUturnLeft)
-                    ->color('warning')
-                    ->requiresConfirmation()
-                    ->visible(fn (Person $record): bool => $record->isPublished())
-                    ->authorize('unpublish')
-                    ->action(function (Person $record): void {
-                        Gate::authorize('unpublish', $record);
+                            self::transition($record, PublicationStatus::Published, 'Leadership record published');
+                        }),
+                    Action::make('unpublish')
+                        ->label('Return to draft')
+                        ->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->visible(fn (Person $record): bool => $record->isPublished())
+                        ->authorize('unpublish')
+                        ->action(function (Person $record): void {
+                            Gate::authorize('unpublish', $record);
 
-                        self::transition($record, PublicationStatus::Draft, 'Leadership record returned to draft');
-                    }),
-                Action::make('history')
-                    ->label('History & review')
-                    ->icon(Heroicon::OutlinedClock)
-                    ->url(fn (Person $record): string => PersonResource::getUrl('history', ['record' => $record]))
-                    ->visible(fn (Person $record): bool => ! $record->trashed())
-                    ->authorize('view'),
-                RestoreAction::make()
-                    ->authorize('restore')
-                    ->visible(fn (Person $record): bool => $record->trashed()),
-                DeleteAction::make()
-                    ->authorize('delete')
-                    ->visible(fn (Person $record): bool => ! $record->trashed()),
+                            self::transition($record, PublicationStatus::Draft, 'Leadership record returned to draft');
+                        }),
+                    Action::make('history')
+                        ->label('History & review')
+                        ->icon(Heroicon::OutlinedClock)
+                        ->url(fn (Person $record): string => PersonResource::getUrl('history', ['record' => $record]))
+                        ->visible(fn (Person $record): bool => ! $record->trashed())
+                        ->authorize('view'),
+                    RestoreAction::make()
+                        ->authorize('restore')
+                        ->visible(fn (Person $record): bool => $record->trashed()),
+                    DeleteAction::make()
+                        ->authorize('delete')
+                        ->visible(fn (Person $record): bool => ! $record->trashed()),
+                ]),
             ]);
     }
 
