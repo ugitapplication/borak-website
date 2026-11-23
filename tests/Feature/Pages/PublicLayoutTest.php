@@ -44,7 +44,10 @@ class PublicLayoutTest extends TestCase
             ->assertSee('aria-label="Primary"', false)
             ->assertSee('id="site-menu-overlay"', false)
             ->assertSee('<footer', false)
-            ->assertSee('id="main-content"', false);
+            ->assertSee('id="main-content"', false)
+            ->assertSee('images/borak-logo.svg', false)
+            ->assertSee('images/borak-logo-light.svg', false)
+            ->assertSee('id="bre-loader"', false);
     }
 
     public function test_current_page_is_marked_in_the_navigation(): void
@@ -89,13 +92,15 @@ class PublicLayoutTest extends TestCase
             ->get(route('admin.pages.preview', $page))
             ->assertOk()
             ->assertSee('noindex, nofollow', false)
-            ->assertSee('Draft preview');
+            ->assertSee('Draft preview')
+            ->assertDontSee('id="bre-loader"', false);
 
         $this->actingAs($this->userWithRole(Roles::EDITOR))
             ->get(route('admin.pages.preview', $page).'?embed=1')
             ->assertOk()
             ->assertSee('aria-label="Primary"', false)
-            ->assertSee('<footer', false);
+            ->assertSee('<footer', false)
+            ->assertDontSee('id="bre-loader"', false);
     }
 
     public function test_draft_pages_still_return_not_found(): void

@@ -94,6 +94,10 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen flex-col bg-surface font-sans text-ink antialiased @if (! ($preview ?? false)) pb-16 sm:pb-0 @endif">
+    @if (! ($preview ?? false))
+        <x-site.loader />
+    @endif
+
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     @if ($preview ?? false)

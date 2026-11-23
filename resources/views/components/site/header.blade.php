@@ -6,7 +6,6 @@
 
     $settings = app(\App\Support\Settings\SettingsService::class);
     $siteName = $settings->companyName();
-    $logo = $settings->logoUrl();
     $navigation = app(NavigationMenu::class)->forLocation(NavigationItem::LOCATION_HEADER);
     $hasNavigation = $navigation->isNotEmpty();
 
@@ -45,21 +44,8 @@
 >
     <div class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-5 md:h-20 md:px-10 xl:px-14">
         <a href="{{ url('/') }}" class="site-header__brand" aria-label="{{ $siteName }} — home">
-            @if (filled($logo))
-                <img src="{{ $logo }}" alt="{{ $siteName }}" class="site-header__logo">
-            @else
-                <span class="site-header__wordmark">
-                    <svg viewBox="0 0 28 28" width="30" height="30" aria-hidden="true" class="shrink-0" focusable="false">
-                        <rect x="2" y="15" width="6" height="11" fill="currentColor" />
-                        <rect x="11" y="2" width="6" height="24" fill="currentColor" class="text-brass-500" />
-                        <rect x="20" y="9" width="6" height="17" fill="currentColor" />
-                    </svg>
-                    <span class="flex flex-col leading-none">
-                        <span class="text-[15px] font-bold tracking-[0.32em]">BORAK</span>
-                        <span class="mt-1 text-[7.5px] font-semibold tracking-[0.34em] opacity-70">REAL ESTATE LTD.</span>
-                    </span>
-                </span>
-            @endif
+            <img src="{{ asset('images/borak-logo.svg') }}" alt="{{ $siteName }}" class="site-header__logo site-header__logo--dark" width="146" height="97">
+            <img src="{{ asset('images/borak-logo-light.svg') }}" alt="" aria-hidden="true" class="site-header__logo site-header__logo--light" width="146" height="97">
         </a>
 
         @if ($hasNavigation)

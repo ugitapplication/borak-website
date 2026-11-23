@@ -1,0 +1,132 @@
+/*
+ * First-visit brand loader (see components/site/loader.blade.php).
+ *
+ * The tower is the repo SVG reused through <use>: a pale ghost layer, a
+ * brand-blue fill layer clipped bottom-to-top by --loader-p, and a light
+ * band that rides the fill line. The wordmark wipes in left-to-right.
+ * The overlay fades (and is removed) once the page has loaded; a 2.5s
+ * failsafe in the partial guarantees it never traps the visitor.
+ */
+
+@property --loader-p {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 0%;
+}
+
+#bre-loader {
+    --loader-blue: #0F298F;
+    --loader-ghost: #EEF2F9;
+    --loader-glow: #9FA9D2;
+    --loader-ink: #231F20;
+    --loader-cycle: 4.8s;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    background: #fff;
+    transition: opacity .5s ease, visibility .5s;
+}
+
+#bre-loader.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.loader-logo {
+    position: relative;
+    width: min(76vw, 420px);
+    aspect-ratio: 146 / 97;
+    animation: bre-loader-cycle var(--loader-cycle) infinite;
+}
+
+.loader-pillar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(35 / 146 * 100%);
+    height: 100%;
+}
+
+.loader-word {
+    position: absolute;
+    left: calc(35 / 146 * 100%);
+    top: calc(55 / 97 * 100%);
+    width: calc(111 / 146 * 100%);
+    height: calc(42 / 97 * 100%);
+    fill: var(--loader-ink);
+    animation: bre-loader-word var(--loader-cycle) infinite;
+}
+
+.loader-layer {
+    position: absolute;
+    inset: 0;
+}
+
+.loader-layer svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.loader-layer--ghost svg {
+    fill: var(--loader-ghost);
+}
+
+.loader-layer--fill {
+    clip-path: inset(calc(100% - var(--loader-p)) 0 0 0);
+}
+
+.loader-layer--fill svg {
+    fill: var(--loader-blue);
+}
+
+.loader-layer--glow {
+    clip-path: inset(calc(100% - var(--loader-p)) 0 max(0%, calc(var(--loader-p) - 10%)) 0);
+    animation: bre-loader-glow var(--loader-cycle) infinite;
+}
+
+.loader-layer--glow svg {
+    fill: var(--loader-glow);
+}
+
+@keyframes bre-loader-cycle {
+    0%   { --loader-p: 0%; opacity: 0; transform: scale(.96); animation-timing-function: ease-out; }
+    8%   { --loader-p: 0%; opacity: 1; transform: scale(1); animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+    56%  { --loader-p: 100%; transform: scale(1); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+    61%  { --loader-p: 100%; transform: scale(1.03); animation-timing-function: ease-in-out; }
+    67%  { --loader-p: 100%; transform: scale(1); }
+    90%  { --loader-p: 100%; opacity: 1; }
+    100% { --loader-p: 100%; opacity: 0; }
+}
+
+@keyframes bre-loader-glow {
+    0%, 52% { opacity: 1; }
+    60%, 100% { opacity: 0; }
+}
+
+@keyframes bre-loader-word {
+    0%, 50%  { clip-path: inset(0 100% 0 0); transform: translateY(6px); }
+    70%, 100%{ clip-path: inset(0 0 0 0); transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loader-logo,
+    .loader-word,
+    .loader-layer--glow {
+        animation: none;
+    }
+
+    .loader-logo {
+        --loader-p: 100%;
+    }
+
+    .loader-layer--glow {
+        opacity: 0;
+    }
+
+    .loader-word {
+        clip-path: none;
+    }
+}

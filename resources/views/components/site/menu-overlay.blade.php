@@ -8,7 +8,6 @@
     $items = collect($items);
     $settings = app(\App\Support\Settings\SettingsService::class);
     $siteName = $settings->companyName();
-    $logo = $settings->logoUrl();
     $address = $settings->registeredAddress();
     $phones = collect([$phone])->merge($settings->additionalPhones())->filter()->values();
     $socials = collect($settings->socialLinks())->filter(fn (mixed $link): bool => is_array($link) && filled($link['url'] ?? null));
@@ -30,21 +29,7 @@
         <div class="relative mx-auto flex min-h-full max-w-[1440px] flex-col px-5 md:px-10 xl:px-14">
             <div class="flex h-16 shrink-0 items-center justify-between md:h-20">
                 <a href="{{ url('/') }}" aria-label="{{ $siteName }} — home" data-menu-close-link>
-                    @if (filled($logo))
-                        <img src="{{ $logo }}" alt="{{ $siteName }}" class="site-header__logo">
-                    @else
-                        <span class="site-header__wordmark">
-                            <svg viewBox="0 0 28 28" width="30" height="30" aria-hidden="true" class="shrink-0" focusable="false">
-                                <rect x="2" y="15" width="6" height="11" fill="currentColor" />
-                                <rect x="11" y="2" width="6" height="24" fill="currentColor" class="text-brass-500" />
-                                <rect x="20" y="9" width="6" height="17" fill="currentColor" />
-                            </svg>
-                            <span class="flex flex-col leading-none">
-                                <span class="text-[15px] font-bold tracking-[0.32em]">BORAK</span>
-                                <span class="mt-1 text-[7.5px] font-semibold tracking-[0.34em] opacity-70">REAL ESTATE LTD.</span>
-                            </span>
-                        </span>
-                    @endif
+                    <img src="{{ asset('images/borak-logo-light.svg') }}" alt="{{ $siteName }}" class="site-header__logo" width="146" height="97">
                 </a>
 
                 <button type="button" class="menu-overlay__close" aria-label="Close menu" data-menu-close>
