@@ -3,8 +3,10 @@
 namespace Tests\Feature\Governance;
 
 use App\Enums\CommitteeType;
+use App\Filament\Resources\Committees\CommitteeResource;
 use App\Models\Committee;
 use App\Models\Person;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -117,5 +119,18 @@ class CommitteeTest extends TestCase
         $this->get(route('governance.compliance'))
             ->assertOk()
             ->assertSee('The Corporate Governance Statement is not published yet');
+    }
+
+    public function test_navigation_badge_counts_committees_awaiting_approval(): void
+    {
+        $this->assertNull(CommitteeResource::getNavigationBadge());
+
+        $approver = User::factory()->create();
+
+        Committee::factory()->create(['slug' => 'badge-committee']);
+        Committee::factory()->create(['slug' => 'badge-committee-approved', 'approved_by' => $approver->getKey()]);
+
+        $this->assertSame('1', CommitteeResource::getNavigationBadge());
+        $this->assertSame('1 committee awaiting approval', CommitteeResource::getNavigationBadgeTooltip());
     }
 }
