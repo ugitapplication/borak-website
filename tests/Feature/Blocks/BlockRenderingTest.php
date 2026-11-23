@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Blocks;
 
+use App\Enums\ProjectStatus;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
@@ -66,6 +67,66 @@ class BlockRenderingTest extends TestCase
             ->assertSeeText('99%')
             ->assertSeeText('Marker CTA heading')
             ->assertSeeText('Marker button');
+    }
+
+    public function test_hero_shows_spotlight_card_for_a_published_ongoing_project(): void
+    {
+        $project = Project::factory()->published()->create([
+            'name' => 'Spotlight Tower',
+            'project_status' => ProjectStatus::Ongoing,
+        ]);
+
+        $page = $this->makeBlocksPage([
+            ['hero', ['heading' => 'Built for life.', 'spotlight_project_id' => $project->id], true],
+        ]);
+
+        $this->get(route('pages.show', $page->slug))
+            ->assertOk()
+            ->assertSeeText('Now selling')
+            ->assertSeeText('Spotlight Tower');
+    }
+
+    public function test_hero_hides_spotlight_card_for_a_draft_project(): void
+    {
+        $project = Project::factory()->create([
+            'name' => 'Hidden Tower',
+            'project_status' => ProjectStatus::Ongoing,
+        ]);
+
+        $page = $this->makeBlocksPage([
+            ['hero', ['heading' => 'Built for life.', 'spotlight_project_id' => $project->id], true],
+        ]);
+
+        $this->get(route('pages.show', $page->slug))
+            ->assertOk()
+            ->assertDontSeeText('Now selling')
+            ->assertDontSeeText('Hidden Tower');
+    }
+
+    public function test_hero_first_page_uses_the_transparent_overlay_header(): void
+    {
+        $image = Media::factory()->public()->create(['alt_text' => 'hero-marker-alt']);
+
+        $page = $this->makeBlocksPage([
+            ['hero', ['heading' => 'Built for life.', 'background_media_id' => $image->id], true],
+        ]);
+
+        $this->get(route('pages.show', $page->slug))
+            ->assertOk()
+            ->assertSee('site-header--overlay', false)
+            ->assertSee('data-solid="false"', false);
+    }
+
+    public function test_hero_without_a_background_image_uses_the_solid_header(): void
+    {
+        $page = $this->makeBlocksPage([
+            ['hero', ['heading' => 'Built for life.'], true],
+        ]);
+
+        $this->get(route('pages.show', $page->slug))
+            ->assertOk()
+            ->assertSee('site-header--sticky', false)
+            ->assertDontSee('site-header--overlay', false);
     }
 
     public function test_unknown_block_type_is_skipped_and_the_page_still_renders(): void

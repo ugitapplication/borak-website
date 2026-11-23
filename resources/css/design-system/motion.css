@@ -13,6 +13,117 @@
     --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/*
+ * The reference design's easings, exposed as Tailwind utilities
+ * (ease-out-expo, ease-in-out-quart). --ease-emphasized above is the
+ * same curve as --ease-out-expo.
+ */
+@theme {
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+/*
+ * Entrance + hero motion, ported from the reference design's keyframes.
+ * Durations stay in the canonical vocabulary above where they exist;
+ * the hero zoom is deliberately slower (8s) so it reads as calm, not
+ * like a slideshow. prefers-reduced-motion (below) neutralises all of
+ * these automatically.
+ */
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(36px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes kenburns {
+    from {
+        transform: scale(1.12);
+    }
+
+    to {
+        transform: scale(1);
+    }
+}
+
+@keyframes scrollhint {
+    0% {
+        transform: scaleY(0);
+        transform-origin: top;
+    }
+
+    45% {
+        transform: scaleY(1);
+        transform-origin: top;
+    }
+
+    55% {
+        transform: scaleY(1);
+        transform-origin: bottom;
+    }
+
+    100% {
+        transform: scaleY(0);
+        transform-origin: bottom;
+    }
+}
+
+.animate-rise {
+    animation: rise 1.2s var(--ease-emphasized) both;
+}
+
+.hero-kenburns {
+    animation: kenburns 8s var(--ease-emphasized) both;
+}
+
+.animate-scrollhint {
+    animation: scrollhint 2.4s ease-in-out infinite;
+}
+
+/* Animated underline for text links (header nav, hero secondary CTA). */
+.link-line {
+    position: relative;
+}
+
+.link-line::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.6s var(--ease-emphasized);
+}
+
+.link-line:hover::after,
+.link-line[aria-current='page']::after {
+    transform: scaleX(1);
+    transform-origin: left;
+}
+
+/* Film grain for dark hero sections. The z-index lifts the grain above
+   the photo and gradients so the texture is actually visible; at 8%
+   opacity over text it reads as film, not noise. */
+.grain::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.08;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 @layer base {
     html {
         scroll-behavior: smooth;

@@ -42,7 +42,7 @@ class PublicLayoutTest extends TestCase
             ->assertSee('class="skip-link"', false)
             ->assertSee('<header', false)
             ->assertSee('aria-label="Primary"', false)
-            ->assertSee('id="site-mobile-navigation"', false)
+            ->assertSee('id="site-menu-overlay"', false)
             ->assertSee('<footer', false)
             ->assertSee('id="main-content"', false);
     }

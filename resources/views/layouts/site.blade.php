@@ -19,6 +19,21 @@
         if ($structuredData === []) {
             $structuredData = [app(\App\Support\Seo\SeoService::class)->organization()];
         }
+
+        /*
+         * The header is fixed and transparent over a page that opens with
+         * a full-bleed hero image. Any other page gets the sticky solid
+         * header. Never overlay on a draft preview: the preview banner
+         * must stay visible above the header.
+         */
+        $heroOverlay = false;
+
+        if ($page !== null && ! ($preview ?? false) && $page->content_type === \App\Models\Page::CONTENT_TYPE_BLOCKS) {
+            $firstBlock = $page->blocks->first();
+            $heroOverlay = $firstBlock !== null
+                && $firstBlock->block_type === 'hero'
+                && filled($firstBlock->config['background_media_id'] ?? null);
+        }
     @endphp
 
     <title>{{ $seoTitle }}</title>
@@ -85,7 +100,7 @@
         <div class="preview-banner">Draft preview — this page is not visible to the public.</div>
     @endif
 
-    <x-site.header />
+    <x-site.header :overlay="$heroOverlay" />
 
     <main id="main-content" class="flex-1" tabindex="-1">
         @yield('content')

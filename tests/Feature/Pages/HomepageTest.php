@@ -355,7 +355,11 @@ class HomepageTest extends TestCase
 
         $response = $this->get('/')->assertOk();
 
-        $response->assertSeeInOrder(['Homepage Hero Heading', 'Homepage Stat', 'Homepage CTA Marker']);
+        // The hero headline is split across two lines in the markup, so
+        // its text is asserted as rendered text while the block order is
+        // asserted on the raw response.
+        $response->assertSeeText('Homepage Hero Heading');
+        $response->assertSeeInOrder(['Hero Heading', 'Homepage Stat', 'Homepage CTA Marker']);
         $response->assertSee('page--home', false);
         $response->assertDontSee('page__header', false);
         $response->assertDontSee('page__excerpt', false);
