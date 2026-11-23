@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Enquiries;
 
+use App\Enums\EnquiryStatus;
 use App\Filament\Resources\Enquiries\Pages\EditEnquiry;
 use App\Filament\Resources\Enquiries\Pages\ListEnquiries;
 use App\Filament\Resources\Enquiries\Pages\ViewEnquiry;
@@ -14,6 +15,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
@@ -36,6 +38,30 @@ class EnquiryResource extends Resource
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = static::newEnquiriesCount();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): string|Htmlable|null
+    {
+        $count = static::newEnquiriesCount();
+
+        return $count > 0 ? ($count === 1 ? '1 new enquiry' : "{$count} new enquiries") : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'warning';
+    }
+
+    private static function newEnquiriesCount(): int
+    {
+        return Enquiry::query()->where('status', EnquiryStatus::New)->count();
+    }
 
     public static function form(Schema $schema): Schema
     {
