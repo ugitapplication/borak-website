@@ -8,4 +8,6 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateProjectCategory extends CreateRecord
 {
     protected static string $resource = ProjectCategoryResource::class;
+
+    public static bool $formActionsAreSticky = true;
 }

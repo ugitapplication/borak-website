@@ -10,6 +10,8 @@ class EditRedirect extends EditRecord
 {
     protected static string $resource = RedirectResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     protected function getHeaderActions(): array
     {
         return [

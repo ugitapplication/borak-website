@@ -7,8 +7,7 @@ use App\Enums\PublicationStatus;
 use App\Filament\Resources\People\PersonResource;
 use App\Models\Person;
 use App\Models\User;
-use App\Support\Publishing\PublicationRecorder;
-use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Publishing\PublicationService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -22,7 +21,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class PeopleTable
@@ -101,33 +99,31 @@ class PeopleTable
                         ->visible(fn (Person $record): bool => $record->isDraft())
                         ->authorize('publish')
                         ->action(function (Person $record): void {
-                            Gate::authorize('publish', $record);
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
                             try {
-                                app(ReviewIntegrity::class)->assertPublishable($record, 'data.name');
+                                app(PublicationService::class)->publish($record, $actor);
                             } catch (ValidationException $exception) {
                                 Notification::make()
                                     ->danger()
                                     ->title('Publication blocked')
                                     ->body(collect($exception->errors())->flatten()->first())
                                     ->send();
-
-                                return;
                             }
-
-                            self::transition($record, PublicationStatus::Published, 'Leadership record published');
                         }),
                     Action::make('unpublish')
-                        ->label('Return to draft')
+                        ->label('Unpublish')
                         ->icon(Heroicon::OutlinedArrowUturnLeft)
                         ->color('warning')
                         ->requiresConfirmation()
                         ->visible(fn (Person $record): bool => $record->isPublished())
                         ->authorize('unpublish')
                         ->action(function (Person $record): void {
-                            Gate::authorize('unpublish', $record);
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
-                            self::transition($record, PublicationStatus::Draft, 'Leadership record returned to draft');
+                            app(PublicationService::class)->unpublish($record, $actor);
                         }),
                     Action::make('history')
                         ->label('History & review')
@@ -143,34 +139,5 @@ class PeopleTable
                         ->visible(fn (Person $record): bool => ! $record->trashed()),
                 ]),
             ]);
-    }
-
-    private static function transition(Person $person, PublicationStatus $status, string $title): void
-    {
-        $actor = Auth::user();
-        abort_unless($actor instanceof User, 403);
-
-        $beforeStatus = $person->publication_status?->value;
-        $beforePublishedAt = $person->published_at;
-
-        $person->update([
-            'publication_status' => $status,
-            'published_at' => $status === PublicationStatus::Published ? now() : null,
-            'updated_by' => $actor->getKey(),
-        ]);
-
-        app(PublicationRecorder::class)->recordStatusChange(
-            $person,
-            $beforeStatus,
-            $person->publication_status->value,
-            $beforePublishedAt,
-            $person->published_at,
-            $actor,
-        );
-
-        Notification::make()
-            ->success()
-            ->title($title)
-            ->send();
     }
 }

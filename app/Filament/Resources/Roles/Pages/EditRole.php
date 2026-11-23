@@ -15,6 +15,8 @@ class EditRole extends EditRecord
 {
     protected static string $resource = RoleResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     /**
      * @var array<int, string>
      */

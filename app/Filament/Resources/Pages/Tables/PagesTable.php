@@ -4,9 +4,10 @@ namespace App\Filament\Resources\Pages\Tables;
 
 use App\Enums\PageStatus;
 use App\Models\Page;
-use App\Support\Documents\PageDocumentValidator;
+use App\Models\User;
 use App\Support\Pages\PageDuplicator;
 use App\Support\Publishing\PublicationRecorder;
+use App\Support\Publishing\PublicationService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -134,54 +135,18 @@ class PagesTable
                         ->visible(fn (Page $record): bool => $record->isDraft() || $record->isScheduled())
                         ->authorize('publish')
                         ->action(function (Page $record): void {
-                            Gate::authorize('publish', $record);
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
-                            // Draft saves are lenient, so a blocks page may hold
-                            // incomplete blocks — but nothing may go public until
-                            // every enabled block is complete.
-                            if ($record->content_type === Page::CONTENT_TYPE_BLOCKS) {
-                                try {
-                                    app(PageDocumentValidator::class)->assertBlocksPublishable(
-                                        $record->blocks()->get()->map(static fn ($block): array => [
-                                            'block_type' => (string) $block->block_type,
-                                            'config' => is_array($block->config) ? $block->config : [],
-                                            'is_enabled' => (bool) $block->is_enabled,
-                                        ])->all(),
-                                    );
-                                } catch (ValidationException $exception) {
-                                    Notification::make()
-                                        ->danger()
-                                        ->title('Publication blocked')
-                                        ->body(collect($exception->errors())->flatten()->first())
-                                        ->send();
-
-                                    return;
-                                }
+                            try {
+                                app(PublicationService::class)->publish($record, $actor);
+                            } catch (ValidationException $exception) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Publication blocked')
+                                    ->body(collect($exception->errors())->flatten()->first())
+                                    ->send();
                             }
-
-                            $beforeStatus = $record->status->value;
-                            $beforePublishedAt = $record->published_at;
-
-                            $record->update([
-                                'status' => PageStatus::Published,
-                                'published_at' => now(),
-                                'updated_by' => Auth::id(),
-                            ]);
-
-                            app(PublicationRecorder::class)->recordStatusChange(
-                                $record,
-                                $beforeStatus,
-                                $record->status->value,
-                                $beforePublishedAt,
-                                $record->published_at,
-                                Auth::user(),
-                            );
-
-                            Notification::make()
-                                ->success()
-                                ->title('Page published')
-                                ->body('The page is now publicly accessible.')
-                                ->send();
                         }),
                     Action::make('cancel_schedule')
                         ->label('Cancel schedule')
@@ -225,30 +190,10 @@ class PagesTable
                         ->visible(fn (Page $record): bool => $record->isPublished())
                         ->authorize('unpublish')
                         ->action(function (Page $record): void {
-                            Gate::authorize('unpublish', $record);
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
-                            $beforeStatus = $record->status->value;
-                            $beforePublishedAt = $record->published_at;
-
-                            $record->update([
-                                'status' => PageStatus::Draft,
-                                'updated_by' => Auth::id(),
-                            ]);
-
-                            app(PublicationRecorder::class)->recordStatusChange(
-                                $record,
-                                $beforeStatus,
-                                $record->status->value,
-                                $beforePublishedAt,
-                                $record->published_at,
-                                Auth::user(),
-                            );
-
-                            Notification::make()
-                                ->success()
-                                ->title('Page unpublished')
-                                ->body('The page is now hidden from public visitors.')
-                                ->send();
+                            app(PublicationService::class)->unpublish($record, $actor);
                         }),
                     Action::make('preview')
                         ->label('Preview')

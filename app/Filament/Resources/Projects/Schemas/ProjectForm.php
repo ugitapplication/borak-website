@@ -8,6 +8,7 @@ use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
 use App\Filament\Projects\MediaPicker\Components\ProjectMediaPickerField;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
+use App\Filament\Schemas\PublicationPanel;
 use App\Models\Amenity;
 use App\Models\Project;
 use App\Models\ProjectCategory;
@@ -37,12 +38,14 @@ class ProjectForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $record = $schema->getRecord();
         $imageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
         $documentTypes = ['application/pdf'];
         $maxKilobytes = (int) ceil(config('media.max_file_size', 10 * 1024 * 1024) / 1024);
 
         return $schema
             ->components([
+                ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Tabs::make('Project')
                     ->columnSpanFull()
                     ->tabs([

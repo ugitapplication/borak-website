@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\Blocks\Block;
 use App\Support\Pages\PagePreviewSnapshot;
 use App\Support\Publishing\PublicationSchedule;
+use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Revisions\ContentRevisionRecorder;
 use Filament\Actions\Action;
@@ -31,6 +32,8 @@ class EditPage extends EditRecord
     use PreparesPageData;
 
     protected static string $resource = PageResource::class;
+
+    public static bool $formActionsAreSticky = true;
 
     /**
      * Show the stored UTC publication time as a wall-clock time in the
@@ -164,6 +167,54 @@ class EditPage extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('publish')
+                ->label(fn (): string => $this->record instanceof Page && $this->record->isScheduled() ? 'Publish now' : 'Publish')
+                ->icon(Heroicon::OutlinedRocketLaunch)
+                ->color('success')
+                ->requiresConfirmation()
+                ->modalDescription(fn (): string => ($this->record instanceof Page && $this->record->isScheduled()
+                    ? 'This page is scheduled. Publishing now ignores the scheduled time and makes it public immediately.'
+                    : 'The page will become publicly accessible immediately.').' Unsaved changes will be saved first.')
+                ->visible(fn (): bool => $this->record instanceof Page && ($this->record->isDraft() || $this->record->isScheduled()))
+                ->authorize('publish')
+                ->action(function (): void {
+                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
+
+                    $actor = Auth::user();
+                    abort_unless($actor instanceof User, 403);
+
+                    try {
+                        app(PublicationService::class)->publish($this->getRecord(), $actor);
+                    } catch (ValidationException $exception) {
+                        Notification::make()
+                            ->danger()
+                            ->title('Publication blocked')
+                            ->body(collect($exception->errors())->flatten()->first())
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->fillForm();
+                }),
+            Action::make('unpublish')
+                ->label('Unpublish')
+                ->icon(Heroicon::OutlinedArrowUturnLeft)
+                ->color('warning')
+                ->requiresConfirmation()
+                ->modalDescription('The page will be hidden from public visitors. Unsaved changes will be saved first.')
+                ->visible(fn (): bool => $this->record instanceof Page && $this->record->isPublished())
+                ->authorize('unpublish')
+                ->action(function (): void {
+                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
+
+                    $actor = Auth::user();
+                    abort_unless($actor instanceof User, 403);
+
+                    app(PublicationService::class)->unpublish($this->getRecord(), $actor);
+
+                    $this->fillForm();
+                }),
             Action::make('preview')
                 ->label('Preview')
                 ->icon(Heroicon::OutlinedEye)

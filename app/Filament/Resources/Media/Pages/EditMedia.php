@@ -19,6 +19,8 @@ class EditMedia extends EditRecord
 
     protected static string $resource = MediaResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     /**
      * File replacement and visibility migration are handled by the central
      * storage service before the form's scalar fields are persisted.

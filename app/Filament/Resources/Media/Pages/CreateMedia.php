@@ -17,6 +17,8 @@ class CreateMedia extends CreateRecord
 {
     protected static string $resource = MediaResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     /**
      * Route the uploaded file through the central media storage service —
      * never through Filament's own file storage.

@@ -6,7 +6,9 @@ use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use App\Models\User;
 use App\Support\Publishing\PublicationRecorder;
+use App\Support\Publishing\PublicationService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -138,41 +140,18 @@ class ProjectsTable
                         ->visible(fn (Project $record): bool => $record->isDraft() || $record->isScheduled())
                         ->authorize('publish')
                         ->action(function (Project $record): void {
-                            Gate::authorize('publish', $record);
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
-                            if (blank($record->short_description)) {
+                            try {
+                                app(PublicationService::class)->publish($record, $actor);
+                            } catch (ValidationException $exception) {
                                 Notification::make()
                                     ->danger()
-                                    ->title('Add a short description before publishing.')
-                                    ->body('The short description is shown in listings. Open the project and add one, then publish.')
+                                    ->title('Publication blocked')
+                                    ->body(collect($exception->errors())->flatten()->first())
                                     ->send();
-
-                                return;
                             }
-
-                            $beforeStatus = $record->publication_status->value;
-                            $beforePublishedAt = $record->published_at;
-
-                            $record->update([
-                                'publication_status' => PublicationStatus::Published,
-                                'published_at' => now(),
-                                'updated_by' => Auth::id(),
-                            ]);
-
-                            app(PublicationRecorder::class)->recordStatusChange(
-                                $record,
-                                $beforeStatus,
-                                $record->publication_status->value,
-                                $beforePublishedAt,
-                                $record->published_at,
-                                Auth::user(),
-                            );
-
-                            Notification::make()
-                                ->success()
-                                ->title('Project published')
-                                ->body('The project is now publicly visible.')
-                                ->send();
                         }),
                     Action::make('cancel_schedule')
                         ->label('Cancel schedule')
@@ -209,37 +188,17 @@ class ProjectsTable
                                 ->send();
                         }),
                     Action::make('unpublish')
-                        ->label('Return to draft')
+                        ->label('Unpublish')
                         ->icon(Heroicon::OutlinedArrowUturnLeft)
                         ->color('warning')
                         ->requiresConfirmation()
                         ->visible(fn (Project $record): bool => $record->isPublished())
                         ->authorize('unpublish')
                         ->action(function (Project $record): void {
-                            Gate::authorize('unpublish', $record);
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
 
-                            $beforeStatus = $record->publication_status->value;
-                            $beforePublishedAt = $record->published_at;
-
-                            $record->update([
-                                'publication_status' => PublicationStatus::Draft,
-                                'updated_by' => Auth::id(),
-                            ]);
-
-                            app(PublicationRecorder::class)->recordStatusChange(
-                                $record,
-                                $beforeStatus,
-                                $record->publication_status->value,
-                                $beforePublishedAt,
-                                $record->published_at,
-                                Auth::user(),
-                            );
-
-                            Notification::make()
-                                ->success()
-                                ->title('Project returned to draft')
-                                ->body('The project is no longer publicly visible.')
-                                ->send();
+                            app(PublicationService::class)->unpublish($record, $actor);
                         }),
                     RestoreAction::make()
                         ->authorize('restore')

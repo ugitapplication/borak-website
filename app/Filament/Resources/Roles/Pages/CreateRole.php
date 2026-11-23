@@ -13,6 +13,8 @@ class CreateRole extends CreateRecord
 {
     protected static string $resource = RoleResource::class;
 
+    public static bool $formActionsAreSticky = true;
+
     /**
      * @var array<int, string>
      */

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\InvestorDocuments\Schemas;
 
 use App\Enums\InvestorDocumentCategory;
 use App\Enums\PublicationStatus;
+use App\Filament\Schemas\PublicationPanel;
 use App\Models\Media;
 use App\Models\User;
 use App\Support\Permissions;
@@ -21,8 +22,11 @@ class InvestorDocumentForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $record = $schema->getRecord();
+
         return $schema
             ->components([
+                ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Section::make('Document')
                     ->description('The title and category visitors see on the Investors and Governance pages. Use the verified document title.')
                     ->schema([
