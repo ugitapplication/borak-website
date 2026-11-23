@@ -525,4 +525,49 @@ class ProjectManagementTest extends TestCase
 
         $this->assertNotSoftDeleted('projects', ['id' => $project->getKey()]);
     }
+
+    public function test_content_manager_can_preview_a_draft_project_without_publishing_it(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $project = $this->createProject();
+
+        $this->assertSame(PublicationStatus::Draft, $project->publication_status);
+
+        $this->actingAs($manager);
+
+        $this->get(route('admin.projects.preview', $project))
+            ->assertOk()
+            ->assertSee($project->name)
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        $this->assertSame(PublicationStatus::Draft, $project->fresh()->publication_status);
+    }
+
+    public function test_guests_cannot_preview_a_draft_project(): void
+    {
+        $project = $this->createProject();
+
+        $this->get(route('admin.projects.preview', $project))
+            ->assertRedirect();
+    }
+
+    public function test_preview_of_a_trashed_project_is_not_found(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $project = $this->createProject();
+        $project->delete();
+
+        $this->actingAs($manager);
+
+        $this->get(route('admin.projects.preview', $project))
+            ->assertNotFound();
+    }
+
+    public function test_draft_projects_stay_hidden_on_the_public_page(): void
+    {
+        $project = $this->createProject();
+
+        $this->get('/projects/'.$project->slug)
+            ->assertNotFound();
+    }
 }

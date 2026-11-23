@@ -150,4 +150,55 @@ class UserAndRoleManagementTest extends TestCase
 
         $this->assertTrue($role->fresh()->hasPermissionTo(Permissions::USERS_UPDATE));
     }
+
+    public function test_renaming_a_role_keeps_permissions_from_every_group(): void
+    {
+        $superAdmin = $this->userWithRole(Roles::SUPER_ADMIN);
+        $role = Role::create(['name' => 'auditor']);
+        $role->syncPermissions([
+            Permissions::USERS_VIEW,
+            Permissions::PROJECTS_VIEW,
+            Permissions::ENQUIRIES_VIEW,
+            Permissions::COMMITTEES_VIEW,
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
+            ->fillForm(['name' => 'senior-auditor'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $fresh = $role->fresh();
+
+        $this->assertSame('senior-auditor', $fresh->name);
+        $this->assertTrue($fresh->hasPermissionTo(Permissions::USERS_VIEW));
+        $this->assertTrue($fresh->hasPermissionTo(Permissions::PROJECTS_VIEW));
+        $this->assertTrue($fresh->hasPermissionTo(Permissions::ENQUIRIES_VIEW));
+        $this->assertTrue($fresh->hasPermissionTo(Permissions::COMMITTEES_VIEW));
+    }
+
+    public function test_super_admin_can_create_a_role_with_permissions_from_any_group(): void
+    {
+        $superAdmin = $this->userWithRole(Roles::SUPER_ADMIN);
+
+        $this->actingAs($superAdmin);
+
+        Livewire::test(CreateRole::class)
+            ->fillForm([
+                'name' => 'sales-lead',
+                'project_permissions' => [Permissions::PROJECTS_VIEW, Permissions::PROJECTS_UPDATE],
+                'enquiry_permissions' => [Permissions::ENQUIRIES_VIEW],
+                'committee_permissions' => [Permissions::COMMITTEES_VIEW],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $role = Role::findByName('sales-lead');
+
+        $this->assertTrue($role->hasPermissionTo(Permissions::PROJECTS_VIEW));
+        $this->assertTrue($role->hasPermissionTo(Permissions::PROJECTS_UPDATE));
+        $this->assertTrue($role->hasPermissionTo(Permissions::ENQUIRIES_VIEW));
+        $this->assertTrue($role->hasPermissionTo(Permissions::COMMITTEES_VIEW));
+    }
 }

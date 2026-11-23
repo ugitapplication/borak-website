@@ -55,6 +55,13 @@ class PagePolicy
         return $actor->can(Permissions::PAGES_DELETE);
     }
 
+    public function restore(User $actor, Page $page): bool
+    {
+        // Restoring keeps the record (including its publication state) as it
+        // was, so it follows update semantics rather than delete ones.
+        return $this->update($actor, $page);
+    }
+
     public function publish(User $actor, Page $page): bool
     {
         return $actor->can(Permissions::PAGES_PUBLISH)
