@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Roles\Pages;
 
 use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Resources\Roles\Schemas\RoleForm;
 use App\Models\User;
 use App\Support\Permissions;
 use Filament\Resources\Pages\CreateRecord;
@@ -23,9 +24,11 @@ class CreateRole extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        $this->pendingPermissions = $this->normalizePermissions($data);
+        $this->pendingPermissions = RoleForm::normalizePermissions($data);
 
-        unset($data['user_permissions'], $data['role_permissions'], $data['page_permissions'], $data['media_permissions']);
+        foreach (RoleForm::PERMISSION_FIELDS as $field) {
+            unset($data[$field]);
+        }
 
         $actor = Auth::user();
 
@@ -41,25 +44,5 @@ class CreateRole extends CreateRecord
     protected function afterCreate(): void
     {
         $this->record->syncPermissions($this->pendingPermissions);
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<int, string>
-     */
-    private function normalizePermissions(array $data): array
-    {
-        $selected = array_merge(
-            is_array($data['user_permissions'] ?? null) ? $data['user_permissions'] : [],
-            is_array($data['role_permissions'] ?? null) ? $data['role_permissions'] : [],
-            is_array($data['page_permissions'] ?? null) ? $data['page_permissions'] : [],
-            is_array($data['media_permissions'] ?? null) ? $data['media_permissions'] : [],
-        );
-
-        $selected = array_values(array_unique(array_filter($selected, 'is_string')));
-
-        abort_if(array_diff($selected, Permissions::names()) !== [], 403);
-
-        return $selected;
     }
 }

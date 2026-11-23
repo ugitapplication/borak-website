@@ -10,6 +10,7 @@ use App\Support\Publishing\PublicationRecorder;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
@@ -17,6 +18,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -93,12 +95,14 @@ class PagesTable
                             $data['published_until'] ?? null,
                             fn (Builder $query, string $date): Builder => $query->whereDate('published_at', '<=', $date),
                         )),
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 ViewAction::make()
                     ->authorize('view'),
                 EditAction::make()
-                    ->authorize('update'),
+                    ->authorize('update')
+                    ->visible(fn (Page $record): bool => ! $record->trashed()),
                 Action::make('duplicate')
                     ->label('Duplicate')
                     ->icon(Heroicon::OutlinedSquare2Stack)
@@ -257,8 +261,12 @@ class PagesTable
                     ->openUrlInNewTab()
                     ->visible(fn (Page $record): bool => $record->isPublished())
                     ->authorize('view'),
+                RestoreAction::make()
+                    ->authorize('restore')
+                    ->visible(fn (Page $record): bool => $record->trashed()),
                 DeleteAction::make()
                     ->authorize('delete')
+                    ->visible(fn (Page $record): bool => ! $record->trashed())
                     ->hidden(fn (Page $record): bool => $record->isHomepage()),
             ]);
     }

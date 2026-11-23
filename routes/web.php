@@ -11,6 +11,7 @@ use App\Http\Controllers\InvestorController;
 use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PagePreviewController;
+use App\Http\Controllers\ProjectPreviewController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\PublicProjectController;
 use App\Http\Controllers\SearchController;
@@ -185,6 +186,13 @@ Route::get('/admin/pages/{page}/preview', PagePreviewController::class)
         FilamentAuthenticate::class,
     ])
     ->name('admin.pages.preview');
+
+Route::get('/admin/projects/{project}/preview', ProjectPreviewController::class)
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('admin.projects.preview');
 
 /*
 |--------------------------------------------------------------------------

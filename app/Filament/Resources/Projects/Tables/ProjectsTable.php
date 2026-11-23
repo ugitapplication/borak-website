@@ -28,7 +28,7 @@ class ProjectsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->defaultSort('display_order')
+            ->defaultSort('updated_at', 'desc')
             ->columns([
                 TextColumn::make('name')
                     ->searchable()
@@ -111,6 +111,20 @@ class ProjectsTable
                 EditAction::make()
                     ->authorize('update')
                     ->visible(fn (Project $record): bool => ! $record->trashed()),
+                Action::make('preview')
+                    ->label('Preview')
+                    ->icon(Heroicon::OutlinedEye)
+                    ->url(fn (Project $record): string => route('admin.projects.preview', $record))
+                    ->openUrlInNewTab()
+                    ->visible(fn (Project $record): bool => ! $record->trashed())
+                    ->authorize('view'),
+                Action::make('view_live')
+                    ->label('View live')
+                    ->icon(Heroicon::OutlinedGlobeAlt)
+                    ->url(fn (Project $record): string => $record->publicUrl())
+                    ->openUrlInNewTab()
+                    ->visible(fn (Project $record): bool => $record->isPublished())
+                    ->authorize('view'),
                 Action::make('publish')
                     ->label(fn (Project $record): string => $record->isScheduled() ? 'Publish now' : 'Publish')
                     ->icon(Heroicon::OutlinedRocketLaunch)

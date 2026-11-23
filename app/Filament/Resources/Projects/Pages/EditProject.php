@@ -42,6 +42,20 @@ class EditProject extends EditRecord
                 ->authorize('view'),
             ViewAction::make()
                 ->authorize('view'),
+            Action::make('preview')
+                ->label('Preview')
+                ->icon(Heroicon::OutlinedEye)
+                ->url(fn (): string => route('admin.projects.preview', $this->record))
+                ->openUrlInNewTab()
+                ->visible(fn (): bool => $this->record instanceof Project && ! $this->record->trashed())
+                ->authorize('view'),
+            Action::make('view_live')
+                ->label('View live')
+                ->icon(Heroicon::OutlinedGlobeAlt)
+                ->url(fn (): string => $this->record->publicUrl())
+                ->openUrlInNewTab()
+                ->visible(fn (): bool => $this->record instanceof Project && $this->record->isPublished())
+                ->authorize('view'),
             RestoreAction::make()
                 ->authorize('restore')
                 ->visible(fn (Project $record): bool => $record->trashed()),
