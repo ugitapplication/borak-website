@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Amenities\Schemas;
 
+use App\Filament\Amenities\Components\IconPickerField;
+use App\Models\Media;
 use App\Support\Amenities\AmenityIcon;
-use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -12,6 +14,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AmenityForm
 {
@@ -43,11 +46,11 @@ class AmenityForm
                             ->rows(3)
                             ->maxLength(1000)
                             ->columnSpanFull(),
-                        Select::make('icon')
-                            ->options(AmenityIcon::options())
-                            ->searchable()
-                            ->native(false)
-                            ->helperText('Optional. Only the curated icons below can be rendered on the public site.'),
+                        IconPickerField::make('icon')
+                            ->rules(['nullable', 'string', Rule::in(array_keys(AmenityIcon::options()))])
+                            ->helperText('Optional. Choose a curated icon, or a custom image from the Media Library. A custom image overrides the curated icon on the public site.'),
+                        Hidden::make('custom_icon_media_id')
+                            ->rules(['nullable', 'integer', Rule::exists('media', 'id')->where('visibility', Media::VISIBILITY_PUBLIC)->where('category', Media::CATEGORY_IMAGE)]),
                         TextInput::make('display_order')
                             ->label('Display order')
                             ->numeric()

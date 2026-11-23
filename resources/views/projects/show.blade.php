@@ -255,8 +255,16 @@
                 <ul class="grid gap-4 border-t border-line pt-6 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($amenities as $amenity)
                         @php($icon = \App\Support\Amenities\AmenityIcon::fromStored($amenity->icon))
+                        @php($customIcon = $amenity->customIconMedia)
                         <li class="flex items-start gap-3">
-                            @if ($icon)
+                            @if ($customIcon && $customIcon->isPublic() && $customIcon->isImage())
+                                <img
+                                    src="{{ $resolver->url($customIcon, 'thumb') }}"
+                                    alt=""
+                                    class="mt-0.5 h-5 w-5 shrink-0 rounded object-cover"
+                                    aria-hidden="true"
+                                >
+                            @elseif ($icon)
                                 <svg
                                     class="mt-0.5 h-5 w-5 shrink-0 text-accent"
                                     viewBox="0 0 24 24"
