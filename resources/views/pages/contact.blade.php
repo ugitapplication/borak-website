@@ -138,7 +138,7 @@
                 </p>
             @endif
 
-            @include('enquiries.form', ['enquiryProject' => $enquiryProject ?? null, 'sourcePage' => '/contact'])
+            @include('enquiries.form', ['enquiryProject' => $enquiryProject ?? null, 'sourcePage' => '/contact', 'selectedPurpose' => $selectedPurpose ?? 'enquire'])
         </article>
     </div>
 @endsection

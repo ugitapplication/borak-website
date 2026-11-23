@@ -51,6 +51,37 @@ class EnquirySubmissionTest extends TestCase
         Mail::assertQueued(EnquiryReceived::class, 1);
     }
 
+    public function test_landowner_enquiry_is_stored_with_the_landowner_purpose(): void
+    {
+        Mail::fake();
+        SiteSetting::factory()->create(['primary_email' => 'sales@example.test']);
+
+        $this->post(route('enquiries.store'), $this->validPayload(['purpose' => 'landowner']))
+            ->assertRedirect()
+            ->assertSessionHas('enquiry_sent');
+
+        $this->assertDatabaseHas('enquiries', [
+            'name' => 'Ayesha Rahman',
+            'purpose' => 'landowner',
+        ]);
+    }
+
+    public function test_contact_page_preselects_the_landowner_purpose(): void
+    {
+        $this->get('/contact?purpose=landowner')
+            ->assertOk()
+            ->assertSee('<option value="landowner" selected', false)
+            ->assertSee('Landowner (joint venture)', false);
+    }
+
+    public function test_contact_page_falls_back_to_enquire_for_an_unknown_purpose(): void
+    {
+        $this->get('/contact?purpose=not_a_purpose')
+            ->assertOk()
+            ->assertSee('<option value="enquire" selected', false)
+            ->assertDontSee('<option value="landowner" selected', false);
+    }
+
     public function test_enquiry_without_a_project_is_stored_as_a_general_enquiry(): void
     {
         Mail::fake();

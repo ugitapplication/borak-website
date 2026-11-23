@@ -264,3 +264,39 @@ if (overlay && menuOpenButton) {
         });
     });
 }
+
+/*
+ * Scroll reveal: block sections below the fold fade and rise into view as
+ * they enter the viewport (the reference design's Reveal). Every block
+ * section gets data-reveal except the first on the page, which is above
+ * the fold and already visible. Inner elements may carry their own
+ * data-reveal in the server markup (with a --reveal-delay for stagger).
+ * The html.js gate in <head> means the hidden state only applies when
+ * this script runs; without JS everything stays visible.
+ */
+if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+    const revealObserver = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        },
+        { threshold: 0.15, rootMargin: '0px 0px -8% 0px' },
+    );
+
+    document.querySelectorAll('main [data-block-uuid]').forEach((section, index) => {
+        if (index === 0) {
+            return;
+        }
+
+        section.setAttribute('data-reveal', '');
+        revealObserver.observe(section);
+    });
+
+    document.querySelectorAll('main [data-reveal]:not([data-block-uuid])').forEach((element) => {
+        revealObserver.observe(element);
+    });
+}

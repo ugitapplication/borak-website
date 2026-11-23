@@ -7,6 +7,9 @@
     decision Q7 is unanswered, so the visitor is told to enquire for
     pricing instead.
 --}}
+@php
+    use App\Enums\EnquiryPurpose;
+@endphp
 <section id="enquire" aria-labelledby="enquiry-form-heading" class="mt-12 border-t border-line pt-12">
     <h2 id="enquiry-form-heading" class="text-lg font-semibold">
         @if ($enquiryProject)
@@ -97,8 +100,9 @@
                     required
                     class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                    <option value="enquire" @selected(old('purpose', 'enquire') === 'enquire')>Enquire</option>
-                    <option value="site_visit" @selected(old('purpose') === 'site_visit')>Book a site visit</option>
+                    @foreach (EnquiryPurpose::options() as $value => $label)
+                        <option value="{{ $value }}" @selected(old('purpose', $selectedPurpose ?? 'enquire') === $value)>{{ $label }}</option>
+                    @endforeach
                 </select>
                 @error('purpose')
                     <p class="mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>

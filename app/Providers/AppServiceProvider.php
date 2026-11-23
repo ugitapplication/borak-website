@@ -55,6 +55,7 @@ use App\Support\Blocks\Types\RichTextBlock;
 use App\Support\Blocks\Types\SectionBlock;
 use App\Support\Blocks\Types\SpacerBlock;
 use App\Support\Blocks\Types\StatisticsBlock;
+use App\Support\Blocks\Types\TimelineBlock;
 use App\Support\Blocks\Types\VideoBlock;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
@@ -101,6 +102,7 @@ class AppServiceProvider extends ServiceProvider
             new PropertySearchBlock,
             new MortgageCalculatorBlock,
             new FaqBlock,
+            new TimelineBlock,
         ]));
     }
 

@@ -360,6 +360,38 @@ class BlockValidationTest extends TestCase
         $this->assertSame('Some heading', $richText->summary(['content' => '<h2>Some heading</h2>']));
     }
 
+    public function test_timeline_accepts_a_minimal_configuration(): void
+    {
+        $validated = $this->block('timeline')->validatedConfig([
+            'heading' => 'Our history.',
+        ]);
+
+        $this->assertSame('Our history.', $validated['heading']);
+        $this->assertSame([], $validated['items']);
+    }
+
+    public function test_timeline_rejects_an_item_without_a_year_or_title(): void
+    {
+        $errors = $this->validationErrors('timeline', [
+            'heading' => 'Our history.',
+            'items' => [['title' => 'No year']],
+        ]);
+
+        // validatedConfig collapses every rule error under the single
+        // validation key; the field name never surfaces.
+        $this->assertArrayHasKey(Block::VALIDATION_KEY, $errors);
+    }
+
+    public function test_timeline_rejects_unknown_configuration_keys(): void
+    {
+        $errors = $this->validationErrors('timeline', [
+            'heading' => 'Hello',
+            'subtitle' => 'Not a known option',
+        ]);
+
+        $this->assertArrayHasKey(Block::VALIDATION_KEY, $errors);
+    }
+
     public function test_validated_configuration_applies_defaults_without_inventing_content(): void
     {
         $hero = $this->block('hero')->validatedConfig(['heading' => 'Welcome']);

@@ -57,7 +57,9 @@ class HomepageTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Safe content.')
-            ->assertDontSee('<script>', false)
+            // The layout legitimately ships <script> tags (loader, Vite),
+            // so the needle is the malicious payload, not the tag itself.
+            ->assertDontSee('alert(1)', false)
             ->assertDontSee('javascript:', false);
     }
 

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EnquiryPurpose;
 use App\Support\Seo\SeoService;
 use App\Support\Settings\SettingsService;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -13,12 +15,13 @@ use Illuminate\View\View;
  */
 class ContactController extends Controller
 {
-    public function __invoke(SettingsService $settings, SeoService $seo): View
+    public function __invoke(Request $request, SettingsService $settings, SeoService $seo): View
     {
         return view('pages.contact', [
             'settings' => $settings,
             'offices' => $settings->offices(),
             'enquiryProject' => null,
+            'selectedPurpose' => EnquiryPurpose::fromInput($request->query('purpose'), EnquiryPurpose::Enquire)?->value,
             'seo' => $seo->simple(
                 'Contact — '.$settings->companyName(),
                 $settings->seoDescription(),

@@ -6,12 +6,14 @@ enum EnquiryPurpose: string
 {
     case Enquire = 'enquire';
     case SiteVisit = 'site_visit';
+    case Landowner = 'landowner';
 
     public function label(): string
     {
         return match ($this) {
             self::Enquire => 'Enquire',
             self::SiteVisit => 'Book a site visit',
+            self::Landowner => 'Landowner (joint venture)',
         };
     }
 
@@ -23,6 +25,7 @@ enum EnquiryPurpose: string
         return [
             self::Enquire->value => self::Enquire->label(),
             self::SiteVisit->value => self::SiteVisit->label(),
+            self::Landowner->value => self::Landowner->label(),
         ];
     }
 
