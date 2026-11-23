@@ -4,6 +4,8 @@ namespace Tests\Feature\Access;
 
 use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
+use App\Filament\Resources\Roles\Pages\ListRoles;
+use App\Filament\Resources\Roles\Pages\ViewRole;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Models\User;
@@ -200,5 +202,41 @@ class UserAndRoleManagementTest extends TestCase
         $this->assertTrue($role->hasPermissionTo(Permissions::PROJECTS_UPDATE));
         $this->assertTrue($role->hasPermissionTo(Permissions::ENQUIRIES_VIEW));
         $this->assertTrue($role->hasPermissionTo(Permissions::COMMITTEES_VIEW));
+    }
+
+    public function test_roles_list_collapses_long_permission_lists_behind_an_expand_toggle(): void
+    {
+        $superAdmin = $this->userWithRole(Roles::SUPER_ADMIN);
+        $role = Role::create(['name' => 'auditor']);
+        $role->syncPermissions([
+            Permissions::USERS_VIEW,
+            Permissions::PROJECTS_VIEW,
+            Permissions::ENQUIRIES_VIEW,
+            Permissions::COMMITTEES_VIEW,
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        Livewire::test(ListRoles::class)
+            ->assertSee('Show all 4 permissions');
+    }
+
+    public function test_role_view_groups_permissions_by_area(): void
+    {
+        $superAdmin = $this->userWithRole(Roles::SUPER_ADMIN);
+        $role = Role::create(['name' => 'auditor']);
+        $role->syncPermissions([
+            Permissions::USERS_VIEW,
+            Permissions::PROJECTS_VIEW,
+            Permissions::ENQUIRIES_VIEW,
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        Livewire::test(ViewRole::class, ['record' => $role->getRouteKey()])
+            ->assertSee('Users (1)')
+            ->assertSee('Projects (1)')
+            ->assertSee('View users')
+            ->assertSee('View projects');
     }
 }

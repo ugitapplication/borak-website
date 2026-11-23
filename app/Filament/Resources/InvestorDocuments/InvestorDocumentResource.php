@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InvestorDocuments;
 
+use App\Enums\PublicationStatus;
 use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\EditInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
@@ -15,6 +16,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
@@ -37,6 +39,33 @@ class InvestorDocumentResource extends Resource
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'title';
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = static::awaitingApprovalCount();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): string|Htmlable|null
+    {
+        $count = static::awaitingApprovalCount();
+
+        return $count > 0 ? ($count === 1 ? '1 document awaiting approval' : "{$count} documents awaiting approval") : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'info';
+    }
+
+    private static function awaitingApprovalCount(): int
+    {
+        return InvestorDocument::query()
+            ->where('publication_status', PublicationStatus::Draft)
+            ->whereNull('approved_by')
+            ->count();
+    }
 
     public static function form(Schema $schema): Schema
     {

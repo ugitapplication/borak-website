@@ -11,12 +11,14 @@ use App\Filament\Resources\Pages\Pages\ViewPage;
 use App\Filament\Resources\Pages\Schemas\PageForm;
 use App\Filament\Resources\Pages\Schemas\PageInfolist;
 use App\Filament\Resources\Pages\Tables\PagesTable;
+use App\Models\ContentReview;
 use App\Models\Page;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
@@ -33,6 +35,30 @@ class PageResource extends Resource
     protected static ?int $navigationSort = 10;
 
     protected static ?string $recordTitleAttribute = 'title';
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = static::awaitingReviewCount();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): string|Htmlable|null
+    {
+        $count = static::awaitingReviewCount();
+
+        return $count > 0 ? ($count === 1 ? '1 page awaiting review' : "{$count} pages awaiting review") : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'info';
+    }
+
+    private static function awaitingReviewCount(): int
+    {
+        return ContentReview::awaitingReviewCountFor(Page::class);
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -36,7 +36,7 @@ final class GroupBlock extends Block
 
     public function icon(): Heroicon
     {
-        return Heroicon::OutlinedSquares;
+        return Heroicon::OutlinedStop;
     }
 
     public function isContainer(): bool

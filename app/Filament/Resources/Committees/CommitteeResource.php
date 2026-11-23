@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Committees;
 
+use App\Enums\PublicationStatus;
 use App\Filament\Resources\Committees\Pages\CreateCommittee;
 use App\Filament\Resources\Committees\Pages\EditCommittee;
 use App\Filament\Resources\Committees\Pages\ListCommittees;
@@ -15,6 +16,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
@@ -37,6 +39,33 @@ class CommitteeResource extends Resource
     protected static ?int $navigationSort = 2;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = static::awaitingApprovalCount();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): string|Htmlable|null
+    {
+        $count = static::awaitingApprovalCount();
+
+        return $count > 0 ? ($count === 1 ? '1 committee awaiting approval' : "{$count} committees awaiting approval") : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'info';
+    }
+
+    private static function awaitingApprovalCount(): int
+    {
+        return Committee::query()
+            ->where('publication_status', PublicationStatus::Draft)
+            ->whereNull('approved_by')
+            ->count();
+    }
 
     public static function form(Schema $schema): Schema
     {

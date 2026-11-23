@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ProjectCategories\Tables;
 use App\Filament\Resources\ProjectCategories\Concerns\HandlesCategoryDeletion;
 use App\Models\ProjectCategory;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -61,37 +62,39 @@ class ProjectCategoriesTable
                 EditAction::make()
                     ->authorize('update')
                     ->visible(fn (ProjectCategory $record): bool => ! $record->trashed()),
-                Action::make('toggleActive')
-                    ->label(fn (ProjectCategory $record): string => $record->is_active ? 'Deactivate' : 'Activate')
-                    ->icon(fn (ProjectCategory $record): Heroicon => $record->is_active
-                        ? Heroicon::OutlinedEyeSlash
-                        : Heroicon::OutlinedEye)
-                    ->color(fn (ProjectCategory $record): string => $record->is_active ? 'warning' : 'success')
-                    ->requiresConfirmation()
-                    ->visible(fn (ProjectCategory $record): bool => ! $record->trashed())
-                    ->authorize('update')
-                    ->action(function (ProjectCategory $record): void {
-                        Gate::authorize('update', $record);
+                ActionGroup::make([
+                    Action::make('toggleActive')
+                        ->label(fn (ProjectCategory $record): string => $record->is_active ? 'Deactivate' : 'Activate')
+                        ->icon(fn (ProjectCategory $record): Heroicon => $record->is_active
+                            ? Heroicon::OutlinedEyeSlash
+                            : Heroicon::OutlinedEye)
+                        ->color(fn (ProjectCategory $record): string => $record->is_active ? 'warning' : 'success')
+                        ->requiresConfirmation()
+                        ->visible(fn (ProjectCategory $record): bool => ! $record->trashed())
+                        ->authorize('update')
+                        ->action(function (ProjectCategory $record): void {
+                            Gate::authorize('update', $record);
 
-                        $record->update(['is_active' => ! $record->is_active]);
+                            $record->update(['is_active' => ! $record->is_active]);
 
-                        Notification::make()
-                            ->success()
-                            ->title($record->is_active ? 'Category activated' : 'Category deactivated')
-                            ->body($record->is_active
-                                ? 'The category can now be selected for projects.'
-                                : 'The category is no longer selectable for projects. Existing projects stay visible.')
-                            ->send();
-                    }),
-                RestoreAction::make()
-                    ->authorize('restore')
-                    ->visible(fn (ProjectCategory $record): bool => $record->trashed()),
-                DeleteAction::make()
-                    ->authorize('delete')
-                    ->visible(fn (ProjectCategory $record): bool => ! $record->trashed())
-                    ->before(static function (DeleteAction $action, ProjectCategory $record): void {
-                        self::preventDeletingAReferencedCategory($action, $record);
-                    }),
+                            Notification::make()
+                                ->success()
+                                ->title($record->is_active ? 'Category activated' : 'Category deactivated')
+                                ->body($record->is_active
+                                    ? 'The category can now be selected for projects.'
+                                    : 'The category is no longer selectable for projects. Existing projects stay visible.')
+                                ->send();
+                        }),
+                    RestoreAction::make()
+                        ->authorize('restore')
+                        ->visible(fn (ProjectCategory $record): bool => $record->trashed()),
+                    DeleteAction::make()
+                        ->authorize('delete')
+                        ->visible(fn (ProjectCategory $record): bool => ! $record->trashed())
+                        ->before(static function (DeleteAction $action, ProjectCategory $record): void {
+                            self::preventDeletingAReferencedCategory($action, $record);
+                        }),
+                ]),
             ]);
     }
 }

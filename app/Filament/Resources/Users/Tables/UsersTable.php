@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Users\Tables;
 
 use App\Models\User;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -61,39 +62,41 @@ class UsersTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
-                Action::make('activate')
-                    ->label('Activate')
-                    ->icon(Heroicon::OutlinedCheckCircle)
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->visible(fn (User $record): bool => ! $record->is_active && self::actorCan('activate', $record))
-                    ->action(function (User $record): void {
-                        Gate::authorize('activate', $record);
+                ActionGroup::make([
+                    Action::make('activate')
+                        ->label('Activate')
+                        ->icon(Heroicon::OutlinedCheckCircle)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->visible(fn (User $record): bool => ! $record->is_active && self::actorCan('activate', $record))
+                        ->action(function (User $record): void {
+                            Gate::authorize('activate', $record);
 
-                        $record->update(['is_active' => true]);
+                            $record->update(['is_active' => true]);
 
-                        Notification::make()
-                            ->success()
-                            ->title('User activated')
-                            ->send();
-                    }),
-                Action::make('deactivate')
-                    ->label('Deactivate')
-                    ->icon(Heroicon::OutlinedNoSymbol)
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->visible(fn (User $record): bool => $record->is_active && self::actorCan('deactivate', $record))
-                    ->action(function (User $record): void {
-                        Gate::authorize('deactivate', $record);
+                            Notification::make()
+                                ->success()
+                                ->title('User activated')
+                                ->send();
+                        }),
+                    Action::make('deactivate')
+                        ->label('Deactivate')
+                        ->icon(Heroicon::OutlinedNoSymbol)
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->visible(fn (User $record): bool => $record->is_active && self::actorCan('deactivate', $record))
+                        ->action(function (User $record): void {
+                            Gate::authorize('deactivate', $record);
 
-                        $record->update(['is_active' => false]);
+                            $record->update(['is_active' => false]);
 
-                        Notification::make()
-                            ->success()
-                            ->title('User deactivated')
-                            ->send();
-                    }),
-                DeleteAction::make(),
+                            Notification::make()
+                                ->success()
+                                ->title('User deactivated')
+                                ->send();
+                        }),
+                    DeleteAction::make(),
+                ]),
             ]);
     }
 
