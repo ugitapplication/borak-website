@@ -35,7 +35,7 @@ final class SpacerBlock extends Block
 
     public function icon(): Heroicon
     {
-        return Heroicon::OutlinedSquare;
+        return Heroicon::OutlinedStop;
     }
 
     public function defaultConfig(): array
