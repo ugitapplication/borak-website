@@ -6,9 +6,13 @@ use App\Enums\PublicationStatus;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
+use App\Filament\Resources\Projects\ProjectResource;
+use App\Models\ContentRevision;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\User;
+use App\Support\Reviews\ReviewService;
+use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -569,5 +573,24 @@ class ProjectManagementTest extends TestCase
 
         $this->get('/projects/'.$project->slug)
             ->assertNotFound();
+    }
+
+    public function test_navigation_badge_counts_projects_awaiting_review(): void
+    {
+        $this->assertNull(ProjectResource::getNavigationBadge());
+
+        $author = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $reviewer = $this->userWithRole(Roles::SUPER_ADMIN);
+
+        $project = $this->createProject(['name' => 'Badge Project', 'slug' => 'badge-project']);
+        app(ContentRevisionRecorder::class)->record($project, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($project, $author);
+
+        $this->assertSame('1', ProjectResource::getNavigationBadge());
+        $this->assertSame('1 project awaiting review', ProjectResource::getNavigationBadgeTooltip());
+
+        app(ReviewService::class)->approve($project, $reviewer, 'Looks good');
+
+        $this->assertNull(ProjectResource::getNavigationBadge());
     }
 }

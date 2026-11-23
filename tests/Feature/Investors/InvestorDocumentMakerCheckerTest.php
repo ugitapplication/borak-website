@@ -3,6 +3,7 @@
 namespace Tests\Feature\Investors;
 
 use App\Enums\InvestorDocumentCategory;
+use App\Filament\Resources\InvestorDocuments\InvestorDocumentResource;
 use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\EditInvestorDocument;
 use App\Models\InvestorDocument;
@@ -204,5 +205,19 @@ class InvestorDocumentMakerCheckerTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertFalse($document->fresh()->isApproved());
+    }
+
+    public function test_navigation_badge_counts_documents_awaiting_approval(): void
+    {
+        $this->assertNull(InvestorDocumentResource::getNavigationBadge());
+
+        $author = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        InvestorDocument::factory()->create(['created_by' => $author->getKey()]);
+        $approved = InvestorDocument::factory()->create(['created_by' => $author->getKey()]);
+        app(MakerCheckerGate::class)->approve($approved, $author);
+
+        $this->assertSame('1', InvestorDocumentResource::getNavigationBadge());
+        $this->assertSame('1 document awaiting approval', InvestorDocumentResource::getNavigationBadgeTooltip());
     }
 }

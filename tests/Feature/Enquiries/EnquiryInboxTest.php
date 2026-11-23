@@ -3,6 +3,7 @@
 namespace Tests\Feature\Enquiries;
 
 use App\Enums\EnquiryStatus;
+use App\Filament\Resources\Enquiries\EnquiryResource;
 use App\Filament\Resources\Enquiries\Pages\EditEnquiry;
 use App\Filament\Resources\Enquiries\Pages\ListEnquiries;
 use App\Models\Enquiry;
@@ -67,5 +68,18 @@ class EnquiryInboxTest extends TestCase
         $this->actingAs($viewer);
 
         $this->get('/admin/enquiries')->assertForbidden();
+    }
+
+    public function test_navigation_badge_counts_new_enquiries(): void
+    {
+        $this->assertNull(EnquiryResource::getNavigationBadge());
+
+        Enquiry::factory()->create(['status' => EnquiryStatus::New]);
+        Enquiry::factory()->create(['status' => EnquiryStatus::New]);
+        Enquiry::factory()->create(['status' => EnquiryStatus::Contacted]);
+
+        $this->assertSame('2', EnquiryResource::getNavigationBadge());
+        $this->assertSame('2 new enquiries', EnquiryResource::getNavigationBadgeTooltip());
+        $this->assertSame('warning', EnquiryResource::getNavigationBadgeColor());
     }
 }

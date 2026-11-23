@@ -3,11 +3,15 @@
 namespace Tests\Feature\Pages;
 
 use App\Enums\PageStatus;
+use App\Filament\Resources\Pages\PageResource;
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
+use App\Models\ContentRevision;
 use App\Models\Page;
 use App\Models\User;
+use App\Support\Reviews\ReviewService;
+use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -247,5 +251,24 @@ class PageManagementTest extends TestCase
 
         $this->assertNotSoftDeleted('pages', ['id' => $page->getKey()]);
         $this->assertNotNull(Page::query()->find($page->getKey()));
+    }
+
+    public function test_navigation_badge_counts_pages_awaiting_review(): void
+    {
+        $this->assertNull(PageResource::getNavigationBadge());
+
+        $author = $this->userWithRole(Roles::EDITOR);
+        $reviewer = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 'badge-page', 'content' => '<p>Body</p>']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+
+        $this->assertSame('1', PageResource::getNavigationBadge());
+        $this->assertSame('1 page awaiting review', PageResource::getNavigationBadgeTooltip());
+
+        app(ReviewService::class)->approve($page, $reviewer, 'Looks good');
+
+        $this->assertNull(PageResource::getNavigationBadge());
     }
 }
