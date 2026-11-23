@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Support\Publishing\PublicationRecorder;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -111,140 +112,142 @@ class ProjectsTable
                 EditAction::make()
                     ->authorize('update')
                     ->visible(fn (Project $record): bool => ! $record->trashed()),
-                Action::make('preview')
-                    ->label('Preview')
-                    ->icon(Heroicon::OutlinedEye)
-                    ->url(fn (Project $record): string => route('admin.projects.preview', $record))
-                    ->openUrlInNewTab()
-                    ->visible(fn (Project $record): bool => ! $record->trashed())
-                    ->authorize('view'),
-                Action::make('view_live')
-                    ->label('View live')
-                    ->icon(Heroicon::OutlinedGlobeAlt)
-                    ->url(fn (Project $record): string => $record->publicUrl())
-                    ->openUrlInNewTab()
-                    ->visible(fn (Project $record): bool => $record->isPublished())
-                    ->authorize('view'),
-                Action::make('publish')
-                    ->label(fn (Project $record): string => $record->isScheduled() ? 'Publish now' : 'Publish')
-                    ->icon(Heroicon::OutlinedRocketLaunch)
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->modalDescription(fn (Project $record): string => $record->isScheduled()
-                        ? 'This project is scheduled. Publishing now ignores the scheduled time and makes it public immediately.'
-                        : 'The project will become publicly visible immediately.')
-                    ->visible(fn (Project $record): bool => $record->isDraft() || $record->isScheduled())
-                    ->authorize('publish')
-                    ->action(function (Project $record): void {
-                        Gate::authorize('publish', $record);
+                ActionGroup::make([
+                    Action::make('preview')
+                        ->label('Preview')
+                        ->icon(Heroicon::OutlinedEye)
+                        ->url(fn (Project $record): string => route('admin.projects.preview', $record))
+                        ->openUrlInNewTab()
+                        ->visible(fn (Project $record): bool => ! $record->trashed())
+                        ->authorize('view'),
+                    Action::make('view_live')
+                        ->label('View live')
+                        ->icon(Heroicon::OutlinedGlobeAlt)
+                        ->url(fn (Project $record): string => $record->publicUrl())
+                        ->openUrlInNewTab()
+                        ->visible(fn (Project $record): bool => $record->isPublished())
+                        ->authorize('view'),
+                    Action::make('publish')
+                        ->label(fn (Project $record): string => $record->isScheduled() ? 'Publish now' : 'Publish')
+                        ->icon(Heroicon::OutlinedRocketLaunch)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalDescription(fn (Project $record): string => $record->isScheduled()
+                            ? 'This project is scheduled. Publishing now ignores the scheduled time and makes it public immediately.'
+                            : 'The project will become publicly visible immediately.')
+                        ->visible(fn (Project $record): bool => $record->isDraft() || $record->isScheduled())
+                        ->authorize('publish')
+                        ->action(function (Project $record): void {
+                            Gate::authorize('publish', $record);
 
-                        if (blank($record->short_description)) {
+                            if (blank($record->short_description)) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Add a short description before publishing.')
+                                    ->body('The short description is shown in listings. Open the project and add one, then publish.')
+                                    ->send();
+
+                                return;
+                            }
+
+                            $beforeStatus = $record->publication_status->value;
+                            $beforePublishedAt = $record->published_at;
+
+                            $record->update([
+                                'publication_status' => PublicationStatus::Published,
+                                'published_at' => now(),
+                                'updated_by' => Auth::id(),
+                            ]);
+
+                            app(PublicationRecorder::class)->recordStatusChange(
+                                $record,
+                                $beforeStatus,
+                                $record->publication_status->value,
+                                $beforePublishedAt,
+                                $record->published_at,
+                                Auth::user(),
+                            );
+
                             Notification::make()
-                                ->danger()
-                                ->title('Add a short description before publishing.')
-                                ->body('The short description is shown in listings. Open the project and add one, then publish.')
+                                ->success()
+                                ->title('Project published')
+                                ->body('The project is now publicly visible.')
                                 ->send();
+                        }),
+                    Action::make('cancel_schedule')
+                        ->label('Cancel schedule')
+                        ->icon(Heroicon::OutlinedCalendarDays)
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->modalDescription('The project will stay private as a draft.')
+                        ->visible(fn (Project $record): bool => $record->isScheduled())
+                        ->authorize('cancelSchedule')
+                        ->action(function (Project $record): void {
+                            Gate::authorize('cancelSchedule', $record);
 
-                            return;
-                        }
+                            $beforeStatus = $record->publication_status->value;
+                            $beforePublishedAt = $record->published_at;
 
-                        $beforeStatus = $record->publication_status->value;
-                        $beforePublishedAt = $record->published_at;
+                            $record->update([
+                                'publication_status' => PublicationStatus::Draft,
+                                'updated_by' => Auth::id(),
+                            ]);
 
-                        $record->update([
-                            'publication_status' => PublicationStatus::Published,
-                            'published_at' => now(),
-                            'updated_by' => Auth::id(),
-                        ]);
+                            app(PublicationRecorder::class)->recordStatusChange(
+                                $record,
+                                $beforeStatus,
+                                $record->publication_status->value,
+                                $beforePublishedAt,
+                                $record->published_at,
+                                Auth::user(),
+                            );
 
-                        app(PublicationRecorder::class)->recordStatusChange(
-                            $record,
-                            $beforeStatus,
-                            $record->publication_status->value,
-                            $beforePublishedAt,
-                            $record->published_at,
-                            Auth::user(),
-                        );
+                            Notification::make()
+                                ->success()
+                                ->title('Schedule cancelled')
+                                ->body('The project is now a private draft.')
+                                ->send();
+                        }),
+                    Action::make('unpublish')
+                        ->label('Return to draft')
+                        ->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->visible(fn (Project $record): bool => $record->isPublished())
+                        ->authorize('unpublish')
+                        ->action(function (Project $record): void {
+                            Gate::authorize('unpublish', $record);
 
-                        Notification::make()
-                            ->success()
-                            ->title('Project published')
-                            ->body('The project is now publicly visible.')
-                            ->send();
-                    }),
-                Action::make('cancel_schedule')
-                    ->label('Cancel schedule')
-                    ->icon(Heroicon::OutlinedCalendarDays)
-                    ->color('warning')
-                    ->requiresConfirmation()
-                    ->modalDescription('The project will stay private as a draft.')
-                    ->visible(fn (Project $record): bool => $record->isScheduled())
-                    ->authorize('cancelSchedule')
-                    ->action(function (Project $record): void {
-                        Gate::authorize('cancelSchedule', $record);
+                            $beforeStatus = $record->publication_status->value;
+                            $beforePublishedAt = $record->published_at;
 
-                        $beforeStatus = $record->publication_status->value;
-                        $beforePublishedAt = $record->published_at;
+                            $record->update([
+                                'publication_status' => PublicationStatus::Draft,
+                                'updated_by' => Auth::id(),
+                            ]);
 
-                        $record->update([
-                            'publication_status' => PublicationStatus::Draft,
-                            'updated_by' => Auth::id(),
-                        ]);
+                            app(PublicationRecorder::class)->recordStatusChange(
+                                $record,
+                                $beforeStatus,
+                                $record->publication_status->value,
+                                $beforePublishedAt,
+                                $record->published_at,
+                                Auth::user(),
+                            );
 
-                        app(PublicationRecorder::class)->recordStatusChange(
-                            $record,
-                            $beforeStatus,
-                            $record->publication_status->value,
-                            $beforePublishedAt,
-                            $record->published_at,
-                            Auth::user(),
-                        );
-
-                        Notification::make()
-                            ->success()
-                            ->title('Schedule cancelled')
-                            ->body('The project is now a private draft.')
-                            ->send();
-                    }),
-                Action::make('unpublish')
-                    ->label('Return to draft')
-                    ->icon(Heroicon::OutlinedArrowUturnLeft)
-                    ->color('warning')
-                    ->requiresConfirmation()
-                    ->visible(fn (Project $record): bool => $record->isPublished())
-                    ->authorize('unpublish')
-                    ->action(function (Project $record): void {
-                        Gate::authorize('unpublish', $record);
-
-                        $beforeStatus = $record->publication_status->value;
-                        $beforePublishedAt = $record->published_at;
-
-                        $record->update([
-                            'publication_status' => PublicationStatus::Draft,
-                            'updated_by' => Auth::id(),
-                        ]);
-
-                        app(PublicationRecorder::class)->recordStatusChange(
-                            $record,
-                            $beforeStatus,
-                            $record->publication_status->value,
-                            $beforePublishedAt,
-                            $record->published_at,
-                            Auth::user(),
-                        );
-
-                        Notification::make()
-                            ->success()
-                            ->title('Project returned to draft')
-                            ->body('The project is no longer publicly visible.')
-                            ->send();
-                    }),
-                RestoreAction::make()
-                    ->authorize('restore')
-                    ->visible(fn (Project $record): bool => $record->trashed()),
-                DeleteAction::make()
-                    ->authorize('delete')
-                    ->visible(fn (Project $record): bool => ! $record->trashed()),
+                            Notification::make()
+                                ->success()
+                                ->title('Project returned to draft')
+                                ->body('The project is no longer publicly visible.')
+                                ->send();
+                        }),
+                    RestoreAction::make()
+                        ->authorize('restore')
+                        ->visible(fn (Project $record): bool => $record->trashed()),
+                    DeleteAction::make()
+                        ->authorize('delete')
+                        ->visible(fn (Project $record): bool => ! $record->trashed()),
+                ]),
             ]);
     }
 }

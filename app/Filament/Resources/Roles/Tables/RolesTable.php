@@ -7,6 +7,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Spatie\Permission\Models\Role;
 
@@ -34,10 +35,9 @@ class RolesTable
                     ->label('Permissions')
                     ->numeric()
                     ->sortable(),
-                TextColumn::make('permissions.name')
+                ViewColumn::make('permissions')
                     ->label('Assigned permissions')
-                    ->badge()
-                    ->color('primary')
+                    ->view('filament.roles.tables.permissions-column')
                     ->toggleable(),
                 TextColumn::make('created_at')
                     ->dateTime()
