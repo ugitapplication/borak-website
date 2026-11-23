@@ -297,7 +297,7 @@
                                     :alt="$image->displayAlt() ?? $project->name"
                                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                                     class="h-full w-full object-cover"
-                                >
+                                />
                             </a>
 
                             @if (filled($image->title))
@@ -327,7 +327,7 @@
                                     :alt="$plan->displayAlt() ?? $project->name.' floor plan'"
                                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                                     class="h-full w-full object-contain"
-                                >
+                                />
                             </a>
 
                             @if (filled($plan->title))
