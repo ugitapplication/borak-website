@@ -187,7 +187,7 @@ class PagesTable
                         ->icon(Heroicon::OutlinedArrowUturnLeft)
                         ->color('warning')
                         ->requiresConfirmation()
-                        ->visible(fn (Page $record): bool => $record->isPublished())
+                        ->visible(fn (Page $record): bool => $record->isPublished() && ! $record->isHomepage())
                         ->authorize('unpublish')
                         ->action(function (Page $record): void {
                             $actor = Auth::user();

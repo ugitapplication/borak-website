@@ -155,6 +155,11 @@ class ManageCompanyProfile extends Page
             // Company profiles require an approval of the exact current
             // content before any publication, including the first one. A
             // content edit on live content re-checks eligibility as well.
+            // This is deliberate maker-checker governance for the company's
+            // public identity — unlike pages, projects and people, a live
+            // profile's content can only change through the draft → review
+            // → approve → publish cycle, so the gate stays on every edit
+            // here. See CompanyProfileGovernanceTest.
             if ($willBeExposed && (! $wasExposed || $newRevision !== null)) {
                 app(ReviewIntegrity::class)->assertPublishable($record, 'data.publication_status');
             }

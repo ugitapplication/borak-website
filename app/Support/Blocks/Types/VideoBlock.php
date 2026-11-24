@@ -73,7 +73,7 @@ final class VideoBlock extends Block
                 ->helperText('Optional accessible title for the embedded player.')
                 ->maxLength(180)
                 ->columnSpanFull(),
-            $this->publicImageSelect('poster_media_id', 'Poster image')
+            $this->mediaPicker('poster_media_id', 'Poster image')
                 ->helperText('Optional image shown while the video loads.')
                 ->columnSpanFull(),
         ];

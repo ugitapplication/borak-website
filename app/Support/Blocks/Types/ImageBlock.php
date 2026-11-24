@@ -66,7 +66,7 @@ final class ImageBlock extends Block
     public function formSchema(): array
     {
         return [
-            $this->publicImageSelect('media_id', 'Image')
+            $this->mediaPicker('media_id', 'Image')
                 ->required()
                 ->columnSpanFull(),
             TextInput::make('alt')

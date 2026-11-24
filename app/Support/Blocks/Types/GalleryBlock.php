@@ -69,7 +69,7 @@ final class GalleryBlock extends Block
             Repeater::make('images')
                 ->label('Images')
                 ->schema([
-                    $this->publicImageSelect('media_id', 'Image')
+                    $this->mediaPicker('media_id', 'Image')
                         ->required(),
                 ])
                 ->defaultItems(0)

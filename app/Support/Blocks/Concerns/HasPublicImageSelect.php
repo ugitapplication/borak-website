@@ -2,36 +2,19 @@
 
 namespace App\Support\Blocks\Concerns;
 
-use App\Models\Media;
-use Filament\Forms\Components\Select;
+use App\Filament\Blocks\Components\MediaPickerField;
 
 /**
  * Shared editor field for picking a single public image from the Media
- * Library. Searchable; stores the media ID. The option label resolves
- * through getOptionLabelUsing so the saved value always renders a readable
- * name even when it is outside the current search page.
+ * Library. The picker shows the chosen image as a thumbnail and opens a
+ * modal with three ways to pick one: the Media Library, a new upload, or
+ * an image URL. It stores the media ID. Only public images are eligible.
  */
 trait HasPublicImageSelect
 {
-    protected function publicImageSelect(string $field, string $label = 'Image'): Select
+    protected function mediaPicker(string $field, string $label = 'Image'): MediaPickerField
     {
-        return Select::make($field)
-            ->label($label)
-            ->searchable()
-            ->getSearchResultsUsing(function (string $search): array {
-                return Media::query()
-                    ->where('category', Media::CATEGORY_IMAGE)
-                    ->where('visibility', Media::VISIBILITY_PUBLIC)
-                    ->where('original_name', 'like', '%'.$search.'%')
-                    ->orderBy('original_name')
-                    ->limit(50)
-                    ->pluck('original_name', 'id')
-                    ->all();
-            })
-            ->getOptionLabelUsing(fn (mixed $value): ?string => Media::query()
-                ->whereKey($value)
-                ->where('visibility', Media::VISIBILITY_PUBLIC)
-                ->value('original_name'))
-            ->placeholder('Search the Media Library…');
+        return MediaPickerField::make($field)
+            ->label($label);
     }
 }

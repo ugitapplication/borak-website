@@ -13,6 +13,7 @@ use App\Support\Permissions;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Revisions\ContentRevisionRecorder;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +26,14 @@ class CreatePage extends CreateRecord
     protected static string $resource = PageResource::class;
 
     public static bool $formActionsAreSticky = true;
+
+    /**
+     * The page editor uses the full screen, matching the edit page.
+     */
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return Width::Full;
+    }
 
     /**
      * Prefill the dedicated "Create homepage" entry point. The address and

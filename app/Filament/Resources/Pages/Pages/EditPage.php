@@ -20,6 +20,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +35,16 @@ class EditPage extends EditRecord
     protected static string $resource = PageResource::class;
 
     public static bool $formActionsAreSticky = true;
+
+    /**
+     * The page editor uses the full screen: the content column and the
+     * Publishing sidebar share the width instead of squeezing into the
+     * panel's default narrow container.
+     */
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return Width::Full;
+    }
 
     /**
      * Show the stored UTC publication time as a wall-clock time in the
@@ -142,15 +153,21 @@ class EditPage extends EditRecord
 
                 $this->syncPageMediaReferences($record);
 
-                $newRevision = app(ContentRevisionRecorder::class)->record($record, $actor, null, ContentRevision::ORIGIN_SAVE);
+                app(ContentRevisionRecorder::class)->record($record, $actor, null, ContentRevision::ORIGIN_SAVE);
 
                 $willBeExposed = $record->status === PageStatus::Published || $record->status === PageStatus::Scheduled;
                 $wasExposed = in_array($beforeStatus, [PageStatus::Published->value, PageStatus::Scheduled->value], true);
 
-                // A content edit that keeps the record exposed must re-check
-                // approval eligibility; otherwise unapproved live content can
-                // remain or newly be exposed.
-                if ($willBeExposed && (! $wasExposed || $newRevision !== null)) {
+                // The approval gate runs only when this save newly exposes
+                // the page (draft → published/scheduled). An edit to a page
+                // that is already live saves normally: the new revision is
+                // recorded and the review state turns stale until it is
+                // approved again, but the editor is never blocked from
+                // saving their work. Gating every edit on the approved
+                // fingerprint made a published page uneditable — any change
+                // created a new revision, the fingerprint no longer matched
+                // the approval, and the whole save rolled back.
+                if ($willBeExposed && ! $wasExposed) {
                     app(ReviewIntegrity::class)->assertPublishable(
                         $record,
                         $record->content_type === Page::CONTENT_TYPE_BLOCKS ? Block::VALIDATION_KEY : 'data.content',
@@ -204,6 +221,7 @@ class EditPage extends EditRecord
                 ->requiresConfirmation()
                 ->modalDescription('The page will be hidden from public visitors. Unsaved changes will be saved first.')
                 ->visible(fn (): bool => $this->record instanceof Page && $this->record->isPublished())
+                ->hidden(fn (): bool => $this->record instanceof Page && $this->record->isHomepage())
                 ->authorize('unpublish')
                 ->action(function (): void {
                     $this->save(shouldRedirect: false, shouldSendSavedNotification: false);

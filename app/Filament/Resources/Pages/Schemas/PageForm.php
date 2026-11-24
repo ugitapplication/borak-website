@@ -118,7 +118,6 @@ class PageForm
                             ->maxItems(50)
                             ->addActionLabel('Add a section')
                             ->helperText(fn (Get $get): ?string => $isHomepage($get)
-                                ? 'Sections always appear in a fixed order on the homepage: '.HomepageSections::orderLabels().'. Dragging them here does not change that order — use “Visible on the page” on a section to turn it on or off. Project Grid only shows currently published projects, and the image picker lists public library images only.'
                                 : 'Each section is a part of the page. Turn a section off to hide it without deleting it.')
                             ->deleteAction(fn (Action $action) => $action->requiresConfirmation())
                             ->visible(fn (Get $get): bool => self::isBlocksMode($get))
