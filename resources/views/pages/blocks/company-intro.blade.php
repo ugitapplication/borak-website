@@ -39,20 +39,20 @@
 <section class="intro-section bg-surface" data-block-uuid="{{ $block->uuid }}">
     <div class="site-container py-16 md:py-24">
         @if ($mainImage !== null)
-            <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <div class="grid items-center gap-10 lg:grid-cols-[44%_48%] lg:justify-between">
                 <div>
                     <div class="relative {{ $hasSecondary ? 'pb-8' : '' }}">
                         <span class="intro-media__rule" aria-hidden="true"></span>
 
-                        <figure class="intro-media" data-clip-reveal>
+                        <figure class="intro-media lg:max-w-[480px]" data-clip-reveal>
                             <x-ui.image
                                 :media="$mainImage"
                                 :alt="$mainImage->displayAlt() ?? ''"
                                 aspect="auto"
                                 loading="eager"
                                 fetchpriority="high"
-                                sizes="(max-width: 1024px) 100vw, 50vw"
-                                class="aspect-[4/5] lg:aspect-[3/4]"
+                                sizes="(max-width: 1024px) 100vw, 480px"
+                                class="aspect-[4/5]"
                             />
 
                             @if (filled($config['image_caption'] ?? null))
@@ -66,7 +66,7 @@
 
                         @if ($hasSecondary)
                             <figure
-                                class="intro-media__overlap absolute -bottom-0 right-3 w-[40%] max-w-44 border-4 border-surface shadow-xl lg:-right-4 lg:w-52 lg:max-w-none"
+                                class="intro-media__overlap absolute -bottom-0 right-3 w-[40%] max-w-44 border-4 border-surface shadow-xl lg:-right-4 lg:w-[180px] lg:max-w-none"
                                 data-clip-reveal
                                 style="--clip-delay: 200ms; --enter-x: 32px; --enter-y: 18px"
                             >
@@ -74,7 +74,8 @@
                                     :media="$secondaryImage"
                                     :alt="$secondaryImage->displayAlt() ?? ''"
                                     aspect="portrait"
-                                    sizes="240px"
+                                    sizes="180px"
+                                    class="lg:aspect-[4/5]"
                                 />
                             </figure>
                         @endif

@@ -77,7 +77,11 @@ class CompanyIntroBlockTest extends TestCase
             ->assertSeeText('Est. 1991 · Dhaka')
             ->assertSeeText('Read our story')
             ->assertSeeText('Speak with our team')
-            ->assertSee('intro-media__overlap');
+            ->assertSee('intro-media__overlap')
+            ->assertSee('lg:grid-cols-[44%_48%]')
+            ->assertSee('lg:max-w-[480px]')
+            ->assertSee('lg:w-[180px]')
+            ->assertSee('lg:aspect-[4/5]');
     }
 
     public function test_company_intro_renders_a_single_image_when_the_second_is_empty(): void
