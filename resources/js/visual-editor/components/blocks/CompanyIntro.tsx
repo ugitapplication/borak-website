@@ -5,6 +5,7 @@ export function CompanyIntroBlock({ block, isSelected, onSelect }: BlockComponen
     eyebrow?: string;
     heading?: string;
     body?: string;
+    truncate_body?: boolean;
     media_id?: number | null;
     secondary_media_id?: number | null;
     image_label?: string;
@@ -27,10 +28,11 @@ export function CompanyIntroBlock({ block, isSelected, onSelect }: BlockComponen
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(block.uuid); } }}
     >
-      {config.eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 mb-2">{config.eyebrow} · 01</p>}
+      {config.eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 mb-2">{config.eyebrow}</p>}
       {config.heading && <h2 className="text-2xl font-semibold text-gray-900 mb-3">{config.heading}</h2>}
       {config.body && <div className="text-gray-700 leading-relaxed">{config.body}</div>}
       {config.statement && <p className="mt-4 pl-3 border-l-2 border-amber-700 italic text-gray-800">{config.statement}</p>}
+      {config.truncate_body && <p className="mt-2 text-sm text-gray-500">Short preview (mobile only): 3 lines + Read more</p>}
       {config.media_id != null && (
         <p className="mt-3 text-sm text-gray-500">
           Main image #{config.media_id}

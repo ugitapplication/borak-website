@@ -85,6 +85,7 @@ class HomepageSeeder extends Seeder
                     'body' => '<p>BORAK was incorporated on 18 August 1991 and began commercial operations in 1996. On 28 August 2010 the company became a public limited company.</p><p>The company’s head office is at Unique Trade Centre, The Westin Dhaka. Ready-mix concrete operations are based at Patira-Khilkhet in Dhaka and Nilnagar-Konabari in Gazipur.</p>',
                     'media_id' => null,
                     'secondary_media_id' => null,
+                    'truncate_body' => false,
                     'image_label' => 'Est. 1991 · Dhaka',
                     'image_caption' => 'Illustrative study',
                     'image_note' => 'Illustrative imagery · Not a specific Borak development',

@@ -164,38 +164,69 @@ html.js [data-word-reveal].is-visible .word-mask__inner {
     transform: translateY(0);
 }
 
-/* Image clip reveal: the frame opens like a curtain while the image
-   settles from a slight zoom. --clip-delay staggers a second image.
-   The clip lives on the img, not the figure: a fully clipped element is
-   invisible to IntersectionObserver, so the observed figure itself must
-   stay unclipped or the reveal could never trigger. */
+/*
+ * Image entrance (company intro): the FIGURE rises into place while the
+ * IMAGE fades in and settles from a slight zoom. The two halves are
+ * deliberately split — the figure carries only the transform, the image
+ * carries the opacity — so the figure's warm placeholder background stays
+ * visible while the image is still loading: hiding the figure itself
+ * would hide its background too and leave a white box. The entrance is
+ * decode-gated in app.js — .is-visible is only added once the image has
+ * decoded — so a slow image never pops in after the motion has played.
+ * --clip-delay staggers the second image; --enter-x/--enter-y shape its
+ * path (the overlap slides in from the right and below). Opacity and
+ * transform never hide the figure from IntersectionObserver, unlike the
+ * clip-path curtain this replaces.
+ */
+html.js [data-clip-reveal] {
+    transform: translate(var(--enter-x, 0), var(--enter-y, 28px));
+    transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--clip-delay, 0ms);
+}
+
+html.js [data-clip-reveal].is-visible {
+    transform: translate(0, 0);
+}
+
 html.js [data-clip-reveal] img {
-    clip-path: inset(0 0 100% 0);
-    transform: scale(1.08);
-    transition:
-        clip-path 1.2s var(--ease-out-expo),
-        transform 1.6s var(--ease-out-expo);
+    opacity: 0;
+    transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1);
     transition-delay: var(--clip-delay, 0ms);
 }
 
 html.js [data-clip-reveal].is-visible img {
-    clip-path: inset(0 0 0% 0);
+    opacity: 1;
+}
+
+/* The main image settles from a slight zoom inside its overflow-hidden
+   frame; the overlap keeps a flat entrance so its edges never bleed. */
+html.js figure.intro-media[data-clip-reveal] img {
+    transform: scale(1.06);
+    transition:
+        opacity 1s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--clip-delay, 0ms);
+}
+
+html.js figure.intro-media[data-clip-reveal].is-visible img {
     transform: scale(1);
 }
 
-/* Intro images: the frame hides the parallax bleed, the inner element
-   carries a 1.12 scale so the scroll drift never exposes an edge. The
-   hover breathe uses the `scale` property, which never fights the
-   img/clip transforms above. The frame is positioned so the inner
-   caption can anchor to its bottom-left corner. */
+/* Intro images: the frame carries a warm placeholder background, so the
+   reserved box reads as an intentional panel — never white — while the
+   image loads. The hover breathe uses the `scale` property, which never
+   fights the entrance transform above. The frame is positioned so the
+   inner caption can anchor to its bottom-left corner. (The scroll
+   parallax that used to live here was removed: it fought the entrance
+   animation for no benefit on the section that needs the calmest motion.) */
 .intro-media {
     position: relative;
     overflow: hidden;
+    background: var(--color-surface-subtle);
 }
 
-.intro-media__parallax {
-    transform: scale(1.12);
-    will-change: transform;
+.intro-media__overlap {
+    background: var(--color-surface-subtle);
 }
 
 .intro-media,
@@ -238,12 +269,16 @@ html.js [data-clip-reveal].is-visible img {
 
 html.js figure[data-clip-reveal] + .intro-media__label {
     opacity: 0;
-    transition: opacity 1s var(--ease-out-expo);
+    transform: translateY(-50%) translateX(-8px);
+    transition:
+        opacity 1s var(--ease-out-expo),
+        transform 1s var(--ease-out-expo);
     transition-delay: 300ms;
 }
 
 html.js figure[data-clip-reveal].is-visible + .intro-media__label {
     opacity: 1;
+    transform: translateY(-50%) translateX(0);
 }
 
 .intro-media__caption {
@@ -317,6 +352,86 @@ html.js figure[data-clip-reveal].is-visible .intro-media__caption {
     line-height: 1.5;
 }
 
+/* Company intro Read more: when the "Short preview" toggle is on, the
+   body is clamped to three lines with a fade at the cut and a button
+   that expands it — on small screens only. Desktop always shows the
+   full text, even when the toggle is on. The clamp only applies under
+   html.js, so without JS the full text shows and the button stays
+   hidden. The expand animates max-height (measured in app.js);
+   line-clamp itself does not animate, so the fade mask carries the
+   transition. */
+.intro-body--truncated {
+    position: relative;
+    overflow: hidden;
+}
+
+.intro-read-more {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    html.js .intro-body--truncated {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        line-clamp: 3;
+        max-height: 5.1em;
+        transition: max-height 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html.js .intro-body--truncated::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2.5em;
+        pointer-events: none;
+        background: linear-gradient(to bottom, transparent, var(--color-surface));
+        transition: opacity 0.5s var(--ease-out-expo);
+    }
+
+    html.js .intro-body--truncated.is-expanded {
+        display: block;
+        -webkit-line-clamp: unset;
+        line-clamp: unset;
+        max-height: none;
+    }
+
+    html.js .intro-body--truncated.is-expanded::after {
+        opacity: 0;
+    }
+
+    html.js .intro-read-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        margin-top: 1rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--color-ink);
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+    }
+}
+
+.intro-read-more:hover {
+    text-decoration-thickness: 2px;
+}
+
+.intro-read-more svg {
+    transition: transform 0.5s var(--ease-out-expo);
+}
+
+.intro-read-more[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+}
+
 /* Link CTA with an arrow that nudges on hover (pairs with .link-line). */
 .cta-arrow {
     display: inline-flex;
@@ -330,6 +445,43 @@ html.js figure[data-clip-reveal].is-visible .intro-media__caption {
 
 .cta-arrow:hover svg {
     transform: translate(2px, -2px);
+}
+
+/*
+ * Mobile intro composition (below the lg breakpoint the desktop split
+ * becomes a stacked editorial: the main image is a controlled 4/5
+ * portrait instead of the tall 3/4 desktop frame, the overlap is 40% of
+ * the main image's width, and the copy gets roomier type and padding.
+ * Desktop geometry is untouched.
+ */
+@media (max-width: 47.9375rem) {
+    .intro-section .site-container {
+        padding-inline: 2rem;
+    }
+
+    /* The caption wraps clear of the overlap instead of running under it.
+       50% forces the wrap: at 55% the full string still fits on one line
+       and its last letter lands exactly under the overlap. */
+    .intro-media__caption {
+        max-width: 50%;
+    }
+
+    .intro-copy h2 {
+        font-size: 2.5rem;
+    }
+
+    .intro-copy .prose {
+        font-size: 1.125rem;
+        line-height: 1.7;
+    }
+
+    .intro-copy .prose p {
+        margin-block: 1.5rem;
+    }
+
+    .intro-copy .cta-arrow {
+        padding-block: 0.625rem;
+    }
 }
 
 /* Timeline draw: a brand line grows down the rail when the list enters
@@ -424,16 +576,30 @@ html.js [data-reveal].is-visible .timeline-dot {
     html.js [data-clip-reveal] img,
     html.js [data-timeline] .timeline-track__fill,
     html.js [data-reveal] .timeline-dot {
+        opacity: 1;
         transform: none;
-        clip-path: none;
+        transition: none;
+    }
+
+    /* The intro entrance hides the image until it is visible, and moves
+       the figure; both are cancelled here. */
+    html.js [data-clip-reveal] {
+        transform: none;
         transition: none;
     }
 
     /* The intro label chip and inner caption fade in with the image,
-       so they need the same never-hidden treatment. */
-    html.js figure[data-clip-reveal] .intro-media__caption,
+       so they need the same never-hidden treatment. The chip keeps its
+       straddle offset (translateY(-50%)) — only the entrance slide is
+       cancelled, not the positioning. */
+    html.js figure[data-clip-reveal] .intro-media__caption {
+        opacity: 1;
+        transition: none;
+    }
+
     html.js figure[data-clip-reveal] + .intro-media__label {
         opacity: 1;
+        transform: translateY(-50%);
         transition: none;
     }
 

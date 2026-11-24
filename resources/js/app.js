@@ -275,13 +275,58 @@ if (overlay && menuOpenButton) {
  * this script runs; without JS everything stays visible.
  */
 if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+    /*
+     * Image entrance: a figure with [data-clip-reveal] only starts its
+     * entrance once its image has decoded. Revealing on intersection
+     * alone lets the motion play over an empty box on a slow connection,
+     * and the image then pops in with no animation. The 2.5s backstop
+     * guarantees a hung image never leaves the section blank.
+     */
+    const revealImageWhenReady = (figure) => {
+        const images = Array.from(figure.querySelectorAll('img'));
+        const pending = images.filter((img) => !(img.complete && img.naturalWidth > 0));
+
+        if (pending.length === 0) {
+            figure.classList.add('is-visible');
+            return;
+        }
+
+        let revealed = false;
+
+        const reveal = () => {
+            if (!revealed) {
+                revealed = true;
+                figure.classList.add('is-visible');
+            }
+        };
+
+        pending.forEach((img) => {
+            img.addEventListener('load', reveal, { once: true });
+            img.addEventListener('error', reveal, { once: true });
+
+            if (typeof img.decode === 'function') {
+                img.decode().then(reveal).catch(() => {});
+            }
+        });
+
+        window.setTimeout(reveal, 2500);
+    };
+
     const revealObserver = new IntersectionObserver(
         (entries) => {
             entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
-                    revealObserver.unobserve(entry.target);
+                if (!entry.isIntersecting) {
+                    return;
                 }
+
+                revealObserver.unobserve(entry.target);
+
+                if (entry.target.hasAttribute('data-clip-reveal')) {
+                    revealImageWhenReady(entry.target);
+                    return;
+                }
+
+                entry.target.classList.add('is-visible');
             });
         },
         { threshold: 0.15, rootMargin: '0px 0px -8% 0px' },
@@ -300,6 +345,13 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
             return;
         }
 
+        // The intro section composes its own entrance (its figures rise
+        // in with decode-gated motion); a section-level rise on top of
+        // it would double the travel, so it is skipped like the search.
+        if (section.classList.contains('intro-section')) {
+            return;
+        }
+
         section.setAttribute('data-reveal', '');
         revealObserver.observe(section);
     });
@@ -315,6 +367,59 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
         revealObserver.observe(element);
     });
 }
+
+/*
+ * Company intro Read more: a [data-read-more] button expands the
+ * truncated body beside it. The collapsed height is measured so the
+ * expand animates smoothly; without JS the button stays hidden and the
+ * full text shows (the clamp lives under html.js in the CSS).
+ */
+document.querySelectorAll('[data-read-more]').forEach((button) => {
+    const body = button.closest('.intro-copy')?.querySelector('[data-truncate]');
+
+    if (!body) {
+        return;
+    }
+
+    const label = button.querySelector('[data-read-more-label]');
+
+    button.addEventListener('click', () => {
+        const expanded = button.getAttribute('aria-expanded') === 'true';
+
+        if (expanded) {
+            body.style.maxHeight = `${body.scrollHeight}px`;
+            // Force a reflow so the shrink below animates from full height.
+            void body.offsetHeight;
+            body.classList.remove('is-expanded');
+            body.style.maxHeight = '';
+            button.setAttribute('aria-expanded', 'false');
+
+            if (label) {
+                label.textContent = button.dataset.labelMore ?? 'Read more';
+            }
+
+            return;
+        }
+
+        body.style.maxHeight = `${body.scrollHeight}px`;
+        body.classList.add('is-expanded');
+        button.setAttribute('aria-expanded', 'true');
+
+        if (label) {
+            label.textContent = button.dataset.labelLess ?? 'Read less';
+        }
+
+        body.addEventListener(
+            'transitionend',
+            () => {
+                if (body.classList.contains('is-expanded')) {
+                    body.style.maxHeight = '';
+                }
+            },
+            { once: true },
+        );
+    });
+});
 
 /*
  * Subtle parallax: [data-parallax] elements drift against the scroll

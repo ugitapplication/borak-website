@@ -9,6 +9,7 @@ use App\Support\Pages\PageMediaReferenceExtractor;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
 
@@ -23,6 +24,10 @@ use Illuminate\Validation\ValidationException;
  * a short gold rule — both exist for the dummy-image phase and are cleared
  * once real photos go in. An optional statement line (verified brand copy
  * from the logo statement) sits between the body and the links.
+ *
+ * A "Short preview" toggle clamps the body to three lines with a
+ * Read more button on mobile (desktop always shows the full text);
+ * off shows the full text everywhere.
  *
  * The second image is optional: with no secondary image the section
  * renders a single image, and with no image at all it renders text only
@@ -66,6 +71,7 @@ final class CompanyIntroBlock extends Block
             'eyebrow' => null,
             'heading' => 'Building Dhaka since 1991.',
             'body' => '<p>BORAK was incorporated on 18 August 1991 and began commercial operations in 1996. On 28 August 2010 the company became a public limited company.</p><p>The company’s head office is at Unique Trade Centre, The Westin Dhaka. Ready-mix concrete operations are based at Patira-Khilkhet in Dhaka and Nilnagar-Konabari in Gazipur.</p>',
+            'truncate_body' => false,
             'media_id' => null,
             'secondary_media_id' => null,
             'image_label' => 'Est. 1991 · Dhaka',
@@ -85,6 +91,7 @@ final class CompanyIntroBlock extends Block
             'eyebrow' => ['nullable', 'string', 'max:120'],
             'heading' => ['required', 'string', 'max:180'],
             'body' => ['required', 'string', 'max:200000'],
+            'truncate_body' => ['nullable', 'boolean'],
             'media_id' => ['nullable', 'integer'],
             'secondary_media_id' => ['nullable', 'integer'],
             'image_label' => ['nullable', 'string', 'max:60'],
@@ -113,6 +120,10 @@ final class CompanyIntroBlock extends Block
                 ->fileAttachments(false)
                 ->plugins([MediaImagePlugin::make()])
                 ->helperText('Images are picked from the Media Library; only public images are allowed.')
+                ->columnSpanFull(),
+            Toggle::make('truncate_body')
+                ->label('Short preview with Read more')
+                ->helperText('On mobile, show the first 3 lines with a “Read more” button that expands the full text. Desktop always shows the full text. Off shows the full text everywhere.')
                 ->columnSpanFull(),
             Textarea::make('statement')
                 ->label('Statement line (optional)')

@@ -171,7 +171,84 @@ class CompanyIntroBlockTest extends TestCase
             ->assertSee('intro-statement')
             ->assertSeeText('It exemplifies innovation, integrity, quality, performance, perfection and service above all.')
             ->assertSee('intro-eyebrow')
-            ->assertSeeText('Who we are · 01');
+            ->assertSeeText('Who we are')
+            ->assertDontSee('· 01');
+    }
+
+    public function test_company_intro_truncates_body_with_read_more_when_toggle_is_on(): void
+    {
+        $config = $this->introConfig();
+        $config['truncate_body'] = true;
+        $config['body'] = '<p>BORAK was incorporated on 18 August 1991 and began commercial operations in 1996.</p><p>On 28 August 2010 the company became a public limited company.</p><p>The company’s head office is at Unique Trade Centre, The Westin Dhaka.</p>';
+
+        $page = $this->makeIntroPage($config);
+
+        $this->get(route('pages.show', $page->slug))
+            ->assertOk()
+            ->assertSee('intro-body--truncated')
+            ->assertSee('data-truncate')
+            ->assertSee('data-read-more')
+            ->assertSee('Read more')
+            ->assertSee('aria-expanded="false"', false)
+            ->assertSeeText('BORAK was incorporated on 18 August 1991 and began commercial operations in 1996.')
+            ->assertSeeText('The company’s head office is at Unique Trade Centre, The Westin Dhaka.');
+    }
+
+    public function test_company_intro_shows_the_full_body_without_read_more_when_toggle_is_off(): void
+    {
+        $page = $this->makeIntroPage($this->introConfig());
+
+        $this->get(route('pages.show', $page->slug))
+            ->assertOk()
+            ->assertDontSee('intro-body--truncated')
+            ->assertDontSee('data-truncate')
+            ->assertDontSee('data-read-more')
+            ->assertDontSee('Read more');
+    }
+
+    public function test_company_intro_truncate_toggle_defaults_to_off_and_validates(): void
+    {
+        $block = $this->block('company_intro');
+
+        $validated = $block->validatedConfig($block->defaultConfig());
+
+        $this->assertFalse($validated['truncate_body']);
+
+        $config = $this->introConfig();
+        $config['truncate_body'] = true;
+
+        $validated = $block->validatedConfig($config);
+
+        $this->assertTrue($validated['truncate_body']);
+
+        $config['truncate_body'] = 'yes';
+
+        try {
+            $block->validatedConfig($config);
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(Block::VALIDATION_KEY, $exception->errors());
+
+            return;
+        }
+
+        $this->fail('Expected the company intro configuration to be rejected.');
+    }
+
+    public function test_company_intro_short_preview_applies_on_mobile_only(): void
+    {
+        $css = file_get_contents(resource_path('css/design-system/motion.css'));
+
+        $this->assertNotFalse($css);
+
+        $media = strpos($css, '@media (max-width: 767px)');
+        $clamp = strpos($css, 'html.js .intro-body--truncated {');
+        $button = strpos($css, 'html.js .intro-read-more {');
+
+        $this->assertNotFalse($media, 'Expected a mobile-only media query for the short preview.');
+        $this->assertNotFalse($clamp);
+        $this->assertNotFalse($button);
+        $this->assertGreaterThan($media, $clamp, 'Expected the body clamp to sit inside the mobile media query.');
+        $this->assertGreaterThan($media, $button, 'Expected the Read more button to sit inside the mobile media query.');
     }
 
     public function test_company_intro_hides_caption_note_and_statement_when_empty(): void
