@@ -115,17 +115,10 @@
                 <section aria-labelledby="social-heading" class="mt-10 border-t border-line pt-8">
                     <h2 id="social-heading" class="text-lg font-semibold">Follow us</h2>
 
-                    <ul class="mt-4 flex flex-wrap gap-4 text-sm">
+                    <ul class="mt-4 flex flex-wrap gap-3">
                         @foreach ($social as $link)
                             <li>
-                                <a
-                                    href="{{ $link['url'] }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="text-ink transition-colors hover:text-accent"
-                                >
-                                    {{ $link['label'] }}
-                                </a>
+                                <x-site.social-icon :label="$link['label']" :url="$link['url']" variant="light" />
                             </li>
                         @endforeach
                     </ul>
