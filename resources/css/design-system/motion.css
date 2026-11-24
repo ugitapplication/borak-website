@@ -130,6 +130,242 @@ html.js [data-reveal].is-visible {
     transform-origin: left;
 }
 
+/*
+ * Premium motion system (company intro showcase, site-wide utilities).
+ * One easing everywhere: var(--ease-out-expo). All of these are gated by
+ * html.js (set synchronously in <head>), so without JS everything is
+ * visible; prefers-reduced-motion (below) neutralises them.
+ */
+
+/* Word-masked headline reveal: each word rises from behind its mask,
+   staggered by --word-delay. The heading carries data-word-reveal and
+   the observer adds .is-visible. The padding keeps descenders inside
+   the mask once the word has risen. */
+.word-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+}
+
+.word-mask__inner {
+    display: inline-block;
+    will-change: transform;
+}
+
+html.js [data-word-reveal] .word-mask__inner {
+    transform: translateY(110%);
+    transition: transform 1s var(--ease-out-expo);
+    transition-delay: var(--word-delay, 0ms);
+}
+
+html.js [data-word-reveal].is-visible .word-mask__inner {
+    transform: translateY(0);
+}
+
+/* Image clip reveal: the frame opens like a curtain while the image
+   settles from a slight zoom. --clip-delay staggers a second image.
+   The clip lives on the img, not the figure: a fully clipped element is
+   invisible to IntersectionObserver, so the observed figure itself must
+   stay unclipped or the reveal could never trigger. */
+html.js [data-clip-reveal] img {
+    clip-path: inset(0 0 100% 0);
+    transform: scale(1.08);
+    transition:
+        clip-path 1.2s var(--ease-out-expo),
+        transform 1.6s var(--ease-out-expo);
+    transition-delay: var(--clip-delay, 0ms);
+}
+
+html.js [data-clip-reveal].is-visible img {
+    clip-path: inset(0 0 0% 0);
+    transform: scale(1);
+}
+
+/* Intro images: the frame hides the parallax bleed, the inner element
+   carries a 1.12 scale so the scroll drift never exposes an edge. The
+   hover breathe uses the `scale` property, which never fights the
+   img/clip transforms above. The frame is positioned so the inner
+   caption can anchor to its bottom-left corner. */
+.intro-media {
+    position: relative;
+    overflow: hidden;
+}
+
+.intro-media__parallax {
+    transform: scale(1.12);
+    will-change: transform;
+}
+
+.intro-media,
+.intro-media__overlap {
+    scale: 1;
+    transition: scale 0.6s var(--ease-out-expo);
+}
+
+.intro-media:hover,
+.intro-media__overlap:hover {
+    scale: 1.02;
+}
+
+/* Company intro image dressing (Arena left column): an ivory label chip
+   overlapping the main image's top-left corner, a thin brass rule down
+   the image column's left edge, a caption inside the image at the
+   bottom-left, and a note with a short gold rule below the image. The
+   chip and the caption fade in with the image (the figure's
+   .is-visible, slight delay); the rule is a static hairline. The chip
+   is absolutely positioned, so an empty label leaves no gap at all. */
+.intro-media__rule {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -0.75rem;
+    width: 1px;
+    background: var(--color-brass-500);
+}
+
+.intro-media__label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    transform: translateY(-50%);
+    padding: 0.625rem 1.25rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+}
+
+html.js figure[data-clip-reveal] + .intro-media__label {
+    opacity: 0;
+    transition: opacity 1s var(--ease-out-expo);
+    transition-delay: 300ms;
+}
+
+html.js figure[data-clip-reveal].is-visible + .intro-media__label {
+    opacity: 1;
+}
+
+.intro-media__caption {
+    position: absolute;
+    left: 1rem;
+    bottom: 1rem;
+    z-index: 2;
+    color: #ffffff;
+    font-size: var(--text-kicker);
+    font-weight: 600;
+    letter-spacing: var(--text-kicker--letter-spacing);
+    line-height: var(--text-kicker--line-height);
+    text-transform: uppercase;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
+}
+
+html.js figure[data-clip-reveal] .intro-media__caption {
+    opacity: 0;
+    transition: opacity 1s var(--ease-out-expo);
+    transition-delay: 300ms;
+}
+
+html.js figure[data-clip-reveal].is-visible .intro-media__caption {
+    opacity: 1;
+}
+
+.intro-media__note {
+    margin-top: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--color-muted);
+    font-size: var(--text-kicker);
+    font-weight: 600;
+    letter-spacing: var(--text-kicker--letter-spacing);
+    line-height: var(--text-kicker--line-height);
+    text-transform: uppercase;
+}
+
+.intro-media__note-rule {
+    flex: none;
+    width: 2rem;
+    height: 1px;
+    background: var(--color-brass-500);
+}
+
+/* Right column: the eyebrow carries a short gold rule and the section
+   marker, and the statement is an italic serif line with a gold left
+   rule between the copy and the links. */
+.intro-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.intro-eyebrow__rule {
+    flex: none;
+    width: 2rem;
+    height: 1px;
+    background: var(--color-brass-500);
+}
+
+.intro-statement {
+    margin-top: 2rem;
+    padding-left: 1.25rem;
+    border-left: 2px solid var(--color-brass-500);
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
+    font-style: italic;
+    line-height: 1.5;
+}
+
+/* Link CTA with an arrow that nudges on hover (pairs with .link-line). */
+.cta-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.cta-arrow svg {
+    transition: transform 0.5s var(--ease-out-expo);
+}
+
+.cta-arrow:hover svg {
+    transform: translate(2px, -2px);
+}
+
+/* Timeline draw: a brass line grows down the rail when the list enters
+   view, and each dot pops in sequence (staggered by --reveal-delay). */
+.timeline-track {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    background: var(--color-line);
+}
+
+.timeline-track__fill {
+    display: block;
+    height: 100%;
+    background: var(--color-brass-500);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform 1.4s var(--ease-out-expo);
+}
+
+html.js [data-timeline].is-visible .timeline-track__fill {
+    transform: scaleY(1);
+}
+
+html.js [data-reveal] .timeline-dot {
+    transform: scale(0);
+    transition: transform 0.5s var(--ease-out-expo);
+    transition-delay: var(--reveal-delay, 0ms);
+}
+
+html.js [data-reveal].is-visible .timeline-dot {
+    transform: scale(1);
+}
+
 /* Film grain for dark hero sections. The z-index lifts the grain above
    the photo and gradients so the texture is actually visible; at 8%
    opacity over text it reads as film, not noise. */
@@ -155,25 +391,54 @@ html.js [data-reveal].is-visible {
         outline-offset: 2px;
         border-radius: 2px;
     }
+}
 
-    @media (prefers-reduced-motion: reduce) {
-        html {
-            scroll-behavior: auto;
-        }
+/*
+ * Reduced motion lives OUTSIDE any cascade layer, at the end of the
+ * file: unlayered rules beat layered ones, so an override nested in
+ * @layer base would lose to the unlayered reveal rules above and
+ * reduced-motion visitors would be left staring at hidden content.
+ */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
 
-        *,
-        *::before,
-        *::after {
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0.01ms !important;
-        }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 
-        /* Reveals never hide content for reduced-motion visitors. */
-        html.js [data-reveal] {
-            opacity: 1;
-            transform: none;
-            transition: none;
-        }
+    /* Reveals never hide content for reduced-motion visitors. */
+    html.js [data-reveal] {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+    /* The premium motion utilities never hide or move content either. */
+    html.js [data-word-reveal] .word-mask__inner,
+    html.js [data-clip-reveal] img,
+    html.js [data-timeline] .timeline-track__fill,
+    html.js [data-reveal] .timeline-dot {
+        transform: none;
+        clip-path: none;
+        transition: none;
+    }
+
+    /* The intro label chip and inner caption fade in with the image,
+       so they need the same never-hidden treatment. */
+    html.js figure[data-clip-reveal] .intro-media__caption,
+    html.js figure[data-clip-reveal] + .intro-media__label {
+        opacity: 1;
+        transition: none;
+    }
+
+    .intro-media:hover,
+    .intro-media__overlap:hover {
+        scale: 1;
     }
 }

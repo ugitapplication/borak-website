@@ -32,6 +32,7 @@ use App\Support\Blocks\Types\ButtonBlock;
 use App\Support\Blocks\Types\ButtonGroupBlock;
 use App\Support\Blocks\Types\ColumnBlock;
 use App\Support\Blocks\Types\ColumnsBlock;
+use App\Support\Blocks\Types\CompanyIntroBlock;
 use App\Support\Blocks\Types\CtaBlock;
 use App\Support\Blocks\Types\DividerBlock;
 use App\Support\Blocks\Types\EditorialBlock;
@@ -81,6 +82,7 @@ class AppServiceProvider extends ServiceProvider
             new CtaBlock,
             new GalleryBlock,
             new EditorialBlock,
+            new CompanyIntroBlock,
             new FeatureListBlock,
             new LeadershipGridBlock,
             new NoticeBlock,

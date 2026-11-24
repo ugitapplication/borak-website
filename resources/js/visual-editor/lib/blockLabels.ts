@@ -18,6 +18,7 @@ export const BLOCK_TYPE_LABELS: Record<string, string> = {
   cta: 'CTA',
   gallery: 'Gallery',
   editorial: 'Editorial',
+  company_intro: 'Company Introduction',
   feature_list: 'Feature List',
   leadership_grid: 'Leadership Grid',
   notice: 'Notice',

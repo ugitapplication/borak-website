@@ -64,6 +64,17 @@ const PATHS: IconPaths = {
       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
     </>
   ),
+  'building-2': (
+    <>
+      <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+      <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+      <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+      <path d="M10 6h4" />
+      <path d="M10 10h4" />
+      <path d="M10 14h4" />
+      <path d="M10 18h4" />
+    </>
+  ),
   type: (
     <>
       <polyline points="4 7 4 4 20 4 20 7" />
@@ -344,6 +355,7 @@ const BLOCK_ICONS: Record<string, string> = {
   cta: 'mouse-pointer-click',
   gallery: 'image',
   editorial: 'type',
+  company_intro: 'building-2',
   feature_list: 'list-collapse',
   leadership_grid: 'users',
   notice: 'info',
