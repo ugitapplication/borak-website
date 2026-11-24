@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Support\Pages;
+
+use App\Models\Page;
+use App\Models\PageBlock;
+use Illuminate\Support\Collection;
+
+/**
+ * The homepage's fixed section order, owned by code — the Hybrid
+ * fixed-template foundation (2026-11-24).
+ *
+ * The homepage is a Page (slug `home`) whose content is managed in admin
+ * through its blocks, but the order of its sections is NOT the editor's
+ * block order: it is this registry. Each section takes the first enabled
+ * block of its type; a section with no enabled block renders nothing.
+ * Turning a section off is the block's "Visible on the page" toggle.
+ *
+ * Blocks of a type that is not a section (an editor's one-off, e.g. a
+ * rich-text note) still render, appended after the fixed sections in
+ * their editor order, so the fixed spine never locks an editor out of
+ * adding content. A future section is one registry line plus its block
+ * type — a landowners section, for example, needs a block type first;
+ * the hero's "For landowners" button covers it until then.
+ */
+final class HomepageSections
+{
+    /**
+     * @var array<int, array{key: string, type: string, label: string}>
+     */
+    public const SECTIONS = [
+        ['key' => 'hero', 'type' => 'hero', 'label' => 'Hero'],
+        ['key' => 'search', 'type' => 'property_search', 'label' => 'Search'],
+        ['key' => 'intro', 'type' => 'editorial', 'label' => 'Company introduction'],
+        ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
+        ['key' => 'what_we_do', 'type' => 'feature_list', 'label' => 'What the company does'],
+        ['key' => 'history', 'type' => 'timeline', 'label' => 'Company history'],
+        ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
+        ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
+        ['key' => 'contact', 'type' => 'cta', 'label' => 'Contact call to action'],
+    ];
+
+    /**
+     * The homepage's blocks in render order: one block per fixed section
+     * (the first enabled block of that type), then any remaining enabled
+     * blocks in editor order. Descendants of a picked section (nested
+     * blocks) travel with it, so the renderer can attach them.
+     *
+     * @param  Collection<int, PageBlock>|null  $blocks  Explicit block set
+     *                                                   (e.g. an unsaved preview snapshot). When null the
+     *                                                   page's enabled blocks are used.
+     * @return Collection<int, PageBlock>
+     */
+    public static function resolve(Page $page, ?Collection $blocks = null): Collection
+    {
+        $source = $blocks ?? $page->blocks;
+
+        if ($source === null || ! $source instanceof Collection) {
+            $source = $page->blocks()->where('is_enabled', true)->get();
+        }
+
+        $enabled = $source
+            ->filter(fn (PageBlock $block): bool => (bool) $block->is_enabled)
+            ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
+            ->values();
+
+        $byType = $enabled->groupBy('block_type');
+        $picked = new Collection;
+        $pickedUuids = [];
+
+        foreach (self::SECTIONS as $section) {
+            $block = $byType->get($section['type'])?->first();
+
+            if ($block instanceof PageBlock) {
+                $picked->push($block);
+                $pickedUuids[$block->uuid] = true;
+            }
+        }
+
+        // Descendants of a picked section travel with it; anything else
+        // that is enabled but not a section appends after the fixed spine.
+        $byUuid = $enabled->keyBy('uuid');
+
+        foreach ($enabled as $block) {
+            if (isset($pickedUuids[$block->uuid])) {
+                continue;
+            }
+
+            if (self::belongsToPickedSection($block, $byUuid, $pickedUuids)) {
+                $picked->push($block);
+                $pickedUuids[$block->uuid] = true;
+            }
+        }
+
+        foreach ($enabled as $block) {
+            if (! isset($pickedUuids[$block->uuid])) {
+                $picked->push($block);
+            }
+        }
+
+        return $picked->values();
+    }
+
+    /**
+     * The homepage's hero section, if it is enabled — the layout uses it
+     * to decide whether the header overlays the hero image. Resolved by
+     * type, not by editor position, so dragging another block above the
+     * hero can no longer break the overlay.
+     */
+    public static function heroBlock(Page $page, ?Collection $blocks = null): ?PageBlock
+    {
+        $resolved = self::resolve($page, $blocks);
+
+        return $resolved->firstWhere('block_type', 'hero');
+    }
+
+    /**
+     * The fixed order in plain words, for the admin helper text.
+     */
+    public static function orderLabels(): string
+    {
+        return collect(self::SECTIONS)->map(fn (array $section): string => $section['label'])->implode(', ');
+    }
+
+    /**
+     * @param  array<string, bool>  $pickedUuids
+     */
+    private static function belongsToPickedSection(PageBlock $block, Collection $byUuid, array $pickedUuids): bool
+    {
+        $parentUuid = $block->parent_uuid;
+
+        while (is_string($parentUuid) && $parentUuid !== '') {
+            if (isset($pickedUuids[$parentUuid])) {
+                return true;
+            }
+
+            $parent = $byUuid->get($parentUuid);
+
+            if (! $parent instanceof PageBlock) {
+                return false;
+            }
+
+            $parentUuid = $parent->parent_uuid;
+        }
+
+        return false;
+    }
+}

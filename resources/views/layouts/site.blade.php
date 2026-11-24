@@ -29,10 +29,17 @@
         $heroOverlay = false;
 
         if ($page !== null && ! ($preview ?? false) && $page->content_type === \App\Models\Page::CONTENT_TYPE_BLOCKS) {
-            $firstBlock = $page->blocks->first();
-            $heroOverlay = $firstBlock !== null
-                && $firstBlock->block_type === 'hero'
-                && filled($firstBlock->config['background_media_id'] ?? null);
+            // The homepage's hero is resolved by type, not by editor
+            // position, so dragging another block above it can no longer
+            // break the overlay. Other block pages keep the first-block
+            // check: their order is still the editor's.
+            $heroBlock = $page->isHomepage()
+                ? \App\Support\Pages\HomepageSections::heroBlock($page)
+                : $page->blocks->first();
+
+            $heroOverlay = $heroBlock !== null
+                && $heroBlock->block_type === 'hero'
+                && filled($heroBlock->config['background_media_id'] ?? null);
         }
     @endphp
 

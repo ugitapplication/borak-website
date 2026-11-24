@@ -4,6 +4,7 @@ namespace App\Support\Blocks;
 
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Support\Pages\HomepageSections;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -61,9 +62,36 @@ final class BlockRenderer
         return new HtmlString($html);
     }
 
-    private function renderUncached(Page $page, ?Collection $blocks): HtmlString
+    /**
+     * Render the homepage's sections in the fixed registry order
+     * (HomepageSections), not the editor's block order.
+     *
+     * Persisted pages render through the same page cache as every other
+     * block page: the key changes on any block update, so toggling a
+     * section or editing its content can never serve stale HTML. Unsaved
+     * preview snapshots (a Page without an id) render uncached, like any
+     * explicit block set — caching them could serve one editor's draft
+     * to another request.
+     */
+    public function renderHomepage(Page $page): HtmlString
     {
-        $tree = $this->buildTree($page, $blocks);
+        $sections = HomepageSections::resolve($page);
+
+        if (! $page->exists) {
+            return $this->renderUncached($page, $sections, true);
+        }
+
+        $html = Cache::rememberForever(
+            $this->renderCache->keyFor($page),
+            fn (): string => (string) $this->renderUncached($page, $sections, true),
+        );
+
+        return new HtmlString($html);
+    }
+
+    private function renderUncached(Page $page, ?Collection $blocks, bool $preserveOrder = false): HtmlString
+    {
+        $tree = $this->buildTree($page, $blocks, $preserveOrder);
 
         $html = '';
 
@@ -81,10 +109,16 @@ final class BlockRenderer
     /**
      * Build a nested block tree indexed by root blocks.
      *
+     * Roots normally render in editor order (sort_order). When
+     * $preserveOrder is true the caller has already ordered the roots —
+     * the homepage's fixed section order — and re-sorting them here
+     * would undo it. Children inside a container always keep editor
+     * order either way.
+     *
      * @return Collection<int, PageBlock> Root blocks with children loaded via
      *                                    the `children` relationship (eager-loaded where possible).
      */
-    private function buildTree(Page $page, ?Collection $blocks): Collection
+    private function buildTree(Page $page, ?Collection $blocks, bool $preserveOrder = false): Collection
     {
         $source = $blocks ?? $page->blocks;
 
@@ -131,7 +165,7 @@ final class BlockRenderer
 
         $this->attachChildren($roots, $linked);
 
-        return $roots->sortBy('sort_order')->values();
+        return $preserveOrder ? $roots->values() : $roots->sortBy('sort_order')->values();
     }
 
     /**
