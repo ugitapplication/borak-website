@@ -1,90 +1,33 @@
-@php
-    use App\Models\ProjectCategory;
-    use App\Support\Projects\ProjectFilterService;
-    use Illuminate\Database\Eloquent\Builder;
+{{--
+    Property Search (Option A) — one input, solid, fully inside the hero.
 
-    $categories = ProjectCategory::query()
-        ->active()
-        ->whereHas('projects', static fn (Builder $query): Builder => $query->published())
-        ->ordered()
-        ->get();
-    $sizeOptions = ProjectFilterService::sizeOptions();
-    $statusOptions = ProjectFilterService::statusOptions();
-@endphp
-
-<section class="site-container relative z-10 -mt-12 pb-16 md:-mt-16 md:pb-24" data-block-uuid="{{ $block->uuid }}">
-    <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Search projects" class="search-glass grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-5 md:p-6">
-        <div>
-            <label for="search-{{ $block->uuid }}" class="block text-xs font-semibold tracking-[0.12em] text-muted uppercase">Search</label>
+    The bar is a single keyword input that sends visitors to the projects
+    listing; every other filter (type, location, size, status) lives on
+    that page. The section is pulled 64px up over the hero's bottom edge,
+    so the bar sits inside the hero with the next section tight below it.
+    Solid surface, no glass: the bar never pretends to be translucent.
+--}}
+<section class="site-container relative z-10 -mt-16 pb-6 md:pb-8" data-block-uuid="{{ $block->uuid }}">
+    <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Search projects" class="flex items-center gap-2 rounded-2xl border border-line bg-surface p-2 shadow-[0_20px_48px_-16px_rgb(20_20_20/0.30)] focus-within:border-accent">
+        <label for="search-{{ $block->uuid }}" class="sr-only">Search projects</label>
+        <span class="flex min-w-0 flex-1 items-center gap-3 px-3">
+            <svg class="h-5 w-5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+            </svg>
             <input
                 id="search-{{ $block->uuid }}"
                 name="search"
                 type="search"
-                placeholder="Name, address or area"
-                class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                placeholder="Search by name, area or location"
+                class="min-w-0 flex-1 border-0 bg-transparent px-0 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none"
             >
-        </div>
-
-        <div>
-            <label for="category-{{ $block->uuid }}" class="block text-xs font-semibold tracking-[0.12em] text-muted uppercase">Type</label>
-            <select
-                id="category-{{ $block->uuid }}"
-                name="category"
-                class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-                <option value="">All types</option>
-                @foreach ($categories as $category)
-                    <option value="{{ $category->slug }}">{{ $category->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label for="location-{{ $block->uuid }}" class="block text-xs font-semibold tracking-[0.12em] text-muted uppercase">Location</label>
-            <input
-                id="location-{{ $block->uuid }}"
-                name="location"
-                type="text"
-                placeholder="Area or city"
-                class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-        </div>
-
-        <div>
-            <label for="size-{{ $block->uuid }}" class="block text-xs font-semibold tracking-[0.12em] text-muted uppercase">Land size</label>
-            <select
-                id="size-{{ $block->uuid }}"
-                name="size"
-                class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-                <option value="">Any size</option>
-                @foreach ($sizeOptions as $value => $label)
-                    <option value="{{ $value }}">{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label for="status-{{ $block->uuid }}" class="block text-xs font-semibold tracking-[0.12em] text-muted uppercase">Status</label>
-            <select
-                id="status-{{ $block->uuid }}"
-                name="status"
-                class="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-                <option value="">All statuses</option>
-                @foreach ($statusOptions as $value => $label)
-                    <option value="{{ $value }}">{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div class="flex items-end sm:col-span-2 lg:col-span-5">
-            <button
-                type="submit"
-                class="inline-flex items-center gap-2 border border-accent bg-accent px-5 py-2.5 text-sm font-medium text-surface transition-colors hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-                Search projects
-            </button>
-        </div>
+        </span>
+        <button
+            type="submit"
+            class="shrink-0 border border-accent bg-accent px-5 py-2.5 text-sm font-medium text-surface transition-colors hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+            Search
+        </button>
     </form>
 </section>

@@ -7,14 +7,13 @@ use Filament\Support\Icons\Heroicon;
 
 /**
  * Property Search — a GET search form that sends visitors to the public
- * projects listing. Field names match ProjectFilterService exactly
- * (category, location, size, status, search). Options come from the
- * database — active categories with published projects, size bands and
- * statuses from the service — never from hard-coded lists. No price
- * field exists: prices are not shown or filtered on. The bar renders as
- * a floating glass panel overlapping the bottom of the hero, so it has
- * no heading: the heading/eyebrow keys stay in the rules and defaults
- * only so stored configs still validate.
+ * projects listing with a single keyword. The field name matches
+ * ProjectFilterService exactly (search); every other filter (category,
+ * location, size, status) lives on the results page, never on the
+ * homepage bar. No price field exists: prices are not shown or filtered
+ * on. The bar renders as one solid input row inside the hero's bottom
+ * edge, so it has no heading: the heading/eyebrow keys stay in the
+ * rules and defaults only so stored configs still validate.
  */
 final class PropertySearchBlock extends Block
 {
@@ -35,7 +34,7 @@ final class PropertySearchBlock extends Block
 
     public function description(): string
     {
-        return 'A glass search bar floating over the bottom of the hero, sending visitors to the projects listing.';
+        return 'A single search input inside the hero, sending visitors to the projects listing.';
     }
 
     public function icon(): Heroicon

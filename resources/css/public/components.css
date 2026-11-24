@@ -553,34 +553,3 @@
         transform: none;
     }
 }
-
-/*
- * Floating glass search bar (homepage, overlaps the hero's bottom edge).
- * Ivory at 82% + blur so the photo shows through while the form stays
- * readable. Solid on mobile and where backdrop-filter is unsupported —
- * over a small photo the blur muddies the contrast, and without blur the
- * translucent panel is not readable enough over a busy image.
- */
-.search-glass {
-    background: var(--color-surface);
-    background: color-mix(in srgb, var(--color-surface) 82%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(1.2);
-    backdrop-filter: blur(20px) saturate(1.2);
-    border: 1px solid rgb(255 255 255 / 0.55);
-    border-radius: 1rem;
-    box-shadow: 0 24px 48px -16px rgb(20 20 20 / 0.28);
-}
-
-@media (max-width: 767px) {
-    .search-glass {
-        background: var(--color-surface);
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-    }
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .search-glass {
-        background: var(--color-surface);
-    }
-}
