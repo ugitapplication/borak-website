@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Rules\ValidPageSlug;
 use App\Support\Blocks\Block;
 use App\Support\Blocks\BlockRegistry;
+use App\Support\Pages\HomepageSections;
 use App\Support\Permissions;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Builder;
@@ -117,7 +118,6 @@ class PageForm
                             ->maxItems(50)
                             ->addActionLabel('Add a section')
                             ->helperText(fn (Get $get): ?string => $isHomepage($get)
-                                ? 'Place the Hero section first — it provides the homepage’s main heading. Statistics are entered manually and must be verified. Project Grid only shows currently published projects, and the image picker lists public library images only.'
                                 : 'Each section is a part of the page. Turn a section off to hide it without deleting it.')
                             ->deleteAction(fn (Action $action) => $action->requiresConfirmation())
                             ->visible(fn (Get $get): bool => self::isBlocksMode($get))

@@ -264,3 +264,47 @@ if (overlay && menuOpenButton) {
         });
     });
 }
+
+/*
+ * Scroll reveal: block sections below the fold fade and rise into view as
+ * they enter the viewport (the reference design's Reveal). Every block
+ * section gets data-reveal except the first on the page, which is above
+ * the fold and already visible. Inner elements may carry their own
+ * data-reveal in the server markup (with a --reveal-delay for stagger).
+ * The html.js gate in <head> means the hidden state only applies when
+ * this script runs; without JS everything stays visible.
+ */
+if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+    const revealObserver = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        },
+        { threshold: 0.15, rootMargin: '0px 0px -8% 0px' },
+    );
+
+    document.querySelectorAll('main [data-block-uuid]').forEach((section, index) => {
+        if (index === 0) {
+            return;
+        }
+
+        // The search bar sits inside the hero's bottom edge, so it is
+        // part of the hero composition: it must be visible on load, not
+        // hidden until scrolled. Its peek above the fold is also below
+        // the observer's -8% root margin, so it would never reveal here.
+        if (section.querySelector('form[role="search"]') !== null) {
+            return;
+        }
+
+        section.setAttribute('data-reveal', '');
+        revealObserver.observe(section);
+    });
+
+    document.querySelectorAll('main [data-reveal]:not([data-block-uuid])').forEach((element) => {
+        revealObserver.observe(element);
+    });
+}

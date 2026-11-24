@@ -52,10 +52,15 @@ class HomepageSeeder extends Seeder
                     'cta_label' => 'Explore projects',
                     'cta_url' => '/projects',
                     'secondary_cta_label' => 'For landowners',
-                    'secondary_cta_url' => '/contact',
+                    'secondary_cta_url' => '/contact?purpose=landowner',
                     'spotlight_project_id' => null,
                     'align' => 'left',
                 ],
+            ],
+            [
+                'block_type' => 'property_search',
+                'label' => 'Search projects',
+                'config' => [],
             ],
             [
                 'block_type' => 'editorial',
@@ -93,6 +98,16 @@ class HomepageSeeder extends Seeder
                         ],
                     ],
                     'columns' => 3,
+                ],
+            ],
+            [
+                'block_type' => 'timeline',
+                'label' => 'Company history',
+                'config' => [
+                    'eyebrow' => 'Our history',
+                    'heading' => 'Milestones in our history',
+                    'intro' => 'Verified milestones in the company’s history.',
+                    'items' => [],
                 ],
             ],
             [

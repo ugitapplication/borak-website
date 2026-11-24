@@ -6,7 +6,6 @@ use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Project;
-use App\Models\ProjectCategory;
 use App\Support\Blocks\Block;
 use App\Support\Blocks\BlockRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -400,9 +399,6 @@ class Phase3BlocksTest extends TestCase
 
     public function test_property_search_form_posts_to_projects_route_without_a_price_field(): void
     {
-        $category = ProjectCategory::factory()->create(['name' => 'Residential', 'is_active' => true]);
-        Project::factory()->published()->create(['category_id' => $category->id]);
-
         $page = $this->makeBlocksPage([
             ['type' => 'property_search', 'config' => ['heading' => 'Find your home', 'eyebrow' => 'Search']],
         ]);
@@ -410,15 +406,21 @@ class Phase3BlocksTest extends TestCase
         $response = $this->get(route('pages.show', $page->slug))->assertOk();
 
         $this->assertStringContainsString('action="'.route('projects.index').'"', $response->getContent());
-        $this->assertStringContainsString('name="category"', $response->getContent());
-        $this->assertStringContainsString('name="location"', $response->getContent());
-        $this->assertStringContainsString('name="size"', $response->getContent());
-        $this->assertStringContainsString('name="status"', $response->getContent());
-        $this->assertStringContainsString('value="'.$category->slug.'"', $response->getContent());
+        $this->assertStringContainsString('name="search"', $response->getContent());
+        // The bar is the dark-glass variant, never the solid white one.
+        $this->assertStringContainsString('search-dark-glass', $response->getContent());
+        // The homepage bar is one input only: the other filters live on
+        // the projects listing page, never on the homepage.
+        $this->assertStringNotContainsString('name="category"', $response->getContent());
+        $this->assertStringNotContainsString('name="location"', $response->getContent());
+        $this->assertStringNotContainsString('name="size"', $response->getContent());
+        $this->assertStringNotContainsString('name="status"', $response->getContent());
         $this->assertStringNotContainsString('name="price"', $response->getContent());
         $this->assertStringNotContainsString('name="min_price"', $response->getContent());
         $this->assertStringNotContainsString('name="max_price"', $response->getContent());
-        $response->assertSeeText('Find your home');
+        // The bar shows no heading: a stored heading is accepted
+        // by validation but never rendered.
+        $response->assertDontSeeText('Find your home');
     }
 
     public function test_mortgage_calculator_renders_empty_inputs_and_labels_the_rate_as_an_assumption(): void

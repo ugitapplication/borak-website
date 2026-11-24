@@ -30,7 +30,12 @@ final class PageContentRenderer
             Page::CONTENT_TYPE_HTML => new HtmlString(
                 self::sanitizer()->sanitize((string) $page->content),
             ),
-            Page::CONTENT_TYPE_BLOCKS => app(BlockRenderer::class)->render($page),
+            // The homepage's sections render in the fixed order owned by
+            // HomepageSections, not the editor's block order. Every other
+            // block page keeps editor order.
+            Page::CONTENT_TYPE_BLOCKS => $page->isHomepage()
+                ? app(BlockRenderer::class)->renderHomepage($page)
+                : app(BlockRenderer::class)->render($page),
             default => new HtmlString(''),
         };
     }

@@ -244,6 +244,12 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
     items: [{ title: 'Add your first feature here.', description: null }],
     columns: 3,
   },
+  timeline: {
+    eyebrow: null,
+    heading: 'Our history.',
+    intro: null,
+    items: [],
+  },
   leadership_grid: {
     eyebrow: null,
     heading: 'Leadership',

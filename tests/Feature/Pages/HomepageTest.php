@@ -57,7 +57,9 @@ class HomepageTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Safe content.')
-            ->assertDontSee('<script>', false)
+            // The layout legitimately ships <script> tags (loader, Vite),
+            // so the needle is the malicious payload, not the tag itself.
+            ->assertDontSee('alert(1)', false)
             ->assertDontSee('javascript:', false);
     }
 
@@ -340,7 +342,7 @@ class HomepageTest extends TestCase
             ->assertActionHasUrl('homepage', route('filament.admin.resources.pages.edit', ['record' => $home]));
     }
 
-    public function test_blocks_homepage_renders_in_authored_order_without_the_article_or_featured_strip(): void
+    public function test_blocks_homepage_renders_in_fixed_section_order_without_the_article_or_featured_strip(): void
     {
         $this->makeHomepage([
             ['hero', $this->heroConfig('Homepage Hero Heading')],
@@ -357,9 +359,12 @@ class HomepageTest extends TestCase
 
         // The hero headline is split across two lines in the markup, so
         // its text is asserted as rendered text while the block order is
-        // asserted on the raw response.
+        // asserted on the raw response. The fixed sections (hero, then
+        // contact CTA) render in registry order; the statistics block is
+        // not a fixed section, so it appends after them even though the
+        // editor placed it between them.
         $response->assertSeeText('Homepage Hero Heading');
-        $response->assertSeeInOrder(['Hero Heading', 'Homepage Stat', 'Homepage CTA Marker']);
+        $response->assertSeeInOrder(['Hero Heading', 'Homepage CTA Marker', 'Homepage Stat']);
         $response->assertSee('page--home', false);
         $response->assertDontSee('page__header', false);
         $response->assertDontSee('page__excerpt', false);

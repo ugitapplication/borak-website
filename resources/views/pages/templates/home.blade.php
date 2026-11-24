@@ -6,9 +6,16 @@
     wrapper or the automatic featured strip. A Hero-first composition
     therefore produces the page's single main heading.
 
+    The section order is FIXED in code (App\Support\Pages\HomepageSections)
+    — Hero, Search, Company introduction, Featured projects, What the
+    company does, Company history, Leadership, Investor notice, Contact —
+    not the editor's block order. Content stays in admin: edit a section's
+    block, or turn it off with its "Visible on the page" toggle. A new
+    section is one registry line plus its block type; unregistered blocks
+    still render, appended after the fixed sections.
+
     HTML mode preserves the original article + featured strip for existing
-    content. Developers should not add homepage sections here; structure
-    belongs in the page builder.
+    content.
 --}}
 @if ($page->content_type === \App\Models\Page::CONTENT_TYPE_BLOCKS)
     @php
