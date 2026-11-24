@@ -553,3 +553,33 @@
         transform: none;
     }
 }
+
+/*
+ * Dark glass search bar (Emaar-style, inside the hero's bottom edge).
+ * The hero's own dark, translucent, so the photo shows through the
+ * blur; a hairline light border + inset top highlight define the edge
+ * over the dark photo, and a soft shadow lifts it off the image.
+ * Saturate keeps the blurred photo from reading as fog. Without
+ * backdrop-filter the fill goes near-opaque, so the bar stays readable.
+ */
+.search-dark-glass {
+    background: var(--color-surface-dark);
+    background: color-mix(in srgb, var(--color-surface-dark) 62%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+    border: 1px solid rgb(255 255 255 / 0.25);
+    box-shadow:
+        0 24px 48px -16px rgb(0 0 0 / 0.45),
+        inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.search-dark-glass:focus-within {
+    border-color: var(--color-accent);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .search-dark-glass {
+        background: var(--color-surface-dark);
+        background: color-mix(in srgb, var(--color-surface-dark) 88%, transparent);
+    }
+}

@@ -11,8 +11,9 @@ use Filament\Support\Icons\Heroicon;
  * ProjectFilterService exactly (search); every other filter (category,
  * location, size, status) lives on the results page, never on the
  * homepage bar. No price field exists: prices are not shown or filtered
- * on. The bar renders as one solid input row inside the hero's bottom
- * edge, so it has no heading: the heading/eyebrow keys stay in the
+ * on. The bar renders as one dark-glass input row inside the hero's
+ * bottom edge (Emaar-style: the hero's own dark, translucent, with a
+ * hairline light border), so it has no heading: the heading/eyebrow keys stay in the
  * rules and defaults only so stored configs still validate.
  */
 final class PropertySearchBlock extends Block
@@ -34,7 +35,7 @@ final class PropertySearchBlock extends Block
 
     public function description(): string
     {
-        return 'A single search input inside the hero, sending visitors to the projects listing.';
+        return 'A single dark-glass search input inside the hero, sending visitors to the projects listing.';
     }
 
     public function icon(): Heroicon

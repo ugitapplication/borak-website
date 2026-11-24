@@ -407,6 +407,8 @@ class Phase3BlocksTest extends TestCase
 
         $this->assertStringContainsString('action="'.route('projects.index').'"', $response->getContent());
         $this->assertStringContainsString('name="search"', $response->getContent());
+        // The bar is the dark-glass variant, never the solid white one.
+        $this->assertStringContainsString('search-dark-glass', $response->getContent());
         // The homepage bar is one input only: the other filters live on
         // the projects listing page, never on the homepage.
         $this->assertStringNotContainsString('name="category"', $response->getContent());
