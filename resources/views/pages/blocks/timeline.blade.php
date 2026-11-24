@@ -46,14 +46,16 @@
                 @endif
             </div>
 
-            <ol class="relative mt-12 space-y-10 border-l border-line pl-8 md:mt-16 md:pl-12">
+            <ol class="relative mt-12 space-y-10 pl-8 md:mt-16 md:pl-12" data-timeline>
+                <span class="timeline-track" aria-hidden="true"><span class="timeline-track__fill"></span></span>
+
                 @foreach ($items as $item)
                     <li
                         class="relative"
                         data-reveal
                         style="--reveal-delay: {{ $loop->index * 120 }}ms"
                     >
-                        <span class="absolute -left-8 top-2 h-2.5 w-2.5 rounded-full bg-brass-500 ring-4 ring-surface md:-left-12" aria-hidden="true"></span>
+                        <span class="timeline-dot absolute -left-8 top-2 h-2.5 w-2.5 rounded-full bg-brass-500 ring-4 ring-surface md:-left-12" aria-hidden="true"></span>
 
                         <p class="font-serif text-2xl leading-none text-brass-600 md:text-3xl">{{ $item['year'] }}</p>
                         <h3 class="mt-2 text-lg font-semibold text-ink">{{ $item['title'] }}</h3>

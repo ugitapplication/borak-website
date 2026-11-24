@@ -307,4 +307,55 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
     document.querySelectorAll('main [data-reveal]:not([data-block-uuid])').forEach((element) => {
         revealObserver.observe(element);
     });
+
+    // The premium motion utilities share the same observer: masked
+    // headline words, clip-revealing images and the timeline draw all
+    // reveal once, when they enter the viewport.
+    document.querySelectorAll('main [data-word-reveal], main [data-clip-reveal], main [data-timeline]').forEach((element) => {
+        revealObserver.observe(element);
+    });
+}
+
+/*
+ * Subtle parallax: [data-parallax] elements drift against the scroll
+ * (desktop fine pointers only). One rAF-throttled scroll listener for
+ * the whole page; elements outside the viewport are skipped. The inner
+ * element carries a 1.12 scale so the drift never exposes an edge.
+ */
+if (!prefersReducedMotion && window.matchMedia('(pointer: fine)').matches) {
+    const parallaxElements = Array.from(document.querySelectorAll('[data-parallax]'));
+
+    if (parallaxElements.length > 0) {
+        let parallaxTicking = false;
+
+        const updateParallax = () => {
+            parallaxTicking = false;
+
+            const viewportCenter = window.innerHeight / 2;
+
+            parallaxElements.forEach((element) => {
+                const rect = element.getBoundingClientRect();
+
+                if (rect.bottom < 0 || rect.top > window.innerHeight) {
+                    return;
+                }
+
+                const factor = Number.parseFloat(element.getAttribute('data-parallax') ?? '0.05') || 0.05;
+                const offset = (rect.top + rect.height / 2 - viewportCenter) * factor;
+
+                element.style.transform = `translateY(${offset.toFixed(1)}px) scale(1.12)`;
+            });
+        };
+
+        const scheduleParallax = () => {
+            if (!parallaxTicking) {
+                parallaxTicking = true;
+                requestAnimationFrame(updateParallax);
+            }
+        };
+
+        window.addEventListener('scroll', scheduleParallax, { passive: true });
+        window.addEventListener('resize', scheduleParallax);
+        updateParallax();
+    }
 }

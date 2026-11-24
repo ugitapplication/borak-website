@@ -13,28 +13,38 @@ use Illuminate\Support\Collection;
  * The homepage is a Page (slug `home`) whose content is managed in admin
  * through its blocks, but the order of its sections is NOT the editor's
  * block order: it is this registry. Each section takes the first enabled
- * block of its type; a section with no enabled block renders nothing.
- * Turning a section off is the block's "Visible on the page" toggle.
+ * block of its types, in listed order; a section with no enabled block
+ * renders nothing. Turning a section off is the block's "Visible on the
+ * page" toggle.
+ *
+ * The intro prefers the company_intro block and falls back to the legacy
+ * editorial block, so existing homepages keep rendering until an editor
+ * adds a company_intro block. History sits directly after the intro so
+ * the dates read as part of the introduction — and disabling the timeline
+ * block turns the dates off while the intro stands alone.
  *
  * Blocks of a type that is not a section (an editor's one-off, e.g. a
  * rich-text note) still render, appended after the fixed sections in
  * their editor order, so the fixed spine never locks an editor out of
- * adding content. A future section is one registry line plus its block
+ * adding content. A block whose type belongs to a section but was not
+ * picked (the legacy editorial intro once a company_intro block exists)
+ * is a dormant section candidate, not a one-off: it never renders as an
+ * appendage. A future section is one registry line plus its block
  * type — a landowners section, for example, needs a block type first;
  * the hero's "For landowners" button covers it until then.
  */
 final class HomepageSections
 {
     /**
-     * @var array<int, array{key: string, type: string, label: string}>
+     * @var array<int, array{key: string, type: string, types?: array<int, string>, label: string}>
      */
     public const SECTIONS = [
         ['key' => 'hero', 'type' => 'hero', 'label' => 'Hero'],
         ['key' => 'search', 'type' => 'property_search', 'label' => 'Search'],
-        ['key' => 'intro', 'type' => 'editorial', 'label' => 'Company introduction'],
+        ['key' => 'intro', 'type' => 'company_intro', 'types' => ['company_intro', 'editorial'], 'label' => 'Company introduction'],
+        ['key' => 'history', 'type' => 'timeline', 'label' => 'Company history'],
         ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
         ['key' => 'what_we_do', 'type' => 'feature_list', 'label' => 'What the company does'],
-        ['key' => 'history', 'type' => 'timeline', 'label' => 'Company history'],
         ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
         ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
         ['key' => 'contact', 'type' => 'cta', 'label' => 'Contact call to action'],
@@ -68,8 +78,23 @@ final class HomepageSections
         $picked = new Collection;
         $pickedUuids = [];
 
+        $sectionTypes = collect(self::SECTIONS)
+            ->flatMap(fn (array $section): array => $section['types'] ?? [$section['type']])
+            ->unique()
+            ->all();
+
         foreach (self::SECTIONS as $section) {
-            $block = $byType->get($section['type'])?->first();
+            $block = null;
+
+            foreach ($section['types'] ?? [$section['type']] as $type) {
+                $candidate = $byType->get($type)?->first();
+
+                if ($candidate instanceof PageBlock) {
+                    $block = $candidate;
+
+                    break;
+                }
+            }
 
             if ($block instanceof PageBlock) {
                 $picked->push($block);
@@ -93,7 +118,7 @@ final class HomepageSections
         }
 
         foreach ($enabled as $block) {
-            if (! isset($pickedUuids[$block->uuid])) {
+            if (! isset($pickedUuids[$block->uuid]) && ! in_array($block->block_type, $sectionTypes, true)) {
                 $picked->push($block);
             }
         }

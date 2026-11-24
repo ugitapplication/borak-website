@@ -91,8 +91,9 @@ class HomepageSectionsTest extends TestCase
             'Dhaka · Est. 1991 · A concern of Unique Group',
             'Search by name, area or location',
             'A company with a long history',
-            'Development and building materials',
+            // History sits directly after the intro, before Featured.
             'Milestones in our history',
+            'Development and building materials',
             'The people steering the company',
             'IPO application/preparation is in progress.',
             'Speak with the company',
@@ -132,6 +133,78 @@ class HomepageSectionsTest extends TestCase
             ->assertOk()
             ->assertSee('Dhaka · Est. 1991 · A concern of Unique Group')
             ->assertDontSee('A company with a long history');
+    }
+
+    /**
+     * The intro prefers the company_intro block over the legacy editorial
+     * block: with both enabled, the company intro renders and the dormant
+     * editorial never appears — not even appended after the fixed sections.
+     */
+    public function test_company_intro_is_preferred_over_the_legacy_editorial_intro(): void
+    {
+        $page = $this->createHomepage();
+        $this->addBlock($page, 'editorial', 0, [
+            'eyebrow' => 'Who we are',
+            'heading' => 'A company with a long history',
+            'body' => '<p>BORAK was incorporated on 18 August 1991.</p>',
+            'media_id' => null,
+            'media_position' => 'right',
+            'cta_label' => 'Read the company profile',
+            'cta_url' => '/company',
+            'tone' => 'default',
+        ]);
+        $this->addBlock($page, 'company_intro', 1, [
+            'eyebrow' => 'Who we are',
+            'heading' => 'Building Dhaka since 1991.',
+            'body' => '<p>BORAK was incorporated on 18 August 1991.</p>',
+            'media_id' => null,
+            'secondary_media_id' => null,
+            'image_label' => 'Est. 1991 · Dhaka',
+            'primary_cta_label' => 'Read our story',
+            'primary_cta_url' => '/company',
+            'secondary_cta_label' => 'Speak with our team',
+            'secondary_cta_url' => '/contact',
+        ]);
+        $this->addBlock($page, 'hero', 2, $this->heroConfig());
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeText('Building Dhaka since 1991.')
+            ->assertDontSee('A company with a long history');
+    }
+
+    /**
+     * The dates are the timeline block's job: disabling it turns the
+     * dates off while the intro stands alone, with no code change.
+     */
+    public function test_disabling_the_timeline_turns_the_dates_off_while_the_intro_stays(): void
+    {
+        $page = $this->createHomepage();
+        $this->addBlock($page, 'hero', 0, $this->heroConfig());
+        $this->addBlock($page, 'company_intro', 1, [
+            'eyebrow' => 'Who we are',
+            'heading' => 'Building Dhaka since 1991.',
+            'body' => '<p>BORAK was incorporated on 18 August 1991.</p>',
+            'media_id' => null,
+            'secondary_media_id' => null,
+            'image_label' => 'Est. 1991 · Dhaka',
+            'primary_cta_label' => 'Read our story',
+            'primary_cta_url' => '/company',
+            'secondary_cta_label' => 'Speak with our team',
+            'secondary_cta_url' => '/contact',
+        ]);
+        $this->addBlock($page, 'timeline', 2, [
+            'eyebrow' => 'Our history',
+            'heading' => 'Milestones in our history',
+            'intro' => 'Verified milestones.',
+            'items' => [['year' => '1991', 'title' => 'Incorporated', 'description' => null]],
+        ], false);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeText('Building Dhaka since 1991.')
+            ->assertDontSee('Milestones in our history')
+            ->assertDontSee('Incorporated');
     }
 
     /**
