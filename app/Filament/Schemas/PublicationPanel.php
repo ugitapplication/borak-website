@@ -29,8 +29,8 @@ final class PublicationPanel
      */
     public static function section(Model $record): Section
     {
-        return Section::make('Publishing status')
-            ->description('The saved state of this record. Publish or unpublish it from the actions at the top of the page.')
+        return Section::make('Saved state')
+            ->description('What visitors see right now. Change it in Publishing below.')
             ->columnSpanFull()
             ->schema([
                 Placeholder::make('publishing_status')
@@ -46,7 +46,7 @@ final class PublicationPanel
                     ->label('Publication')
                     ->content(fn (): string => self::readinessLabel($record)),
             ])
-            ->columns(2);
+            ->columns(4);
     }
 
     /**
@@ -70,7 +70,16 @@ final class PublicationPanel
             return $record->isApproved() ? 'Approved' : 'Awaiting approval';
         }
 
-        return app(ReviewStatusResolver::class)->forRecord($record)['label'];
+        $summary = app(ReviewStatusResolver::class)->forRecord($record);
+
+        // An approval sticks to the exact content it was given on. Once
+        // the content changes, the panel must say so plainly instead of
+        // still showing "Approved" for content nobody approved.
+        if ($summary['status'] === ReviewStatusResolver::APPROVED && ! $summary['current']) {
+            return 'Approval outdated — the content changed since approval.';
+        }
+
+        return $summary['label'];
     }
 
     /**

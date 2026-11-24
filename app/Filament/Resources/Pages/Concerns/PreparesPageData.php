@@ -431,6 +431,16 @@ trait PreparesPageData
         $willBePublished = $candidate->status === PageStatus::Published;
         $willBeScheduled = $candidate->status === PageStatus::Scheduled;
 
+        // The homepage is the front door of the site: once it is live, it
+        // must stay published. Taking it down serves the bare fallback page
+        // to every visitor. A homepage that has never been published yet
+        // can still be saved as a draft while it is being built.
+        if ($original?->isHomepage() && ($wasPublished || $wasScheduled) && ! $willBePublished) {
+            throw ValidationException::withMessages([
+                'data.status' => 'The homepage must stay published — it is the front door of the site. Edit its content instead of taking it down.',
+            ]);
+        }
+
         $wasExposed = $wasPublished || $wasScheduled;
         $willBeExposed = $willBePublished || $willBeScheduled;
 

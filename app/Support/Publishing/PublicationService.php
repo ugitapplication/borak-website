@@ -104,6 +104,15 @@ final class PublicationService
     {
         Gate::authorize('unpublish', $record);
 
+        // The homepage can never be taken down: unpublishing it serves
+        // the bare fallback page to every visitor. The action is hidden
+        // for the homepage, and this is the safety net for any other path.
+        if ($record instanceof Page && $record->isHomepage()) {
+            throw ValidationException::withMessages([
+                'status' => 'The homepage must stay published — it is the front door of the site.',
+            ]);
+        }
+
         $this->transition($record, false, $actor);
     }
 

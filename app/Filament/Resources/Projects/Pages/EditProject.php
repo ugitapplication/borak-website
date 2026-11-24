@@ -218,16 +218,21 @@ class EditProject extends EditRecord
                     $this->syncProjectAmenities($record);
                     $this->syncProjectProgress($record, $actor);
 
-                    $newRevision = app(ContentRevisionRecorder::class)->record($record, $actor, null, ContentRevision::ORIGIN_SAVE);
+                    app(ContentRevisionRecorder::class)->record($record, $actor, null, ContentRevision::ORIGIN_SAVE);
 
                     $willBeExposed = $record->publication_status === PublicationStatus::Published
                         || $record->publication_status === PublicationStatus::Scheduled;
                     $wasExposed = in_array($beforeStatus, [PublicationStatus::Published->value, PublicationStatus::Scheduled->value], true);
 
-                    // A content edit that keeps the record exposed must re-check
-                    // approval eligibility; otherwise unapproved live content can
-                    // remain or newly be exposed.
-                    if ($willBeExposed && (! $wasExposed || $newRevision !== null)) {
+                    // The approval gate runs only when this save newly
+                    // exposes the record (draft → published/scheduled). An
+                    // edit to a record that is already live saves normally:
+                    // the new revision is recorded and the approval turns
+                    // stale until it is approved again, but the editor is
+                    // never blocked from saving their work. Gating every
+                    // edit on the approved fingerprint made a published
+                    // record uneditable.
+                    if ($willBeExposed && ! $wasExposed) {
                         app(ReviewIntegrity::class)->assertPublishable($record, 'data.content');
                     }
 

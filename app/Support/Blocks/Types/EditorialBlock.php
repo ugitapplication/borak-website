@@ -90,7 +90,7 @@ final class EditorialBlock extends Block
                 ->plugins([MediaImagePlugin::make()])
                 ->helperText('Images are picked from the Media Library; only public images are allowed.')
                 ->columnSpanFull(),
-            $this->publicImageSelect('media_id', 'Supporting image')
+            $this->mediaPicker('media_id', 'Supporting image')
                 ->columnSpanFull(),
             Select::make('media_position')
                 ->label('Image position')

@@ -169,7 +169,7 @@ class PublicationActionsTest extends TestCase
         $this->actingAs($manager);
 
         Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
-            ->assertSee('Publishing status')
+            ->assertSee('Saved state')
             ->assertSee('Ready to publish');
     }
 
@@ -181,18 +181,18 @@ class PublicationActionsTest extends TestCase
         $this->actingAs($manager);
 
         Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
-            ->assertSee('Publishing status')
+            ->assertSee('Saved state')
             ->assertSee('Blocked: Add a short description before publishing.');
     }
 
-    public function test_create_page_does_not_show_the_publishing_status_panel(): void
+    public function test_create_page_does_not_show_the_saved_state_panel(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
 
         $this->actingAs($manager);
 
         Livewire::test(CreateProject::class)
-            ->assertDontSee('Publishing status');
+            ->assertDontSee('Saved state');
     }
 
     public function test_unpublish_action_is_labelled_unpublish_on_every_list(): void
