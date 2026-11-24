@@ -17,6 +17,7 @@ use Filament\Forms\Components\Builder\Block as BuilderBlock;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -42,10 +43,12 @@ class PageForm
             || $get('slug') === Page::homeSlug();
 
         return $schema
+            ->columns(3)
             ->components([
                 ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Section::make('Content')
                     ->description('The page title, public address, and body content.')
+                    ->columnSpan(2)
                     ->schema([
                         TextInput::make('title')
                             ->required()
@@ -83,6 +86,11 @@ class PageForm
                             ->native(false)
                             ->live()
                             ->helperText('Switching modes never deletes the other mode’s content — both are kept.')
+                            // The homepage is always built from sections; the
+                            // mode switch is a developer setting that does
+                            // not belong in front of the editor here.
+                            ->visible(fn (): bool => ! $isHomepageRecord)
+                            ->dehydrated(fn (): bool => ! $isHomepageRecord)
                             ->columnSpanFull(),
                         Textarea::make('excerpt')
                             ->rows(3)
@@ -102,39 +110,50 @@ class PageForm
                             ->dehydrated(fn (Get $get): bool => self::isHtmlMode($get))
                             ->columnSpanFull(),
                         Builder::make('blocks')
-                            ->label('Blocks')
+                            ->label('Sections on this page')
                             ->blocks(self::blockComponents())
                             ->collapsible()
                             ->cloneable()
                             ->maxItems(50)
-                            ->addActionLabel('Add block')
+                            ->addActionLabel('Add a section')
                             ->helperText(fn (Get $get): ?string => $isHomepage($get)
-                                ? 'Place the Hero block first — it provides the homepage’s main heading. Statistics are entered manually and must be verified. Project Grid only shows currently published projects, and the media picker lists public library images only.'
-                                : null)
+                                ? 'Place the Hero section first — it provides the homepage’s main heading. Statistics are entered manually and must be verified. Project Grid only shows currently published projects, and the image picker lists public library images only.'
+                                : 'Each section is a part of the page. Turn a section off to hide it without deleting it.')
                             ->deleteAction(fn (Action $action) => $action->requiresConfirmation())
                             ->visible(fn (Get $get): bool => self::isBlocksMode($get))
                             ->dehydrated(fn (Get $get): bool => self::isBlocksMode($get))
                             ->columnSpanFull(),
                         Placeholder::make('blocks_empty_hint')
                             ->hiddenLabel()
-                            ->content('No blocks yet. Use “Add block” to start building this page.')
+                            ->content('No sections yet. Use “Add a section” to start building this page.')
                             ->visible(fn (Get $get): bool => self::isBlocksMode($get)
                                 && count((array) ($get('blocks') ?? [])) === 0)
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
                 Section::make('Publishing')
-                    ->description('Drafts stay private. Scheduled pages go live automatically at the chosen time. Publishing makes the page available at its public URL.')
+                    ->description('Who can see this page, and when it goes live.')
+                    ->columnSpan(1)
                     ->schema([
-                        Select::make('status')
-                            ->options(fn (): array => self::publishOptions())
+                        Radio::make('status')
+                            ->label('Status')
+                            ->options(fn (): array => self::publishOptions($record))
+                            ->descriptions([
+                                PageStatus::Draft->value => 'Only you can see it. Visitors keep seeing the live page.',
+                                PageStatus::Published->value => 'Everyone can see it at the public URL.',
+                                PageStatus::Scheduled->value => 'Goes live automatically at the time you choose below.',
+                            ])
+                            ->disableOptionWhen(function (string $value) use ($record, $isHomepageRecord): bool {
+                                return ! in_array($value, self::allowedStatuses($record, $isHomepageRecord), true);
+                            })
                             ->default(PageStatus::Draft->value)
                             ->required()
-                            ->native(false)
                             ->live()
-                            ->helperText(fn (): string => self::canPublish()
-                                ? 'Publish only when the page is complete, or schedule it for later.'
-                                : 'You can save drafts. A user with publish permission must publish or schedule the page.'),
+                            ->helperText(fn (): string => match (true) {
+                                $isHomepageRecord => 'The homepage must stay published — it is the front door of the site.',
+                                ! self::canPublish() => 'You can save drafts. A user with publish permission must publish or schedule the page.',
+                                default => 'Publish only when the page is complete, or schedule it for later.',
+                            }),
                         DateTimePicker::make('scheduled_for')
                             ->label('Publish at')
                             ->seconds(false)
@@ -152,9 +171,13 @@ class PageForm
                             ->dehydrated(fn (Get $get): bool => ! $isHomepage($get))
                             ->helperText('Controls the public rendering layout.'),
                     ])
-                    ->columns(2),
+                    ->columns(1),
                 Section::make('SEO')
                     ->description('Optional metadata used by search engines and social previews.')
+                    ->columnSpanFull()
+                    // Breathing room above the sticky save bar, so the last
+                    // field can always be scrolled fully into view.
+                    ->extraAttributes(['class' => 'pb-24'])
                     ->schema([
                         TextInput::make('meta_title')
                             ->maxLength(60)
@@ -252,15 +275,49 @@ class PageForm
     }
 
     /**
+     * The statuses the editor may choose. The current status is always
+     * shown (disabled when it cannot be chosen), so the field never
+     * renders with nothing selected.
+     *
      * @return array<string, string>
      */
-    private static function publishOptions(): array
+    private static function publishOptions(?Page $record = null): array
     {
-        if (self::canPublish()) {
-            return PageStatus::options();
+        $options = self::canPublish()
+            ? PageStatus::options()
+            : [PageStatus::Draft->value => PageStatus::Draft->label()];
+
+        if ($record !== null && ! array_key_exists($record->status->value, $options)) {
+            $options = [$record->status->value => $record->status->label()] + $options;
         }
 
-        return [PageStatus::Draft->value => PageStatus::Draft->label()];
+        return $options;
+    }
+
+    /**
+     * The statuses the editor is actually allowed to pick. A live
+     * homepage can never be taken down; a homepage that has never been
+     * published yet can still be a draft while it is being built.
+     * Without publish permission the only move is staying a draft (or
+     * keeping the current status, shown disabled).
+     *
+     * @return array<int, string>
+     */
+    private static function allowedStatuses(?Page $record, bool $isHomepageRecord): array
+    {
+        if ($isHomepageRecord && $record !== null && in_array($record->status, [PageStatus::Published, PageStatus::Scheduled], true)) {
+            return [PageStatus::Published->value];
+        }
+
+        if (self::canPublish()) {
+            return [PageStatus::Draft->value, PageStatus::Published->value, PageStatus::Scheduled->value];
+        }
+
+        if ($record !== null && $record->status !== PageStatus::Draft) {
+            return [$record->status->value];
+        }
+
+        return [PageStatus::Draft->value];
     }
 
     private static function canPublish(): bool

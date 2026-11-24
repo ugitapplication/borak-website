@@ -12,6 +12,7 @@ use App\Models\ContentRevision;
 use App\Models\Media;
 use App\Models\Person;
 use App\Support\Publishing\ScheduledPublisher;
+use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewService;
 use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Roles;
@@ -158,6 +159,43 @@ class PersonManagementTest extends TestCase
         $this->assertSame(ContentRevision::ORIGIN_SAVE, $revision->origin);
         $this->assertSame('Updated Name', $revision->snapshot['fields']['name']);
         $this->assertSame('executive', $revision->snapshot['fields']['leadership_type']);
+    }
+
+    /**
+     * Regression test for the save bug (see the project test): an edit to
+     * a published, approved leadership record saves; the approval turns
+     * stale until it is approved again.
+     */
+    public function test_editing_a_published_approved_leadership_record_saves_the_edit(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $person = Person::factory()->draft()->create([
+            'name' => 'Original Name',
+            'publication_status' => PublicationStatus::Draft,
+        ]);
+        app(ContentRevisionRecorder::class)->record($person, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($person, $author, 'Please review the verified biography.');
+        app(ReviewService::class)->approve($person, $manager, 'Verified.');
+        $person->forceFill([
+            'publication_status' => PublicationStatus::Published,
+            'published_at' => now(),
+        ])->save();
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
+            ->fillForm([
+                'name' => 'Updated Name',
+                'publication_status' => PublicationStatus::Published->value,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $person->refresh();
+        $this->assertSame('Updated Name', $person->name);
+        $this->assertSame(PublicationStatus::Published, $person->publication_status);
+        $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($person));
     }
 
     public function test_review_approval_is_required_before_a_leadership_record_can_publish(): void

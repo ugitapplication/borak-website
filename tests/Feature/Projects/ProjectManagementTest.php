@@ -11,6 +11,7 @@ use App\Models\ContentRevision;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\User;
+use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewService;
 use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Roles;
@@ -371,6 +372,45 @@ class ProjectManagementTest extends TestCase
         $this->actingAs($editor);
 
         $this->get('/admin/projects/'.$project->getKey().'/edit')->assertForbidden();
+    }
+
+    /**
+     * Regression test for the save bug: editing a published project that
+     * had been approved could never be saved, because the approval gate
+     * ran on every edit and rolled the whole save back. Saving an edit to
+     * a live project must work; the approval turns stale until it is
+     * approved again.
+     */
+    public function test_editing_a_published_approved_project_saves_the_edit(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $project = $this->createProject([
+            'name' => 'Original Project',
+            'short_description' => 'Ready to go live.',
+        ]);
+        app(ContentRevisionRecorder::class)->record($project, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($project, $author);
+        app(ReviewService::class)->approve($project, $manager);
+        $project->forceFill([
+            'publication_status' => PublicationStatus::Published,
+            'published_at' => now(),
+        ])->save();
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->fillForm([
+                'name' => 'Edited Project',
+                'publication_status' => PublicationStatus::Published->value,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $project->refresh();
+        $this->assertSame('Edited Project', $project->name);
+        $this->assertSame(PublicationStatus::Published, $project->publication_status);
+        $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($project));
     }
 
     public function test_editor_can_update_a_draft_project(): void

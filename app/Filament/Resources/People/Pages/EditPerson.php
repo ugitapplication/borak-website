@@ -124,7 +124,7 @@ class EditPerson extends EditRecord
             /** @var Person $record */
             $record = parent::handleRecordUpdate($record, $data);
 
-            $newRevision = app(ContentRevisionRecorder::class)->record(
+            app(ContentRevisionRecorder::class)->record(
                 $record,
                 $actor,
                 null,
@@ -135,7 +135,12 @@ class EditPerson extends EditRecord
                 || $record->publication_status === PublicationStatus::Scheduled;
             $wasExposed = in_array($beforeStatus, [PublicationStatus::Published->value, PublicationStatus::Scheduled->value], true);
 
-            if ($willBeExposed && (! $wasExposed || $newRevision !== null)) {
+            // The approval gate runs only when this save newly exposes the
+            // record (draft → published/scheduled). An edit to a record
+            // that is already live saves normally; the approval turns stale
+            // until it is approved again. Gating every edit on the approved
+            // fingerprint made a published record uneditable.
+            if ($willBeExposed && ! $wasExposed) {
                 app(ReviewIntegrity::class)->assertPublishable($record, 'data.name');
             }
 

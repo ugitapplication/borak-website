@@ -99,7 +99,7 @@ final class HeroBlock extends Block
                 ->maxLength(500)
                 ->helperText('Keep it empty for the premium hero: eyebrow, headline and buttons only.')
                 ->columnSpanFull(),
-            $this->publicImageSelect('background_media_id', 'Background image')
+            $this->mediaPicker('background_media_id', 'Background image')
                 ->columnSpanFull(),
             TextInput::make('cta_label')
                 ->label('Button label')

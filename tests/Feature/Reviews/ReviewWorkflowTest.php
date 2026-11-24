@@ -431,7 +431,14 @@ class ReviewWorkflowTest extends TestCase
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
     }
 
-    public function test_published_reviewed_record_edit_blocked_when_unapproved(): void
+    /**
+     * An edit to a published page that was approved saves normally: the
+     * approval sticks to the exact content it was given on, so the edit
+     * records a new revision and the approval turns stale until the page
+     * is approved again. The gate only blocks a page going public, never
+     * an editor saving their work on a page that is already live.
+     */
+    public function test_published_reviewed_record_edit_saves_but_invalidates_the_approval(): void
     {
         $author = $this->userWithRole(Roles::EDITOR);
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
@@ -458,7 +465,7 @@ class ReviewWorkflowTest extends TestCase
         $beforeCount = $page->revisions()->count();
         $beforePubEvents = $page->publicationEvents()->count();
 
-        // Now edit content while staying Published: must be rejected.
+        // Now edit content while staying Published: the save succeeds.
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
             ->fillForm([
                 'title' => 'Y',
@@ -469,13 +476,14 @@ class ReviewWorkflowTest extends TestCase
                 'template' => 'default',
             ])
             ->call('save')
-            ->assertHasFormErrors(['content']);
+            ->assertHasNoFormErrors();
 
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
-        $this->assertSame('<p>Original</p>', $page->content);
-        $this->assertSame($beforeCount, $page->revisions()->count());
+        $this->assertSame('<p>Changed live content</p>', $page->content);
+        $this->assertSame($beforeCount + 1, $page->revisions()->count());
         $this->assertSame($beforePubEvents, $page->publicationEvents()->count());
+        $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page));
     }
 
     public function test_draft_reviewed_record_edit_allowed(): void
@@ -560,7 +568,11 @@ class ReviewWorkflowTest extends TestCase
         $this->assertSame('<p>Updated</p>', $page->content);
     }
 
-    public function test_published_homepage_edit_cannot_bypass_approval(): void
+    /**
+     * Editing the published homepage saves normally (see the record test
+     * above): the approval turns stale, and the homepage stays published.
+     */
+    public function test_published_homepage_edit_saves_but_invalidates_the_approval(): void
     {
         $author = $this->userWithRole(Roles::EDITOR);
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
@@ -604,13 +616,14 @@ class ReviewWorkflowTest extends TestCase
                 'template' => 'default',
             ])
             ->call('save')
-            ->assertHasFormErrors(['content']);
+            ->assertHasNoFormErrors();
 
         $home->refresh();
-        $this->assertSame('<p>Original homepage</p>', $home->content);
+        $this->assertSame('<p>Changed live homepage</p>', $home->content);
         $this->assertSame(PageStatus::Published, $home->status);
-        $this->assertSame($beforeRevisions, $home->revisions()->count());
+        $this->assertSame($beforeRevisions + 1, $home->revisions()->count());
         $this->assertSame($beforeEvents, $home->publicationEvents()->count());
+        $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($home));
     }
 
     public function test_scheduler_does_not_publish_an_unapproved_homepage(): void
