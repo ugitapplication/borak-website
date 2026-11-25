@@ -1,6 +1,10 @@
 {{--
     What the company does — the feature list as a scroll-stepped stage.
 
+    The section is the homepage's dark chapter: a deep navy band (the
+    logo blue, deepened) between the light sections around it, in both
+    its stage and panel renderings.
+
     On large screens, with two or more items and motion allowed, the
     section becomes a tall stage: the stage sticks while the visitor
     scrolls, and each service takes the stage in turn — photograph
@@ -48,17 +52,17 @@
 @endphp
 
 @if ($count > 0)
-    <section class="border-t border-line bg-surface text-ink" data-block-uuid="{{ $block->uuid }}">
+    <section class="bg-surface-dark text-on-dark" data-block-uuid="{{ $block->uuid }}">
         <div id="wwd-header-{{ $block->uuid }}" class="site-container pt-16 md:pt-24">
             <div class="max-w-3xl" data-reveal>
                 @if (filled($config['eyebrow'] ?? null))
-                    <p class="u-eyebrow">{{ $config['eyebrow'] }}</p>
+                    <p class="u-eyebrow u-eyebrow--on-dark">{{ $config['eyebrow'] }}</p>
                 @endif
 
-                <h2 class="mt-4 font-serif text-display font-normal text-balance text-ink">{{ $config['heading'] }}</h2>
+                <h2 class="mt-4 font-serif text-display font-normal text-balance text-on-dark">{{ $config['heading'] }}</h2>
 
                 @if (filled($config['intro'] ?? null))
-                    <p class="mt-4 max-w-2xl text-lede leading-relaxed text-muted">{{ $config['intro'] }}</p>
+                    <p class="mt-4 max-w-2xl text-lede leading-relaxed text-on-dark-muted">{{ $config['intro'] }}</p>
                 @endif
             </div>
         </div>
@@ -68,20 +72,20 @@
             @if ($count === 1)
                 @php $item = $items->first(); @endphp
                 <article class="mt-12 grid items-center gap-10 lg:grid-cols-2" data-reveal>
-                    <div class="aspect-[16/10] overflow-hidden bg-surface-subtle">
+                    <div class="aspect-[16/10] overflow-hidden bg-white/5">
                         @if ($item['media'])
                             <x-ui.image :media="$item['media']" :alt="$item['media']->displayAlt() ?? ''" sizes="(max-width: 1024px) 100vw, 50vw" class="h-full w-full object-cover" />
                         @else
-                            <span class="flex h-full items-center justify-center px-6 text-center text-sm font-semibold tracking-[0.22em] text-muted uppercase">{{ $companyName }}</span>
+                            <span class="flex h-full items-center justify-center px-6 text-center text-sm font-semibold tracking-[0.22em] text-on-dark-muted uppercase">{{ $companyName }}</span>
                         @endif
                     </div>
                     <div>
-                        <h3 class="font-serif text-[1.9rem] leading-tight text-ink">{{ $item['title'] }}</h3>
+                        <h3 class="font-serif text-[1.9rem] leading-tight text-on-dark">{{ $item['title'] }}</h3>
                         @if (filled($item['description'] ?? null))
-                            <p class="mt-3 leading-relaxed text-muted">{{ $item['description'] }}</p>
+                            <p class="mt-3 leading-relaxed text-on-dark-muted">{{ $item['description'] }}</p>
                         @endif
                         @if ($item['has_link'])
-                            <a href="{{ $item['link_url'] }}" class="link-line cta-arrow mt-5 text-[15px] font-medium text-ink">
+                            <a href="{{ $item['link_url'] }}" class="link-line cta-arrow mt-5 text-[15px] font-medium text-on-dark">
                                 {{ $item['link_label'] }}
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
                             </a>
@@ -100,20 +104,20 @@
                              the stacked photograph card. --}}
                         <article class="min-w-0" data-reveal @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif>
                             <div class="flex items-start gap-4 sm:block">
-                                <div class="group h-[104px] w-[104px] flex-none overflow-hidden bg-surface-subtle sm:aspect-[16/10] sm:h-auto sm:w-full">
+                                <div class="group h-[104px] w-[104px] flex-none overflow-hidden bg-white/5 sm:aspect-[16/10] sm:h-auto sm:w-full">
                                     @if ($item['media'])
                                         <x-ui.image :media="$item['media']" :alt="$item['media']->displayAlt() ?? ''" sizes="(max-width: 640px) 104px, (max-width: 1024px) 50vw, 33vw" class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
                                     @else
-                                        <span class="flex h-full items-center justify-center px-3 text-center text-[11px] font-semibold tracking-[0.22em] text-muted uppercase sm:px-6 sm:text-sm">{{ $companyName }}</span>
+                                        <span class="flex h-full items-center justify-center px-3 text-center text-[11px] font-semibold tracking-[0.22em] text-on-dark-muted uppercase sm:px-6 sm:text-sm">{{ $companyName }}</span>
                                     @endif
                                 </div>
-                                <h3 class="min-w-0 pt-1 font-serif text-[1.35rem] leading-snug text-ink sm:mt-5 sm:pt-0 sm:text-[1.45rem]">{{ $item['title'] }}</h3>
+                                <h3 class="min-w-0 pt-1 font-serif text-[1.35rem] leading-snug text-on-dark sm:mt-5 sm:pt-0 sm:text-[1.45rem]">{{ $item['title'] }}</h3>
                             </div>
                             @if (filled($item['description'] ?? null))
-                                <p class="mt-3 text-[15px] leading-relaxed text-muted">{{ $item['description'] }}</p>
+                                <p class="mt-3 text-[15px] leading-relaxed text-on-dark-muted">{{ $item['description'] }}</p>
                             @endif
                             @if ($item['has_link'])
-                                <a href="{{ $item['link_url'] }}" class="link-line cta-arrow mt-3 text-[15px] font-medium text-ink">
+                                <a href="{{ $item['link_url'] }}" class="link-line cta-arrow mt-3 text-[15px] font-medium text-on-dark">
                                     {{ $item['link_label'] }}
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
                                 </a>
@@ -138,19 +142,19 @@
                         <div class="site-container pt-24 lg:pt-28" aria-hidden="true">
                             <div class="max-w-3xl">
                                 @if (filled($config['eyebrow'] ?? null))
-                                    <p class="u-eyebrow">{{ $config['eyebrow'] }}</p>
+                                    <p class="u-eyebrow u-eyebrow--on-dark">{{ $config['eyebrow'] }}</p>
                                 @endif
 
-                                <p class="mt-4 font-serif text-display font-normal text-balance text-ink">{{ $config['heading'] }}</p>
+                                <p class="mt-4 font-serif text-display font-normal text-balance text-on-dark">{{ $config['heading'] }}</p>
 
                                 @if (filled($config['intro'] ?? null))
-                                    <p class="mt-4 max-w-2xl text-lede leading-relaxed text-muted">{{ $config['intro'] }}</p>
+                                    <p class="mt-4 max-w-2xl text-lede leading-relaxed text-on-dark-muted">{{ $config['intro'] }}</p>
                                 @endif
                             </div>
                         </div>
 
                         <div class="site-container grid w-full flex-1 items-center gap-10 pb-20 lg:grid-cols-2 lg:gap-16">
-                        <div class="relative aspect-[4/3] overflow-hidden bg-surface-subtle">
+                        <div class="relative aspect-[4/3] overflow-hidden bg-white/5">
                             @foreach ($items as $item)
                                 <div
                                     data-stage-media
@@ -159,7 +163,7 @@
                                     @if ($item['media'])
                                         <x-ui.image :media="$item['media']" :alt="$item['media']->displayAlt() ?? ''" sizes="50vw" class="h-full w-full object-cover" />
                                     @else
-                                        <span class="flex h-full items-center justify-center px-6 text-center text-sm font-semibold tracking-[0.22em] text-muted uppercase">{{ $companyName }}</span>
+                                        <span class="flex h-full items-center justify-center px-6 text-center text-sm font-semibold tracking-[0.22em] text-on-dark-muted uppercase">{{ $companyName }}</span>
                                     @endif
                                 </div>
                             @endforeach
@@ -172,12 +176,12 @@
                                         data-stage-copy
                                         class="col-start-1 row-start-1 transition-all duration-500 ease-out {{ $loop->first ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0' }}"
                                     >
-                                        <h3 class="font-serif text-[2.1rem] leading-tight text-balance text-ink">{{ $item['title'] }}</h3>
+                                        <h3 class="font-serif text-[2.1rem] leading-tight text-balance text-on-dark">{{ $item['title'] }}</h3>
                                         @if (filled($item['description'] ?? null))
-                                            <p class="mt-4 max-w-md text-lede leading-relaxed text-muted">{{ $item['description'] }}</p>
+                                            <p class="mt-4 max-w-md text-lede leading-relaxed text-on-dark-muted">{{ $item['description'] }}</p>
                                         @endif
                                         @if ($item['has_link'])
-                                            <a href="{{ $item['link_url'] }}" class="link-line cta-arrow mt-6 text-[15px] font-medium text-ink">
+                                            <a href="{{ $item['link_url'] }}" class="link-line cta-arrow mt-6 text-[15px] font-medium text-on-dark">
                                                 {{ $item['link_label'] }}
                                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
                                             </a>
@@ -186,8 +190,8 @@
                                 @endforeach
                             </div>
 
-                            <div class="mt-12 h-px w-full max-w-md bg-line" aria-hidden="true">
-                                <span data-stage-progress class="block h-px origin-left bg-brand-500" style="transform: scaleX(0)"></span>
+                            <div class="mt-12 h-px w-full max-w-md bg-white/15" aria-hidden="true">
+                                <span data-stage-progress class="block h-px origin-left bg-brand-300" style="transform: scaleX(0)"></span>
                             </div>
                         </div>
                         </div>
