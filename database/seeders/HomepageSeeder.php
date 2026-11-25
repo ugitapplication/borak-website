@@ -96,6 +96,21 @@ class HomepageSeeder extends Seeder
                 ],
             ],
             [
+                'block_type' => 'project_grid',
+                'label' => 'Featured projects',
+                'config' => [
+                    'source' => 'featured',
+                    'eyebrow' => 'Featured projects',
+                    'heading' => 'Signature developments',
+                    'limit' => 6,
+                    'show_excerpt' => false,
+                    'show_filters' => true,
+                    'show_view_all' => true,
+                    'view_all_label' => 'View all projects',
+                    'view_all_url' => '/projects',
+                ],
+            ],
+            [
                 'block_type' => 'feature_list',
                 'label' => 'What the company does',
                 'config' => [
