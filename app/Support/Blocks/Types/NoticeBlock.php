@@ -49,7 +49,7 @@ final class NoticeBlock extends Block
         return [
             'eyebrow' => null,
             'body' => 'Add an important notice here.',
-            'tone' => 'brass',
+            'tone' => 'brand',
             'cta_label' => null,
             'cta_url' => null,
         ];
@@ -60,7 +60,7 @@ final class NoticeBlock extends Block
         return [
             'eyebrow' => ['nullable', 'string', 'max:120'],
             'body' => ['required', 'string', 'max:600'],
-            'tone' => ['required', 'string', Rule::in(['brass', 'info', 'dark'])],
+            'tone' => ['required', 'string', Rule::in(['brand', 'info', 'dark'])],
             'cta_label' => ['nullable', 'string', 'max:60'],
             'cta_url' => ['nullable', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
         ];
@@ -80,8 +80,8 @@ final class NoticeBlock extends Block
                 ->columnSpanFull(),
             Select::make('tone')
                 ->label('Tone')
-                ->options(['brass' => 'Brass', 'info' => 'Information', 'dark' => 'Dark'])
-                ->default('brass')
+                ->options(['brand' => 'Brand', 'info' => 'Information', 'dark' => 'Dark'])
+                ->default('brand')
                 ->native(false)
                 ->required(),
             TextInput::make('cta_label')

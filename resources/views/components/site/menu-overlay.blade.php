@@ -61,7 +61,7 @@
                                     <span class="w-5 text-[10px] tracking-[0.3em] text-on-dark/35">0{{ $index + 1 }}</span>
 
                                     <a href="{{ $item->resolvedUrl() }}" class="group flex min-w-0 flex-1 items-center gap-4 py-1.5" data-menu-close-link>
-                                        <span class="font-serif text-[2.5rem] leading-[0.95] tracking-[-0.01em] transition-colors duration-300 group-hover:text-brass-300 sm:text-[3.4rem] lg:text-[4rem]">{{ $item->label }}</span>
+                                        <span class="font-serif text-[2.5rem] leading-[0.95] tracking-[-0.01em] transition-colors duration-300 group-hover:text-brand-300 sm:text-[3.4rem] lg:text-[4rem]">{{ $item->label }}</span>
                                         <svg class="hidden shrink-0 translate-y-1 opacity-0 transition-all duration-500 ease-out-expo group-hover:translate-y-0 group-hover:opacity-100 sm:block" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                             <path d="M7 17 17 7M8 7h9v9" />
                                         </svg>

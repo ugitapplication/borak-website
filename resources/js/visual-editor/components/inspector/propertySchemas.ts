@@ -95,7 +95,7 @@ const SHARED = {
     label: 'Tone',
     type: 'select' as const,
     options: [
-      { label: 'Brass', value: 'brass' },
+      { label: 'Brand', value: 'brand' },
       { label: 'Information', value: 'info' },
       { label: 'Dark', value: 'dark' },
     ],
@@ -296,7 +296,7 @@ export const PROPERTY_SCHEMAS: Record<string, PropertyField[]> = {
     },
     SHARED.media_id,
     SHARED.media_position,
-    // Editorial tone is default/subtle/dark in PHP — not the brass/info/dark
+    // Editorial tone is default/subtle/dark in PHP — not the brand/info/dark
     // set the notice block uses.
     {
       key: 'tone',

@@ -55,8 +55,8 @@
 }
 
 .field__control:focus {
-    border-color: var(--color-brass-500);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brass-300) 45%, transparent);
+    border-color: var(--color-brand-500);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand-300) 45%, transparent);
     outline: none;
 }
 

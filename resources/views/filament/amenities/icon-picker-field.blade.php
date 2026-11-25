@@ -46,11 +46,11 @@
     },
 }">
     <style>
-        .amicon { --am-line: #e4e7ec; --am-ink: #1d2430; --am-muted: #5b6472; --am-accent: #1d4ed8; --am-bg: #fff; }
+        .amicon { --am-line: #e4e1dc; --am-ink: #231f20; --am-muted: #77706f; --am-accent: #0f298f; --am-bg: #fff; }
         .amicon [x-cloak] { display: none !important; }
         .amicon-trigger { display: inline-flex; align-items: center; gap: .5rem; width: 100%; border: 1px solid var(--am-line); border-radius: .375rem; background: var(--am-bg); padding: .45rem .6rem; font-size: .8rem; color: var(--am-ink); cursor: pointer; text-align: left; }
         .amicon-trigger:hover { background: #f9fafb; }
-        .amicon-trigger svg { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; color: #9a6b2f; }
+        .amicon-trigger svg { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; color: #0F298F; }
         .amicon-trigger img { width: 1.5rem; height: 1.5rem; flex: 0 0 auto; border-radius: .25rem; object-fit: cover; }
         .amicon-trigger-placeholder { color: var(--am-muted); }
         .amicon-trigger-note { margin-left: auto; font-size: .65rem; color: var(--am-muted); white-space: nowrap; }
@@ -69,7 +69,7 @@
         .amicon-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .6rem; }
         .amicon-icon-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; border: 1px solid var(--am-line); border-radius: .5rem; background: #fff; padding: .7rem .4rem .55rem; cursor: pointer; font-size: .68rem; color: var(--am-ink); }
         .amicon-icon-card:hover { background: #f9fafb; }
-        .amicon-icon-card svg { width: 1.5rem; height: 1.5rem; color: #9a6b2f; }
+        .amicon-icon-card svg { width: 1.5rem; height: 1.5rem; color: #0F298F; }
         .amicon-icon-card-selected { border-color: var(--am-accent); box-shadow: 0 0 0 1px var(--am-accent); }
         .amicon-check { position: absolute; top: .3rem; right: .3rem; width: 1.2rem; height: 1.2rem; border-radius: 9999px; background: var(--am-accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: .7rem; }
         .amicon-library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .6rem; }

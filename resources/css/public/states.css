@@ -152,7 +152,7 @@
 }
 
 .error-page__code {
-    color: var(--color-brass-600);
+    color: var(--color-brand-600);
     font-size: var(--text-kicker);
     font-weight: 600;
     letter-spacing: var(--text-kicker--letter-spacing);

@@ -18,7 +18,7 @@
 
 .u-eyebrow--on-dark,
 .kicker--on-dark {
-    color: var(--color-brass-200);
+    color: var(--color-brand-200);
 }
 
 .lede {
@@ -111,11 +111,11 @@
 }
 
 .prose li::marker {
-    color: var(--color-brass-500);
+    color: var(--color-brand-500);
 }
 
 .prose a {
-    color: var(--color-brass-700);
+    color: var(--color-brand-700);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -131,7 +131,7 @@
 }
 
 .prose blockquote {
-    border-left: 2px solid var(--color-brass-400);
+    border-left: 2px solid var(--color-brand-400);
     color: var(--color-muted);
     font-family: var(--font-serif);
     font-size: 1.25rem;

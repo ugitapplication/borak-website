@@ -210,7 +210,7 @@ html.js [data-clip-reveal].is-visible img {
 }
 
 /* Company intro image dressing (Arena left column): an ivory label chip
-   overlapping the main image's top-left corner, a thin brass rule down
+   overlapping the main image's top-left corner, a thin brand rule down
    the image column's left edge, a caption inside the image at the
    bottom-left, and a note with a short gold rule below the image. The
    chip and the caption fade in with the image (the figure's
@@ -222,7 +222,7 @@ html.js [data-clip-reveal].is-visible img {
     bottom: 0;
     left: -0.75rem;
     width: 1px;
-    background: var(--color-brass-500);
+    background: var(--color-brand-500);
 }
 
 .intro-media__label {
@@ -287,7 +287,7 @@ html.js figure[data-clip-reveal].is-visible .intro-media__caption {
     flex: none;
     width: 2rem;
     height: 1px;
-    background: var(--color-brass-500);
+    background: var(--color-brand-500);
 }
 
 /* Right column: the eyebrow carries a short gold rule and the section
@@ -303,13 +303,13 @@ html.js figure[data-clip-reveal].is-visible .intro-media__caption {
     flex: none;
     width: 2rem;
     height: 1px;
-    background: var(--color-brass-500);
+    background: var(--color-brand-500);
 }
 
 .intro-statement {
     margin-top: 2rem;
     padding-left: 1.25rem;
-    border-left: 2px solid var(--color-brass-500);
+    border-left: 2px solid var(--color-brand-500);
     color: var(--color-ink);
     font-family: var(--font-serif);
     font-size: 1.375rem;
@@ -332,7 +332,7 @@ html.js figure[data-clip-reveal].is-visible .intro-media__caption {
     transform: translate(2px, -2px);
 }
 
-/* Timeline draw: a brass line grows down the rail when the list enters
+/* Timeline draw: a brand line grows down the rail when the list enters
    view, and each dot pops in sequence (staggered by --reveal-delay). */
 .timeline-track {
     position: absolute;
@@ -346,7 +346,7 @@ html.js figure[data-clip-reveal].is-visible .intro-media__caption {
 .timeline-track__fill {
     display: block;
     height: 100%;
-    background: var(--color-brass-500);
+    background: var(--color-brand-500);
     transform: scaleY(0);
     transform-origin: top;
     transition: transform 1.4s var(--ease-out-expo);
@@ -387,7 +387,7 @@ html.js [data-reveal].is-visible .timeline-dot {
 
     /* One consistent keyboard ring across the whole site/panel. */
     :focus-visible {
-        outline: 2px solid var(--color-brass-600);
+        outline: 2px solid var(--color-brand-600);
         outline-offset: 2px;
         border-radius: 2px;
     }

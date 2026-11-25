@@ -21,12 +21,12 @@ return [
 
     /*
      * Brand colours. The CSS side is canonical — see
-     * resources/css/design-system/tokens.css (--color-brass-500 and the
-     * --color-brass-* scale). These PHP values exist only so server-side
+     * resources/css/design-system/tokens.css (--color-brand-500 and the
+     * --color-brand-* scale). These PHP values exist only so server-side
      * code (e.g. the Filament panel) never hard-codes a brand hex.
      */
     'brand' => [
-        'primary' => '#9a6b2f',
+        'primary' => '#0F298F',
         'gray' => 'stone',
     ],
 ];

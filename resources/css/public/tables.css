@@ -46,7 +46,7 @@
 }
 
 .table tbody tr:hover {
-    background-color: color-mix(in oklab, var(--color-brass-50) 60%, var(--color-table-stripe));
+    background-color: color-mix(in oklab, var(--color-brand-50) 60%, var(--color-table-stripe));
 }
 
 .table tfoot :is(th, td) {

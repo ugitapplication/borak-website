@@ -131,7 +131,7 @@
                     type="checkbox"
                     value="1"
                     required
-                    class="h-4 w-4 accent-[#9a6b2f]"
+                    class="h-4 w-4 accent-[#0F298F]"
                 >
                 <label for="enquiry-consent" class="ml-2 text-sm text-ink">I agree to be contacted about this enquiry.</label>
                 @error('consent')
