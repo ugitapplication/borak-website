@@ -73,8 +73,9 @@ class LeadershipMessageTest extends TestCase
 
         $response->assertSeeText('Message from the Chairperson');
         $response->assertSeeText('Message from the Managing Director');
-        // The second row flips its portrait to the right.
-        $response->assertSee('lg:order-2', false);
+        // Only the second row flips its portrait to the right; the
+        // first leader always stands at the left.
+        $this->assertSame(1, substr_count($response->getContent(), 'lg:order-2'));
         $response->assertSee('lg:col-span-4', false);
     }
 

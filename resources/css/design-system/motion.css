@@ -641,6 +641,12 @@ html.js [data-reveal].is-visible .timeline-dot {
     animation: leader-overlay-in 700ms var(--ease-in-out-quart) both;
 }
 
+/* Closing reverses the reveal: the stage clips back up before the
+   dialog is actually closed by the script, so leaving never snaps. */
+.leader-dialog.is-closing {
+    animation: leader-overlay-out 500ms var(--ease-in-out-quart) both;
+}
+
 .leader-dialog__item {
     opacity: 0;
 }
@@ -657,6 +663,16 @@ html.js [data-reveal].is-visible .timeline-dot {
 
     to {
         clip-path: inset(0 0 0% 0);
+    }
+}
+
+@keyframes leader-overlay-out {
+    from {
+        clip-path: inset(0 0 0% 0);
+    }
+
+    to {
+        clip-path: inset(0 0 100% 0);
     }
 }
 

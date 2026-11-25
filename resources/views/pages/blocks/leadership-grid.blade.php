@@ -60,7 +60,7 @@
                 @php
                     $hasMessage = filled($person->message);
                     $excerpt = $person->messageExcerpt();
-                    $flip = ! $single && $loop->odd;
+                    $flip = ! $single && $loop->even;
                     $photoUrl = $person->photoUrl('medium');
                 @endphp
 
@@ -126,41 +126,46 @@
                     >
                         <div class="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-5 md:px-10 xl:px-14">
                             <div class="flex h-16 shrink-0 items-center justify-between md:h-20">
-                                <div class="flex items-center gap-4">
-                                    @if ($photoUrl !== null)
-                                        <img src="{{ $person->photoUrl('thumb') }}" alt="" width="44" height="44" class="h-11 w-11 shrink-0 object-cover" loading="lazy" decoding="async">
-                                    @endif
-                                    <div>
-                                        <p id="leader-message-title-{{ $person->id }}" class="font-serif text-lg leading-tight text-on-dark">{{ $person->name }}</p>
-                                        <p class="text-[13px] text-on-dark-muted">{{ $person->position_title }}</p>
-                                    </div>
+                                <div>
+                                    <p id="leader-message-title-{{ $person->id }}" class="font-serif text-lg leading-tight text-on-dark">{{ $person->name }}</p>
+                                    <p class="text-[13px] text-on-dark-muted">{{ $person->position_title }}</p>
                                 </div>
-                                <form method="dialog">
-                                    <button type="submit" class="group flex cursor-pointer items-center gap-3 text-on-dark" aria-label="Close message">
-                                        <span class="hidden text-[11px] font-semibold tracking-[0.22em] uppercase sm:block">Close</span>
-                                        <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 transition-colors group-hover:bg-white/10">
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
-                                        </span>
-                                    </button>
-                                </form>
+                                <button type="button" class="group flex cursor-pointer items-center gap-3 text-on-dark" aria-label="Close message" data-message-close>
+                                    <span class="hidden text-[11px] font-semibold tracking-[0.22em] uppercase sm:block">Close</span>
+                                    <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 transition-colors group-hover:bg-white/10">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                                    </span>
+                                </button>
                             </div>
 
                             <div class="mx-auto w-full max-w-3xl flex-1 py-12 md:py-16">
-                                <p class="u-eyebrow u-eyebrow--on-dark leader-dialog__item" style="--leader-delay: 150ms">Message from the {{ $person->position_title }}</p>
+                                {{-- The portrait stands at the head of the
+                                     letter, centred and large — a thumbnail
+                                     in the bar above read as an avatar, not
+                                     as the author of a formal message. --}}
+                                <div class="leader-dialog__item mx-auto aspect-[4/5] w-48 overflow-hidden bg-white/5 md:w-56" style="--leader-delay: 120ms">
+                                    @if ($photoUrl !== null)
+                                        <img src="{{ $photoUrl }}" alt="{{ $person->photoAltText() }}" class="h-full w-full object-cover" loading="lazy" decoding="async">
+                                    @else
+                                        <span class="flex h-full items-center justify-center font-serif text-6xl text-on-dark-muted" aria-hidden="true">{{ $person->initials() }}</span>
+                                    @endif
+                                </div>
+
+                                <p class="u-eyebrow u-eyebrow--on-dark leader-dialog__item mt-10 text-center" style="--leader-delay: 200ms">Message from the {{ $person->position_title }}</p>
 
                                 @if (filled($person->quote))
-                                    <blockquote class="leader-dialog__item mt-6 font-serif text-[2rem] leading-snug text-balance text-on-dark md:text-[2.5rem]" style="--leader-delay: 230ms">
+                                    <blockquote class="leader-dialog__item mt-6 text-center font-serif text-[2rem] leading-snug text-balance text-on-dark md:text-[2.5rem]" style="--leader-delay: 280ms">
                                         &ldquo;{{ $person->quote }}&rdquo;
                                     </blockquote>
                                 @endif
 
-                                <div class="leader-dialog__item mt-8 space-y-4 leading-[1.85] text-on-dark/85" style="--leader-delay: 310ms">
+                                <div class="leader-dialog__item mt-8 space-y-4 leading-[1.85] text-on-dark/85" style="--leader-delay: 360ms">
                                     @foreach ($person->messageParagraphs() as $paragraph)
                                         <p>{{ $paragraph }}</p>
                                     @endforeach
                                 </div>
 
-                                <div class="leader-dialog__item mt-10 border-t border-white/15 pt-6" style="--leader-delay: 390ms">
+                                <div class="leader-dialog__item mt-10 border-t border-white/15 pt-6 text-center" style="--leader-delay: 440ms">
                                     <p class="font-serif text-xl text-on-dark">{{ $person->name }}</p>
                                     <p class="mt-1 text-sm text-on-dark-muted">{{ $person->position_title }}</p>
                                 </div>
@@ -186,8 +191,41 @@
                 });
 
                 section.querySelectorAll('dialog').forEach(function (dialog) {
+                    var closing = false;
+
+                    // Closing plays the reveal in reverse before the
+                    // dialog actually closes, so leaving never snaps.
+                    function closeDialog() {
+                        if (closing) { return; }
+                        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                            dialog.close();
+                            return;
+                        }
+                        closing = true;
+                        dialog.classList.add('is-closing');
+                        var finished = false;
+                        function finish() {
+                            if (finished) { return; }
+                            finished = true;
+                            dialog.classList.remove('is-closing');
+                            closing = false;
+                            dialog.close();
+                        }
+                        dialog.addEventListener('animationend', function (event) {
+                            if (event.target === dialog) { finish(); }
+                        }, { once: true });
+                        window.setTimeout(finish, 560);
+                    }
+
+                    dialog.addEventListener('cancel', function (event) {
+                        event.preventDefault();
+                        closeDialog();
+                    });
                     dialog.addEventListener('click', function (event) {
-                        if (event.target === dialog) { dialog.close(); }
+                        if (event.target === dialog) { closeDialog(); }
+                    });
+                    dialog.querySelectorAll('[data-message-close]').forEach(function (button) {
+                        button.addEventListener('click', closeDialog);
                     });
                 });
             })();
