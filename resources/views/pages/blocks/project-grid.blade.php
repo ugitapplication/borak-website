@@ -5,7 +5,7 @@
     (Concord, Navana): portrait, photograph-led cards in one row inside
     the site container, on desktop and mobile alike. It is a true
     carousel, not a scrollable strip: a clipped viewport, and the track
-    glides sideways under it by arrow buttons and swipe; when more
+    glides sideways under it by arrow buttons, drag and swipe; when more
     projects are featured than fit, it advances slowly on its own —
     pausing on hover or touch, stopping for good once the visitor moves
     it themselves, and never moving for visitors who prefer reduced
@@ -97,7 +97,7 @@
                 </div>
             @endif
 
-            <div class="mt-10 overflow-hidden" id="featured-viewport-{{ $block->uuid }}">
+            <div class="mt-10 cursor-grab overflow-hidden select-none [touch-action:pan-y] active:cursor-grabbing" id="featured-viewport-{{ $block->uuid }}">
                 <div
                     id="featured-track-{{ $block->uuid }}"
                     class="flex gap-5 transition-transform duration-700 will-change-transform [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]"
@@ -205,22 +205,48 @@
                     section.addEventListener('focusout', function () { hovering = false; });
                 }
 
-                viewport.addEventListener('pointerdown', function () { userStopped = true; stop(); });
-
-                var touchX = null;
+                // Dragging: press and pull, mouse or touch. The track
+                // follows the pointer with its glide switched off, then
+                // settles on the nearest card when released. A real drag
+                // swallows the click that follows it, so a pull never
+                // opens a project by accident.
+                var dragX = null;
+                var dragStartOffset = 0;
+                var dragMoved = false;
                 var suppressClick = false;
-                viewport.addEventListener('touchstart', function (event) {
-                    touchX = event.changedTouches[0].clientX;
+
+                viewport.addEventListener('pointerdown', function (event) {
+                    userStopped = true;
+                    stop();
+                    dragX = event.clientX;
+                    dragStartOffset = offset;
+                    dragMoved = false;
+                    track.style.transition = 'none';
+                });
+
+                window.addEventListener('pointermove', function (event) {
+                    if (dragX === null) { return; }
+                    var delta = dragX - event.clientX;
+                    if (Math.abs(delta) > 6) { dragMoved = true; }
+                    offset = Math.min(Math.max(dragStartOffset + delta, 0), maxOffset());
+                    track.style.transform = 'translateX(' + (-offset) + 'px)';
+                    paintArrows();
                 }, { passive: true });
-                viewport.addEventListener('touchend', function (event) {
-                    if (touchX === null) { return; }
-                    var delta = touchX - event.changedTouches[0].clientX;
-                    if (Math.abs(delta) > 40) {
+
+                function endDrag() {
+                    if (dragX === null) { return; }
+                    dragX = null;
+                    track.style.transition = '';
+                    if (dragMoved) {
                         suppressClick = true;
-                        go(delta > 0 ? 1 : -1);
+                        offset = Math.round(offset / stepSize()) * stepSize();
                     }
-                    touchX = null;
-                }, { passive: true });
+                    apply();
+                }
+
+                window.addEventListener('pointerup', endDrag);
+                window.addEventListener('pointercancel', endDrag);
+                viewport.addEventListener('dragstart', function (event) { event.preventDefault(); });
                 viewport.addEventListener('click', function (event) {
                     if (suppressClick) {
                         event.preventDefault();
