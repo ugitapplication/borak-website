@@ -154,7 +154,7 @@ class HomepageSeeder extends Seeder
                     'heading' => 'The people steering the company',
                     'intro' => 'Board and executive records appear here once they are verified and published.',
                     'type' => 'all',
-                    'limit' => 4,
+                    'limit' => 2,
                     'show_link' => true,
                 ],
             ],

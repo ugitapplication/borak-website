@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 /**
  * A leadership record shown in the controlled leadership module.
@@ -30,6 +31,8 @@ class Person extends Model
         'position_title',
         'leadership_type',
         'bio',
+        'quote',
+        'message',
         'photo_media_id',
         'display_order',
         'publication_status',
@@ -179,6 +182,41 @@ class Person extends Model
         }
 
         return $this->name;
+    }
+
+    /**
+     * The message split into paragraphs, in order. Messages are stored
+     * as plain text; blank lines separate paragraphs.
+     *
+     * @return array<int, string>
+     */
+    public function messageParagraphs(): array
+    {
+        if (! filled($this->message)) {
+            return [];
+        }
+
+        $paragraphs = preg_split('/\R\s*\R/', trim((string) $this->message)) ?: [];
+
+        return array_values(array_filter(array_map(
+            static fn (string $paragraph): string => trim($paragraph),
+            $paragraphs,
+        )));
+    }
+
+    /**
+     * The homepage teaser for the message: its first paragraph, or the
+     * biography's opening when no message has been published yet.
+     */
+    public function messageExcerpt(int $limit = 320): ?string
+    {
+        $paragraphs = $this->messageParagraphs();
+
+        if ($paragraphs !== []) {
+            return Str::limit($paragraphs[0], $limit);
+        }
+
+        return filled($this->bio) ? Str::limit((string) $this->bio, $limit) : null;
     }
 
     public function initials(): string
