@@ -167,6 +167,7 @@ class HomepageSeeder extends Seeder
                 'block_type' => 'cta',
                 'label' => 'Contact call to action',
                 'config' => [
+                    'eyebrow' => 'Contact',
                     'heading' => 'Speak with the company',
                     'description' => 'For company and project enquiries, contact the BORAK team.',
                     'button_label' => 'Contact us',
