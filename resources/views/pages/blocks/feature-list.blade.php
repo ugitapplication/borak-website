@@ -91,26 +91,33 @@
             @else
                 <div class="mt-12 grid gap-x-10 gap-y-12 {{ $gridClass }}">
                     @foreach ($items as $item)
-                        <article class="flex gap-5 sm:block" data-reveal @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif>
-                            <div class="group aspect-[4/5] w-[38%] shrink-0 overflow-hidden bg-surface-subtle sm:aspect-[16/10] sm:w-full">
-                                @if ($item['media'])
-                                    <x-ui.image :media="$item['media']" :alt="$item['media']->displayAlt() ?? ''" sizes="(max-width: 640px) 40vw, (max-width: 1024px) 50vw, 33vw" class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
-                                @else
-                                    <span class="flex h-full items-center justify-center px-4 text-center text-xs font-semibold tracking-[0.22em] text-muted uppercase sm:px-6 sm:text-sm">{{ $companyName }}</span>
-                                @endif
+                        {{-- Mobile is an editorial list item, not a shrunken
+                             panel: a fixed-size thumbnail and the title sit
+                             side by side, and the description runs the full
+                             width underneath — a narrow text column beside
+                             a photograph collapses under real, paragraph-
+                             length descriptions. From sm up the panel is
+                             the stacked photograph card. --}}
+                        <article class="min-w-0" data-reveal @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif>
+                            <div class="flex items-start gap-4 sm:block">
+                                <div class="group h-[104px] w-[104px] flex-none overflow-hidden bg-surface-subtle sm:aspect-[16/10] sm:h-auto sm:w-full">
+                                    @if ($item['media'])
+                                        <x-ui.image :media="$item['media']" :alt="$item['media']->displayAlt() ?? ''" sizes="(max-width: 640px) 104px, (max-width: 1024px) 50vw, 33vw" class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
+                                    @else
+                                        <span class="flex h-full items-center justify-center px-3 text-center text-[11px] font-semibold tracking-[0.22em] text-muted uppercase sm:px-6 sm:text-sm">{{ $companyName }}</span>
+                                    @endif
+                                </div>
+                                <h3 class="min-w-0 pt-1 font-serif text-[1.35rem] leading-snug text-ink sm:mt-5 sm:pt-0 sm:text-[1.45rem]">{{ $item['title'] }}</h3>
                             </div>
-                            <div class="min-w-0 sm:mt-5">
-                                <h3 class="font-serif text-[1.3rem] leading-snug text-ink sm:text-[1.45rem]">{{ $item['title'] }}</h3>
-                                @if (filled($item['description'] ?? null))
-                                    <p class="mt-2 text-[15px] leading-relaxed text-muted">{{ $item['description'] }}</p>
-                                @endif
-                                @if ($item['has_link'])
-                                    <a href="{{ $item['link_url'] }}" class="link-line cta-arrow mt-3 text-[15px] font-medium text-ink">
-                                        {{ $item['link_label'] }}
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
-                                    </a>
-                                @endif
-                            </div>
+                            @if (filled($item['description'] ?? null))
+                                <p class="mt-3 text-[15px] leading-relaxed text-muted">{{ $item['description'] }}</p>
+                            @endif
+                            @if ($item['has_link'])
+                                <a href="{{ $item['link_url'] }}" class="link-line cta-arrow mt-3 text-[15px] font-medium text-ink">
+                                    {{ $item['link_label'] }}
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                                </a>
+                            @endif
                         </article>
                     @endforeach
                 </div>
