@@ -26,6 +26,7 @@ use App\Support\Blocks\Types\MapBlock;
 use App\Support\Blocks\Types\MortgageCalculatorBlock;
 use App\Support\Blocks\Types\NoticeBlock;
 use App\Support\Blocks\Types\ProjectGridBlock;
+use App\Support\Blocks\Types\ProjectMapBlock;
 use App\Support\Blocks\Types\PropertySearchBlock;
 use App\Support\Blocks\Types\QuoteBlock;
 use App\Support\Blocks\Types\RichTextBlock;
@@ -72,6 +73,7 @@ class BlockRegistryTest extends TestCase
             'property_search' => PropertySearchBlock::class,
             'mortgage_calculator' => MortgageCalculatorBlock::class,
             'faq' => FaqBlock::class,
+            'project_map' => ProjectMapBlock::class,
         ];
 
         $this->assertSame(array_keys($expected), array_keys($registry->all()));

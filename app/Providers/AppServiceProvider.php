@@ -51,6 +51,7 @@ use App\Support\Blocks\Types\MapBlock;
 use App\Support\Blocks\Types\MortgageCalculatorBlock;
 use App\Support\Blocks\Types\NoticeBlock;
 use App\Support\Blocks\Types\ProjectGridBlock;
+use App\Support\Blocks\Types\ProjectMapBlock;
 use App\Support\Blocks\Types\PropertySearchBlock;
 use App\Support\Blocks\Types\QuoteBlock;
 use App\Support\Blocks\Types\RichTextBlock;
@@ -107,6 +108,7 @@ class AppServiceProvider extends ServiceProvider
             new MortgageCalculatorBlock,
             new FaqBlock,
             new TimelineBlock,
+            new ProjectMapBlock,
         ]));
     }
 

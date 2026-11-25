@@ -1,0 +1,187 @@
+{{--
+    Project locations — every published project with coordinates on a
+    Google Map (the JS API, keyed from site settings).
+
+    The map loads lazily when the section approaches the viewport and
+    uses cooperative gestures, so it never traps the page scroll.
+    Pins are the brand blue; a pin's popup carries the project's
+    cover, name, location, status and page link. Without an API key —
+    or without JavaScript — the same projects render as a location
+    list, and with no located projects the section renders nothing.
+--}}
+@php
+    use App\Models\Media;
+
+    $projects = \App\Models\Project::query()
+        ->published()
+        ->whereNotNull('latitude')
+        ->whereNotNull('longitude')
+        ->with('coverReference.media')
+        ->orderBy('display_order')
+        ->orderBy('name')
+        ->get();
+
+    $apiKey = app(\App\Support\Settings\SettingsService::class)->googleMapsApiKey();
+    $mediaUrls = app(\App\Support\Media\MediaUrlResolver::class);
+
+    $markers = $projects->map(function (\App\Models\Project $project) use ($mediaUrls) {
+        $cover = $project->coverReference?->media;
+        $cover = $cover instanceof Media && $cover->isPublic() && $cover->isImage() ? $cover : null;
+
+        return [
+            'name' => $project->name,
+            'lat' => (float) $project->latitude,
+            'lng' => (float) $project->longitude,
+            'location' => $project->locationSummary(),
+            'status' => $project->project_status?->label(),
+            'url' => $project->publicUrl(),
+            'cover' => $cover !== null ? $mediaUrls->url($cover, 'thumb') : null,
+            'mapsUrl' => filled($project->google_maps_url)
+                ? $project->google_maps_url
+                : 'https://www.google.com/maps?q='.(float) $project->latitude.','.(float) $project->longitude,
+        ];
+    })->values();
+@endphp
+
+@if ($projects->isNotEmpty())
+    <section class="site-container py-16 md:py-24" data-block-uuid="{{ $block->uuid }}">
+        <div class="flex flex-wrap items-end justify-between gap-6" data-reveal>
+            <div class="max-w-2xl">
+                @if (filled($config['eyebrow'] ?? null))
+                    <p class="u-eyebrow">{{ $config['eyebrow'] }}</p>
+                @endif
+
+                <h2 class="mt-3 font-serif text-display font-normal text-balance text-ink">
+                    {{ $config['heading'] }}
+                </h2>
+
+                @if (filled($config['intro'] ?? null))
+                    <p class="mt-4 max-w-xl text-lg leading-8 text-muted">{{ $config['intro'] }}</p>
+                @endif
+            </div>
+
+            <p class="text-sm text-muted">{{ $projects->count() }} {{ Str::plural('project', $projects->count()) }} on the map</p>
+        </div>
+
+        @if (filled($apiKey))
+            <div class="mt-10" data-reveal>
+                <div
+                    id="project-map-{{ $block->uuid }}"
+                    class="h-[420px] w-full bg-surface-subtle md:h-[540px]"
+                    role="application"
+                    aria-label="Map of project locations"
+                ></div>
+            </div>
+
+            <script type="application/json" id="project-map-data-{{ $block->uuid }}">@json($markers)</script>
+
+            <script>
+                (function () {
+                    var canvas = document.getElementById('project-map-{{ $block->uuid }}');
+                    var dataEl = document.getElementById('project-map-data-{{ $block->uuid }}');
+                    if (!canvas || !dataEl) { return; }
+
+                    var started = false;
+
+                    function escapeHtml(value) {
+                        return String(value)
+                            .replace(/&/g, '&amp;')
+                            .replace(/\u003c/g, '&lt;')
+                            .replace(/>/g, '&gt;')
+                            .replace(/"/g, '&quot;')
+                            .replace(/'/g, '&#39;');
+                    }
+
+                    function initMap() {
+                        if (started) { return; }
+                        started = true;
+
+                        var markers = JSON.parse(dataEl.textContent || '[]');
+                        var map = new google.maps.Map(canvas, {
+                            gestureHandling: 'cooperative',
+                            mapTypeControl: true,
+                            streetViewControl: false,
+                            fullscreenControl: true,
+                            zoomControl: true
+                        });
+                        var bounds = new google.maps.LatLngBounds();
+                        var info = new google.maps.InfoWindow();
+                        var pin = {
+                            url: 'data:image/svg+xml;utf8,' + encodeURIComponent('\u003csvg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">\u003cpath d="M18 0C8.06 0 0 8.06 0 18c0 13.5 18 26 18 26s18-12.5 18-26C36 8.06 27.94 0 18 0z" fill="#0F298F"/>\u003ccircle cx="18" cy="18" r="7" fill="#ffffff"/>\u003c/svg>'),
+                            scaledSize: new google.maps.Size(36, 44),
+                            anchor: new google.maps.Point(18, 44)
+                        };
+
+                        markers.forEach(function (item) {
+                            var position = { lat: item.lat, lng: item.lng };
+                            bounds.extend(position);
+                            var marker = new google.maps.Marker({ position: position, map: map, icon: pin, title: item.name });
+                            marker.addListener('click', function () {
+                                var html = '<div style="max-width:240px;font-family:inherit">';
+                                if (item.cover) {
+                                    html += '<img src="' + escapeHtml(item.cover) + '" alt="" style="width:100%;height:120px;object-fit:cover;display:block;margin-bottom:10px">';
+                                }
+                                html += '<p style="font-size:16px;font-weight:600;margin:0 0 2px;color:#231F20">' + escapeHtml(item.name) + '</p>';
+                                if (item.location) {
+                                    html += '<p style="font-size:13px;margin:0 0 2px;color:#77706F">' + escapeHtml(item.location) + '</p>';
+                                }
+                                if (item.status) {
+                                    html += '<p style="font-size:12px;margin:0 0 8px;color:#0F298F">' + escapeHtml(item.status) + '</p>';
+                                }
+                                html += '<a href="' + escapeHtml(item.url) + '" style="font-size:13px;font-weight:600;color:#0F298F">View project &rarr;</a></div>';
+                                info.setContent(html);
+                                info.open(map, marker);
+                            });
+                        });
+
+                        if (markers.length === 1) {
+                            map.setCenter(bounds.getCenter());
+                            map.setZoom(15);
+                        } else if (markers.length > 1) {
+                            map.fitBounds(bounds, 48);
+                        }
+                    }
+
+                    function loadApi() {
+                        if (window.google && window.google.maps) { initMap(); return; }
+                        window.__borakInitProjectMap = initMap;
+                        var script = document.createElement('script');
+                        script.src = 'https://maps.googleapis.com/maps/api/js?key={{ $apiKey }}&loading=async&callback=__borakInitProjectMap';
+                        script.async = true;
+                        script.defer = true;
+                        document.head.appendChild(script);
+                    }
+
+                    if ('IntersectionObserver' in window) {
+                        var observer = new IntersectionObserver(function (entries) {
+                            if (entries[0].isIntersecting) {
+                                observer.disconnect();
+                                loadApi();
+                            }
+                        }, { rootMargin: '400px' });
+                        observer.observe(canvas);
+                    } else {
+                        loadApi();
+                    }
+                })();
+            </script>
+        @else
+            {{-- No API key yet: the same projects as a location list. --}}
+            <ul class="mt-10 divide-y divide-line border-y border-line" data-reveal>
+                @foreach ($markers as $marker)
+                    <li class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 py-4">
+                        <div>
+                            <a href="{{ $marker['url'] }}" class="font-serif text-xl text-ink underline-offset-4 hover:underline">{{ $marker['name'] }}</a>
+                            @if (filled($marker['location']))
+                                <p class="mt-0.5 text-sm text-muted">{{ $marker['location'] }}</p>
+                            @endif
+                        </div>
+                        <a href="{{ $marker['mapsUrl'] }}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-brand-600 underline-offset-4 hover:underline">
+                            View on Google Maps <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+@endif

@@ -17,6 +17,7 @@ import { FeatureListBlock } from './FeatureList';
 import { LeadershipGridBlock } from './LeadershipGrid';
 import { NoticeBlock } from './Notice';
 import { TimelineBlock } from './Timeline';
+import { ProjectMapBlock } from './ProjectMap';
 import { UnknownBlock } from './Unknown';
 
 registerBlock('hero', HeroBlock);
@@ -32,6 +33,7 @@ registerBlock('feature_list', FeatureListBlock);
 registerBlock('leadership_grid', LeadershipGridBlock);
 registerBlock('notice', NoticeBlock);
 registerBlock('timeline', TimelineBlock);
+registerBlock('project_map', ProjectMapBlock);
 
 // Fallback for unknown types — registered under a sentinel key so the
 // canvas can look it up when a block type has no component.

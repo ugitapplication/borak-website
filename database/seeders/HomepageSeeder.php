@@ -111,6 +111,15 @@ class HomepageSeeder extends Seeder
                 ],
             ],
             [
+                'block_type' => 'project_map',
+                'label' => 'Project locations',
+                'config' => [
+                    'eyebrow' => 'Locations',
+                    'heading' => 'Where our projects stand',
+                    'intro' => null,
+                ],
+            ],
+            [
                 'block_type' => 'feature_list',
                 'label' => 'What the company does',
                 'config' => [

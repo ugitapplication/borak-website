@@ -158,6 +158,16 @@ final class SettingsService
         ];
     }
 
+    /**
+     * The browser key for the Google Maps JavaScript API, or null when
+     * no key has been configured — map sections then render their
+     * no-key fallback instead of a live map.
+     */
+    public function googleMapsApiKey(): ?string
+    {
+        return $this->snapshot()['google_maps_api_key'] ?? null;
+    }
+
     public function logoUrl(string $variant = 'medium'): ?string
     {
         $media = $this->publicMedia($this->snapshot()['logo_media_id']);
@@ -228,6 +238,7 @@ final class SettingsService
                 'description' => $this->nullableString($settings?->seo_default_description, data_get(config('site.seo'), 'description')),
             ],
             'offices' => $this->buildOffices($settings),
+            'google_maps_api_key' => $this->nullableString($settings?->google_maps_api_key),
         ];
     }
 

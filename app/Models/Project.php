@@ -7,6 +7,7 @@ use App\Enums\ProgressCalculationMode;
 use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
 use App\Support\Pages\PageContentRenderer;
+use App\Support\Projects\GoogleMapsCoordinateResolver;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -55,6 +56,7 @@ class Project extends Model
         'postal_code',
         'latitude',
         'longitude',
+        'google_maps_url',
         'land_area_value',
         'land_area_unit',
         'building_count',
@@ -115,6 +117,18 @@ class Project extends Model
     protected static function booted(): void
     {
         static::saving(function (Project $project): void {
+            // A pasted Google Maps link fills empty coordinates; typed
+            // coordinates always win and are never overwritten.
+            if (filled($project->google_maps_url) && (! filled($project->latitude) || ! filled($project->longitude))) {
+                $coordinates = app(GoogleMapsCoordinateResolver::class)
+                    ->resolve((string) $project->google_maps_url);
+
+                if ($coordinates !== null) {
+                    $project->latitude = $coordinates['latitude'];
+                    $project->longitude = $coordinates['longitude'];
+                }
+            }
+
             if ($project->publication_status === PublicationStatus::Published) {
                 $project->published_at ??= now();
 
