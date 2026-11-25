@@ -3,6 +3,7 @@
 namespace App\Support\Blocks\Types;
 
 use App\Support\Blocks\Block;
+use App\Support\Blocks\Concerns\HasPublicImageSelect;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -12,10 +13,14 @@ use Illuminate\Validation\Rule;
 
 /**
  * Feature list — an ordered set of capability or principle statements.
- * Copy is authored by the editor; no icons or imagery are invented.
+ * Copy and imagery are authored by the editor; each item may carry one
+ * public image and one link. On the homepage this block is the "What
+ * the company does" section and renders as a scroll-stepped stage.
  */
 final class FeatureListBlock extends Block
 {
+    use HasPublicImageSelect;
+
     public function type(): string
     {
         return 'feature_list';
@@ -48,7 +53,7 @@ final class FeatureListBlock extends Block
             'heading' => 'Add a heading here.',
             'intro' => null,
             'items' => [
-                ['title' => 'Add your first feature here.', 'description' => null],
+                ['title' => 'Add your first feature here.', 'description' => null, 'image_media_id' => null, 'link_label' => null, 'link_url' => null],
             ],
             'columns' => 3,
         ];
@@ -61,9 +66,12 @@ final class FeatureListBlock extends Block
             'heading' => ['required', 'string', 'max:180'],
             'intro' => ['nullable', 'string', 'max:600'],
             'items' => ['required', 'array', 'min:1', 'max:8'],
-            'items.*' => ['array:title,description'],
+            'items.*' => ['array:title,description,image_media_id,link_label,link_url'],
             'items.*.title' => ['required', 'string', 'max:120'],
             'items.*.description' => ['nullable', 'string', 'max:400'],
+            'items.*.image_media_id' => ['nullable', 'integer'],
+            'items.*.link_label' => ['nullable', 'string', 'max:60'],
+            'items.*.link_url' => ['nullable', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
             'columns' => ['required', 'integer', Rule::in([2, 3])],
         ];
     }
@@ -92,6 +100,14 @@ final class FeatureListBlock extends Block
                     Textarea::make('description')
                         ->rows(2)
                         ->maxLength(400),
+                    $this->mediaPicker('image_media_id', 'Image'),
+                    TextInput::make('link_label')
+                        ->label('Link label')
+                        ->maxLength(60),
+                    TextInput::make('link_url')
+                        ->label('Link URL')
+                        ->maxLength(255)
+                        ->helperText('http(s), mailto, tel, or a root-relative path.'),
                 ])
                 ->defaultItems(0)
                 ->minItems(1)
@@ -107,6 +123,19 @@ final class FeatureListBlock extends Block
                 ->native(false)
                 ->required(),
         ];
+    }
+
+    public function mediaIds(array $config): array
+    {
+        $ids = [];
+
+        foreach ((array) ($config['items'] ?? []) as $item) {
+            if (is_array($item) && ($item['image_media_id'] ?? null) !== null) {
+                $ids[] = (int) $item['image_media_id'];
+            }
+        }
+
+        return $ids;
     }
 
     public function summary(array $config): ?string

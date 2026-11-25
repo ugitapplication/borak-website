@@ -121,17 +121,19 @@ class HomepageSeeder extends Seeder
                         [
                             'title' => 'Real estate development',
                             'description' => 'BORAK develops real estate in Bangladesh.',
+                            'image_media_id' => null,
+                            'link_label' => 'Explore projects',
+                            'link_url' => '/projects',
                         ],
                         [
                             'title' => 'Ready-mix concrete',
                             'description' => 'Production units operate at Patira-Khilkhet in Dhaka and Nilnagar-Konabari in Gazipur.',
-                        ],
-                        [
-                            'title' => 'Public company',
-                            'description' => 'BORAK has been a public limited company since 28 August 2010.',
+                            'image_media_id' => null,
+                            'link_label' => null,
+                            'link_url' => null,
                         ],
                     ],
-                    'columns' => 3,
+                    'columns' => 2,
                 ],
             ],
             [

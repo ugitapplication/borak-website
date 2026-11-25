@@ -1,7 +1,7 @@
 import type { BlockComponentProps } from '../BlockRegistry';
 
 export function FeatureListBlock({ block, isSelected, onSelect }: BlockComponentProps) {
-  const config = (block.config ?? {}) as { items?: Array<{ label?: string; description?: string }> };
+  const config = (block.config ?? {}) as { items?: Array<{ title?: string; description?: string }> };
   const items = config.items ?? [];
   return (
     <section
@@ -24,7 +24,7 @@ export function FeatureListBlock({ block, isSelected, onSelect }: BlockComponent
             <li key={i} className="flex items-start gap-2">
               <span className="mt-1 w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
               <div>
-                <div className="font-semibold text-gray-900">{item.label ?? 'Feature'}</div>
+                <div className="font-semibold text-gray-900">{item.title ?? 'Feature'}</div>
                 {item.description && <div className="text-sm text-gray-600">{item.description}</div>}
               </div>
             </li>
