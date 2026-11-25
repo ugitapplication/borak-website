@@ -8,9 +8,11 @@
     divided by hairlines. Each feature carries the leader's label
     ("Message from the Chairperson", taken from their position
     title), their pull-quote, an excerpt of the message, and a
-    "Read the message" button that opens the full message in a
-    native dialog, so the homepage journey is never broken; the same
-    full text lives on the leadership page for sharing and search.
+    "Read the message" button that opens the full message as a
+    full-screen reading overlay — a native dialog in the menu
+    overlay's navy, clip-revealed language — so the homepage journey
+    is never broken; the same full text lives on the leadership page
+    for sharing and search.
     A leader without a message shows their biography excerpt and no
     button — the feature never promises text that is not there.
 --}}
@@ -114,45 +116,55 @@
                 </article>
 
                 @if ($hasMessage)
+                    {{-- The full message as a full-screen reading overlay,
+                         in the menu overlay's language: a navy stage, a
+                         downward clip reveal, staggered content. --}}
                     <dialog
                         id="leader-message-{{ $person->id }}"
-                        class="max-h-[88vh] w-[min(94vw,46rem)] overflow-y-auto bg-surface p-0 text-ink shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-[2px]"
+                        class="leader-dialog"
                         aria-labelledby="leader-message-title-{{ $person->id }}"
                     >
-                        <div class="flex items-start justify-between gap-6 border-b border-line px-6 py-5 sm:px-10">
-                            <div class="flex items-center gap-4">
-                                @if ($photoUrl !== null)
-                                    <img src="{{ $person->photoUrl('thumb') }}" alt="" width="56" height="56" class="h-14 w-14 shrink-0 object-cover" loading="lazy" decoding="async">
+                        <div class="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-5 md:px-10 xl:px-14">
+                            <div class="flex h-16 shrink-0 items-center justify-between md:h-20">
+                                <div class="flex items-center gap-4">
+                                    @if ($photoUrl !== null)
+                                        <img src="{{ $person->photoUrl('thumb') }}" alt="" width="44" height="44" class="h-11 w-11 shrink-0 object-cover" loading="lazy" decoding="async">
+                                    @endif
+                                    <div>
+                                        <p id="leader-message-title-{{ $person->id }}" class="font-serif text-lg leading-tight text-on-dark">{{ $person->name }}</p>
+                                        <p class="text-[13px] text-on-dark-muted">{{ $person->position_title }}</p>
+                                    </div>
+                                </div>
+                                <form method="dialog">
+                                    <button type="submit" class="group flex cursor-pointer items-center gap-3 text-on-dark" aria-label="Close message">
+                                        <span class="hidden text-[11px] font-semibold tracking-[0.22em] uppercase sm:block">Close</span>
+                                        <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 transition-colors group-hover:bg-white/10">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                                        </span>
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="mx-auto w-full max-w-3xl flex-1 py-12 md:py-16">
+                                <p class="u-eyebrow u-eyebrow--on-dark leader-dialog__item" style="--leader-delay: 150ms">Message from the {{ $person->position_title }}</p>
+
+                                @if (filled($person->quote))
+                                    <blockquote class="leader-dialog__item mt-6 font-serif text-[2rem] leading-snug text-balance text-on-dark md:text-[2.5rem]" style="--leader-delay: 230ms">
+                                        &ldquo;{{ $person->quote }}&rdquo;
+                                    </blockquote>
                                 @endif
-                                <div>
-                                    <h3 id="leader-message-title-{{ $person->id }}" class="font-serif text-xl leading-tight text-ink">{{ $person->name }}</h3>
-                                    <p class="mt-0.5 text-sm text-muted">{{ $person->position_title }}</p>
+
+                                <div class="leader-dialog__item mt-8 space-y-4 leading-[1.85] text-on-dark/85" style="--leader-delay: 310ms">
+                                    @foreach ($person->messageParagraphs() as $paragraph)
+                                        <p>{{ $paragraph }}</p>
+                                    @endforeach
+                                </div>
+
+                                <div class="leader-dialog__item mt-10 border-t border-white/15 pt-6" style="--leader-delay: 390ms">
+                                    <p class="font-serif text-xl text-on-dark">{{ $person->name }}</p>
+                                    <p class="mt-1 text-sm text-on-dark-muted">{{ $person->position_title }}</p>
                                 </div>
                             </div>
-                            <form method="dialog">
-                                <button type="submit" class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border border-line text-ink transition-colors hover:bg-surface-subtle" aria-label="Close message">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
-                                </button>
-                            </form>
-                        </div>
-
-                        <div class="px-6 py-8 sm:px-10">
-                            <p class="u-eyebrow">Message from the {{ $person->position_title }}</p>
-
-                            @if (filled($person->quote))
-                                <blockquote class="mt-5 font-serif text-[1.55rem] leading-snug text-balance text-ink">
-                                    &ldquo;{{ $person->quote }}&rdquo;
-                                </blockquote>
-                            @endif
-
-                            <div class="mt-6 space-y-4 leading-relaxed text-ink-soft">
-                                @foreach ($person->messageParagraphs() as $paragraph)
-                                    <p>{{ $paragraph }}</p>
-                                @endforeach
-                            </div>
-
-                            <p class="mt-8 border-t border-line pt-5 font-serif text-lg text-ink">{{ $person->name }}</p>
-                            <p class="text-sm text-muted">{{ $person->position_title }}</p>
                         </div>
                     </dialog>
                 @endif

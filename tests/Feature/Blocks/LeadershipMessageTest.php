@@ -57,6 +57,7 @@ class LeadershipMessageTest extends TestCase
         $response->assertSeeText('We build homes worthy of the families who trust us.');
         $response->assertSeeText('First paragraph of the message.');
         $response->assertSee('leader-message-'.$person->id, false);
+        $response->assertSee('leader-dialog', false);
         $response->assertSeeText('Second paragraph of the message.');
         // The single-leader spread gives the portrait the wider column.
         $response->assertSee('lg:col-span-5', false);
