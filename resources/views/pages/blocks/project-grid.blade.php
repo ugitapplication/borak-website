@@ -104,7 +104,7 @@
                 >
                     @foreach ($projects as $project)
                         <div
-                            class="w-[78%] flex-none sm:w-[46%] lg:w-[31.5%] xl:w-[23.6%]"
+                            class="w-[78%] flex-none sm:w-[46%] lg:w-[31.8%]"
                             data-reveal
                             @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif
                         >

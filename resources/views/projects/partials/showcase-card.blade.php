@@ -2,11 +2,12 @@
     Showcase card — the homepage featured-projects card.
 
     Portrait, photograph-led, in the manner of the benchmark developers
-    (Concord, Navana): the image fills the card, the category is written
-    vertically on the image, and the name and location sit below it. On
-    hover-capable screens a panel rises over the foot of the photograph
-    with the basic facts (status, land, units, handover) — touch users
-    simply tap through to the project page, where the same facts live.
+    (Concord, Navana): the image fills the card, the category rides on a
+    small glass tag at the image's top-right corner, and the name,
+    location and status sit below it — the status always visible, since
+    touch screens have no hover. On hover-capable screens a panel rises
+    over the foot of the photograph with the remaining facts (land,
+    units, handover); touch users tap through to the project page.
 --}}
 @php
     $coverMedia = $project->coverReference?->media;
@@ -18,13 +19,19 @@
     $summary = $showExcerpt && filled($project->short_description) ? \Illuminate\Support\Str::limit(trim(strip_tags($project->short_description)), 110) : null;
 
     $facts = array_filter([
-        $project->project_status->label(),
         $project->land_area_value !== null && $project->land_area_unit !== null
             ? trim((string) $project->land_area_value).' '.$project->land_area_unit->label()
             : null,
         $project->total_units !== null ? $project->total_units.' units' : null,
         $project->expected_completion_at ? 'Handover '.$project->expected_completion_at->format('M Y') : null,
     ], fn ($value) => filled($value));
+
+    $statusDot = match ($project->project_status) {
+        \App\Enums\ProjectStatus::Ongoing => 'bg-brand-500',
+        \App\Enums\ProjectStatus::Upcoming => 'bg-amber-500',
+        \App\Enums\ProjectStatus::Completed => 'bg-emerald-600',
+        default => 'bg-muted',
+    };
 @endphp
 
 <article class="group relative">
@@ -38,7 +45,7 @@
             <x-ui.image
                 :media="$coverMedia"
                 alt=""
-                sizes="(max-width: 640px) 78vw, (max-width: 1024px) 46vw, 24vw"
+                sizes="(max-width: 640px) 78vw, (max-width: 1024px) 46vw, 32vw"
                 class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
             />
         @else
@@ -89,4 +96,9 @@
             {{ $location }}
         </p>
     @endif
+
+    <p class="mt-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.18em] text-ink-soft uppercase">
+        <span class="h-1.5 w-1.5 rounded-full {{ $statusDot }}" aria-hidden="true"></span>
+        {{ $project->project_status->label() }}
+    </p>
 </article>
