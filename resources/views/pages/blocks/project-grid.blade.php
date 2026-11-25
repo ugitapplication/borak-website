@@ -2,9 +2,8 @@
     Featured Projects — homepage project showcase.
 
     A single-row showcase in the manner of the benchmark developers
-    (Concord, Navana): portrait, photograph-led cards in one row that
-    starts at the container edge and bleeds to the right edge of the
-    screen, on desktop and mobile alike. The row scrolls with snap,
+    (Concord, Navana): portrait, photograph-led cards in one row inside
+    the site container, on desktop and mobile alike. The row scrolls with snap,
     arrow buttons and swipe; when more projects are featured than fit,
     it advances slowly on its own — pausing on hover or touch, stopping
     for good once the visitor scrolls it themselves, and never moving
@@ -57,7 +56,7 @@
 
 @if ($projects->isNotEmpty())
     <section class="border-t border-line bg-surface text-ink" data-block-uuid="{{ $block->uuid }}">
-        <div class="site-container pt-16 md:pt-24">
+        <div class="site-container py-16 md:py-24">
             @if ($eyebrow !== '' || $heading !== '' || $showViewAll || $showArrows)
                 <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-6" data-reveal>
                     <div class="max-w-xl">
@@ -69,9 +68,9 @@
                         @endif
                     </div>
 
-                    <div class="flex items-center gap-2.5">
+                    <div class="flex items-center gap-2.5 max-lg:w-full max-lg:justify-between">
                         @if ($showViewAll)
-                            <a href="{{ $config['view_all_url'] }}" class="link-line mr-2 text-sm font-medium text-accent">{{ $viewAllLabel }}</a>
+                            <a href="{{ $config['view_all_url'] }}" class="link-line text-sm font-medium text-accent lg:mr-2">{{ $viewAllLabel }}</a>
                         @endif
 
                         @if ($showArrows)
@@ -95,25 +94,24 @@
                     </div>
                 </div>
             @endif
-        </div>
 
-        <div
-            id="featured-track-{{ $block->uuid }}"
-            class="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-16 [-ms-overflow-style:none] [scrollbar-width:none] md:pb-24 [&::-webkit-scrollbar]:hidden"
-            style="padding-left: max(1.5rem, calc((100% - 80rem) / 2 + 1.5rem)); padding-right: 1.5rem"
-        >
-            @foreach ($projects as $project)
-                <div
-                    class="w-[78%] flex-none snap-start sm:w-[46%] lg:w-[31.5%] xl:w-[23.6%]"
-                    data-reveal
-                    @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif
-                >
-                    @include('projects.partials.showcase-card', [
-                        'project' => $project,
-                        'showExcerpt' => $showExcerpt,
-                    ])
-                </div>
-            @endforeach
+            <div
+                id="featured-track-{{ $block->uuid }}"
+                class="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+                @foreach ($projects as $project)
+                    <div
+                        class="w-[78%] flex-none snap-start sm:w-[46%] lg:w-[31.5%] xl:w-[23.6%]"
+                        data-reveal
+                        @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif
+                    >
+                        @include('projects.partials.showcase-card', [
+                            'project' => $project,
+                            'showExcerpt' => $showExcerpt,
+                        ])
+                    </div>
+                @endforeach
+            </div>
         </div>
 
         <script>

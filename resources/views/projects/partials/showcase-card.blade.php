@@ -48,8 +48,11 @@
         @endif
 
         @if ($project->category)
-            <span class="absolute inset-y-0 right-4 flex items-center" aria-hidden="true">
-                <span class="rotate-180 text-[11px] font-semibold tracking-[0.35em] text-white uppercase [text-shadow:0_1px_10px_rgb(0_0_0/0.5)] [writing-mode:vertical-rl]">
+            {{-- Category tag: the company-intro label treatment (white chip,
+                 ink letterspaced type, blue rule) turned vertical and hung
+                 from the top-right of the photograph. --}}
+            <span class="absolute top-0 right-5 z-[2] border-b-[3px] border-brand-500 bg-surface px-2.5 py-3.5 shadow-sm" aria-hidden="true">
+                <span class="block text-[11px] font-semibold tracking-[0.3em] text-ink uppercase [writing-mode:vertical-rl]">
                     {{ $project->category->name }}
                 </span>
             </span>
