@@ -5,7 +5,9 @@
     section becomes a tall stage: the stage sticks while the visitor
     scrolls, and each service takes the stage in turn — photograph
     crossfading on the left, copy swapping on the right, a hairline
-    progress rule filling beneath. The scroll itself is never hijacked;
+    progress rule filling beneath. The section header sits inside the
+    stage frame there, so caption and content compose one screen.
+    The scroll itself is never hijacked;
     the section is simply tall, and fast scrollers pass straight
     through. Everywhere else — small screens, reduced motion, no
     JavaScript, a single item — the same items render as plain panels:
@@ -47,7 +49,7 @@
 
 @if ($count > 0)
     <section class="border-t border-line bg-surface text-ink" data-block-uuid="{{ $block->uuid }}">
-        <div class="site-container pt-16 md:pt-24">
+        <div id="wwd-header-{{ $block->uuid }}" class="site-container pt-16 md:pt-24">
             <div class="max-w-3xl" data-reveal>
                 @if (filled($config['eyebrow'] ?? null))
                     <p class="u-eyebrow">{{ $config['eyebrow'] }}</p>
@@ -89,24 +91,26 @@
             @else
                 <div class="mt-12 grid gap-x-10 gap-y-12 {{ $gridClass }}">
                     @foreach ($items as $item)
-                        <article data-reveal @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif>
-                            <div class="group aspect-[16/10] overflow-hidden bg-surface-subtle">
+                        <article class="flex gap-5 sm:block" data-reveal @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif>
+                            <div class="group aspect-[4/5] w-[38%] shrink-0 overflow-hidden bg-surface-subtle sm:aspect-[16/10] sm:w-full">
                                 @if ($item['media'])
-                                    <x-ui.image :media="$item['media']" :alt="$item['media']->displayAlt() ?? ''" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
+                                    <x-ui.image :media="$item['media']" :alt="$item['media']->displayAlt() ?? ''" sizes="(max-width: 640px) 40vw, (max-width: 1024px) 50vw, 33vw" class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
                                 @else
-                                    <span class="flex h-full items-center justify-center px-6 text-center text-sm font-semibold tracking-[0.22em] text-muted uppercase">{{ $companyName }}</span>
+                                    <span class="flex h-full items-center justify-center px-4 text-center text-xs font-semibold tracking-[0.22em] text-muted uppercase sm:px-6 sm:text-sm">{{ $companyName }}</span>
                                 @endif
                             </div>
-                            <h3 class="mt-5 font-serif text-[1.45rem] leading-snug text-ink">{{ $item['title'] }}</h3>
-                            @if (filled($item['description'] ?? null))
-                                <p class="mt-2 text-[15px] leading-relaxed text-muted">{{ $item['description'] }}</p>
-                            @endif
-                            @if ($item['has_link'])
-                                <a href="{{ $item['link_url'] }}" class="link-line cta-arrow mt-3 text-[15px] font-medium text-ink">
-                                    {{ $item['link_label'] }}
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
-                                </a>
-                            @endif
+                            <div class="min-w-0 sm:mt-5">
+                                <h3 class="font-serif text-[1.3rem] leading-snug text-ink sm:text-[1.45rem]">{{ $item['title'] }}</h3>
+                                @if (filled($item['description'] ?? null))
+                                    <p class="mt-2 text-[15px] leading-relaxed text-muted">{{ $item['description'] }}</p>
+                                @endif
+                                @if ($item['has_link'])
+                                    <a href="{{ $item['link_url'] }}" class="link-line cta-arrow mt-3 text-[15px] font-medium text-ink">
+                                        {{ $item['link_label'] }}
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                                    </a>
+                                @endif
+                            </div>
                         </article>
                     @endforeach
                 </div>
@@ -116,8 +120,29 @@
         @if ($stageEnabled)
             {{-- Scroll-stepped stage: large screens, motion allowed, JS on. --}}
             <div id="wwd-stage-{{ $block->uuid }}" class="relative hidden" style="height: {{ $count * 100 }}vh">
-                <div class="sticky top-0 flex h-screen items-center overflow-hidden">
-                    <div class="site-container grid w-full items-center gap-10 lg:grid-cols-2 lg:gap-16">
+                <div class="sticky top-0 h-screen overflow-hidden">
+                    <div class="flex h-full flex-col">
+                        {{-- The section header lives inside the stage frame on
+                             large screens, so the heading and the first item
+                             compose one screen with no dead gap between the
+                             caption and the content. The standalone header
+                             above serves every other context and is hidden
+                             here once the stage activates. --}}
+                        <div class="site-container pt-24 lg:pt-28" aria-hidden="true">
+                            <div class="max-w-3xl">
+                                @if (filled($config['eyebrow'] ?? null))
+                                    <p class="u-eyebrow">{{ $config['eyebrow'] }}</p>
+                                @endif
+
+                                <p class="mt-4 font-serif text-display font-normal text-balance text-ink">{{ $config['heading'] }}</p>
+
+                                @if (filled($config['intro'] ?? null))
+                                    <p class="mt-4 max-w-2xl text-lede leading-relaxed text-muted">{{ $config['intro'] }}</p>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="site-container grid w-full flex-1 items-center gap-10 pb-20 lg:grid-cols-2 lg:gap-16">
                         <div class="relative aspect-[4/3] overflow-hidden bg-surface-subtle">
                             @foreach ($items as $item)
                                 <div
@@ -158,6 +183,7 @@
                                 <span data-stage-progress class="block h-px origin-left bg-brand-500" style="transform: scaleX(0)"></span>
                             </div>
                         </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -167,12 +193,14 @@
                     var uuid = @json($block->uuid);
                     var stage = document.getElementById('wwd-stage-' + uuid);
                     var fallback = document.getElementById('wwd-fallback-' + uuid);
+                    var header = document.getElementById('wwd-header-' + uuid);
                     if (!stage || !fallback) { return; }
                     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
                     if (!window.matchMedia('(min-width: 1024px)').matches) { return; }
 
                     stage.classList.add('lg:block');
                     fallback.classList.add('lg:hidden');
+                    if (header) { header.classList.add('lg:hidden'); }
 
                     var medias = stage.querySelectorAll('[data-stage-media]');
                     var copies = stage.querySelectorAll('[data-stage-copy]');
