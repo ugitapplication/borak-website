@@ -3,11 +3,13 @@
 
     A single-row showcase in the manner of the benchmark developers
     (Concord, Navana): portrait, photograph-led cards in one row inside
-    the site container, on desktop and mobile alike. The row scrolls with snap,
-    arrow buttons and swipe; when more projects are featured than fit,
-    it advances slowly on its own — pausing on hover or touch, stopping
-    for good once the visitor scrolls it themselves, and never moving
-    for visitors who prefer reduced motion. Projects come from the block
+    the site container, on desktop and mobile alike. It is a true
+    carousel, not a scrollable strip: a clipped viewport, and the track
+    glides sideways under it by arrow buttons and swipe; when more
+    projects are featured than fit, it advances slowly on its own —
+    pausing on hover or touch, stopping for good once the visitor moves
+    it themselves, and never moving for visitors who prefer reduced
+    motion. Projects come from the block
     config: "featured" mode lists published projects flagged featured in
     the admin; "manual" mode lists the editor's picks. Renders nothing
     when no project matches.
@@ -95,22 +97,24 @@
                 </div>
             @endif
 
-            <div
-                id="featured-track-{{ $block->uuid }}"
-                class="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-                @foreach ($projects as $project)
-                    <div
-                        class="w-[78%] flex-none snap-start sm:w-[46%] lg:w-[31.5%] xl:w-[23.6%]"
-                        data-reveal
-                        @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif
-                    >
-                        @include('projects.partials.showcase-card', [
-                            'project' => $project,
-                            'showExcerpt' => $showExcerpt,
-                        ])
-                    </div>
-                @endforeach
+            <div class="mt-10 overflow-hidden" id="featured-viewport-{{ $block->uuid }}">
+                <div
+                    id="featured-track-{{ $block->uuid }}"
+                    class="flex gap-5 transition-transform duration-700 will-change-transform [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]"
+                >
+                    @foreach ($projects as $project)
+                        <div
+                            class="w-[78%] flex-none sm:w-[46%] lg:w-[31.5%] xl:w-[23.6%]"
+                            data-reveal
+                            @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif
+                        >
+                            @include('projects.partials.showcase-card', [
+                                'project' => $project,
+                                'showExcerpt' => $showExcerpt,
+                            ])
+                        </div>
+                    @endforeach
+                </div>
             </div>
         </div>
 
@@ -118,47 +122,55 @@
             (function () {
                 var uuid = @json($block->uuid);
                 var track = document.getElementById('featured-track-' + uuid);
-                if (!track) { return; }
+                var viewport = document.getElementById('featured-viewport-' + uuid);
+                if (!track || !viewport) { return; }
 
                 var prev = document.querySelector('[data-showcase-prev="' + uuid + '"]');
                 var next = document.querySelector('[data-showcase-next="' + uuid + '"]');
                 var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var offset = 0;
 
                 function stepSize() {
                     var card = track.querySelector(':scope > div');
-                    return card ? card.getBoundingClientRect().width + 20 : track.clientWidth;
+                    return card ? card.getBoundingClientRect().width + 20 : viewport.clientWidth;
                 }
 
-                function isScrollable() {
-                    return track.scrollWidth > track.clientWidth + 4;
+                function maxOffset() {
+                    return Math.max(0, track.scrollWidth - viewport.clientWidth);
                 }
 
                 function atEnd() {
-                    return track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+                    return offset > maxOffset() - 5;
                 }
 
                 function paintArrows() {
-                    if (prev) { prev.disabled = !(track.scrollLeft > 4); }
+                    if (prev) { prev.disabled = !(offset > 0); }
                     if (next) { next.disabled = atEnd(); }
                 }
 
+                function apply() {
+                    offset = Math.min(Math.max(offset, 0), maxOffset());
+                    track.style.transform = 'translateX(' + (-offset) + 'px)';
+                    paintArrows();
+                }
+
+                function go(delta) {
+                    offset += delta * stepSize();
+                    apply();
+                }
+
                 if (prev) {
-                    prev.addEventListener('click', function () {
-                        track.scrollBy({ left: -stepSize(), behavior: 'smooth' });
-                    });
+                    prev.addEventListener('click', function () { go(-1); });
                 }
                 if (next) {
-                    next.addEventListener('click', function () {
-                        track.scrollBy({ left: stepSize(), behavior: 'smooth' });
-                    });
+                    next.addEventListener('click', function () { go(1); });
                 }
-                track.addEventListener('scroll', paintArrows, { passive: true });
-                window.addEventListener('resize', paintArrows);
-                paintArrows();
+                window.addEventListener('resize', apply);
+                apply();
 
                 // Slow autoplay: advance one card at a time, wrap at the end.
                 // Pauses while the visitor hovers or focuses the section, and
-                // stops permanently once they scroll the row themselves.
+                // stops permanently once they move the carousel themselves.
                 if (reducedMotion) { return; }
 
                 var timer = null;
@@ -166,13 +178,14 @@
                 var userStopped = false;
 
                 function start() {
-                    if (timer !== null || userStopped || !isScrollable()) { return; }
+                    if (timer !== null || userStopped || !(maxOffset() > 4)) { return; }
                     timer = window.setInterval(function () {
                         if (hovering || document.hidden) { return; }
                         if (atEnd()) {
-                            track.scrollTo({ left: 0, behavior: 'smooth' });
+                            offset = 0;
+                            apply();
                         } else {
-                            track.scrollBy({ left: stepSize(), behavior: 'smooth' });
+                            go(1);
                         }
                     }, 6000);
                 }
@@ -192,8 +205,28 @@
                     section.addEventListener('focusout', function () { hovering = false; });
                 }
 
-                track.addEventListener('pointerdown', function () { userStopped = true; stop(); });
-                track.addEventListener('wheel', function () { userStopped = true; stop(); }, { passive: true });
+                viewport.addEventListener('pointerdown', function () { userStopped = true; stop(); });
+
+                var touchX = null;
+                var suppressClick = false;
+                viewport.addEventListener('touchstart', function (event) {
+                    touchX = event.changedTouches[0].clientX;
+                }, { passive: true });
+                viewport.addEventListener('touchend', function (event) {
+                    if (touchX === null) { return; }
+                    var delta = touchX - event.changedTouches[0].clientX;
+                    if (Math.abs(delta) > 40) {
+                        suppressClick = true;
+                        go(delta > 0 ? 1 : -1);
+                    }
+                    touchX = null;
+                }, { passive: true });
+                viewport.addEventListener('click', function (event) {
+                    if (suppressClick) {
+                        event.preventDefault();
+                        suppressClick = false;
+                    }
+                }, true);
 
                 if ('IntersectionObserver' in window) {
                     var observer = new IntersectionObserver(function (entries) {
@@ -201,7 +234,7 @@
                             if (entry.isIntersecting) { start(); } else { stop(); }
                         });
                     }, { threshold: 0.2 });
-                    observer.observe(track);
+                    observer.observe(viewport);
                 } else {
                     start();
                 }

@@ -51,8 +51,8 @@
             {{-- Category tag: the company-intro label treatment (white chip,
                  ink letterspaced type, blue rule) turned vertical and hung
                  from the top-right of the photograph. --}}
-            <span class="absolute top-0 right-5 z-[2] border-b-[3px] border-brand-500 bg-surface px-2.5 py-3.5 shadow-sm" aria-hidden="true">
-                <span class="block text-[11px] font-semibold tracking-[0.3em] text-ink uppercase [writing-mode:vertical-rl]">
+            <span class="absolute top-0 right-0 z-[2] border-b-2 border-brand-500 bg-surface/70 px-1.5 py-2.5 shadow-sm backdrop-blur-md" aria-hidden="true">
+                <span class="block text-[10px] font-semibold tracking-[0.25em] text-ink uppercase [writing-mode:vertical-rl]">
                     {{ $project->category->name }}
                 </span>
             </span>
