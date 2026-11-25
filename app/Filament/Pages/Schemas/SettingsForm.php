@@ -87,7 +87,7 @@ class SettingsForm
                             ->label('Google Maps API key')
                             ->maxLength(255)
                             ->autocomplete(false)
-                            ->helperText('Used by the project locations map on the homepage. Create a browser key in Google Cloud, enable the Maps JavaScript API, and restrict the key to this website. Without a key the section shows a location list instead.')
+                            ->helperText('Optional upgrade for the project locations map on the homepage: with a key the map is Google Maps, without one it uses OpenStreetMap. To use Google: create a browser key in Google Cloud, enable the Maps JavaScript API, and restrict the key to this website.')
                             ->columnSpanFull(),
                     ]),
                 Section::make('Default SEO')

@@ -61,7 +61,7 @@ class ProjectMapSectionTest extends TestCase
         $response->assertDontSee('Unlocated Heights');
     }
 
-    public function test_without_an_api_key_the_section_falls_back_to_a_location_list(): void
+    public function test_without_an_api_key_the_section_uses_the_openstreetmap_engine(): void
     {
         SiteSetting::factory()->empty()->create();
         $page = $this->makeMapPage();
@@ -74,10 +74,15 @@ class ProjectMapSectionTest extends TestCase
 
         $response = $this->get(route('pages.show', $page->slug))->assertOk();
 
-        $response->assertSeeText('Borak Mehnur');
+        // The Leaflet engine loads from the site's own assets and the
+        // markers ride along as JSON; no Google script is requested.
+        $response->assertSee('vendor/leaflet/leaflet.js', false);
+        $response->assertSee('tile.openstreetmap.org', false);
+        $response->assertSee('Borak Mehnur', false);
+        $response->assertDontSee('maps.googleapis.com');
+        // The location list stays in the page as the no-map fallback.
         $response->assertSeeText('View on Google Maps');
         $response->assertSee('https://maps.app.goo.gl/example', false);
-        $response->assertDontSee('maps.googleapis.com');
     }
 
     public function test_the_section_renders_nothing_when_no_project_has_coordinates(): void
