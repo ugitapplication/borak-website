@@ -124,8 +124,11 @@
                         class="leader-dialog"
                         aria-labelledby="leader-message-title-{{ $person->id }}"
                     >
-                        <div class="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-5 md:px-10 xl:px-14">
-                            <div class="flex h-16 shrink-0 items-center justify-between md:h-20">
+                        {{-- The bar sticks while the letter scrolls beneath
+                             it: the way out — and whose message this is —
+                             never scrolls out of reach. --}}
+                        <div class="sticky top-0 z-10 bg-surface-dark/95 backdrop-blur-sm">
+                            <div class="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between px-5 md:h-20 md:px-10 xl:px-14">
                                 <div>
                                     <p id="leader-message-title-{{ $person->id }}" class="font-serif text-lg leading-tight text-on-dark">{{ $person->name }}</p>
                                     <p class="text-[13px] text-on-dark-muted">{{ $person->position_title }}</p>
@@ -137,8 +140,10 @@
                                     </span>
                                 </button>
                             </div>
+                        </div>
 
-                            <div class="mx-auto w-full max-w-3xl flex-1 py-12 md:py-16">
+                        <div class="mx-auto w-full max-w-[1440px] px-5 md:px-10 xl:px-14">
+                            <div class="mx-auto w-full max-w-3xl py-12 md:py-16">
                                 {{-- The portrait stands at the head of the
                                      letter, centred and large — a thumbnail
                                      in the bar above read as an avatar, not
@@ -168,6 +173,14 @@
                                 <div class="leader-dialog__item mt-10 border-t border-white/15 pt-6 text-center" style="--leader-delay: 440ms">
                                     <p class="font-serif text-xl text-on-dark">{{ $person->name }}</p>
                                     <p class="mt-1 text-sm text-on-dark-muted">{{ $person->position_title }}</p>
+                                </div>
+
+                                {{-- A reader who finishes the letter finds
+                                     the way out where the reading ends. --}}
+                                <div class="leader-dialog__item mt-10 text-center" style="--leader-delay: 500ms">
+                                    <button type="button" class="cursor-pointer border border-white/25 px-7 py-3 text-[12px] font-semibold tracking-[0.22em] text-on-dark uppercase transition-colors hover:bg-white/10" data-message-close>
+                                        Close message
+                                    </button>
                                 </div>
                             </div>
                         </div>
