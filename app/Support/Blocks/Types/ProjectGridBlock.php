@@ -67,7 +67,6 @@ final class ProjectGridBlock extends Block
             'columns' => 3,
             'limit' => 6,
             'show_excerpt' => true,
-            'show_filters' => true,
             'show_view_all' => true,
             'view_all_label' => 'View all projects',
             'view_all_url' => '/projects',
@@ -85,7 +84,6 @@ final class ProjectGridBlock extends Block
             'columns' => ['nullable', 'integer', Rule::in([2, 3, 4])],
             'limit' => ['required', 'integer', 'min:1', 'max:12'],
             'show_excerpt' => ['boolean'],
-            'show_filters' => ['boolean'],
             'show_view_all' => ['boolean'],
             'view_all_label' => ['nullable', 'string', 'max:60'],
             'view_all_url' => ['nullable', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
@@ -141,10 +139,6 @@ final class ProjectGridBlock extends Block
                 ->maxValue(12)
                 ->default(6)
                 ->required(),
-            Toggle::make('show_filters')
-                ->label('Show status filters')
-                ->default(true)
-                ->helperText('Lets visitors filter the gallery by project status.'),
             Toggle::make('show_excerpt')
                 ->label('Show project summary')
                 ->default(true),
