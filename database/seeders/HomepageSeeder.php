@@ -158,17 +158,11 @@ class HomepageSeeder extends Seeder
                     'show_link' => true,
                 ],
             ],
-            [
-                'block_type' => 'notice',
-                'label' => 'Investor relations notice',
-                'config' => [
-                    'eyebrow' => 'Investor relations',
-                    'body' => 'IPO application/preparation is in progress.',
-                    'tone' => 'brand',
-                    'cta_label' => 'Contact us',
-                    'cta_url' => '/contact',
-                ],
-            ],
+            // No investor notice is seeded on the homepage: investor
+            // content lives behind the Investors menu, and a standing
+            // status line does not earn a homepage section. The notice
+            // block stays available in the CMS (e.g. on the investors
+            // pages, or as a temporary homepage notice for real news).
             [
                 'block_type' => 'cta',
                 'label' => 'Contact call to action',
