@@ -36,6 +36,7 @@ use App\Support\Blocks\Types\CompanyIntroBlock;
 use App\Support\Blocks\Types\CtaBlock;
 use App\Support\Blocks\Types\DividerBlock;
 use App\Support\Blocks\Types\EditorialBlock;
+use App\Support\Blocks\Types\EnquiryFormBlock;
 use App\Support\Blocks\Types\FaqBlock;
 use App\Support\Blocks\Types\FeatureListBlock;
 use App\Support\Blocks\Types\GalleryBlock;
@@ -80,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
             new ProjectGridBlock,
             new StatisticsBlock,
             new CtaBlock,
+            new EnquiryFormBlock,
             new GalleryBlock,
             new EditorialBlock,
             new CompanyIntroBlock,

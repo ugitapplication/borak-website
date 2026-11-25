@@ -164,14 +164,14 @@ class HomepageSeeder extends Seeder
             // block stays available in the CMS (e.g. on the investors
             // pages, or as a temporary homepage notice for real news).
             [
-                'block_type' => 'cta',
-                'label' => 'Contact call to action',
+                'block_type' => 'enquiry_form',
+                'label' => 'Enquiry form',
                 'config' => [
                     'eyebrow' => 'Contact',
-                    'heading' => 'Speak with the company',
-                    'description' => 'For company and project enquiries, contact the BORAK team.',
-                    'button_label' => 'Contact us',
-                    'button_url' => '/contact',
+                    'heading' => "Let's connect",
+                    'description' => 'Share your details, and one of our team will be in touch shortly.',
+                    'background_media_id' => null,
+                    'submit_label' => 'Send enquiry',
                 ],
             ],
         ];

@@ -11,6 +11,7 @@ use App\Support\Blocks\Types\ColumnsBlock;
 use App\Support\Blocks\Types\CtaBlock;
 use App\Support\Blocks\Types\DividerBlock;
 use App\Support\Blocks\Types\EditorialBlock;
+use App\Support\Blocks\Types\EnquiryFormBlock;
 use App\Support\Blocks\Types\FaqBlock;
 use App\Support\Blocks\Types\FeatureListBlock;
 use App\Support\Blocks\Types\GalleryBlock;
@@ -47,6 +48,7 @@ class BlockRegistryTest extends TestCase
             'project_grid' => ProjectGridBlock::class,
             'statistics' => StatisticsBlock::class,
             'cta' => CtaBlock::class,
+            'enquiry_form' => EnquiryFormBlock::class,
             'gallery' => GalleryBlock::class,
             'editorial' => EditorialBlock::class,
             'feature_list' => FeatureListBlock::class,

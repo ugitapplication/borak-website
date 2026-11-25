@@ -47,7 +47,7 @@ final class HomepageSections
         ['key' => 'what_we_do', 'type' => 'feature_list', 'label' => 'What the company does'],
         ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
         ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
-        ['key' => 'contact', 'type' => 'cta', 'label' => 'Contact call to action'],
+        ['key' => 'contact', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Contact'],
     ];
 
     /**
