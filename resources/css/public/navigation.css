@@ -48,7 +48,7 @@
 
 .utility-nav__link:hover,
 .utility-contact a:hover {
-    color: var(--color-brass-700);
+    color: var(--color-brand-700);
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -164,8 +164,8 @@
 }
 
 .site-header[data-solid='true'] .btn--outline-light:hover {
-    border-color: var(--color-brass-600);
-    color: var(--color-brass-700);
+    border-color: var(--color-brand-600);
+    color: var(--color-brand-700);
 }
 
 /* Menu button — "Menu" label plus the two-line icon in a circle. */
@@ -375,7 +375,7 @@
 .mega-panel__link:hover .mega-panel__title,
 .mega-panel__link:focus-visible .mega-panel__title,
 .mega-panel__link[aria-current='page'] .mega-panel__title {
-    color: var(--color-brass-700);
+    color: var(--color-brand-700);
 }
 
 .mega-panel__sublist {
@@ -395,7 +395,7 @@
 .mega-panel__sublink:hover,
 .mega-panel__sublink:focus-visible,
 .mega-panel__sublink[aria-current='page'] {
-    color: var(--color-brass-700);
+    color: var(--color-brand-700);
 }
 
 /* --------------------------------------------------------------------------
@@ -712,7 +712,7 @@ body[data-menu-open='true'] {
 }
 
 .site-footer__heading {
-    color: var(--color-brass-300);
+    color: var(--color-brand-300);
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.18em;
@@ -758,7 +758,7 @@ body[data-menu-open='true'] {
 }
 
 .site-footer__contact a:hover {
-    color: var(--color-brass-200);
+    color: var(--color-brand-200);
 }
 
 .site-footer__bottom {
@@ -783,7 +783,7 @@ body[data-menu-open='true'] {
 }
 
 .site-footer__ipo {
-    color: var(--color-brass-200);
+    color: var(--color-brand-200);
     font-size: 0.8125rem;
     letter-spacing: 0.01em;
 }

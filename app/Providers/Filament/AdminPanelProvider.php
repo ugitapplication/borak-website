@@ -40,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2.25rem')
             ->favicon(asset('favicon.ico'))
             ->colors([
-                'primary' => Color::hex('#9a6b2f'),
+                'primary' => Color::hex('#0F298F'),
                 'gray' => Color::Stone,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

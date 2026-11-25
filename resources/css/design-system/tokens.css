@@ -21,31 +21,33 @@
     --font-serif: 'Instrument Serif', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
 
     /*
-     * BORAK brass — the single brand family (hex, matching the logo).
+     * BORAK brand — the single brand family, taken from the logo
+     * (public/images/borak-logo.svg): royal blue #0F298F and near-black
+     * #231F20. The scale below is shades and tints of that blue only.
      * `--color-accent` is the public-facing alias used by existing
-     * components; new work reaches for `--color-brass-*`.
+     * components; new work reaches for `--color-brand-*`.
      */
-    --color-brass-50: #fbf8ef;
-    --color-brass-100: #f5eddb;
-    --color-brass-200: #e9dab8;
-    --color-brass-300: #d9c088;
-    --color-brass-400: #c4a35c;
-    --color-brass-500: #9a6b2f;
-    --color-brass-600: #85602a;
-    --color-brass-700: #6e4e23;
-    --color-brass-800: #573f1e;
-    --color-brass-900: #402f18;
-    --color-brass-950: #2a2013;
-    --color-brass: var(--color-brass-500);
-    --color-accent: var(--color-brass-500);
+    --color-brand-50: #f2f4fa;
+    --color-brand-100: #e8ecf7;
+    --color-brand-200: #c9d3f0;
+    --color-brand-300: #a9b8e8;
+    --color-brand-400: #4663b8;
+    --color-brand-500: #0f298f;
+    --color-brand-600: #0c227a;
+    --color-brand-700: #0a1f6e;
+    --color-brand-800: #081748;
+    --color-brand-900: #0b1531;
+    --color-brand-950: #060d24;
+    --color-brand: var(--color-brand-500);
+    --color-accent: var(--color-brand-500);
 
-    /* Neutrals — warm stone signature */
-    --color-ink: #1d2430;
-    --color-ink-soft: #38414f;
-    --color-muted: #5b6472;
-    --color-line: #e4e7ec;
+    /* Neutrals — derived from the logo black #231F20 */
+    --color-ink: #231f20;
+    --color-ink-soft: #4e4a4b;
+    --color-muted: #77706f;
+    --color-line: #e4e1dc;
     --color-surface: #ffffff;
-    --color-surface-subtle: #f8f7f4;
+    --color-surface-subtle: #f2f4fa;
 
     /*
      * Dark editorial surface. Sections that invert the page (statement bands,
@@ -53,14 +55,14 @@
      * background token, so the intent is explicit and the foreground contrast
      * is guaranteed by the pair.
      */
-    --color-surface-dark: #141a23;
-    --color-on-dark: #f6f3ec;
-    --color-on-dark-muted: #c3bdb1;
+    --color-surface-dark: #0b1531;
+    --color-on-dark: #f4f5fa;
+    --color-on-dark-muted: #b9c2dc;
 
     /* Data surfaces — financial and specification tables */
-    --color-table-header: #f2efe8;
-    --color-table-border: #e4e7ec;
-    --color-table-stripe: #faf9f6;
+    --color-table-header: #f2f4fa;
+    --color-table-border: #e4e1dc;
+    --color-table-stripe: #fafaf8;
 
     /* Print — used by the print stylesheet, never on screen */
     --color-print-ink: #000000;
@@ -73,10 +75,10 @@
     --color-info: #2b4a6f;
 
     /* Elevation */
-    --shadow-xs: 0 1px 2px 0 rgb(29 36 48 / 0.05);
-    --shadow-sm: 0 2px 6px -1px rgb(29 36 48 / 0.06), 0 1px 2px 0 rgb(29 36 48 / 0.04);
-    --shadow-md: 0 10px 24px -10px rgb(29 36 48 / 0.16), 0 2px 4px 0 rgb(29 36 48 / 0.05);
-    --shadow-lg: 0 24px 48px -16px rgb(29 36 48 / 0.24), 0 4px 12px 0 rgb(29 36 48 / 0.06);
+    --shadow-xs: 0 1px 2px 0 rgb(35 31 32 / 0.05);
+    --shadow-sm: 0 2px 6px -1px rgb(35 31 32 / 0.06), 0 1px 2px 0 rgb(35 31 32 / 0.04);
+    --shadow-md: 0 10px 24px -10px rgb(35 31 32 / 0.16), 0 2px 4px 0 rgb(35 31 32 / 0.05);
+    --shadow-lg: 0 24px 48px -16px rgb(35 31 32 / 0.24), 0 4px 12px 0 rgb(35 31 32 / 0.06);
 
     /* Radii */
     --radius-xs: 0.125rem;

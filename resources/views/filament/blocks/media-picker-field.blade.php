@@ -63,7 +63,7 @@
     },
 }">
     <style>
-        .mpick { --mp-line: #e4e7ec; --mp-ink: #1d2430; --mp-muted: #5b6472; --mp-accent: #9a6b2f; --mp-bg: #fff; }
+        .mpick { --mp-line: #e4e1dc; --mp-ink: #231f20; --mp-muted: #77706f; --mp-accent: #0F298F; --mp-bg: #fff; }
         .mpick [x-cloak] { display: none !important; }
         .mpick-trigger { display: flex; align-items: center; gap: .75rem; width: 100%; border: 1px solid var(--mp-line); border-radius: .5rem; background: var(--mp-bg); padding: .5rem .6rem; font-size: .8rem; color: var(--mp-ink); cursor: pointer; text-align: left; }
         .mpick-trigger:hover { background: #f9fafb; }

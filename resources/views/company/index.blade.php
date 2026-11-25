@@ -183,7 +183,7 @@
 
     @if (filled($ipoStatus))
         <section class="site-container" aria-label="Investor relations status">
-            <div class="notice-band notice-band--brass">
+            <div class="notice-band notice-band--brand">
                 <div>
                     <p class="kicker">Investor relations</p>
                     <p class="notice-band__text">{{ $ipoStatus }}</p>

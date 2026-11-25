@@ -429,7 +429,7 @@ export function Inspector({
             </Field>
             <Field
               label="Brand Accent Color"
-              note="Site default (brass). Page theme is not stored yet."
+              note="Site default (brand). Page theme is not stored yet."
             >
               <div className="flex items-center gap-2">
                 <span

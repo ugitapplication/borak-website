@@ -23,7 +23,7 @@
     <ol class="mt-12 grid gap-x-10 gap-y-12 {{ $gridClass }}">
         @foreach ($config['items'] as $index => $item)
             <li class="border-t border-line pt-6">
-                <span class="font-serif text-sm text-brass-600">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                <span class="font-serif text-sm text-brand-600">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
                 <h3 class="mt-3 text-lg font-semibold leading-snug text-ink">{{ $item['title'] }}</h3>
 
                 @if (filled($item['description'] ?? null))

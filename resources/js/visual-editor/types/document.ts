@@ -276,7 +276,7 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
   notice: {
     eyebrow: null,
     body: 'Add an important notice here.',
-    tone: 'brass',
+    tone: 'brand',
     cta_label: null,
     cta_url: null,
   },

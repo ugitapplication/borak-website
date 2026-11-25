@@ -107,14 +107,17 @@ class ProjectGridFeaturedTest extends TestCase
             ->assertDontSeeText('Signature developments');
     }
 
-    public function test_featured_card_shows_construction_progress_for_ongoing_project(): void
+    public function test_featured_section_uses_the_standard_card_in_a_uniform_light_grid(): void
     {
         Project::factory()->published()->create([
-            'name' => 'Progress Tower',
+            'name' => 'Benchmark Tower',
             'is_featured' => true,
             'project_status' => ProjectStatus::Ongoing,
             'progress_calculation_mode' => 'manual',
             'manual_progress_percentage' => 62,
+            'land_area_value' => 12.5,
+            'land_area_unit' => 'katha',
+            'total_units' => 24,
         ]);
 
         $page = $this->makeGridPage([
@@ -122,10 +125,18 @@ class ProjectGridFeaturedTest extends TestCase
             'limit' => 6,
         ]);
 
-        $this->get(route('pages.show', $page->slug))
-            ->assertOk()
-            ->assertSeeText('Progress Tower')
-            ->assertSeeText('62%');
+        $response = $this->get(route('pages.show', $page->slug))->assertOk();
+
+        // Uniform light grid of standard cards — no dark mosaic treatment,
+        // and no construction progress on homepage cards.
+        $response->assertSee('lg:grid-cols-3', false);
+        $response->assertDontSee('bg-surface-dark', false);
+        $response->assertDontSee('col-span-7', false);
+        $response->assertSeeText('Benchmark Tower');
+        $response->assertSeeText('Ongoing');
+        $response->assertSeeText('12.50 Katha');
+        $response->assertSeeText('24 units');
+        $response->assertDontSeeText('62%');
     }
 
     public function test_featured_source_does_not_require_project_ids(): void

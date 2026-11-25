@@ -30,7 +30,7 @@
     $headingRest = array_slice($headingWords, 1);
     $headingRestHtml = implode(' ', array_map(
         static fn (string $word): string => mb_strtolower($word) === 'for'
-            ? '<em class="font-light italic '.($onImage ? 'text-on-dark/85' : 'text-brass-600').'">'.e($word).'</em>'
+            ? '<em class="font-light italic '.($onImage ? 'text-on-dark/85' : 'text-brand-600').'">'.e($word).'</em>'
             : e($word),
         $headingRest,
     ));
@@ -117,8 +117,8 @@
                             @endif
                         </span>
                         <span class="min-w-0 flex-1">
-                            <span class="flex items-center gap-2 text-[9.5px] font-semibold uppercase tracking-[0.24em] text-brass-300">
-                                <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-brass-300"></span>
+                            <span class="flex items-center gap-2 text-[9.5px] font-semibold uppercase tracking-[0.24em] text-brand-300">
+                                <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-300"></span>
                                 Now selling
                             </span>
                             <span class="mt-1 block font-serif text-[1.35rem] leading-tight">{{ $spotlight->name }}</span>

@@ -1,9 +1,9 @@
 @php
-    $tone = $config['tone'] ?? 'brass';
+    $tone = $config['tone'] ?? 'brand';
     $classes = match ($tone) {
         'info' => 'border-info/25 bg-info/5 text-ink',
         'dark' => 'border-white/15 bg-surface-dark text-on-dark',
-        default => 'border-brass-200 bg-brass-50 text-ink',
+        default => 'border-brand-200 bg-brand-50 text-ink',
     };
     $eyebrowClass = $tone === 'dark' ? 'u-eyebrow u-eyebrow--on-dark' : 'u-eyebrow';
 @endphp

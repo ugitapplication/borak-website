@@ -162,7 +162,7 @@ class HomepageSeeder extends Seeder
                 'config' => [
                     'eyebrow' => 'Investor relations',
                     'body' => 'IPO application/preparation is in progress.',
-                    'tone' => 'brass',
+                    'tone' => 'brand',
                     'cta_label' => 'Contact us',
                     'cta_url' => '/contact',
                 ],
