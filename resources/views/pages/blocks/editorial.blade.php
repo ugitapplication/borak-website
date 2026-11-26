@@ -21,6 +21,17 @@
     $image = $resolveImage($config['media_id'] ?? null);
     $secondaryImage = $resolveImage($config['secondary_media_id'] ?? null);
 
+    /*
+     * A portrait photograph (a founder's or leader's headshot) must not
+     * be stretched down the whole column at its natural aspect, and a
+     * landscape crop would cut the face in half. Portraits get a
+     * deliberate 4:5 frame at a capped width, anchored to the top of
+     * the photograph so the face always survives the crop; landscape
+     * photographs keep their natural desktop shape.
+     */
+    $portraitFrame = static fn (?Media $media): bool => $media !== null
+        && (int) ($media->height ?? 0) > (int) ($media->width ?? 0);
+
     $imageFirst = ($config['media_position'] ?? 'right') === 'left';
     $body = PageContentRenderer::sanitizer()->sanitize((string) $config['body']);
     $highlights = array_values(array_filter(
@@ -57,12 +68,21 @@
                 </div>
 
                 <div class="{{ $mediaColumn }} {{ $mediaRevealClass }} lg:row-span-2 lg:row-start-1" data-clip-reveal>
-                    <figure class="media-frame relative max-lg:aspect-[4/3] {{ $onDark ? 'border-white/15 bg-white/5' : '' }}">
+                    @php
+                        $imageIsPortrait = $portraitFrame($image);
+                        $figureClass = $imageIsPortrait
+                            ? 'aspect-[4/5] w-full lg:max-w-[34rem] ' . ($imageFirst ? '' : 'lg:ml-auto')
+                            : 'max-lg:aspect-[4/3]';
+                        $imgClass = $imageIsPortrait
+                            ? 'h-full object-cover object-top'
+                            : 'max-lg:h-full max-lg:object-cover';
+                    @endphp
+                    <figure class="media-frame relative {{ $figureClass }} {{ $onDark ? 'border-white/15 bg-white/5' : '' }}">
                         <x-ui.image
                             :media="$image"
                             :alt="$image->displayAlt() ?? ''"
                             sizes="(max-width: 1024px) 100vw, 50vw"
-                            class="max-lg:h-full max-lg:object-cover"
+                            class="{{ $imgClass }}"
                         />
                         @if (filled($config['media_caption'] ?? null))
                             <figcaption class="media-caption">{{ $config['media_caption'] }}</figcaption>
@@ -70,12 +90,21 @@
                     </figure>
 
                     @if ($secondaryImage !== null)
-                        <figure class="media-frame relative mt-4 max-lg:aspect-[4/3] md:mt-6 {{ $onDark ? 'border-white/15 bg-white/5' : '' }}">
+                        @php
+                            $secondaryIsPortrait = $portraitFrame($secondaryImage);
+                            $secondaryFigureClass = $secondaryIsPortrait
+                                ? 'aspect-[4/5] w-full lg:max-w-[34rem] ' . ($imageFirst ? '' : 'lg:ml-auto')
+                                : 'max-lg:aspect-[4/3]';
+                            $secondaryImgClass = $secondaryIsPortrait
+                                ? 'h-full object-cover object-top'
+                                : 'max-lg:h-full max-lg:object-cover';
+                        @endphp
+                        <figure class="media-frame relative mt-4 md:mt-6 {{ $secondaryFigureClass }} {{ $onDark ? 'border-white/15 bg-white/5' : '' }}">
                             <x-ui.image
                                 :media="$secondaryImage"
                                 :alt="$secondaryImage->displayAlt() ?? ''"
                                 sizes="(max-width: 1024px) 100vw, 50vw"
-                                class="max-lg:h-full max-lg:object-cover"
+                                class="{{ $secondaryImgClass }}"
                             />
                             @if (filled($config['secondary_media_caption'] ?? null))
                                 <figcaption class="media-caption">{{ $config['secondary_media_caption'] }}</figcaption>
