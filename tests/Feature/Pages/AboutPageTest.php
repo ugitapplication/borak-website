@@ -123,7 +123,7 @@ class AboutPageTest extends TestCase
         );
     }
 
-    public function test_the_page_closes_with_an_invitation_panel(): void
+    public function test_the_page_closes_with_an_invitation_band(): void
     {
         $this->seedAboutPage();
 
@@ -131,16 +131,21 @@ class AboutPageTest extends TestCase
         $closing = $page->blocks()->orderBy('sort_order')->get()->last();
 
         $this->assertSame('cta', $closing->block_type);
-        $this->assertSame('Become part of Borak\'s Blueprint', $closing->config['heading']);
+        $this->assertSame('band', $closing->config['style']);
+        $this->assertSame('Become part of', $closing->config['heading']);
+        $this->assertSame('Borak\'s Blueprint', $closing->config['heading_accent']);
         $this->assertSame('/projects', $closing->config['button_url']);
+        $this->assertSame('/contact', $closing->config['secondary_button_url']);
 
         $this->get('/about-us')
             ->assertOk()
-            ->assertSee('Become part of Borak&#039;s Blueprint', false)
-            ->assertSee('Explore projects');
+            ->assertSee('Borak&#039;s Blueprint', false)
+            ->assertSee('Explore projects')
+            ->assertSee('href="/projects"', false)
+            ->assertSee('href="/contact"', false);
 
-        // The sync appends the panel to a page seeded before it
-        // existed, exactly once, and never overwrites an edited one.
+        // The sync appends the band to a page seeded before it existed,
+        // exactly once, and never overwrites an edited one.
         $closing->delete();
         $this->seedAboutPage();
 
@@ -151,6 +156,34 @@ class AboutPageTest extends TestCase
 
         $this->assertSame(1, $page->blocks()->where('block_type', 'cta')->count());
         $this->assertSame('An editor rewrote this heading', $page->blocks()->where('block_type', 'cta')->sole()->config['heading']);
+    }
+
+    public function test_seeder_turns_the_seeded_closing_panel_into_the_band(): void
+    {
+        $this->seedAboutPage();
+
+        $page = Page::query()->where('slug', 'about-us')->sole();
+
+        // Roll the closing block back to the contained panel the first
+        // version seeded: one long heading, no style, no second button.
+        $page->blocks()->where('block_type', 'cta')->sole()->forceFill([
+            'config' => [
+                'eyebrow' => 'Since 1991',
+                'heading' => 'Become part of Borak\'s Blueprint',
+                'description' => 'Explore the residences and commercial landmarks we are building, or speak with our sales team about finding your place in one.',
+                'button_label' => 'Explore projects',
+                'button_url' => '/projects',
+            ],
+        ])->save();
+
+        $this->seedAboutPage();
+
+        $upgraded = $page->blocks()->where('block_type', 'cta')->sole();
+
+        $this->assertSame('band', $upgraded->config['style']);
+        $this->assertSame('Become part of', $upgraded->config['heading']);
+        $this->assertSame('Borak\'s Blueprint', $upgraded->config['heading_accent']);
+        $this->assertSame('Contact', $upgraded->config['secondary_button_label']);
     }
 
     public function test_seeded_logo_sections_carry_the_contain_fit(): void

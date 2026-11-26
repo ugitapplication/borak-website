@@ -463,7 +463,7 @@ HTML,
                     'anchor_id' => 'message-md',
                 ],
             ],
-            $this->closingCtaBlock(),
+            $this->closingCtaBlock($media['who_we_are']?->getKey()),
         ];
     }
 
@@ -471,25 +471,30 @@ HTML,
      * The page's closing invitation. A reader who has finished the
      * company's story — its history, values and leaders — is offered the
      * two natural next steps: see the proof (the projects) or start a
-     * conversation (the phone and email the panel reads from the site
-     * settings). The panel is the contained call-to-action the homepage
-     * closes with, kept quiet so it never shouts over the Managing
-     * Director's message above it. Shared by the fresh seed and the
-     * upgrade sync.
+     * conversation (the contact page). It renders as the call-to-action
+     * block's full-width band over the dusk photograph of the head
+     * office tower: compact enough to close the page in a single
+     * screenful, where the contained panel's stacked contact rows ran
+     * long on a phone. Shared by the fresh seed and the upgrade sync.
      *
      * @return array{block_type: string, label: string, config: array<string, mixed>}
      */
-    private function closingCtaBlock(): array
+    private function closingCtaBlock(mixed $backgroundMediaId = null): array
     {
         return [
             'block_type' => 'cta',
             'label' => 'Closing CTA',
             'config' => [
+                'style' => 'band',
                 'eyebrow' => 'Since 1991',
-                'heading' => 'Become part of Borak\'s Blueprint',
+                'heading' => 'Become part of',
+                'heading_accent' => 'Borak\'s Blueprint',
                 'description' => 'Explore the residences and commercial landmarks we are building, or speak with our sales team about finding your place in one.',
+                'background_media_id' => $backgroundMediaId,
                 'button_label' => 'Explore projects',
                 'button_url' => '/projects',
+                'secondary_button_label' => 'Contact',
+                'secondary_button_url' => '/contact',
             ],
         ];
     }
@@ -574,7 +579,8 @@ HTML,
      * magazine treatment, replace the seeded statistics strip with the
      * Our Journey timeline, turn the seeded Vision and Mission column
      * into its two panels, append the closing invitation when the page
-     * has none, and tidy the block order afterwards.
+     * has none (or turn the seeded closing panel into the band), and
+     * tidy the block order afterwards.
      *
      * @param  array<string, Media|null>  $media
      */
@@ -684,9 +690,9 @@ HTML,
 
         // The closing invitation goes last, after the leaders' messages,
         // and is only ever appended when the page has none — an existing
-        // panel (and any edits to it) is the editor's.
+        // one (and any edits to it) is the editor's.
         if (! $blocks->contains('block_type', 'cta')) {
-            $cta = $this->closingCtaBlock();
+            $cta = $this->closingCtaBlock($media['who_we_are']?->getKey());
 
             PageBlock::query()->create([
                 'page_id' => $page->getKey(),
@@ -699,6 +705,20 @@ HTML,
             ]);
 
             $structureChanged = true;
+        }
+
+        // The first closing invitation was the contained panel; the page
+        // now closes with the full-width band. Upgrade only while the
+        // panel still holds the seeded words word for word — an edited
+        // heading means the editor has taken ownership of the section.
+        $closingCta = $blocks->firstWhere('block_type', 'cta');
+
+        if ($closingCta !== null
+            && ($closingCta->config['heading'] ?? null) === 'Become part of Borak\'s Blueprint'
+            && empty($closingCta->config['style'])) {
+            $closingCta->forceFill([
+                'config' => $this->closingCtaBlock($media['who_we_are']?->getKey())['config'],
+            ])->save();
         }
 
         if ($structureChanged) {
