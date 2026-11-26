@@ -4,7 +4,6 @@ namespace Tests\Feature\Company;
 
 use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
-use App\Models\CompanyProfile;
 use App\Models\Media;
 use App\Models\Person;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -117,23 +116,13 @@ class PublicLeadershipTest extends TestCase
         $response->assertDontSee('alt="Private portrait"', false);
     }
 
-    public function test_company_page_previews_published_leadership_only(): void
+    public function test_company_address_redirects_to_the_about_page(): void
     {
-        CompanyProfile::factory()->published()->create();
-
-        Person::factory()->published()->create([
-            'name' => 'Published Preview Person',
-            'display_order' => 1,
-        ]);
-        Person::factory()->draft()->create([
-            'name' => 'Draft Preview Person',
-            'display_order' => 2,
-        ]);
-
-        $response = $this->get('/company')->assertOk();
-
-        $response->assertSee('Published Preview Person');
-        $response->assertDontSee('Draft Preview Person');
-        $response->assertSee(route('company.leadership'), false);
+        // The old company template carried a leadership preview; the
+        // company story — and the leaders' messages — live on the About
+        // page now, and /company permanently redirects there. Published-
+        // only rendering is covered by the leadership page tests above
+        // and the About page tests.
+        $this->get('/company')->assertRedirect('/about-us');
     }
 }

@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
         $this->call(NavigationSeeder::class);
         $this->call(CorporatePagesSeeder::class);
         $this->call(HomepageSeeder::class);
+        $this->call(AboutPageSeeder::class);
         $this->call(CompanyProfileSeeder::class);
     }
 }

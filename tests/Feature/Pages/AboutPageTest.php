@@ -1,0 +1,172 @@
+<?php
+
+namespace Tests\Feature\Pages;
+
+use App\Models\Page;
+use App\Models\PageBlock;
+use App\Models\Person;
+use Database\Seeders\AboutPageSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/**
+ * The About page (`/about-us`): a blocks page seeded with the company's
+ * own about copy — hero, the ten sections in the live page's order, and
+ * the two leaders' full messages from their People records.
+ */
+class AboutPageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Run the About seeder with every photograph download failing, the
+     * graceful path: sections seed without images instead of failing.
+     */
+    private function seedAboutPage(): void
+    {
+        Http::fake(['*' => Http::response('Not found', 404)]);
+
+        $this->seed(AboutPageSeeder::class);
+    }
+
+    public function test_seeded_about_page_renders_every_section_in_order(): void
+    {
+        $this->seedAboutPage();
+
+        $response = $this->get('/about-us')->assertOk();
+
+        // The blocks template gives the page no article header: the hero
+        // is the page's single main heading.
+        $response->assertDontSee('page__header', false);
+        $this->assertSame(1, substr_count((string) $response->getContent(), '<h1'));
+
+        $response->assertSeeInOrder([
+            'Shaping',
+            'new standards of lifestyle in Real Estate',
+            'Who We Are',
+            'THE WESTIN DHAKA',
+            'We Belong',
+            'Unique Group (UG) is one of the largest',
+            'Foundation of Passion',
+            'The dream started in 1991',
+            'Our Values',
+            'We value you more than anything else',
+            'Attitude',
+            'CSR',
+            'Vision and Mission',
+            'Built for life',
+            'Our Logo and Statement',
+            'symbolic reflection of our passion',
+            'Company Profile',
+            'C-20980(719)/91',
+            'Ready-mix concrete units',
+            'Company Charter',
+            'This is what you can trust us for',
+            'Message from the Chairperson',
+            'Mrs Salina Ali',
+            'DO GOOD AND DO WELL',
+            'Message from the Managing Director',
+            'Mr Mohd Noor Ali',
+            'enhancing lives and creating lasting value',
+        ]);
+
+        $response->assertSee('id="message-chairperson"', false);
+        $response->assertSee('id="message-md"', false);
+    }
+
+    public function test_about_seeder_is_idempotent(): void
+    {
+        $this->seedAboutPage();
+        $this->seedAboutPage();
+
+        $page = Page::query()->where('slug', 'about-us')->sole();
+
+        $this->assertSame(12, $page->blocks()->count());
+        $this->assertSame(2, Person::query()->count());
+    }
+
+    public function test_leader_message_block_hides_people_without_a_published_message(): void
+    {
+        $draft = Person::factory()->draft()->create([
+            'name' => 'Draft Leader',
+            'message' => 'A message that must stay hidden.',
+        ]);
+        $silent = Person::factory()->published()->create([
+            'name' => 'Silent Leader',
+            'message' => null,
+        ]);
+        $speaking = Person::factory()->published()->create([
+            'name' => 'Speaking Leader',
+            'position_title' => 'Chairperson',
+            'message' => "A published message.\n\nWith a second paragraph.",
+            'quote' => 'A published pull-quote.',
+        ]);
+
+        $page = $this->makeBlocksPage([
+            ['type' => 'leader_message', 'config' => ['person_id' => $draft->id, 'photo_side' => 'left', 'anchor_id' => null]],
+            ['type' => 'leader_message', 'config' => ['person_id' => $silent->id, 'photo_side' => 'left', 'anchor_id' => null]],
+            ['type' => 'leader_message', 'config' => ['person_id' => $speaking->id, 'photo_side' => 'right', 'anchor_id' => 'message-test']],
+        ]);
+
+        $response = $this->get(route('pages.show', $page->slug))->assertOk();
+
+        $response->assertDontSee('Draft Leader');
+        $response->assertDontSee('A message that must stay hidden.');
+        $response->assertDontSee('Silent Leader');
+        $response->assertSee('Speaking Leader');
+        $response->assertSee('Message from the Chairperson');
+        $response->assertSee('A published pull-quote.');
+        $response->assertSee('With a second paragraph.');
+        $response->assertSee('id="message-test"', false);
+    }
+
+    public function test_feature_list_panels_presentation_never_renders_the_scroll_stage(): void
+    {
+        $items = [
+            ['title' => 'One', 'description' => 'First.', 'image_media_id' => null, 'link_label' => null, 'link_url' => null],
+            ['title' => 'Two', 'description' => 'Second.', 'image_media_id' => null, 'link_label' => null, 'link_url' => null],
+            ['title' => 'Three', 'description' => 'Third.', 'image_media_id' => null, 'link_label' => null, 'link_url' => null],
+        ];
+
+        $panels = $this->makeBlocksPage([
+            ['type' => 'feature_list', 'config' => ['eyebrow' => null, 'heading' => 'Panels heading', 'intro' => null, 'items' => $items, 'columns' => 3, 'presentation' => 'panels']],
+        ]);
+
+        $response = $this->get(route('pages.show', $panels->slug))->assertOk();
+        $response->assertSee('Panels heading');
+        $response->assertDontSee('wwd-stage', false);
+
+        $stage = $this->makeBlocksPage([
+            ['type' => 'feature_list', 'config' => ['eyebrow' => null, 'heading' => 'Stage heading', 'intro' => null, 'items' => $items, 'columns' => 3, 'presentation' => 'stage']],
+        ]);
+
+        $this->get(route('pages.show', $stage->slug))
+            ->assertOk()
+            ->assertSee('wwd-stage', false);
+    }
+
+    /**
+     * @param  array<int, array{type: string, config: array<string, mixed>}>  $specs
+     */
+    private function makeBlocksPage(array $specs): Page
+    {
+        $page = Page::factory()->published()->create([
+            'content_type' => Page::CONTENT_TYPE_BLOCKS,
+            'content' => null,
+        ]);
+
+        foreach (array_values($specs) as $index => $spec) {
+            PageBlock::query()->create([
+                'page_id' => $page->id,
+                'block_type' => $spec['type'],
+                'sort_order' => $index,
+                'schema_version' => 1,
+                'config' => $spec['config'],
+                'is_enabled' => true,
+            ]);
+        }
+
+        return $page->refresh();
+    }
+}

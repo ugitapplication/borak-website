@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Committee;
-use App\Models\CompanyProfile;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
@@ -36,8 +35,6 @@ class SitemapController extends Controller
      * @var array<int, string>
      */
     private const COMPANY_SUBPAGE_SLUGS = [
-        'message-chairperson',
-        'message-md',
         'business-units',
         'group',
     ];
@@ -87,7 +84,6 @@ class SitemapController extends Controller
                 ->published()
                 ->ordered()
                 ->get(['slug', 'name', 'updated_at']),
-            'companyProfile' => $entries['companyProfile'],
             'companySubpages' => $entries['companySubpages'],
             'investorDocuments' => $this->publicDocuments(),
             'committees' => $entries['committees'],
@@ -127,9 +123,6 @@ class SitemapController extends Controller
 
         return [
             'pages' => $pages,
-            'companyProfile' => CompanyProfile::query()
-                ->published()
-                ->first(['updated_at']),
             'leadershipUpdatedAt' => Person::query()
                 ->published()
                 ->max('updated_at'),

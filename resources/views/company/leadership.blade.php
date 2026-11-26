@@ -5,7 +5,7 @@
         <div class="site-container">
             <x-ui.breadcrumb :items="[
                 ['label' => 'Home', 'url' => url('/')],
-                ['label' => 'Company', 'url' => route('company.index')],
+                ['label' => 'About Us', 'url' => url('/about-us')],
                 ['label' => 'Leadership'],
             ]" />
 
@@ -104,7 +104,7 @@
 
     <section class="section section--tight">
         <div class="site-container">
-            <a class="link-arrow" href="{{ route('company.index') }}">Back to the company profile</a>
+            <a class="link-arrow" href="{{ url('/about-us') }}">Back to About us</a>
         </div>
     </section>
 @endsection

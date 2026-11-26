@@ -43,7 +43,7 @@
         ->values();
 
     $count = $items->count();
-    $stageEnabled = $count >= 2;
+    $stageEnabled = $count >= 2 && ($config['presentation'] ?? 'stage') !== 'panels';
     $gridClass = match (true) {
         $count === 2, $count === 4 => 'sm:grid-cols-2',
         default => 'sm:grid-cols-2 lg:grid-cols-3',

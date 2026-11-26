@@ -15,10 +15,12 @@ exist yet; do not redirect until it does.
 |---|---|---|---|
 | `/` | `/` | Active | Same address |
 | `/projects.html` | `/projects` | Draft | Seeded by `RedirectSeeder` (inactive) |
-| `/about.html` | `/company` | Draft | Seeded by `RedirectSeeder` (inactive) |
+| `/about.html` | `/about-us` | Draft | Seeded by `RedirectSeeder` (inactive) |
 | `/investors-information.html` | `/investors` | Draft | Seeded by `RedirectSeeder` (inactive). The `/investors` hub is built in Phase 1 — do not activate before then |
-| `/about-us` | `/company` | Active | Already seeded (legacy consolidation) |
-| `/company-profile` | `/company` | Active | Already seeded (legacy consolidation) |
+| `/company` | `/about-us` | Active | Route-level 301 in `routes/web.php` (a real route beats redirect records). The company story lives on the About page now |
+| `/company-profile` | `/about-us` | Active | Seeded by `RedirectSeeder` |
+| `/company/message-chairperson` | `/about-us#message-chairperson` | Active | Seeded by `RedirectSeeder`. The message is a section of the About page |
+| `/company/message-md` | `/about-us#message-md` | Active | Seeded by `RedirectSeeder`. The message is a section of the About page |
 | `/land-owners` | `/landowners` | Pending | Target does not exist yet — the live page must keep serving until Phase 5 builds `/landowners` |
 
 ## Old project anchors

@@ -6,14 +6,6 @@
     <url>
         <loc>{{ route('projects.index') }}</loc>
     </url>
-@if ($companyProfile)
-    <url>
-        <loc>{{ route('company.index') }}</loc>
-@if ($companyProfile->updated_at)
-        <lastmod>{{ $companyProfile->updated_at->toAtomString() }}</lastmod>
-@endif
-    </url>
-@endif
 @if ($leadershipUpdatedAt)
     <url>
         <loc>{{ route('company.leadership') }}</loc>

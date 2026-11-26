@@ -45,6 +45,7 @@ use App\Support\Blocks\Types\HeadingBlock;
 use App\Support\Blocks\Types\HeroBlock;
 use App\Support\Blocks\Types\IconBlock;
 use App\Support\Blocks\Types\ImageBlock;
+use App\Support\Blocks\Types\LeaderMessageBlock;
 use App\Support\Blocks\Types\LeadershipGridBlock;
 use App\Support\Blocks\Types\ListBlock;
 use App\Support\Blocks\Types\MapBlock;
@@ -88,6 +89,7 @@ class AppServiceProvider extends ServiceProvider
             new CompanyIntroBlock,
             new FeatureListBlock,
             new LeadershipGridBlock,
+            new LeaderMessageBlock,
             new NoticeBlock,
             new HeadingBlock,
             new ButtonBlock,

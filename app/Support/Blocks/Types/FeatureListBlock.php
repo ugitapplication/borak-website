@@ -56,6 +56,7 @@ final class FeatureListBlock extends Block
                 ['title' => 'Add your first feature here.', 'description' => null, 'image_media_id' => null, 'link_label' => null, 'link_url' => null],
             ],
             'columns' => 3,
+            'presentation' => 'stage',
         ];
     }
 
@@ -73,6 +74,7 @@ final class FeatureListBlock extends Block
             'items.*.link_label' => ['nullable', 'string', 'max:60'],
             'items.*.link_url' => ['nullable', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
             'columns' => ['required', 'integer', Rule::in([2, 3])],
+            'presentation' => ['nullable', 'string', Rule::in(['stage', 'panels'])],
         ];
     }
 
@@ -122,6 +124,15 @@ final class FeatureListBlock extends Block
                 ->default(3)
                 ->native(false)
                 ->required(),
+            Select::make('presentation')
+                ->label('Presentation')
+                ->options([
+                    'stage' => 'Scroll stage — one item at a time (best with a photo per item)',
+                    'panels' => 'Panels — every item visible in a grid (best for values and short lists)',
+                ])
+                ->default('stage')
+                ->native(false)
+                ->helperText('Panels never turns into the scroll stage, on any screen.'),
         ];
     }
 

@@ -236,9 +236,9 @@ class CompanyProfileGovernanceTest extends TestCase
         $this->assertSame(PublicationStatus::Published, $profile->publication_status);
         $this->assertTrue($profile->published_at->equalTo($publishedAt));
 
-        $this->get('/company')
-            ->assertOk()
-            ->assertSee('Existing live heading');
+        // The profile record stays published; its old public address now
+        // redirects to the About page, where the company story lives.
+        $this->get('/company')->assertRedirect('/about-us');
     }
 
     public function test_unapproved_save_cannot_change_existing_live_content(): void
@@ -266,10 +266,9 @@ class CompanyProfileGovernanceTest extends TestCase
         $this->assertSame(PublicationStatus::Published, $profile->publication_status);
         $this->assertSame(1, $profile->revisions()->count());
 
-        $this->get('/company')
-            ->assertOk()
-            ->assertSee('Original live heading')
-            ->assertDontSee('Silently changed heading');
+        // The stored record is the live content now: the old public
+        // address redirects to the About page instead of rendering it.
+        $this->get('/company')->assertRedirect('/about-us');
     }
 
     public function test_new_revision_after_a_live_edit_requires_fresh_approval(): void
@@ -311,10 +310,9 @@ class CompanyProfileGovernanceTest extends TestCase
 
         $profile->refresh();
         $this->assertSame(PublicationStatus::Published, $profile->publication_status);
+        $this->assertSame('Updated live heading', $profile->heading);
 
-        $this->get('/company')
-            ->assertOk()
-            ->assertSee('Updated live heading');
+        $this->get('/company')->assertRedirect('/about-us');
     }
 
     public function test_history_page_renders_revisions_for_the_singleton_profile(): void
