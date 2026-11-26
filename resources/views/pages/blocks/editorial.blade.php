@@ -1,6 +1,5 @@
 @php
     use App\Models\Media;
-    use App\Support\Media\MediaUrlResolver;
     use App\Support\Pages\PageContentRenderer;
 
     $tone = $config['tone'] ?? 'default';
@@ -11,36 +10,82 @@
         default => 'bg-surface',
     };
 
-    $image = null;
-
-    if (filled($config['media_id'] ?? null)) {
-        $image = Media::query()
-            ->whereKey((int) $config['media_id'])
+    $resolveImage = static fn (mixed $id): ?Media => filled($id)
+        ? Media::query()
+            ->whereKey((int) $id)
             ->where('category', Media::CATEGORY_IMAGE)
             ->where('visibility', Media::VISIBILITY_PUBLIC)
-            ->first();
-    }
+            ->first()
+        : null;
+
+    $image = $resolveImage($config['media_id'] ?? null);
+    $secondaryImage = $resolveImage($config['secondary_media_id'] ?? null);
 
     $imageFirst = ($config['media_position'] ?? 'right') === 'left';
     $body = PageContentRenderer::sanitizer()->sanitize((string) $config['body']);
+    $highlights = array_values(array_filter(
+        (array) ($config['highlights'] ?? []),
+        static fn (mixed $item): bool => is_array($item) && filled($item['title'] ?? null),
+    ));
+
+    /*
+     * Entrance choreography: the image column glides in from its own
+     * side while the copy enters from the opposite side, so the two
+     * halves meet in the middle. On mobile the order is heading, then
+     * image, then copy — the visitor learns what the section is before
+     * meeting its picture.
+     */
+    $mediaRevealClass = $imageFirst ? 'reveal-from-left' : 'reveal-from-right';
+    $copyReveal = $imageFirst ? 'right' : 'left';
+    $mediaColumn = $imageFirst ? 'lg:col-start-1' : 'lg:col-start-2';
+    $copyColumn = $imageFirst ? 'lg:col-start-2' : 'lg:col-start-1';
 @endphp
 
 <section class="{{ $sectionClass }}" data-block-uuid="{{ $block->uuid }}">
     <div class="site-container py-16 md:py-24">
         @if ($image !== null)
-            <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-                <div class="{{ $imageFirst ? 'lg:order-1' : 'lg:order-2' }}">
-                    <figure class="media-frame {{ $onDark ? 'border-white/15 bg-white/5' : '' }}">
+            {{-- Rows are sized min-content + 1fr so the row-spanning
+                 image column's extra height is absorbed below the body
+                 copy instead of stretching the heading's row and opening
+                 a dead gap between heading and text. --}}
+            <div class="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:grid-rows-[min-content_1fr] lg:gap-x-16 lg:gap-y-0">
+                <div class="{{ $copyColumn }} lg:row-start-1" data-reveal="{{ $copyReveal }}">
+                    @include('pages.blocks.partials.editorial-heading', [
+                        'config' => $config,
+                        'onDark' => $onDark,
+                    ])
+                </div>
+
+                <div class="{{ $mediaColumn }} {{ $mediaRevealClass }} lg:row-span-2 lg:row-start-1" data-clip-reveal>
+                    <figure class="media-frame relative max-lg:aspect-[4/3] {{ $onDark ? 'border-white/15 bg-white/5' : '' }}">
                         <x-ui.image
                             :media="$image"
                             :alt="$image->displayAlt() ?? ''"
                             sizes="(max-width: 1024px) 100vw, 50vw"
+                            class="max-lg:h-full max-lg:object-cover"
                         />
+                        @if (filled($config['media_caption'] ?? null))
+                            <figcaption class="media-caption">{{ $config['media_caption'] }}</figcaption>
+                        @endif
                     </figure>
+
+                    @if ($secondaryImage !== null)
+                        <figure class="media-frame relative mt-4 max-lg:aspect-[4/3] md:mt-6 {{ $onDark ? 'border-white/15 bg-white/5' : '' }}">
+                            <x-ui.image
+                                :media="$secondaryImage"
+                                :alt="$secondaryImage->displayAlt() ?? ''"
+                                sizes="(max-width: 1024px) 100vw, 50vw"
+                                class="max-lg:h-full max-lg:object-cover"
+                            />
+                            @if (filled($config['secondary_media_caption'] ?? null))
+                                <figcaption class="media-caption">{{ $config['secondary_media_caption'] }}</figcaption>
+                            @endif
+                        </figure>
+                    @endif
                 </div>
 
-                <div class="{{ $imageFirst ? 'lg:order-2' : 'lg:order-1' }}">
-                    @include('pages.blocks.partials.editorial-copy', [
+                <div class="{{ $copyColumn }} lg:row-start-2" data-reveal="{{ $copyReveal }}" style="--reveal-delay: 140ms">
+                    @include('pages.blocks.partials.editorial-body', [
                         'config' => $config,
                         'body' => $body,
                         'onDark' => $onDark,
@@ -49,11 +94,40 @@
             </div>
         @else
             <div class="max-w-3xl">
-                @include('pages.blocks.partials.editorial-copy', [
+                @include('pages.blocks.partials.editorial-heading', [
+                    'config' => $config,
+                    'onDark' => $onDark,
+                ])
+                @include('pages.blocks.partials.editorial-body', [
                     'config' => $config,
                     'body' => $body,
                     'onDark' => $onDark,
                 ])
+            </div>
+        @endif
+
+        @if ($highlights !== [])
+            @php
+                $highlightCellClass = $onDark
+                    ? 'bg-white/5'
+                    : ($tone === 'subtle' ? 'bg-surface' : 'bg-surface-subtle');
+                $highlightGridClass = match (count($highlights)) {
+                    2 => 'sm:grid-cols-2',
+                    3 => 'sm:grid-cols-3',
+                    4 => 'sm:grid-cols-2 lg:grid-cols-4',
+                    default => '',
+                };
+            @endphp
+
+            <div class="mt-14 grid gap-px border {{ $onDark ? 'border-white/15 bg-white/15' : 'border-line bg-line' }} {{ $highlightGridClass }}">
+                @foreach ($highlights as $highlight)
+                    <div class="{{ $highlightCellClass }} p-6 md:p-7" data-reveal style="--reveal-delay: {{ $loop->index * 110 }}ms">
+                        <h3 class="font-serif text-xl {{ $onDark ? 'text-on-dark' : 'text-ink' }}">{{ $highlight['title'] }}</h3>
+                        @if (filled($highlight['description'] ?? null))
+                            <p class="mt-2 text-sm leading-relaxed {{ $onDark ? 'text-on-dark-muted' : 'text-muted' }}">{{ $highlight['description'] }}</p>
+                        @endif
+                    </div>
+                @endforeach
             </div>
         @endif
     </div>

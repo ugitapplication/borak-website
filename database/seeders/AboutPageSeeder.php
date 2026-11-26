@@ -32,6 +32,15 @@ use Throwable;
  * Like the homepage seeder, existing records are never overwritten:
  * the page is created once, its blocks only while it has none, and the
  * two leaders only while no person carries their name.
+ *
+ * Re-running the seeder on an already-seeded page applies the 2026-11-26
+ * design upgrade in place (see syncExistingPage): empty image slots are
+ * filled from the media library (a first seed whose downloads failed
+ * heals itself), the Foundation section trades its stock photograph for
+ * the founder's portrait, Who We Are gains its magazine treatment, and
+ * the statistics strip is replaced by the Our Journey timeline. Edited
+ * copy is never touched — only empty slots are filled and the two
+ * structural changes above are made.
  */
 class AboutPageSeeder extends Seeder
 {
@@ -56,11 +65,6 @@ class AboutPageSeeder extends Seeder
             'file' => 'about_we_belong.png',
             'title' => 'About — Unique Group logo',
             'alt' => 'Unique Group logo',
-        ],
-        'foundation' => [
-            'file' => 'about_foundation_of_passion.jpg',
-            'title' => 'About — Foundation of Passion',
-            'alt' => 'A finger about to press a glowing button — the founding vision',
         ],
         'values' => [
             'file' => 'about_our_values.jpg',
@@ -121,21 +125,23 @@ class AboutPageSeeder extends Seeder
             ],
         );
 
-        if ($page->blocks()->exists()) {
+        if (! $page->blocks()->exists()) {
+            foreach ($this->blocks($media, $people) as $index => $block) {
+                PageBlock::query()->create([
+                    'page_id' => $page->getKey(),
+                    'block_type' => $block['block_type'],
+                    'sort_order' => $index,
+                    'schema_version' => 1,
+                    'config' => $block['config'],
+                    'label' => $block['label'],
+                    'is_enabled' => true,
+                ]);
+            }
+
             return;
         }
 
-        foreach ($this->blocks($media, $people) as $index => $block) {
-            PageBlock::query()->create([
-                'page_id' => $page->getKey(),
-                'block_type' => $block['block_type'],
-                'sort_order' => $index,
-                'schema_version' => 1,
-                'config' => $block['config'],
-                'label' => $block['label'],
-                'is_enabled' => true,
-            ]);
-        }
+        $this->syncExistingPage($page, $media);
     }
 
     /**
@@ -237,6 +243,16 @@ TEXT,
             ],
         );
 
+        // A first seed whose photo downloads failed leaves the people
+        // photoless; complete them on a later run. A photo an admin set
+        // (or removed on purpose and replaced) is never overwritten —
+        // only an empty slot is filled.
+        foreach ([[$chairperson, $media['chairperson']], [$md, $media['md']]] as [$person, $photo]) {
+            if ($photo !== null && empty($person->photo_media_id)) {
+                $person->forceFill(['photo_media_id' => $photo->getKey()])->save();
+            }
+        }
+
         return ['chairperson' => $chairperson, 'md' => $md];
     }
 
@@ -275,10 +291,19 @@ TEXT,
                     'body' => <<<'HTML'
 <p>BORAK REAL ESTATE has been setting trend &amp; shaping new standards of lifestyle in real estate development in Bangladesh since the company's inception. For more than two decades Borak Real Estate has been delivering iconic and luxury Residential, Commercial, Retail &amp; Five Star Hotels/ buildings throughout strategic and premier points of the capital city and beyond.</p>
 <p>BORAK REAL ESTATE is credited with introducing and pioneering the revolutionary concept of developing the state-of-the-art 20 storied Unique Trade Centre “UTC BUILDING”, the very first intelligent commercial complex with multi-level basements at the heart of the Dhaka metropolitan city. It has successfully developed a 23 storied, first ever in the country self-owned real 5 Star hotel “THE WESTIN DHAKA” in Bangladesh.</p>
+<blockquote><p>Exceeding today's blueprint is our passion.</p></blockquote>
 <p>Borak Real Estate is at the forefront of exquisite architectural design, ensuring super structural strength with the highest standards of customer service and excellence. With a proven track record of delivering the most exclusive none-to-second buildings in the capital city, Borak Real Estate has been established, chosen and trusted as one of the largest private luxury developers in Bangladesh.</p>
 HTML,
                     'media_id' => $media['who_we_are']?->getKey(),
                     'media_position' => 'right',
+                    'secondary_media_id' => $media['profile']?->getKey(),
+                    'secondary_media_caption' => 'Borak Mehnur — Banani, Dhaka',
+                    'drop_cap' => true,
+                    'highlights' => [
+                        ['title' => 'Residential', 'description' => 'Apartments & condominiums'],
+                        ['title' => 'Commercial', 'description' => 'Offices, malls & retail'],
+                        ['title' => 'Hospitality', 'description' => 'Five-star hotels & resorts'],
+                    ],
                     'cta_label' => null,
                     'cta_url' => null,
                     'tone' => 'default',
@@ -311,7 +336,10 @@ HTML,
 <p>The dream started in 1991. A visionary and dynamic entrepreneur Mr. Mohd. Noor Ali started the real estate business to change the lifestyle of city dwellers as well as to set trend in this industry in terms of innovation, quality workmanship and the capacity in a massive scale.</p>
 <p>At BORAK REAL ESTATE, exceeding today's blue print is our passion. Here we believe construction is not only all about building structures, but also an art. We look for breathtaking innovation, capacity enhancement and unique architectural wonders for different types of projects and these are always reflected in all our business endeavors.</p>
 HTML,
-                    'media_id' => $media['foundation']?->getKey(),
+                    // The section is the founder's own story, so it carries
+                    // his portrait — not the old site's stock photograph.
+                    'media_id' => $media['md']?->getKey(),
+                    'media_caption' => 'Mr Mohd Noor Ali — Founder & Managing Director',
                     'media_position' => 'right',
                     'cta_label' => null,
                     'cta_url' => null,
@@ -394,18 +422,7 @@ HTML,
                     'tone' => 'subtle',
                 ],
             ],
-            [
-                'block_type' => 'statistics',
-                'label' => 'Company facts',
-                'config' => [
-                    'items' => [
-                        ['label' => 'Incorporated', 'value' => '1991', 'description' => 'Reg. No. C-20980(719)/91 — 18 August 1991, Dhaka'],
-                        ['label' => 'Commercial operations', 'value' => '1996', 'description' => 'The company began its commercial operation'],
-                        ['label' => 'Public limited company', 'value' => '2010', 'description' => 'Converted 28 August 2010; share value split from Tk. 100 to Tk. 10'],
-                        ['label' => 'Ready-mix concrete units', 'value' => '2', 'description' => 'Patira-Khilkhet, Dhaka and Nillnagar-Konabari, Gazipur'],
-                    ],
-                ],
-            ],
+            $this->journeyBlock(),
             [
                 'block_type' => 'editorial',
                 'label' => 'Company Charter',
@@ -459,5 +476,258 @@ HTML,
                 ],
             ],
         ];
+    }
+
+    /**
+     * Our Journey — the company's verified milestones as a timeline.
+     * Every date is from the company's own published record: the Group's
+     * 1982 start is stated in its charter, the rest in the company
+     * profile. Shared by the fresh seed and the upgrade sync.
+     *
+     * @return array{block_type: string, label: string, config: array<string, mixed>}
+     */
+    private function journeyBlock(): array
+    {
+        return [
+            'block_type' => 'timeline',
+            'label' => 'Our Journey',
+            'config' => [
+                'eyebrow' => 'Our Journey',
+                'heading' => 'Our journey',
+                'intro' => 'Verified milestones in the company’s history.',
+                'items' => [
+                    [
+                        'year' => '1982',
+                        'title' => 'The Unique Group begins',
+                        'description' => 'Unique Group began its operation in 1982, starting by exporting human resources and pioneering skill development.',
+                    ],
+                    [
+                        'year' => '1991',
+                        'title' => 'Incorporated',
+                        'description' => 'BORAK was incorporated on 18 August 1991.',
+                    ],
+                    [
+                        'year' => '1996',
+                        'title' => 'Commercial operations',
+                        'description' => 'The company began commercial operations.',
+                    ],
+                    [
+                        'year' => '2010',
+                        'title' => 'Public limited company',
+                        'description' => 'BORAK became a public limited company on 28 August 2010. The same year, each share was split from Tk. 100 to Tk. 10 (12 July 2010).',
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Bring a page seeded by the first version up to the current design
+     * without disturbing editorial work: fill image slots that are still
+     * empty (a first seed whose downloads failed heals itself), give the
+     * Foundation section the founder's portrait and Who We Are its
+     * magazine treatment, replace the seeded statistics strip with the
+     * Our Journey timeline, and tidy the block order afterwards.
+     *
+     * @param  array<string, Media|null>  $media
+     */
+    private function syncExistingPage(Page $page, array $media): void
+    {
+        $blocks = $page->blocks()->orderBy('sort_order')->get();
+        $structureChanged = false;
+
+        // The stock photograph the first version seeded for Foundation.
+        $stockPhotoId = Media::query()
+            ->where('title', 'About — Foundation of Passion')
+            ->value('id');
+
+        foreach ($blocks as $block) {
+            $config = (array) ($block->config ?? []);
+            $changed = false;
+
+            $fill = function (string $key, ?Media $image) use (&$config, &$changed): void {
+                if ($image !== null && empty($config[$key])) {
+                    $config[$key] = $image->getKey();
+                    $changed = true;
+                }
+            };
+
+            if ($block->block_type === 'hero') {
+                $fill('background_media_id', $media['hero']);
+            }
+
+            if ($block->block_type === 'editorial') {
+                match ($block->label) {
+                    'Who We Are' => $this->syncWhoWeAre($config, $media, $changed),
+                    'We Belong' => $fill('media_id', $media['we_belong']),
+                    'Foundation of Passion' => $this->syncFoundation($config, $media, $stockPhotoId, $changed),
+                    'Our Logo and Statement' => $fill('media_id', $media['logo']),
+                    'Company Charter' => $fill('media_id', $media['charter']),
+                    default => null,
+                };
+            }
+
+            if ($changed) {
+                $block->forceFill(['config' => $config])->save();
+            }
+        }
+
+        // The statistics strip repeats the journey's dates; remove it
+        // only while it still holds exactly the seeded facts — an edited
+        // strip is the editor's, not the seeder's.
+        $statistics = $blocks->firstWhere('block_type', 'statistics');
+
+        if ($statistics !== null) {
+            $labels = collect((array) ($statistics->config['items'] ?? []))
+                ->pluck('label')
+                ->all();
+
+            if ($labels === ['Incorporated', 'Commercial operations', 'Public limited company', 'Ready-mix concrete units']) {
+                $statistics->delete();
+                $structureChanged = true;
+            }
+        }
+
+        if (! $blocks->contains('block_type', 'timeline')) {
+            $journey = $this->journeyBlock();
+
+            PageBlock::query()->create([
+                'page_id' => $page->getKey(),
+                'block_type' => $journey['block_type'],
+                'sort_order' => $this->journeySortOrder($page),
+                'schema_version' => 1,
+                'config' => $journey['config'],
+                'label' => $journey['label'],
+                'is_enabled' => true,
+            ]);
+
+            $structureChanged = true;
+        }
+
+        if ($structureChanged) {
+            $page->blocks()
+                ->orderBy('sort_order')
+                ->get()
+                ->values()
+                ->each(fn (PageBlock $block, int $index) => $block->forceFill(['sort_order' => $index])->save());
+        }
+    }
+
+    /**
+     * Who We Are's magazine treatment for an existing block: its second
+     * photograph, the drop cap, the sector cards, and the creed pull-quote
+     * inside the copy — each only where the editor has not already set
+     * their own.
+     *
+     * @param  array<string, mixed>  $config
+     * @param  array<string, Media|null>  $media
+     */
+    private function syncWhoWeAre(array &$config, array $media, bool &$changed): void
+    {
+        if (empty($config['media_id']) && $media['who_we_are'] !== null) {
+            $config['media_id'] = $media['who_we_are']->getKey();
+            $changed = true;
+        }
+
+        if (empty($config['secondary_media_id']) && $media['profile'] !== null) {
+            $config['secondary_media_id'] = $media['profile']->getKey();
+            $changed = true;
+        }
+
+        if (empty($config['secondary_media_caption'])) {
+            $config['secondary_media_caption'] = 'Borak Mehnur — Banani, Dhaka';
+            $changed = true;
+        }
+
+        if (empty($config['drop_cap'])) {
+            $config['drop_cap'] = true;
+            $changed = true;
+        }
+
+        if (empty($config['highlights'])) {
+            $config['highlights'] = [
+                ['title' => 'Residential', 'description' => 'Apartments & condominiums'],
+                ['title' => 'Commercial', 'description' => 'Offices, malls & retail'],
+                ['title' => 'Hospitality', 'description' => 'Five-star hotels & resorts'],
+            ];
+            $changed = true;
+        }
+
+        $body = (string) ($config['body'] ?? '');
+
+        if (! str_contains($body, 'blueprint is our passion')) {
+            $quote = '<blockquote><p>Exceeding today\'s blueprint is our passion.</p></blockquote>';
+            $secondParagraphEnd = $this->nthPosition($body, '</p>', 2);
+            $config['body'] = $secondParagraphEnd !== null
+                ? substr_replace($body, $quote, $secondParagraphEnd, 0)
+                : $body.$quote;
+            $changed = true;
+        }
+    }
+
+    /**
+     * The Foundation section is the founder's story: swap the old site's
+     * stock photograph (or an empty slot) for his portrait, and caption
+     * it, unless the editor has already chosen their own image.
+     *
+     * @param  array<string, mixed>  $config
+     * @param  array<string, Media|null>  $media
+     */
+    private function syncFoundation(array &$config, array $media, mixed $stockPhotoId, bool &$changed): void
+    {
+        $current = $config['media_id'] ?? null;
+
+        if (($current === null || ($stockPhotoId !== null && (int) $current === (int) $stockPhotoId)) && $media['md'] !== null) {
+            $config['media_id'] = $media['md']->getKey();
+            $changed = true;
+        }
+
+        if (empty($config['media_caption'])) {
+            $config['media_caption'] = 'Mr Mohd Noor Ali — Founder & Managing Director';
+            $changed = true;
+        }
+    }
+
+    /**
+     * Where the journey belongs: directly after the Company Profile
+     * section (the slot the statistics strip occupied), or at the end
+     * of the page when the profile section cannot be found.
+     */
+    private function journeySortOrder(Page $page): int
+    {
+        $profile = $page->blocks()
+            ->where('block_type', 'editorial')
+            ->where('label', 'Company Profile')
+            ->first();
+
+        if ($profile !== null) {
+            $page->blocks()
+                ->where('sort_order', '>', $profile->sort_order)
+                ->increment('sort_order');
+
+            return (int) $profile->sort_order + 1;
+        }
+
+        return (int) $page->blocks()->max('sort_order') + 1;
+    }
+
+    /**
+     * Byte offset just after the nth occurrence of $needle, or null.
+     */
+    private function nthPosition(string $haystack, string $needle, int $n): ?int
+    {
+        $offset = 0;
+
+        for ($i = 0; $i < $n; $i++) {
+            $position = strpos($haystack, $needle, $offset);
+
+            if ($position === false) {
+                return null;
+            }
+
+            $offset = $position + strlen($needle);
+        }
+
+        return $offset;
     }
 }

@@ -345,10 +345,14 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
             return;
         }
 
-        // The intro section composes its own entrance (its figures rise
-        // in with decode-gated motion); a section-level rise on top of
-        // it would double the travel, so it is skipped like the search.
-        if (section.classList.contains('intro-section')) {
+        // Sections that compose their own entrance (the intro's
+        // decode-gated figures, an editorial's clip-revealing image
+        // column and word-masked heading) are skipped like the search:
+        // a section-level rise on top would double the travel.
+        if (
+            section.classList.contains('intro-section') ||
+            section.querySelector('[data-clip-reveal], [data-word-reveal]') !== null
+        ) {
             return;
         }
 

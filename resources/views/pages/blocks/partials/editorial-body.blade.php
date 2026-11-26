@@ -1,12 +1,4 @@
-@if (filled($config['eyebrow'] ?? null))
-    <p class="u-eyebrow{{ $onDark ? ' u-eyebrow--on-dark' : '' }}">{{ $config['eyebrow'] }}</p>
-@endif
-
-<h2 class="mt-4 font-serif text-display font-normal text-balance {{ $onDark ? 'text-on-dark' : 'text-ink' }}">
-    {{ $config['heading'] }}
-</h2>
-
-<div class="prose mt-6 {{ $onDark ? 'prose--on-dark' : '' }}">
+<div class="prose mt-6 {{ $onDark ? 'prose--on-dark' : '' }}{{ ! empty($config['drop_cap']) ? ' prose--dropcap' : '' }}">
     {!! $body !!}
 </div>
 

@@ -94,16 +94,167 @@
  */
 html.js [data-reveal] {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(34px);
     transition:
-        opacity 1s var(--ease-out-expo),
-        transform 1s var(--ease-out-expo);
+        opacity 1.15s var(--ease-out-expo),
+        transform 1.15s var(--ease-out-expo);
     transition-delay: var(--reveal-delay, 0ms);
 }
 
 html.js [data-reveal].is-visible {
     opacity: 1;
     transform: none;
+}
+
+/*
+ * Directional reveals: the element glides in from its own side, so two
+ * columns enter from opposite edges and settle in the middle (editorial
+ * sections: image from its side, copy from the other). The longer
+ * duration is deliberate — the travel is the point, the visitor should
+ * see the transition happen. Travel shrinks on small screens, where
+ * 56px is a large fraction of the viewport.
+ */
+html.js [data-reveal='left'],
+html.js [data-reveal='right'] {
+    transition-duration: 1.25s;
+}
+
+html.js [data-reveal='left'] {
+    transform: translateX(-56px);
+}
+
+html.js [data-reveal='right'] {
+    transform: translateX(56px);
+}
+
+html.js [data-reveal='left'].is-visible,
+html.js [data-reveal='right'].is-visible {
+    transform: none;
+}
+
+@media (max-width: 1023.5px) {
+    html.js [data-reveal='left'] {
+        transform: translateX(-32px);
+    }
+
+    html.js [data-reveal='right'] {
+        transform: translateX(32px);
+    }
+}
+
+/*
+ * Line-masked headline reveal (hero): each display line rises from
+ * behind its own mask on page load — the masked-line pattern of the
+ * reference designs. The padding keeps descenders inside the mask once
+ * the line has risen. Load-time keyframes, not the scroll observer:
+ * the hero is above the fold by definition.
+ */
+@keyframes mask-rise {
+    from {
+        transform: translateY(112%);
+    }
+
+    to {
+        transform: translateY(0);
+    }
+}
+
+.line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.1em;
+    margin-bottom: -0.1em;
+}
+
+.line-mask__inner {
+    display: block;
+    will-change: transform;
+    animation: mask-rise 1.35s var(--ease-emphasized) both;
+}
+
+/*
+ * Clip-reveal entrance direction helpers: the element glides in from
+ * the named side. On mobile the horizontal travel is cancelled — a
+ * full-width column sliding sideways reads as instability, so the
+ * entrance becomes a calm rise instead.
+ */
+.reveal-from-left {
+    --enter-x: -48px;
+}
+
+.reveal-from-right {
+    --enter-x: 48px;
+}
+
+@media (max-width: 1023.5px) {
+    .reveal-from-left,
+    .reveal-from-right {
+        --enter-x: 0px;
+    }
+}
+
+/*
+ * Caption chip on a framed editorial image (media-frame inside a
+ * clip-revealing column): a small dark label over the image's
+ * bottom-left corner that fades in once the image has settled.
+ */
+.media-caption {
+    position: absolute;
+    left: 1rem;
+    bottom: 1rem;
+    z-index: 2;
+    padding: 0.55rem 0.9rem;
+    background: var(--color-surface-dark);
+    color: var(--color-on-dark);
+    font-size: var(--text-kicker);
+    font-weight: 600;
+    letter-spacing: var(--text-kicker--letter-spacing);
+    line-height: var(--text-kicker--line-height);
+    text-transform: uppercase;
+}
+
+html.js [data-clip-reveal] .media-caption {
+    opacity: 0;
+    transition: opacity 1s var(--ease-out-expo);
+    transition-delay: 350ms;
+}
+
+html.js [data-clip-reveal].is-visible .media-caption {
+    opacity: 1;
+}
+
+/* A framed image inside a clip-revealing column settles from a slight
+   zoom as it fades in — the intro-media treatment, generalised to the
+   site-wide media frame. */
+html.js [data-clip-reveal] .media-frame img {
+    transform: scale(1.06);
+    transition:
+        opacity 1s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--clip-delay, 0ms);
+}
+
+html.js [data-clip-reveal].is-visible .media-frame img {
+    transform: scale(1);
+}
+
+/*
+ * Blocks-template pages (long-form story pages such as About): the
+ * hero is a chapter opening, not the storefront, so on mobile it
+ * steps back from full screen — the next section peeks into the
+ * bottom of the viewport as the scroll invitation — and the display
+ * headline scales down so it stops eating the whole screen. Desktop
+ * keeps the full-viewport hero.
+ */
+@media (max-width: 1023.5px) {
+    .blocks-template .hero-viewport,
+    .blocks-template .hero-viewport-inner {
+        min-height: 88svh;
+    }
+
+    .blocks-template .hero-viewport h1 {
+        font-size: clamp(2.85rem, 12vw, 3.75rem);
+    }
 }
 
 /* Animated underline for text links (header nav, hero secondary CTA). */
@@ -574,6 +725,8 @@ html.js [data-reveal].is-visible .timeline-dot {
     /* The premium motion utilities never hide or move content either. */
     html.js [data-word-reveal] .word-mask__inner,
     html.js [data-clip-reveal] img,
+    html.js [data-clip-reveal] .media-frame img,
+    html.js [data-clip-reveal] .media-caption,
     html.js [data-timeline] .timeline-track__fill,
     html.js [data-reveal] .timeline-dot {
         opacity: 1;

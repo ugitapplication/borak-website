@@ -3,6 +3,7 @@
 namespace Tests\Feature\Pages;
 
 use App\Filament\Resources\Pages\Pages\EditPage;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Person;
@@ -50,6 +51,8 @@ class AboutPageTest extends TestCase
             'new standards of lifestyle in Real Estate',
             'Who We Are',
             'THE WESTIN DHAKA',
+            'blueprint is our passion',
+            'Hospitality',
             'We Belong',
             'Unique Group (UG) is one of the largest',
             'Foundation of Passion',
@@ -59,12 +62,16 @@ class AboutPageTest extends TestCase
             'Attitude',
             'CSR',
             'Vision and Mission',
-            'Built for life',
+            // The heading itself is word-masked for its reveal, so only
+            // its first word is contiguous in the raw markup.
+            'Built',
             'Our Logo and Statement',
             'symbolic reflection of our passion',
             'Company Profile',
             'C-20980(719)/91',
-            'Ready-mix concrete units',
+            'Our Journey',
+            'The Unique Group begins',
+            'Public limited company',
             'Company Charter',
             'This is what you can trust us for',
             'Message from the Chairperson',
@@ -74,6 +81,13 @@ class AboutPageTest extends TestCase
             'Mr Mohd Noor Ali',
             'enhancing lives and creating lasting value',
         ]);
+
+        // The motion and magazine treatments are in the markup: the hero
+        // headline rises from line masks, section headings reveal word by
+        // word, and Who We Are opens with a drop cap.
+        $response->assertSee('line-mask__inner', false);
+        $response->assertSee('data-word-reveal', false);
+        $response->assertSee('prose--dropcap', false);
 
         $response->assertSee('id="message-chairperson"', false);
         $response->assertSee('id="message-md"', false);
@@ -88,6 +102,120 @@ class AboutPageTest extends TestCase
 
         $this->assertSame(12, $page->blocks()->count());
         $this->assertSame(2, Person::query()->count());
+    }
+
+    public function test_seeded_about_page_has_a_journey_timeline_instead_of_the_statistics_strip(): void
+    {
+        $this->seedAboutPage();
+
+        $page = Page::query()->where('slug', 'about-us')->sole();
+        $blocks = $page->blocks()->orderBy('sort_order')->get();
+
+        $this->assertSame(
+            ['hero', 'editorial', 'editorial', 'editorial', 'feature_list', 'editorial', 'editorial', 'editorial', 'timeline', 'editorial', 'leader_message', 'leader_message'],
+            $blocks->pluck('block_type')->all(),
+        );
+
+        $journey = $blocks->firstWhere('block_type', 'timeline');
+
+        $this->assertSame(
+            ['1982', '1991', '1996', '2010'],
+            collect($journey->config['items'])->pluck('year')->all(),
+        );
+    }
+
+    public function test_seeder_upgrade_syncs_a_page_seeded_by_the_first_version(): void
+    {
+        // Media the seeder finds by title, so no download is attempted
+        // for these; every other download fails under the fake.
+        $heroMedia = Media::factory()->public()->create(['title' => 'About — Borak Mehnur']);
+        $whoWeAreMedia = Media::factory()->public()->create(['title' => 'About — Who We Are']);
+        $mdMedia = Media::factory()->public()->create(['title' => 'About — Managing Director portrait']);
+        $stockMedia = Media::factory()->public()->create(['title' => 'About — Foundation of Passion']);
+
+        $this->seedAboutPage();
+
+        $page = Page::query()->where('slug', 'about-us')->sole();
+
+        // Roll the page back to the first version's shape: statistics
+        // strip instead of the journey, the stock photograph on
+        // Foundation, Who We Are without its magazine treatment, an
+        // empty hero background — plus one heading an editor changed,
+        // which the sync must never overwrite.
+        $page->blocks()->where('block_type', 'timeline')->delete();
+
+        PageBlock::query()->create([
+            'page_id' => $page->getKey(),
+            'block_type' => 'statistics',
+            'sort_order' => 8,
+            'schema_version' => 1,
+            'label' => 'Company facts',
+            'is_enabled' => true,
+            'config' => [
+                'items' => [
+                    ['label' => 'Incorporated', 'value' => '1991', 'description' => 'Reg. No. C-20980(719)/91 — 18 August 1991, Dhaka'],
+                    ['label' => 'Commercial operations', 'value' => '1996', 'description' => 'The company began its commercial operation'],
+                    ['label' => 'Public limited company', 'value' => '2010', 'description' => 'Converted 28 August 2010; share value split from Tk. 100 to Tk. 10'],
+                    ['label' => 'Ready-mix concrete units', 'value' => '2', 'description' => 'Patira-Khilkhet, Dhaka and Nillnagar-Konabari, Gazipur'],
+                ],
+            ],
+        ]);
+
+        $foundation = $page->blocks()->where('label', 'Foundation of Passion')->sole();
+        $foundationConfig = $foundation->config;
+        $foundationConfig['media_id'] = $stockMedia->getKey();
+        unset($foundationConfig['media_caption']);
+        $foundation->forceFill(['config' => $foundationConfig])->save();
+
+        $whoWeAre = $page->blocks()->where('label', 'Who We Are')->sole();
+        $whoWeAreConfig = $whoWeAre->config;
+        $whoWeAreConfig['heading'] = 'An editor rewrote this heading';
+        $whoWeAreConfig['body'] = str_replace(
+            '<blockquote><p>Exceeding today\'s blueprint is our passion.</p></blockquote>',
+            '',
+            (string) $whoWeAreConfig['body'],
+        );
+        $whoWeAreConfig['secondary_media_id'] = null;
+        $whoWeAreConfig['secondary_media_caption'] = null;
+        $whoWeAreConfig['drop_cap'] = false;
+        $whoWeAreConfig['highlights'] = [];
+        $whoWeAre->forceFill(['config' => $whoWeAreConfig])->save();
+
+        $hero = $page->blocks()->where('block_type', 'hero')->sole();
+        $heroConfig = $hero->config;
+        $heroConfig['background_media_id'] = null;
+        $hero->forceFill(['config' => $heroConfig])->save();
+
+        $this->seedAboutPage();
+
+        $blocks = $page->blocks()->orderBy('sort_order')->get();
+
+        $this->assertSame(12, $blocks->count());
+        $this->assertSame('timeline', $blocks->get(8)->block_type);
+        $this->assertSame('Our Journey', $blocks->get(8)->label);
+        $this->assertFalse($blocks->contains('block_type', 'statistics'));
+
+        $foundation = $blocks->firstWhere('label', 'Foundation of Passion');
+        $this->assertSame($mdMedia->getKey(), $foundation->config['media_id']);
+        $this->assertSame('Mr Mohd Noor Ali — Founder & Managing Director', $foundation->config['media_caption']);
+
+        $whoWeAre = $blocks->firstWhere('label', 'Who We Are');
+        $this->assertSame('An editor rewrote this heading', $whoWeAre->config['heading']);
+        $this->assertSame($whoWeAreMedia->getKey(), $whoWeAre->config['media_id']);
+        $this->assertSame($heroMedia->getKey(), $whoWeAre->config['secondary_media_id']);
+        $this->assertSame('Borak Mehnur — Banani, Dhaka', $whoWeAre->config['secondary_media_caption']);
+        $this->assertTrue($whoWeAre->config['drop_cap']);
+        $this->assertSame(['Residential', 'Commercial', 'Hospitality'], collect($whoWeAre->config['highlights'])->pluck('title')->all());
+        $this->assertStringContainsString('blueprint is our passion', (string) $whoWeAre->config['body']);
+
+        $hero = $blocks->firstWhere('block_type', 'hero');
+        $this->assertSame($heroMedia->getKey(), $hero->config['background_media_id']);
+
+        // The sync is itself idempotent: a third run changes nothing.
+        $this->seedAboutPage();
+
+        $this->assertSame(12, $page->blocks()->count());
+        $this->assertSame(1, substr_count((string) $page->blocks()->where('label', 'Who We Are')->sole()->config['body'], 'blueprint is our passion'));
     }
 
     public function test_leader_message_block_hides_people_without_a_published_message(): void

@@ -61,7 +61,7 @@
     $hasSecondaryCta = filled($config['secondary_cta_label'] ?? null) && filled($config['secondary_cta_url'] ?? null);
 @endphp
 
-<section class="grain relative {{ $onImage ? 'min-h-[100svh] overflow-hidden bg-surface-dark text-on-dark' : 'border-b border-line bg-surface-subtle text-ink' }}" data-block-uuid="{{ $block->uuid }}">
+<section class="hero-viewport grain relative {{ $onImage ? 'min-h-[100svh] overflow-hidden bg-surface-dark text-on-dark' : 'border-b border-line bg-surface-subtle text-ink' }}" data-block-uuid="{{ $block->uuid }}">
     @if ($onImage)
         <x-ui.image
             :media="$background"
@@ -75,14 +75,14 @@
         <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-surface-dark/50 via-transparent to-transparent"></div>
     @endif
 
-    <div class="relative mx-auto flex {{ $onImage ? 'min-h-[100svh] max-w-[1440px] flex-col justify-end px-5 pb-20 pt-28 md:px-10 md:pb-24 xl:px-14' : 'site-container flex-col gap-6 py-20 md:py-28' }} {{ $centered ? 'items-center text-center' : '' }}">
+    <div class="hero-viewport-inner relative mx-auto flex {{ $onImage ? 'min-h-[100svh] max-w-[1440px] flex-col justify-end px-5 pb-20 pt-28 md:px-10 md:pb-24 xl:px-14' : 'site-container flex-col gap-6 py-20 md:py-28' }} {{ $centered ? 'items-center text-center' : '' }}">
         <div class="grid w-full gap-10 {{ $centered ? 'lg:grid-cols-1 lg:justify-items-center' : 'lg:grid-cols-12 lg:items-end' }}">
             <div class="{{ $centered ? 'flex max-w-3xl flex-col items-center' : 'lg:col-span-8' }}">
                 @if (filled($config['eyebrow'] ?? null))
                     <p class="animate-rise text-[10.5px] font-semibold uppercase tracking-[0.28em] [animation-delay:200ms] {{ $onImage ? 'text-on-dark/70' : 'text-muted' }}">{{ $config['eyebrow'] }}</p>
                 @endif
 
-                <h1 class="mt-5 font-serif text-[clamp(3.75rem,9vw,8rem)] leading-[0.95] tracking-[-0.015em]"><span class="block animate-rise [animation-delay:340ms]">{{ $headingFirst }}</span> @if ($headingRestHtml !== '')<span class="block animate-rise [animation-delay:440ms]">{!! $headingRestHtml !!}</span>@endif</h1>
+                <h1 class="mt-5 font-serif text-[clamp(3.75rem,9vw,8rem)] leading-[0.95] tracking-[-0.015em]"><span class="line-mask"><span class="line-mask__inner" style="animation-delay: 340ms">{{ $headingFirst }}</span></span>@if ($headingRestHtml !== '')<span class="line-mask"><span class="line-mask__inner" style="animation-delay: 480ms">{!! $headingRestHtml !!}</span></span>@endif</h1>
 
                 @if (filled($config['description'] ?? null))
                     <p class="mt-6 max-w-md animate-rise text-[15px] leading-relaxed [animation-delay:600ms] md:text-base {{ $onImage ? 'text-on-dark/70' : 'text-muted' }}">
