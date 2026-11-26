@@ -86,6 +86,7 @@ final class MediaStorageService
                     'size' => (int) $file->getSize(),
                     'width' => $metadata['width'],
                     'height' => $metadata['height'],
+                    'has_alpha' => $metadata['has_alpha'],
                     'checksum' => hash_file('sha256', $file->getRealPath()),
                     'title' => $this->normalizeText($attributes['title'] ?? null, 255),
                     'alt_text' => $this->normalizeText($attributes['alt_text'] ?? null, 255),
@@ -183,6 +184,7 @@ final class MediaStorageService
                     'size' => (int) $file->getSize(),
                     'width' => $metadata['width'],
                     'height' => $metadata['height'],
+                    'has_alpha' => $metadata['has_alpha'],
                     'checksum' => hash_file('sha256', $file->getRealPath()),
                     'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
                     'uploaded_by' => $actor?->getKey() ?? $media->uploaded_by,
@@ -485,7 +487,7 @@ final class MediaStorageService
 
     /**
      * @param  array{mime_type: string, extension: string, category: string, variantable: bool, width: ?int, height: ?int}  $validated
-     * @return array{width: ?int, height: ?int}
+     * @return array{width: ?int, height: ?int, has_alpha: bool}
      */
     private function extractMetadata(UploadedFile $file, array $validated): array
     {
@@ -493,10 +495,11 @@ final class MediaStorageService
             return [
                 'width' => $validated['width'],
                 'height' => $validated['height'],
+                'has_alpha' => ImageAlphaDetector::detect($file->getRealPath(), $validated['mime_type']),
             ];
         }
 
-        return ['width' => null, 'height' => null];
+        return ['width' => null, 'height' => null, 'has_alpha' => false];
     }
 
     /**

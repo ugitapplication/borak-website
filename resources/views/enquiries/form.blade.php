@@ -6,25 +6,30 @@
     failure never loses the enquiry. No prices are shown or asked for:
     decision Q7 is unanswered, so the visitor is told to enquire for
     pricing instead.
+
+    With $bare, only the success message and the form itself render —
+    the contact page's hub card supplies its own heading and frame.
 --}}
 @php
     use App\Enums\EnquiryPurpose;
 @endphp
-<section id="enquire" aria-labelledby="enquiry-form-heading" class="mt-12 border-t border-line pt-12">
-    <h2 id="enquiry-form-heading" class="text-lg font-semibold">
-        @if ($enquiryProject)
-            Enquire about {{ $enquiryProject->name }}
-        @else
-            Send an enquiry
-        @endif
-    </h2>
+@unless ($bare ?? false)
+    <section id="enquire" aria-labelledby="enquiry-form-heading" class="mt-12 border-t border-line pt-12">
+        <h2 id="enquiry-form-heading" class="text-lg font-semibold">
+            @if ($enquiryProject)
+                Enquire about {{ $enquiryProject->name }}
+            @else
+                Send an enquiry
+            @endif
+        </h2>
 
-    <p class="mt-2 max-w-2xl text-sm text-muted">
-        Tell us how to reach you and the sales team will get back to you.
-        @if ($enquiryProject)
-            To find out the price, please enquire — pricing is confirmed by the sales team.
-        @endif
-    </p>
+        <p class="mt-2 max-w-2xl text-sm text-muted">
+            Tell us how to reach you and the sales team will get back to you.
+            @if ($enquiryProject)
+                To find out the price, please enquire — pricing is confirmed by the sales team.
+            @endif
+        </p>
+@endunless
 
     @if (session('enquiry_sent'))
         <p class="mt-6 border border-accent bg-surface-subtle px-5 py-4 text-sm font-medium text-ink" role="status">
@@ -155,4 +160,6 @@
             </div>
         </form>
     @endif
-</section>
+@unless ($bare ?? false)
+    </section>
+@endunless

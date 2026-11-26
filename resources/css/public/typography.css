@@ -140,6 +140,22 @@
     padding-left: 1.25rem;
 }
 
+/* Magazine drop cap (editorial blocks that opt in): the opening
+   paragraph's first letter set large in the serif face. */
+.prose--dropcap > p:first-of-type::first-letter {
+    color: var(--color-ink);
+    float: left;
+    font-family: var(--font-serif);
+    font-size: 3.3em;
+    line-height: 0.82;
+    padding-right: 0.14em;
+    padding-top: 0.06em;
+}
+
+.prose--on-dark.prose--dropcap > p:first-of-type::first-letter {
+    color: var(--color-on-dark);
+}
+
 .prose img {
     border-radius: 0.125rem;
     height: auto;

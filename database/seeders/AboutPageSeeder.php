@@ -32,6 +32,15 @@ use Throwable;
  * Like the homepage seeder, existing records are never overwritten:
  * the page is created once, its blocks only while it has none, and the
  * two leaders only while no person carries their name.
+ *
+ * Re-running the seeder on an already-seeded page applies the 2026-11-26
+ * design upgrade in place (see syncExistingPage): empty image slots are
+ * filled from the media library (a first seed whose downloads failed
+ * heals itself), the Foundation section trades its stock photograph for
+ * the founder's portrait, Who We Are gains its magazine treatment, and
+ * the statistics strip is replaced by the Our Journey timeline. Edited
+ * copy is never touched — only empty slots are filled and the two
+ * structural changes above are made.
  */
 class AboutPageSeeder extends Seeder
 {
@@ -56,11 +65,6 @@ class AboutPageSeeder extends Seeder
             'file' => 'about_we_belong.png',
             'title' => 'About — Unique Group logo',
             'alt' => 'Unique Group logo',
-        ],
-        'foundation' => [
-            'file' => 'about_foundation_of_passion.jpg',
-            'title' => 'About — Foundation of Passion',
-            'alt' => 'A finger about to press a glowing button — the founding vision',
         ],
         'values' => [
             'file' => 'about_our_values.jpg',
@@ -121,21 +125,23 @@ class AboutPageSeeder extends Seeder
             ],
         );
 
-        if ($page->blocks()->exists()) {
+        if (! $page->blocks()->exists()) {
+            foreach ($this->blocks($media, $people) as $index => $block) {
+                PageBlock::query()->create([
+                    'page_id' => $page->getKey(),
+                    'block_type' => $block['block_type'],
+                    'sort_order' => $index,
+                    'schema_version' => 1,
+                    'config' => $block['config'],
+                    'label' => $block['label'],
+                    'is_enabled' => true,
+                ]);
+            }
+
             return;
         }
 
-        foreach ($this->blocks($media, $people) as $index => $block) {
-            PageBlock::query()->create([
-                'page_id' => $page->getKey(),
-                'block_type' => $block['block_type'],
-                'sort_order' => $index,
-                'schema_version' => 1,
-                'config' => $block['config'],
-                'label' => $block['label'],
-                'is_enabled' => true,
-            ]);
-        }
+        $this->syncExistingPage($page, $media);
     }
 
     /**
@@ -237,6 +243,16 @@ TEXT,
             ],
         );
 
+        // A first seed whose photo downloads failed leaves the people
+        // photoless; complete them on a later run. A photo an admin set
+        // (or removed on purpose and replaced) is never overwritten —
+        // only an empty slot is filled.
+        foreach ([[$chairperson, $media['chairperson']], [$md, $media['md']]] as [$person, $photo]) {
+            if ($photo !== null && empty($person->photo_media_id)) {
+                $person->forceFill(['photo_media_id' => $photo->getKey()])->save();
+            }
+        }
+
         return ['chairperson' => $chairperson, 'md' => $md];
     }
 
@@ -275,10 +291,19 @@ TEXT,
                     'body' => <<<'HTML'
 <p>BORAK REAL ESTATE has been setting trend &amp; shaping new standards of lifestyle in real estate development in Bangladesh since the company's inception. For more than two decades Borak Real Estate has been delivering iconic and luxury Residential, Commercial, Retail &amp; Five Star Hotels/ buildings throughout strategic and premier points of the capital city and beyond.</p>
 <p>BORAK REAL ESTATE is credited with introducing and pioneering the revolutionary concept of developing the state-of-the-art 20 storied Unique Trade Centre “UTC BUILDING”, the very first intelligent commercial complex with multi-level basements at the heart of the Dhaka metropolitan city. It has successfully developed a 23 storied, first ever in the country self-owned real 5 Star hotel “THE WESTIN DHAKA” in Bangladesh.</p>
+<blockquote><p>Exceeding today's blueprint is our passion.</p></blockquote>
 <p>Borak Real Estate is at the forefront of exquisite architectural design, ensuring super structural strength with the highest standards of customer service and excellence. With a proven track record of delivering the most exclusive none-to-second buildings in the capital city, Borak Real Estate has been established, chosen and trusted as one of the largest private luxury developers in Bangladesh.</p>
 HTML,
                     'media_id' => $media['who_we_are']?->getKey(),
                     'media_position' => 'right',
+                    'secondary_media_id' => $media['profile']?->getKey(),
+                    'secondary_media_caption' => 'Borak Mehnur — Banani, Dhaka',
+                    'drop_cap' => true,
+                    'highlights' => [
+                        ['title' => 'Residential', 'description' => 'Apartments & condominiums'],
+                        ['title' => 'Commercial', 'description' => 'Offices, malls & retail'],
+                        ['title' => 'Hospitality', 'description' => 'Five-star hotels & resorts'],
+                    ],
                     'cta_label' => null,
                     'cta_url' => null,
                     'tone' => 'default',
@@ -295,6 +320,9 @@ HTML,
 <p>Today, the span of UG operations is diversified into more than fifteen different business areas. These include Hospitality, Real Estate, Construction &amp; Infrastructure Development, Telecommunication, Share Management, Bank, Insurance, Financial Institution, Manpower Development &amp; Export, Ceramics Industry, Power Plant, International Trade, Media &amp; Publications and Economic Zones.</p>
 HTML,
                     'media_id' => $media['we_belong']?->getKey(),
+                    // The Unique Group mark is a logo, not a photograph:
+                    // it renders whole, never cropped into a frame.
+                    'media_fit' => 'contain',
                     'media_position' => 'left',
                     'cta_label' => null,
                     'cta_url' => null,
@@ -311,7 +339,10 @@ HTML,
 <p>The dream started in 1991. A visionary and dynamic entrepreneur Mr. Mohd. Noor Ali started the real estate business to change the lifestyle of city dwellers as well as to set trend in this industry in terms of innovation, quality workmanship and the capacity in a massive scale.</p>
 <p>At BORAK REAL ESTATE, exceeding today's blue print is our passion. Here we believe construction is not only all about building structures, but also an art. We look for breathtaking innovation, capacity enhancement and unique architectural wonders for different types of projects and these are always reflected in all our business endeavors.</p>
 HTML,
-                    'media_id' => $media['foundation']?->getKey(),
+                    // The section is the founder's own story, so it carries
+                    // his portrait — not the old site's stock photograph.
+                    'media_id' => $media['md']?->getKey(),
+                    'media_caption' => 'Mr Mohd Noor Ali — Founder & Managing Director',
                     'media_position' => 'right',
                     'cta_label' => null,
                     'cta_url' => null,
@@ -338,25 +369,7 @@ HTML,
                     'presentation' => 'panels',
                 ],
             ],
-            [
-                'block_type' => 'editorial',
-                'label' => 'Vision and Mission',
-                'config' => [
-                    'eyebrow' => 'Vision and Mission',
-                    'heading' => 'Built for life',
-                    'body' => <<<'HTML'
-<h3>Vision</h3>
-<p>Our vision for BORAK REAL ESTATE is to sustainably standout as a trend setter lifestyle developer brand in the country as well as across the globe with highest level of growth and reputation.</p>
-<h3>Mission</h3>
-<p>Our mission is to transform BORAK REAL ESTATE in to an aspired global standard real estate brand with a diversified product innovation including Apartments, Condominiums, Commercial Spaces, Shopping Malls, 5 Star Hotels, Lifestyle Resort, Township Development and many more. To become one of the most valuable companies, BORAK REAL ESTATE will adopt a strategy of business segmentation to create different business clusters functioning as different growth engines. These growth engines will grow and converge into a single entity known as “Borak's Blueprint”.</p>
-HTML,
-                    'media_id' => null,
-                    'media_position' => 'right',
-                    'cta_label' => null,
-                    'cta_url' => null,
-                    'tone' => 'dark',
-                ],
-            ],
+            $this->visionMissionBlock(),
             [
                 'block_type' => 'editorial',
                 'label' => 'Our Logo and Statement',
@@ -370,6 +383,9 @@ HTML,
 <p>Through its wide use, we create a consistent impact in building our corporate image. This undoubtedly enhances our profile among our internal and external stakeholders. Our corporate logo thus serves as an identity for our company. It signals the common values and beliefs that guide our behavior in all of our entrepreneurial activities. It embeds a sense of pride, unity and belonging in all of us.</p>
 HTML,
                     'media_id' => $media['logo']?->getKey(),
+                    // The company logo itself: whole and uncropped, like
+                    // the group mark above.
+                    'media_fit' => 'contain',
                     'media_position' => 'left',
                     'cta_label' => null,
                     'cta_url' => null,
@@ -394,18 +410,7 @@ HTML,
                     'tone' => 'subtle',
                 ],
             ],
-            [
-                'block_type' => 'statistics',
-                'label' => 'Company facts',
-                'config' => [
-                    'items' => [
-                        ['label' => 'Incorporated', 'value' => '1991', 'description' => 'Reg. No. C-20980(719)/91 — 18 August 1991, Dhaka'],
-                        ['label' => 'Commercial operations', 'value' => '1996', 'description' => 'The company began its commercial operation'],
-                        ['label' => 'Public limited company', 'value' => '2010', 'description' => 'Converted 28 August 2010; share value split from Tk. 100 to Tk. 10'],
-                        ['label' => 'Ready-mix concrete units', 'value' => '2', 'description' => 'Patira-Khilkhet, Dhaka and Nillnagar-Konabari, Gazipur'],
-                    ],
-                ],
-            ],
+            $this->journeyBlock(),
             [
                 'block_type' => 'editorial',
                 'label' => 'Company Charter',
@@ -458,6 +463,388 @@ HTML,
                     'anchor_id' => 'message-md',
                 ],
             ],
+            $this->closingCtaBlock($media['who_we_are']?->getKey()),
         ];
+    }
+
+    /**
+     * The page's closing invitation. A reader who has finished the
+     * company's story — its history, values and leaders — is offered the
+     * two natural next steps: see the proof (the projects) or start a
+     * conversation (the contact page). It renders as the call-to-action
+     * block's full-width band over the dusk photograph of the head
+     * office tower: compact enough to close the page in a single
+     * screenful, where the contained panel's stacked contact rows ran
+     * long on a phone. Shared by the fresh seed and the upgrade sync.
+     *
+     * @return array{block_type: string, label: string, config: array<string, mixed>}
+     */
+    private function closingCtaBlock(mixed $backgroundMediaId = null): array
+    {
+        return [
+            'block_type' => 'cta',
+            'label' => 'Closing CTA',
+            'config' => [
+                'style' => 'band',
+                'eyebrow' => 'Since 1991',
+                'heading' => 'Become part of',
+                'heading_accent' => 'Borak\'s Blueprint',
+                'description' => 'Explore the residences and commercial landmarks we are building, or speak with our sales team about finding your place in one.',
+                'background_media_id' => $backgroundMediaId,
+                'button_label' => 'Explore projects',
+                'button_url' => '/projects',
+                'secondary_button_label' => 'Contact',
+                'secondary_button_url' => '/contact',
+            ],
+        ];
+    }
+
+    /**
+     * Vision and Mission are two parallel statements, so they render as
+     * two panels under one heading — the feature list's panel layout —
+     * instead of one long editorial column where the two blur together.
+     * Photographs an editor gave the old editorial column are carried
+     * onto the matching panel, never dropped. Shared by the fresh seed
+     * and the upgrade sync.
+     *
+     * @return array{block_type: string, label: string, config: array<string, mixed>}
+     */
+    private function visionMissionBlock(mixed $visionImageId = null, mixed $missionImageId = null): array
+    {
+        return [
+            'block_type' => 'feature_list',
+            'label' => 'Vision and Mission',
+            'config' => [
+                'eyebrow' => 'Vision and Mission',
+                'heading' => 'Built for life',
+                'intro' => null,
+                'items' => [
+                    ['title' => 'Vision', 'description' => 'Our vision for BORAK REAL ESTATE is to sustainably standout as a trend setter lifestyle developer brand in the country as well as across the globe with highest level of growth and reputation.', 'image_media_id' => $visionImageId, 'link_label' => null, 'link_url' => null],
+                    ['title' => 'Mission', 'description' => 'Our mission is to transform BORAK REAL ESTATE in to an aspired global standard real estate brand with a diversified product innovation including Apartments, Condominiums, Commercial Spaces, Shopping Malls, 5 Star Hotels, Lifestyle Resort, Township Development and many more. To become one of the most valuable companies, BORAK REAL ESTATE will adopt a strategy of business segmentation to create different business clusters functioning as different growth engines. These growth engines will grow and converge into a single entity known as “Borak\'s Blueprint”.', 'image_media_id' => $missionImageId, 'link_label' => null, 'link_url' => null],
+                ],
+                'columns' => 2,
+                'presentation' => 'panels',
+            ],
+        ];
+    }
+
+    /**
+     * Our Journey — the company's verified milestones as a timeline.
+     * Every date is from the company's own published record: the Group's
+     * 1982 start is stated in its charter, the rest in the company
+     * profile. Shared by the fresh seed and the upgrade sync.
+     *
+     * @return array{block_type: string, label: string, config: array<string, mixed>}
+     */
+    private function journeyBlock(): array
+    {
+        return [
+            'block_type' => 'timeline',
+            'label' => 'Our Journey',
+            'config' => [
+                'eyebrow' => 'Our Journey',
+                'heading' => 'Our journey',
+                'intro' => 'Verified milestones in the company’s history.',
+                'items' => [
+                    [
+                        'year' => '1982',
+                        'title' => 'The Unique Group begins',
+                        'description' => 'Unique Group began its operation in 1982, starting by exporting human resources and pioneering skill development.',
+                    ],
+                    [
+                        'year' => '1991',
+                        'title' => 'Incorporated',
+                        'description' => 'BORAK was incorporated on 18 August 1991.',
+                    ],
+                    [
+                        'year' => '1996',
+                        'title' => 'Commercial operations',
+                        'description' => 'The company began commercial operations.',
+                    ],
+                    [
+                        'year' => '2010',
+                        'title' => 'Public limited company',
+                        'description' => 'BORAK became a public limited company on 28 August 2010. The same year, each share was split from Tk. 100 to Tk. 10 (12 July 2010).',
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Bring a page seeded by the first version up to the current design
+     * without disturbing editorial work: fill image slots that are still
+     * empty (a first seed whose downloads failed heals itself), give the
+     * Foundation section the founder's portrait and Who We Are its
+     * magazine treatment, replace the seeded statistics strip with the
+     * Our Journey timeline, turn the seeded Vision and Mission column
+     * into its two panels, append the closing invitation when the page
+     * has none (or turn the seeded closing panel into the band), and
+     * tidy the block order afterwards.
+     *
+     * @param  array<string, Media|null>  $media
+     */
+    private function syncExistingPage(Page $page, array $media): void
+    {
+        $blocks = $page->blocks()->orderBy('sort_order')->get();
+        $structureChanged = false;
+
+        // The stock photograph the first version seeded for Foundation.
+        $stockPhotoId = Media::query()
+            ->where('title', 'About — Foundation of Passion')
+            ->value('id');
+
+        foreach ($blocks as $block) {
+            $config = (array) ($block->config ?? []);
+            $changed = false;
+
+            $fill = function (string $key, ?Media $image) use (&$config, &$changed): void {
+                if ($image !== null && empty($config[$key])) {
+                    $config[$key] = $image->getKey();
+                    $changed = true;
+                }
+            };
+
+            if ($block->block_type === 'hero') {
+                $fill('background_media_id', $media['hero']);
+            }
+
+            if ($block->block_type === 'editorial') {
+                match ($block->label) {
+                    'Who We Are' => $this->syncWhoWeAre($config, $media, $changed),
+                    'We Belong' => $fill('media_id', $media['we_belong']),
+                    'Foundation of Passion' => $this->syncFoundation($config, $media, $stockPhotoId, $changed),
+                    'Our Logo and Statement' => $fill('media_id', $media['logo']),
+                    'Company Charter' => $fill('media_id', $media['charter']),
+                    default => null,
+                };
+
+                // The two logo sections render their mark whole, never
+                // cropped into a photograph's frame — set the fit only
+                // while the editor has not chosen one themselves.
+                if (in_array($block->label, ['We Belong', 'Our Logo and Statement'], true) && empty($config['media_fit'])) {
+                    $config['media_fit'] = 'contain';
+                    $changed = true;
+                }
+            }
+
+            if ($changed) {
+                $block->forceFill(['config' => $config])->save();
+            }
+        }
+
+        // Vision and Mission began as one long editorial column; as two
+        // parallel statements they belong in two panels. Convert only
+        // while the body still holds the seeded text — an edited column
+        // is the editor's, not the seeder's — and carry any photographs
+        // the editor chose onto the matching panel.
+        $visionMission = $blocks->first(
+            fn (PageBlock $block): bool => $block->block_type === 'editorial' && $block->label === 'Vision and Mission',
+        );
+
+        if ($visionMission !== null) {
+            $config = (array) ($visionMission->config ?? []);
+            $body = (string) ($config['body'] ?? '');
+
+            if (str_contains($body, 'sustainably standout') && str_contains($body, 'growth engines will grow and converge')) {
+                $converted = $this->visionMissionBlock($config['media_id'] ?? null, $config['secondary_media_id'] ?? null);
+
+                $visionMission->forceFill([
+                    'block_type' => $converted['block_type'],
+                    'config' => $converted['config'],
+                ])->save();
+            }
+        }
+
+        // The statistics strip repeats the journey's dates; remove it
+        // only while it still holds exactly the seeded facts — an edited
+        // strip is the editor's, not the seeder's.
+        $statistics = $blocks->firstWhere('block_type', 'statistics');
+
+        if ($statistics !== null) {
+            $labels = collect((array) ($statistics->config['items'] ?? []))
+                ->pluck('label')
+                ->all();
+
+            if ($labels === ['Incorporated', 'Commercial operations', 'Public limited company', 'Ready-mix concrete units']) {
+                $statistics->delete();
+                $structureChanged = true;
+            }
+        }
+
+        if (! $blocks->contains('block_type', 'timeline')) {
+            $journey = $this->journeyBlock();
+
+            PageBlock::query()->create([
+                'page_id' => $page->getKey(),
+                'block_type' => $journey['block_type'],
+                'sort_order' => $this->journeySortOrder($page),
+                'schema_version' => 1,
+                'config' => $journey['config'],
+                'label' => $journey['label'],
+                'is_enabled' => true,
+            ]);
+
+            $structureChanged = true;
+        }
+
+        // The closing invitation goes last, after the leaders' messages,
+        // and is only ever appended when the page has none — an existing
+        // one (and any edits to it) is the editor's.
+        if (! $blocks->contains('block_type', 'cta')) {
+            $cta = $this->closingCtaBlock($media['who_we_are']?->getKey());
+
+            PageBlock::query()->create([
+                'page_id' => $page->getKey(),
+                'block_type' => $cta['block_type'],
+                'sort_order' => (int) $page->blocks()->max('sort_order') + 1,
+                'schema_version' => 1,
+                'config' => $cta['config'],
+                'label' => $cta['label'],
+                'is_enabled' => true,
+            ]);
+
+            $structureChanged = true;
+        }
+
+        // The first closing invitation was the contained panel; the page
+        // now closes with the full-width band. Upgrade only while the
+        // panel still holds the seeded words word for word — an edited
+        // heading means the editor has taken ownership of the section.
+        $closingCta = $blocks->firstWhere('block_type', 'cta');
+
+        if ($closingCta !== null
+            && ($closingCta->config['heading'] ?? null) === 'Become part of Borak\'s Blueprint'
+            && empty($closingCta->config['style'])) {
+            $closingCta->forceFill([
+                'config' => $this->closingCtaBlock($media['who_we_are']?->getKey())['config'],
+            ])->save();
+        }
+
+        if ($structureChanged) {
+            $page->blocks()
+                ->orderBy('sort_order')
+                ->get()
+                ->values()
+                ->each(fn (PageBlock $block, int $index) => $block->forceFill(['sort_order' => $index])->save());
+        }
+    }
+
+    /**
+     * Who We Are's magazine treatment for an existing block: its second
+     * photograph, the drop cap, the sector cards, and the creed pull-quote
+     * inside the copy — each only where the editor has not already set
+     * their own.
+     *
+     * @param  array<string, mixed>  $config
+     * @param  array<string, Media|null>  $media
+     */
+    private function syncWhoWeAre(array &$config, array $media, bool &$changed): void
+    {
+        if (empty($config['media_id']) && $media['who_we_are'] !== null) {
+            $config['media_id'] = $media['who_we_are']->getKey();
+            $changed = true;
+        }
+
+        if (empty($config['secondary_media_id']) && $media['profile'] !== null) {
+            $config['secondary_media_id'] = $media['profile']->getKey();
+            $changed = true;
+        }
+
+        if (empty($config['secondary_media_caption'])) {
+            $config['secondary_media_caption'] = 'Borak Mehnur — Banani, Dhaka';
+            $changed = true;
+        }
+
+        if (empty($config['drop_cap'])) {
+            $config['drop_cap'] = true;
+            $changed = true;
+        }
+
+        if (empty($config['highlights'])) {
+            $config['highlights'] = [
+                ['title' => 'Residential', 'description' => 'Apartments & condominiums'],
+                ['title' => 'Commercial', 'description' => 'Offices, malls & retail'],
+                ['title' => 'Hospitality', 'description' => 'Five-star hotels & resorts'],
+            ];
+            $changed = true;
+        }
+
+        $body = (string) ($config['body'] ?? '');
+
+        if (! str_contains($body, 'blueprint is our passion')) {
+            $quote = '<blockquote><p>Exceeding today\'s blueprint is our passion.</p></blockquote>';
+            $secondParagraphEnd = $this->nthPosition($body, '</p>', 2);
+            $config['body'] = $secondParagraphEnd !== null
+                ? substr_replace($body, $quote, $secondParagraphEnd, 0)
+                : $body.$quote;
+            $changed = true;
+        }
+    }
+
+    /**
+     * The Foundation section is the founder's story: swap the old site's
+     * stock photograph (or an empty slot) for his portrait, and caption
+     * it, unless the editor has already chosen their own image.
+     *
+     * @param  array<string, mixed>  $config
+     * @param  array<string, Media|null>  $media
+     */
+    private function syncFoundation(array &$config, array $media, mixed $stockPhotoId, bool &$changed): void
+    {
+        $current = $config['media_id'] ?? null;
+
+        if (($current === null || ($stockPhotoId !== null && (int) $current === (int) $stockPhotoId)) && $media['md'] !== null) {
+            $config['media_id'] = $media['md']->getKey();
+            $changed = true;
+        }
+
+        if (empty($config['media_caption'])) {
+            $config['media_caption'] = 'Mr Mohd Noor Ali — Founder & Managing Director';
+            $changed = true;
+        }
+    }
+
+    /**
+     * Where the journey belongs: directly after the Company Profile
+     * section (the slot the statistics strip occupied), or at the end
+     * of the page when the profile section cannot be found.
+     */
+    private function journeySortOrder(Page $page): int
+    {
+        $profile = $page->blocks()
+            ->where('block_type', 'editorial')
+            ->where('label', 'Company Profile')
+            ->first();
+
+        if ($profile !== null) {
+            $page->blocks()
+                ->where('sort_order', '>', $profile->sort_order)
+                ->increment('sort_order');
+
+            return (int) $profile->sort_order + 1;
+        }
+
+        return (int) $page->blocks()->max('sort_order') + 1;
+    }
+
+    /**
+     * Byte offset just after the nth occurrence of $needle, or null.
+     */
+    private function nthPosition(string $haystack, string $needle, int $n): ?int
+    {
+        $offset = 0;
+
+        for ($i = 0; $i < $n; $i++) {
+            $position = strpos($haystack, $needle, $offset);
+
+            if ($position === false) {
+                return null;
+            }
+
+            $offset = $position + strlen($needle);
+        }
+
+        return $offset;
     }
 }

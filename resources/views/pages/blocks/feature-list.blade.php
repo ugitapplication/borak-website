@@ -71,14 +71,12 @@
         <div id="wwd-fallback-{{ $block->uuid }}" class="site-container pb-16 md:pb-24">
             @if ($count === 1)
                 @php $item = $items->first(); @endphp
-                <article class="mt-12 grid items-center gap-10 lg:grid-cols-2" data-reveal>
-                    <div class="aspect-[16/10] overflow-hidden bg-white/5">
-                        @if ($item['media'])
+                <article class="mt-12 grid items-center gap-10 {{ $item['media'] ? 'lg:grid-cols-2' : 'max-w-3xl' }}" data-reveal>
+                    @if ($item['media'])
+                        <div class="aspect-[16/10] overflow-hidden bg-white/5">
                             <x-ui.image :media="$item['media']" :alt="$item['media']->displayAlt() ?? ''" sizes="(max-width: 1024px) 100vw, 50vw" class="h-full w-full object-cover" />
-                        @else
-                            <span class="flex h-full items-center justify-center px-6 text-center text-sm font-semibold tracking-[0.22em] text-on-dark-muted uppercase">{{ $companyName }}</span>
-                        @endif
-                    </div>
+                        </div>
+                    @endif
                     <div>
                         <h3 class="font-serif text-[1.9rem] leading-tight text-on-dark">{{ $item['title'] }}</h3>
                         @if (filled($item['description'] ?? null))
@@ -103,16 +101,23 @@
                              length descriptions. From sm up the panel is
                              the stacked photograph card. --}}
                         <article class="min-w-0" data-reveal @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif>
-                            <div class="flex items-start gap-4 sm:block">
-                                <div class="group h-[104px] w-[104px] flex-none overflow-hidden bg-white/5 sm:aspect-[16/10] sm:h-auto sm:w-full">
-                                    @if ($item['media'])
+                            @if ($item['media'])
+                                <div class="flex items-start gap-4 sm:block">
+                                    <div class="group h-[104px] w-[104px] flex-none overflow-hidden bg-white/5 sm:aspect-[16/10] sm:h-auto sm:w-full">
                                         <x-ui.image :media="$item['media']" :alt="$item['media']->displayAlt() ?? ''" sizes="(max-width: 640px) 104px, (max-width: 1024px) 50vw, 33vw" class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
-                                    @else
-                                        <span class="flex h-full items-center justify-center px-3 text-center text-[11px] font-semibold tracking-[0.22em] text-on-dark-muted uppercase sm:px-6 sm:text-sm">{{ $companyName }}</span>
-                                    @endif
+                                    </div>
+                                    <h3 class="min-w-0 pt-1 font-serif text-[1.35rem] leading-snug text-on-dark sm:mt-5 sm:pt-0 sm:text-[1.45rem]">{{ $item['title'] }}</h3>
                                 </div>
-                                <h3 class="min-w-0 pt-1 font-serif text-[1.35rem] leading-snug text-on-dark sm:mt-5 sm:pt-0 sm:text-[1.45rem]">{{ $item['title'] }}</h3>
-                            </div>
+                            @else
+                                {{-- No photograph: the item is a text card,
+                                     not an empty media box wearing the
+                                     company name as a placeholder. A short
+                                     brand rule carries the design instead,
+                                     and the card stays compact. --}}
+                                <div class="border-t-2 border-brand-300 pt-5">
+                                    <h3 class="font-serif text-[1.35rem] leading-snug text-on-dark sm:text-[1.45rem]">{{ $item['title'] }}</h3>
+                                </div>
+                            @endif
                             @if (filled($item['description'] ?? null))
                                 <p class="mt-3 text-[15px] leading-relaxed text-on-dark-muted">{{ $item['description'] }}</p>
                             @endif

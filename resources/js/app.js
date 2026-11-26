@@ -345,15 +345,29 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
             return;
         }
 
-        // The intro section composes its own entrance (its figures rise
-        // in with decode-gated motion); a section-level rise on top of
-        // it would double the travel, so it is skipped like the search.
-        if (section.classList.contains('intro-section')) {
+        // Sections that compose their own entrance (the intro's
+        // decode-gated figures, an editorial's clip-revealing image
+        // column and word-masked heading) are skipped like the search:
+        // a section-level rise on top would double the travel.
+        if (
+            section.classList.contains('intro-section') ||
+            section.querySelector('[data-clip-reveal], [data-word-reveal]') !== null
+        ) {
             return;
         }
 
-        section.setAttribute('data-reveal', '');
-        revealObserver.observe(section);
+        // The reveal belongs on the section's content, never on the
+        // section itself: a section's background must paint the moment
+        // the section reaches the screen. Revealing the section faded
+        // its background with it, so a dark band scrolled in as blank
+        // page and then popped in dark all at once.
+        const content = Array.from(section.children).find(
+            (child) => child.tagName === 'DIV',
+        );
+        const revealTarget = content ?? section;
+
+        revealTarget.setAttribute('data-reveal', '');
+        revealObserver.observe(revealTarget);
     });
 
     document.querySelectorAll('main [data-reveal]:not([data-block-uuid])').forEach((element) => {

@@ -26,9 +26,9 @@ use App\Support\Settings\SettingsService;
  *   the company. A page with no description anywhere honestly falls back
  *   to the site tagline; the remaining gaps are listed in
  *   `docs/CONTENT_PACK.md` for the editor to fill, not invented here.
- * - The FAQPage schema is emitted only by the `faq` block view. This
- *   service offers a `faqPage()` builder for future reuse but no controller
- *   calls it, so FAQ schema is never emitted twice for the same page.
+ * - The FAQPage schema is emitted only by the `faq` block view, and by
+ *   the contact page through `contact()` — that page has no faq block,
+ *   so FAQ schema is never emitted twice for the same page.
  * - An `Event` (AGM) schema is only emitted when a meeting has a verified
  *   date. InvestorDocument has no meeting-date field (only year /
  *   period label / published_at, and published_at is the publication
@@ -156,6 +156,126 @@ final class SeoService
                 $this->breadcrumbs($trail),
             ]),
         );
+    }
+
+    /**
+     * The contact page: a ContactPage plus the business itself as a
+     * RealEstateAgent — address, geo, phone, email and social profiles,
+     * all read from the site settings, so the structured data can never
+     * drift from the details the page and footer show. The FAQ schema
+     * joins when the page renders its questions.
+     *
+     * @param  array<int, array{question: string, answer: string}>  $faqs
+     */
+    public function contact(array $faqs = []): SeoData
+    {
+        $title = 'Contact — '.$this->settings->companyName();
+        $description = $this->contactDescription();
+
+        $schemas = [
+            array_filter([
+                '@context' => 'https://schema.org',
+                '@type' => 'ContactPage',
+                'name' => $title,
+                'url' => route('contact'),
+                'description' => $description,
+            ], static fn (mixed $value): bool => filled($value)),
+            $this->realEstateAgent(),
+            $this->breadcrumbs([['name' => 'Contact', 'item' => route('contact')]]),
+        ];
+
+        if ($faqs !== []) {
+            $schemas[] = $this->faqPage($faqs);
+        }
+
+        return new SeoData(
+            title: $title,
+            description: $description,
+            canonical: route('contact'),
+            ogType: 'website',
+            structuredData: $this->withOrganization($schemas),
+        );
+    }
+
+    /**
+     * The meta description for the contact page, assembled only from
+     * verified settings: how to reach the company, never a claim about
+     * it. Falls back to the site's SEO description when no channel is
+     * filled in yet.
+     */
+    private function contactDescription(): ?string
+    {
+        $contact = $this->settings->contact();
+
+        $channels = array_filter([
+            $contact['phone'] !== null ? 'call '.$contact['phone'] : null,
+            $contact['email'] !== null ? 'email '.$contact['email'] : null,
+            $contact['address'] !== null ? 'visit '.$contact['address'] : null,
+        ]);
+
+        if ($channels === []) {
+            return $this->settings->seoDescription();
+        }
+
+        return 'Contact '.$this->settings->companyName().' — '.implode(', ', $channels).'.';
+    }
+
+    /**
+     * The business as a local real-estate agent, from the same settings
+     * the contact page renders. The geo coordinates come from the
+     * primary office; without them the agent is still named, reachable
+     * and addressed — no coordinate is ever guessed.
+     *
+     * @return array<string, mixed>
+     */
+    private function realEstateAgent(): array
+    {
+        $office = $this->settings->primaryOffice();
+        $contact = $this->settings->contact();
+
+        $agent = array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'RealEstateAgent',
+            'name' => $this->settings->companyName(),
+            'url' => url('/'),
+            'logo' => $this->settings->logoUrl(),
+            'telephone' => $contact['phone'],
+            'email' => $contact['email'],
+        ], static fn (mixed $value): bool => filled($value));
+
+        $street = $office['address'] ?? $contact['address'];
+
+        if (filled($street)) {
+            $agent['address'] = [
+                '@type' => 'PostalAddress',
+                'streetAddress' => $street,
+            ];
+        }
+
+        if ($office !== null && ($office['latitude'] ?? null) !== null && ($office['longitude'] ?? null) !== null) {
+            $agent['geo'] = [
+                '@type' => 'GeoCoordinates',
+                'latitude' => $office['latitude'],
+                'longitude' => $office['longitude'],
+            ];
+        }
+
+        if (filled($contact['phone']) || filled($contact['email'])) {
+            $agent['contactPoint'] = array_filter([
+                '@type' => 'ContactPoint',
+                'contactType' => 'sales',
+                'telephone' => $contact['phone'],
+                'email' => $contact['email'],
+            ], static fn (mixed $value): bool => filled($value));
+        }
+
+        $sameAs = array_column($this->settings->socialLinks(), 'url');
+
+        if ($sameAs !== []) {
+            $agent['sameAs'] = $sameAs;
+        }
+
+        return $agent;
     }
 
     /**

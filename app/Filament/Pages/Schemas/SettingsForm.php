@@ -46,6 +46,10 @@ class SettingsForm
                         TextInput::make('primary_phone')
                             ->label('Primary phone')
                             ->maxLength(50),
+                        TextInput::make('whatsapp_number')
+                            ->label('WhatsApp number')
+                            ->maxLength(50)
+                            ->helperText('With country code, e.g. +8801XXXXXXXXX. Powers the WhatsApp buttons on the contact page; empty hides them.'),
                         TextInput::make('primary_email')
                             ->label('Primary email')
                             ->email()

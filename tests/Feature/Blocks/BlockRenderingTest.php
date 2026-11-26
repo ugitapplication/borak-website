@@ -44,6 +44,20 @@ class BlockRenderingTest extends TestCase
         return $page->refresh();
     }
 
+    public function test_editorial_logo_fit_renders_the_image_whole(): void
+    {
+        $logo = Media::factory()->public()->create(['alt_text' => 'logo-marker-alt']);
+
+        $page = $this->makeBlocksPage([
+            ['editorial', ['eyebrow' => 'Logo Marker', 'heading' => 'Logo heading', 'body' => '<p>Logo copy.</p>', 'media_id' => $logo->id, 'media_fit' => 'contain', 'media_position' => 'left', 'tone' => 'default'], true],
+        ]);
+
+        $this->get(route('pages.show', $page->slug))
+            ->assertOk()
+            ->assertSee('object-contain', false)
+            ->assertSee('logo-marker-alt');
+    }
+
     public function test_blocks_page_renders_every_v1_block_type(): void
     {
         $image = Media::factory()->public()->create(['alt_text' => 'hero-marker-alt']);

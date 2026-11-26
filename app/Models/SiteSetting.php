@@ -23,6 +23,7 @@ class SiteSetting extends Model
         'favicon_media_id',
         'company_description',
         'primary_phone',
+        'whatsapp_number',
         'additional_phones',
         'primary_email',
         'additional_emails',

@@ -71,6 +71,40 @@ final class SettingsService
         return $this->snapshot()['primary_phone'];
     }
 
+    public function whatsappNumber(): ?string
+    {
+        // The snapshot is cached; a snapshot written before this key
+        // existed must read as "not set", never crash the page.
+        return $this->snapshot()['whatsapp_number'] ?? null;
+    }
+
+    /**
+     * The wa.me destination for the WhatsApp number, or null when no
+     * number is set. wa.me wants digits only, country code included.
+     */
+    public function whatsappUrl(?string $prefill = null): ?string
+    {
+        $number = $this->whatsappNumber();
+
+        if ($number === null) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $number);
+
+        if ($digits === '') {
+            return null;
+        }
+
+        $url = 'https://wa.me/'.$digits;
+
+        if (filled($prefill)) {
+            $url .= '?text='.urlencode($prefill);
+        }
+
+        return $url;
+    }
+
     /**
      * @return array<int, string>
      */
@@ -147,12 +181,13 @@ final class SettingsService
      * shape so existing views keep working. Only filled values are meaningful;
      * consumers render what is present.
      *
-     * @return array{phone: string|null, email: string|null, address: string|null}
+     * @return array{phone: string|null, whatsapp: string|null, email: string|null, address: string|null}
      */
     public function contact(): array
     {
         return [
             'phone' => $this->primaryPhone(),
+            'whatsapp' => $this->whatsappNumber(),
             'email' => $this->primaryEmail(),
             'address' => $this->registeredAddress(),
         ];
@@ -222,6 +257,7 @@ final class SettingsService
             'logo_light_media_id' => $settings?->logo_light_media_id !== null ? (int) $settings->logo_light_media_id : null,
             'favicon_media_id' => $settings?->favicon_media_id !== null ? (int) $settings->favicon_media_id : null,
             'primary_phone' => $this->nullableString($settings?->primary_phone, data_get(config('site.contact'), 'phone')),
+            'whatsapp_number' => $this->nullableString($settings?->whatsapp_number),
             'additional_phones' => $this->stringList($settings?->additional_phones),
             'primary_email' => $this->nullableString($settings?->primary_email, data_get(config('site.contact'), 'email')),
             'additional_emails' => $this->stringList($settings?->additional_emails),

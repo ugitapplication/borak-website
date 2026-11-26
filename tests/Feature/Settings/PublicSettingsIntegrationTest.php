@@ -61,6 +61,7 @@ class PublicSettingsIntegrationTest extends TestCase
         ], $service->socialLinks());
         $this->assertSame([
             'phone' => '+8801700000000',
+            'whatsapp' => null,
             'email' => 'info@acme.test',
             'address' => '12 Main Road, Dhaka',
         ], $service->contact());
@@ -141,8 +142,8 @@ class PublicSettingsIntegrationTest extends TestCase
             ->assertSee('head@acme.test')
             ->assertSee('Sun–Thu, 9:00–18:00')
             ->assertSee('Primary office')
-            ->assertSee('data-latitude="23.8103"', false)
-            ->assertSee('data-longitude="90.4125"', false);
+            ->assertSee('google.com/maps?q=23.8103,90.4125', false)
+            ->assertSee('destination=23.8103,90.4125', false);
     }
 
     public function test_contact_page_hides_inactive_offices(): void

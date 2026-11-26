@@ -3,6 +3,30 @@
  * All spacing sits on the 4px grid.
  */
 
+/*
+ * The page must never scroll sideways. Entrance motion starts columns
+ * shifted horizontally (the directional reveals travel up to 56px),
+ * and until a column settles it sticks out past the screen edge.
+ * Clip — not hidden — so position: sticky (the header, the feature
+ * stage) keeps working: clip creates no scroll container.
+ */
+html,
+body {
+    overflow-x: clip;
+}
+
+@supports not (overflow: clip) {
+    body {
+        overflow-x: hidden;
+    }
+}
+
+/* A travelling column is also clipped at its own section's edges, so
+   it never paints over the neighbouring section while it glides in. */
+[data-block-uuid] {
+    overflow-x: clip;
+}
+
 .site-container {
     width: 100%;
     max-width: 90rem;

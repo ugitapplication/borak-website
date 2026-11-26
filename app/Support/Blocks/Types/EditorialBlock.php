@@ -6,9 +6,11 @@ use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Support\Blocks\Block;
 use App\Support\Blocks\Concerns\HasPublicImageSelect;
 use App\Support\Pages\PageMediaReferenceExtractor;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -54,6 +56,12 @@ final class EditorialBlock extends Block
             'body' => 'Add your editorial copy here.',
             'media_id' => null,
             'media_position' => 'right',
+            'media_fit' => 'cover',
+            'media_caption' => null,
+            'secondary_media_id' => null,
+            'secondary_media_caption' => null,
+            'drop_cap' => false,
+            'highlights' => [],
             'cta_label' => null,
             'cta_url' => null,
             'tone' => 'default',
@@ -68,6 +76,14 @@ final class EditorialBlock extends Block
             'body' => ['required', 'string', 'max:200000'],
             'media_id' => ['nullable', 'integer'],
             'media_position' => ['required', 'string', Rule::in(['left', 'right'])],
+            'media_fit' => ['nullable', 'string', Rule::in(['cover', 'contain'])],
+            'media_caption' => ['nullable', 'string', 'max:120'],
+            'secondary_media_id' => ['nullable', 'integer'],
+            'secondary_media_caption' => ['nullable', 'string', 'max:120'],
+            'drop_cap' => ['nullable', 'boolean'],
+            'highlights' => ['nullable', 'array', 'max:4'],
+            'highlights.*.title' => ['required', 'string', 'max:80'],
+            'highlights.*.description' => ['nullable', 'string', 'max:160'],
             'cta_label' => ['nullable', 'string', 'max:60'],
             'cta_url' => ['nullable', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
             'tone' => ['required', 'string', Rule::in(['default', 'subtle', 'dark'])],
@@ -92,12 +108,40 @@ final class EditorialBlock extends Block
                 ->columnSpanFull(),
             $this->mediaPicker('media_id', 'Supporting image')
                 ->columnSpanFull(),
+            TextInput::make('media_caption')
+                ->label('Image caption')
+                ->maxLength(120)
+                ->helperText('A short label shown over the image, e.g. the building and area.'),
+            $this->mediaPicker('secondary_media_id', 'Second image')
+                ->helperText('Optional. Stacks below the supporting image.'),
+            TextInput::make('secondary_media_caption')
+                ->label('Second image caption')
+                ->maxLength(120),
+            Toggle::make('drop_cap')
+                ->label('Drop cap')
+                ->helperText('Open the body copy with a large first letter, magazine style.'),
+            Repeater::make('highlights')
+                ->label('Highlight cards')
+                ->helperText('Optional. A row of small cards under the section, e.g. the sectors a story covers.')
+                ->schema([
+                    TextInput::make('title')->required()->maxLength(80),
+                    TextInput::make('description')->maxLength(160),
+                ])
+                ->maxItems(4)
+                ->defaultItems(0)
+                ->columnSpanFull(),
             Select::make('media_position')
                 ->label('Image position')
                 ->options(['right' => 'Right', 'left' => 'Left'])
                 ->default('right')
                 ->native(false)
                 ->required(),
+            Select::make('media_fit')
+                ->label('Image fit')
+                ->options(['cover' => 'Photograph — fills the frame', 'contain' => 'Logo or graphic — whole image visible'])
+                ->default('cover')
+                ->native(false)
+                ->helperText('Logos and graphics are never cropped and never stretched; photographs fill their frame.'),
             Select::make('tone')
                 ->label('Section tone')
                 ->options(['default' => 'Default', 'subtle' => 'Subtle', 'dark' => 'Dark editorial'])
@@ -120,6 +164,10 @@ final class EditorialBlock extends Block
 
         if (($config['media_id'] ?? null) !== null) {
             $ids[] = (int) $config['media_id'];
+        }
+
+        if (($config['secondary_media_id'] ?? null) !== null) {
+            $ids[] = (int) $config['secondary_media_id'];
         }
 
         $body = $config['body'] ?? null;
