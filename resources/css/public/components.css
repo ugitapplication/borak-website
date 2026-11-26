@@ -351,6 +351,27 @@
     font-weight: 500;
 }
 
+/* Breadcrumbs over a dark hero photograph. */
+.breadcrumb--on-dark {
+    color: var(--color-on-dark-muted);
+}
+
+.breadcrumb--on-dark .breadcrumb__link {
+    color: var(--color-on-dark-muted);
+}
+
+.breadcrumb--on-dark .breadcrumb__link:hover {
+    color: #fff;
+}
+
+.breadcrumb--on-dark .breadcrumb__separator {
+    color: color-mix(in oklab, var(--color-on-dark-muted) 55%, transparent);
+}
+
+.breadcrumb--on-dark .breadcrumb__current {
+    color: var(--color-on-dark);
+}
+
 /* --------------------------------------------------------------------------
    Badges
    -------------------------------------------------------------------------- */

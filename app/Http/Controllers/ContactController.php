@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EnquiryPurpose;
+use App\Models\Media;
 use App\Support\Pages\ContactFaqs;
 use App\Support\Seo\SeoService;
 use App\Support\Settings\SettingsService;
@@ -26,6 +27,14 @@ class ContactController extends Controller
         return view('pages.contact', [
             'settings' => $settings,
             'offices' => $settings->offices(),
+            // The hero carries the brand's head-office photograph — the
+            // same Borak Mehnur image the About page opens with. When it
+            // is not in the library the hero falls back to deep navy.
+            'heroImage' => Media::query()
+                ->where('title', 'About — Borak Mehnur')
+                ->where('category', Media::CATEGORY_IMAGE)
+                ->where('visibility', Media::VISIBILITY_PUBLIC)
+                ->first(),
             'faqs' => $faqs,
             'whatsappUrl' => $settings->whatsappUrl('Hello '.$settings->companyName().', I have an enquiry.'),
             'enquiryProject' => null,

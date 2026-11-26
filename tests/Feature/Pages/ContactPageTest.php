@@ -37,6 +37,8 @@ class ContactPageTest extends TestCase
         $this->get('/contact')
             ->assertOk()
             ->assertSee('Talk to us')
+            ->assertSee('aria-label="Breadcrumb"', false)
+            ->assertSee('aria-label="Call us"', false)
             ->assertSee('data-purpose-card="enquire"', false)
             ->assertSee('data-purpose-card="site_visit"', false)
             ->assertSee('data-purpose-card="landowner"', false)
@@ -85,6 +87,18 @@ class ContactPageTest extends TestCase
             ->assertSee('When is the head office open?')
             ->assertSee('Sun-Thu, 9:00-18:00')
             ->assertSee('google.com/maps?q=23.8103,90.4125', false);
+    }
+
+    public function test_the_map_finds_the_head_office_by_address_when_no_office_is_recorded(): void
+    {
+        $this->settings();
+
+        $this->get('/contact')
+            ->assertOk()
+            ->assertSee('Visit us')
+            ->assertSee('Head Office')
+            ->assertSee('google.com/maps?q=12+Main+Road', false)
+            ->assertSee('destination=12+Main+Road', false);
     }
 
     public function test_the_hours_question_waits_for_verified_hours(): void
