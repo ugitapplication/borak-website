@@ -366,25 +366,7 @@ HTML,
                     'presentation' => 'panels',
                 ],
             ],
-            [
-                'block_type' => 'editorial',
-                'label' => 'Vision and Mission',
-                'config' => [
-                    'eyebrow' => 'Vision and Mission',
-                    'heading' => 'Built for life',
-                    'body' => <<<'HTML'
-<h3>Vision</h3>
-<p>Our vision for BORAK REAL ESTATE is to sustainably standout as a trend setter lifestyle developer brand in the country as well as across the globe with highest level of growth and reputation.</p>
-<h3>Mission</h3>
-<p>Our mission is to transform BORAK REAL ESTATE in to an aspired global standard real estate brand with a diversified product innovation including Apartments, Condominiums, Commercial Spaces, Shopping Malls, 5 Star Hotels, Lifestyle Resort, Township Development and many more. To become one of the most valuable companies, BORAK REAL ESTATE will adopt a strategy of business segmentation to create different business clusters functioning as different growth engines. These growth engines will grow and converge into a single entity known as “Borak's Blueprint”.</p>
-HTML,
-                    'media_id' => null,
-                    'media_position' => 'right',
-                    'cta_label' => null,
-                    'cta_url' => null,
-                    'tone' => 'dark',
-                ],
-            ],
+            $this->visionMissionBlock(),
             [
                 'block_type' => 'editorial',
                 'label' => 'Our Logo and Statement',
@@ -479,6 +461,35 @@ HTML,
     }
 
     /**
+     * Vision and Mission are two parallel statements, so they render as
+     * two panels under one heading — the feature list's panel layout —
+     * instead of one long editorial column where the two blur together.
+     * Photographs an editor gave the old editorial column are carried
+     * onto the matching panel, never dropped. Shared by the fresh seed
+     * and the upgrade sync.
+     *
+     * @return array{block_type: string, label: string, config: array<string, mixed>}
+     */
+    private function visionMissionBlock(mixed $visionImageId = null, mixed $missionImageId = null): array
+    {
+        return [
+            'block_type' => 'feature_list',
+            'label' => 'Vision and Mission',
+            'config' => [
+                'eyebrow' => 'Vision and Mission',
+                'heading' => 'Built for life',
+                'intro' => null,
+                'items' => [
+                    ['title' => 'Vision', 'description' => 'Our vision for BORAK REAL ESTATE is to sustainably standout as a trend setter lifestyle developer brand in the country as well as across the globe with highest level of growth and reputation.', 'image_media_id' => $visionImageId, 'link_label' => null, 'link_url' => null],
+                    ['title' => 'Mission', 'description' => 'Our mission is to transform BORAK REAL ESTATE in to an aspired global standard real estate brand with a diversified product innovation including Apartments, Condominiums, Commercial Spaces, Shopping Malls, 5 Star Hotels, Lifestyle Resort, Township Development and many more. To become one of the most valuable companies, BORAK REAL ESTATE will adopt a strategy of business segmentation to create different business clusters functioning as different growth engines. These growth engines will grow and converge into a single entity known as “Borak\'s Blueprint”.', 'image_media_id' => $missionImageId, 'link_label' => null, 'link_url' => null],
+                ],
+                'columns' => 2,
+                'presentation' => 'panels',
+            ],
+        ];
+    }
+
+    /**
      * Our Journey — the company's verified milestones as a timeline.
      * Every date is from the company's own published record: the Group's
      * 1982 start is stated in its charter, the rest in the company
@@ -527,7 +538,8 @@ HTML,
      * empty (a first seed whose downloads failed heals itself), give the
      * Foundation section the founder's portrait and Who We Are its
      * magazine treatment, replace the seeded statistics strip with the
-     * Our Journey timeline, and tidy the block order afterwards.
+     * Our Journey timeline, turn the seeded Vision and Mission column
+     * into its two panels, and tidy the block order afterwards.
      *
      * @param  array<string, Media|null>  $media
      */
@@ -569,6 +581,29 @@ HTML,
 
             if ($changed) {
                 $block->forceFill(['config' => $config])->save();
+            }
+        }
+
+        // Vision and Mission began as one long editorial column; as two
+        // parallel statements they belong in two panels. Convert only
+        // while the body still holds the seeded text — an edited column
+        // is the editor's, not the seeder's — and carry any photographs
+        // the editor chose onto the matching panel.
+        $visionMission = $blocks->first(
+            fn (PageBlock $block): bool => $block->block_type === 'editorial' && $block->label === 'Vision and Mission',
+        );
+
+        if ($visionMission !== null) {
+            $config = (array) ($visionMission->config ?? []);
+            $body = (string) ($config['body'] ?? '');
+
+            if (str_contains($body, 'sustainably standout') && str_contains($body, 'growth engines will grow and converge')) {
+                $converted = $this->visionMissionBlock($config['media_id'] ?? null, $config['secondary_media_id'] ?? null);
+
+                $visionMission->forceFill([
+                    'block_type' => $converted['block_type'],
+                    'config' => $converted['config'],
+                ])->save();
             }
         }
 

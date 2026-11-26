@@ -111,7 +111,7 @@ class AboutPageTest extends TestCase
         $blocks = $page->blocks()->orderBy('sort_order')->get();
 
         $this->assertSame(
-            ['hero', 'editorial', 'editorial', 'editorial', 'feature_list', 'editorial', 'editorial', 'editorial', 'timeline', 'editorial', 'leader_message', 'leader_message'],
+            ['hero', 'editorial', 'editorial', 'editorial', 'feature_list', 'feature_list', 'editorial', 'editorial', 'timeline', 'editorial', 'leader_message', 'leader_message'],
             $blocks->pluck('block_type')->all(),
         );
 
@@ -215,6 +215,72 @@ class AboutPageTest extends TestCase
 
         $this->assertSame(12, $page->blocks()->count());
         $this->assertSame(1, substr_count((string) $page->blocks()->where('label', 'Who We Are')->sole()->config['body'], 'blueprint is our passion'));
+    }
+
+    public function test_seeder_converts_the_seeded_vision_mission_editorial_into_two_panels(): void
+    {
+        $this->seedAboutPage();
+
+        $visionImage = Media::factory()->public()->create(['title' => 'Editor vision photo']);
+        $missionImage = Media::factory()->public()->create(['title' => 'Editor mission photo']);
+
+        $page = Page::query()->where('slug', 'about-us')->sole();
+
+        // Roll the section back to the editorial column the first
+        // upgrade seeded, with the photographs an editor added to it.
+        $page->blocks()->where('label', 'Vision and Mission')->sole()->forceFill([
+            'block_type' => 'editorial',
+            'config' => [
+                'eyebrow' => 'Vision and Mission',
+                'heading' => 'Built for life',
+                'body' => '<h3>Vision</h3><p>Our vision for BORAK REAL ESTATE is to sustainably standout as a trend setter lifestyle developer brand in the country as well as across the globe with highest level of growth and reputation.</p><h3>Mission</h3><p>Our mission is to transform BORAK REAL ESTATE in to an aspired global standard real estate brand with a diversified product innovation including Apartments, Condominiums, Commercial Spaces, Shopping Malls, 5 Star Hotels, Lifestyle Resort, Township Development and many more. To become one of the most valuable companies, BORAK REAL ESTATE will adopt a strategy of business segmentation to create different business clusters functioning as different growth engines. These growth engines will grow and converge into a single entity known as “Borak\'s Blueprint”.</p>',
+                'media_id' => $visionImage->getKey(),
+                'secondary_media_id' => $missionImage->getKey(),
+                'media_position' => 'right',
+                'cta_label' => null,
+                'cta_url' => null,
+                'tone' => 'dark',
+            ],
+        ])->save();
+
+        $this->seedAboutPage();
+
+        $converted = $page->blocks()->where('label', 'Vision and Mission')->sole();
+
+        $this->assertSame('feature_list', $converted->block_type);
+        $this->assertSame('panels', $converted->config['presentation']);
+        $this->assertSame(['Vision', 'Mission'], collect($converted->config['items'])->pluck('title')->all());
+        $this->assertSame($visionImage->getKey(), $converted->config['items'][0]['image_media_id']);
+        $this->assertSame($missionImage->getKey(), $converted->config['items'][1]['image_media_id']);
+    }
+
+    public function test_seeder_leaves_an_edited_vision_mission_editorial_alone(): void
+    {
+        $this->seedAboutPage();
+
+        $page = Page::query()->where('slug', 'about-us')->sole();
+
+        $page->blocks()->where('label', 'Vision and Mission')->sole()->forceFill([
+            'block_type' => 'editorial',
+            'config' => [
+                'eyebrow' => 'Vision and Mission',
+                'heading' => 'Built for life',
+                'body' => '<p>An editor rewrote this section in their own words.</p>',
+                'media_id' => null,
+                'secondary_media_id' => null,
+                'media_position' => 'right',
+                'cta_label' => null,
+                'cta_url' => null,
+                'tone' => 'dark',
+            ],
+        ])->save();
+
+        $this->seedAboutPage();
+
+        $untouched = $page->blocks()->where('label', 'Vision and Mission')->sole();
+
+        $this->assertSame('editorial', $untouched->block_type);
+        $this->assertStringContainsString('in their own words', (string) $untouched->config['body']);
     }
 
     public function test_leader_message_block_hides_people_without_a_published_message(): void

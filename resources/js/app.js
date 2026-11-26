@@ -356,8 +356,18 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
             return;
         }
 
-        section.setAttribute('data-reveal', '');
-        revealObserver.observe(section);
+        // The reveal belongs on the section's content, never on the
+        // section itself: a section's background must paint the moment
+        // the section reaches the screen. Revealing the section faded
+        // its background with it, so a dark band scrolled in as blank
+        // page and then popped in dark all at once.
+        const content = Array.from(section.children).find(
+            (child) => child.tagName === 'DIV',
+        );
+        const revealTarget = content ?? section;
+
+        revealTarget.setAttribute('data-reveal', '');
+        revealObserver.observe(revealTarget);
     });
 
     document.querySelectorAll('main [data-reveal]:not([data-block-uuid])').forEach((element) => {

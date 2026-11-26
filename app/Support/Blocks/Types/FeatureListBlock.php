@@ -69,7 +69,7 @@ final class FeatureListBlock extends Block
             'items' => ['required', 'array', 'min:1', 'max:8'],
             'items.*' => ['array:title,description,image_media_id,link_label,link_url'],
             'items.*.title' => ['required', 'string', 'max:120'],
-            'items.*.description' => ['nullable', 'string', 'max:400'],
+            'items.*.description' => ['nullable', 'string', 'max:1000'],
             'items.*.image_media_id' => ['nullable', 'integer'],
             'items.*.link_label' => ['nullable', 'string', 'max:60'],
             'items.*.link_url' => ['nullable', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
@@ -101,7 +101,7 @@ final class FeatureListBlock extends Block
                         ->maxLength(120),
                     Textarea::make('description')
                         ->rows(2)
-                        ->maxLength(400),
+                        ->maxLength(1000),
                     $this->mediaPicker('image_media_id', 'Image'),
                     TextInput::make('link_label')
                         ->label('Link label')
