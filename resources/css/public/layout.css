@@ -5,13 +5,13 @@
 
 .site-container {
     width: 100%;
-    max-width: 88rem;
+    max-width: 90rem;
     margin-inline: auto;
     padding-inline: 1.5rem;
 }
 
 .site-container-wide {
-    max-width: 96rem;
+    max-width: 100rem;
 }
 
 .site-container-narrow {

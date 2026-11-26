@@ -38,6 +38,13 @@ class PersonInfolist
                         TextEntry::make('bio')
                             ->columnSpanFull()
                             ->placeholder('No biography'),
+                        TextEntry::make('quote')
+                            ->label('Pull-quote')
+                            ->columnSpanFull()
+                            ->placeholder('No pull-quote'),
+                        TextEntry::make('message')
+                            ->columnSpanFull()
+                            ->placeholder('No message'),
                         ImageEntry::make('photo')
                             ->label('Portrait')
                             ->getStateUsing(fn (Person $record): ?string => $record->photoUrl('thumb'))

@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CompanyLeadershipController;
 use App\Http\Controllers\CompanySubpageController;
 use App\Http\Controllers\ContactController;
@@ -35,14 +34,20 @@ Route::get('/search', SearchController::class)->name('search.index');
 | Public company
 |--------------------------------------------------------------------------
 |
-| `/company` is a reserved slug served by a developer-controlled template
-| from structured CompanyProfile fields. `/company/leadership` renders only
-| currently published leadership records; drafts and deleted people are never
-| reachable.
+| The company story lives on the About page — a CMS page at `/about-us`
+| served by the page catch-all below. `/company` permanently redirects
+| there; it is a reserved slug so no CMS page can claim the address.
+| `/company/leadership` renders only currently published leadership
+| records; drafts and deleted people are never reachable.
+|
+| The Chairperson's and Managing Director's messages used to live at
+| `/company/message-chairperson` and `/company/message-md`; they are
+| sections of the About page now, and RedirectSeeder points the old
+| addresses at the matching About anchors.
 |
 */
 
-Route::get('/company', CompanyController::class)->name('company.index');
+Route::redirect('/company', '/about-us', 301);
 
 Route::get('/company/leadership', CompanyLeadershipController::class)
     ->name('company.leadership');
@@ -52,19 +57,11 @@ Route::get('/company/leadership', CompanyLeadershipController::class)
 | Company sub-pages (Phase 1)
 |--------------------------------------------------------------------------
 |
-| Message from the Chairperson / MD, business units and group pages are CMS
-| pages whose public address is `/company/<slug>`. They are drafts until
-| verified content is supplied; a draft is never reachable here.
+| Business units and group pages are CMS pages whose public address is
+| `/company/<slug>`. They are drafts until verified content is supplied;
+| a draft is never reachable here.
 |
 */
-
-Route::get('/company/message-chairperson', [CompanySubpageController::class, 'show'])
-    ->defaults('slug', 'message-chairperson')
-    ->name('company.message-chairperson');
-
-Route::get('/company/message-md', [CompanySubpageController::class, 'show'])
-    ->defaults('slug', 'message-md')
-    ->name('company.message-md');
 
 Route::get('/company/business-units', [CompanySubpageController::class, 'show'])
     ->defaults('slug', 'business-units')

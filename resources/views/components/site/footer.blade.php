@@ -114,13 +114,10 @@
                     @endif
 
                     @if ($hasSocial)
-                        <ul class="site-footer__list site-footer__social">
+                        <ul class="site-footer__social">
                             @foreach ($social as $link)
                                 <li>
-                                    <a href="{{ $link['url'] }}" target="_blank" rel="noopener noreferrer">
-                                        {{ $link['label'] }}
-                                        <span class="sr-only"> (opens in a new tab)</span>
-                                    </a>
+                                    <x-site.social-icon :label="$link['label']" :url="$link['url']" />
                                 </li>
                             @endforeach
                         </ul>

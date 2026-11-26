@@ -106,6 +106,12 @@ class ProjectForm
                                     ->maxLength(20)
                                     ->rule('regex:/^[A-Za-z0-9][A-Za-z0-9 \-]{0,19}$/')
                                     ->helperText('Optional. Letters, numbers, spaces and hyphens.'),
+                                TextInput::make('google_maps_url')
+                                    ->label('Google Maps link')
+                                    ->url()
+                                    ->maxLength(500)
+                                    ->helperText('Optional. Paste the project\'s Google Maps link — when the coordinates below are empty, they are filled from the link on save. Typed coordinates always win.')
+                                    ->columnSpanFull(),
                                 TextInput::make('latitude')
                                     ->numeric()
                                     ->minValue(-90)

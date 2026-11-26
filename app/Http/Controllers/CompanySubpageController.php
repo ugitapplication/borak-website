@@ -20,8 +20,6 @@ class CompanySubpageController extends Controller
      * @var array<int, string>
      */
     private const SLUGS = [
-        'message-chairperson',
-        'message-md',
         'business-units',
         'group',
     ];

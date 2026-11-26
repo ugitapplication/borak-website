@@ -33,25 +33,27 @@
     $hasSecondary = $mainImage !== null && $secondaryImage !== null;
     $hasPrimaryCta = filled($config['primary_cta_label'] ?? null) && filled($config['primary_cta_url'] ?? null);
     $hasSecondaryCta = filled($config['secondary_cta_label'] ?? null) && filled($config['secondary_cta_url'] ?? null);
+    $truncateBody = (bool) ($config['truncate_body'] ?? false);
 @endphp
 
-<section class="bg-surface" data-block-uuid="{{ $block->uuid }}">
+<section class="intro-section bg-surface" data-block-uuid="{{ $block->uuid }}">
     <div class="site-container py-16 md:py-24">
         @if ($mainImage !== null)
-            <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <div class="grid items-center gap-10 lg:grid-cols-[44%_48%] lg:justify-between">
                 <div>
                     <div class="relative {{ $hasSecondary ? 'pb-8' : '' }}">
                         <span class="intro-media__rule" aria-hidden="true"></span>
 
-                        <figure class="intro-media" data-clip-reveal>
-                            <div class="intro-media__parallax" data-parallax="0.05">
-                                <x-ui.image
-                                    :media="$mainImage"
-                                    :alt="$mainImage->displayAlt() ?? ''"
-                                    aspect="portrait"
-                                    sizes="(max-width: 1024px) 100vw, 50vw"
-                                />
-                            </div>
+                        <figure class="intro-media lg:max-w-[480px]" data-clip-reveal>
+                            <x-ui.image
+                                :media="$mainImage"
+                                :alt="$mainImage->displayAlt() ?? ''"
+                                aspect="auto"
+                                loading="eager"
+                                fetchpriority="high"
+                                sizes="(max-width: 1024px) 100vw, 480px"
+                                class="aspect-[4/5]"
+                            />
 
                             @if (filled($config['image_caption'] ?? null))
                                 <figcaption class="intro-media__caption">{{ $config['image_caption'] }}</figcaption>
@@ -64,15 +66,16 @@
 
                         @if ($hasSecondary)
                             <figure
-                                class="intro-media__overlap absolute -bottom-0 right-3 w-36 border-4 border-surface shadow-xl sm:w-44 lg:-right-4 lg:w-52"
+                                class="intro-media__overlap absolute -bottom-0 right-3 w-[40%] max-w-44 border-4 border-surface shadow-xl lg:-right-4 lg:w-[180px] lg:max-w-none"
                                 data-clip-reveal
-                                style="--clip-delay: 150ms"
+                                style="--clip-delay: 200ms; --enter-x: 32px; --enter-y: 18px"
                             >
                                 <x-ui.image
                                     :media="$secondaryImage"
                                     :alt="$secondaryImage->displayAlt() ?? ''"
                                     aspect="portrait"
-                                    sizes="240px"
+                                    sizes="180px"
+                                    class="lg:aspect-[4/5]"
                                 />
                             </figure>
                         @endif
@@ -86,18 +89,25 @@
                     @endif
                 </div>
 
-                <div>
+                <div class="intro-copy">
                     @if (filled($config['eyebrow'] ?? null))
-                        <p class="u-eyebrow intro-eyebrow" data-reveal><span class="intro-eyebrow__rule" aria-hidden="true"></span>{{ $config['eyebrow'] }} · 01</p>
+                        <p class="u-eyebrow intro-eyebrow" data-reveal style="--reveal-delay: 350ms"><span class="intro-eyebrow__rule" aria-hidden="true"></span>{{ $config['eyebrow'] }}</p>
                     @endif
 
                     @if ($headingWords !== [])
                         <h2 class="mt-4 font-serif text-display font-normal text-balance text-ink" data-word-reveal>@foreach ($headingWords as $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ $loop->index * 70 }}ms">{{ $word }}</span></span>@if (! $loop->last) @endif @endforeach</h2>
                     @endif
 
-                    <div class="prose mt-6" data-reveal style="--reveal-delay: 120ms">
+                    <div class="prose mt-6{{ $truncateBody ? ' intro-body--truncated' : '' }}" data-reveal style="--reveal-delay: 120ms"@if ($truncateBody) data-truncate id="intro-body-{{ $block->uuid }}" @endif>
                         {!! $body !!}
                     </div>
+
+                    @if ($truncateBody)
+                        <button type="button" class="intro-read-more" data-read-more aria-expanded="false" aria-controls="intro-body-{{ $block->uuid }}" data-label-more="Read more" data-label-less="Read less">
+                            <span data-read-more-label>Read more</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+                        </button>
+                    @endif
 
                     @if (filled($config['statement'] ?? null))
                         <p class="intro-statement" data-reveal style="--reveal-delay: 180ms">{{ $config['statement'] }}</p>
@@ -123,18 +133,25 @@
                 </div>
             </div>
         @else
-            <div class="max-w-3xl">
+            <div class="intro-copy max-w-3xl">
                 @if (filled($config['eyebrow'] ?? null))
-                    <p class="u-eyebrow intro-eyebrow" data-reveal><span class="intro-eyebrow__rule" aria-hidden="true"></span>{{ $config['eyebrow'] }} · 01</p>
+                    <p class="u-eyebrow intro-eyebrow" data-reveal style="--reveal-delay: 350ms"><span class="intro-eyebrow__rule" aria-hidden="true"></span>{{ $config['eyebrow'] }}</p>
                 @endif
 
                 @if ($headingWords !== [])
                     <h2 class="mt-4 font-serif text-display font-normal text-balance text-ink" data-word-reveal>@foreach ($headingWords as $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ $loop->index * 70 }}ms">{{ $word }}</span></span>@if (! $loop->last) @endif @endforeach</h2>
                 @endif
 
-                <div class="prose mt-6" data-reveal style="--reveal-delay: 120ms">
+                <div class="prose mt-6{{ $truncateBody ? ' intro-body--truncated' : '' }}" data-reveal style="--reveal-delay: 120ms"@if ($truncateBody) data-truncate id="intro-body-{{ $block->uuid }}" @endif>
                     {!! $body !!}
                 </div>
+
+                @if ($truncateBody)
+                    <button type="button" class="intro-read-more" data-read-more aria-expanded="false" aria-controls="intro-body-{{ $block->uuid }}" data-label-more="Read more" data-label-less="Read less">
+                        <span data-read-more-label>Read more</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+                    </button>
+                @endif
 
                 @if (filled($config['statement'] ?? null))
                     <p class="intro-statement" data-reveal style="--reveal-delay: 180ms">{{ $config['statement'] }}</p>

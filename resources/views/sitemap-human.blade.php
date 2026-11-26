@@ -16,9 +16,6 @@
                     @foreach ($projects as $project)
                         <li><a href="{{ $project->publicUrl() }}" class="text-accent hover:underline">{{ $project->name }}</a></li>
                     @endforeach
-                    @if ($companyProfile)
-                        <li><a href="{{ route('company.index') }}" class="text-accent hover:underline">Company</a></li>
-                    @endif
                     <li><a href="{{ route('company.leadership') }}" class="text-accent hover:underline">Leadership</a></li>
                     @foreach ($companySubpages as $subpage)
                         <li><a href="{{ $subpage->canonicalUrl() }}" class="text-accent hover:underline">{{ $subpage->title }}</a></li>

@@ -241,6 +241,7 @@ export const BLOCK_DEFAULTS: BlockDefaults = {
     eyebrow: null,
     heading: 'Building Dhaka since 1991.',
     body: 'Add your company introduction here.',
+    truncate_body: false,
     media_id: null,
     secondary_media_id: null,
     image_label: 'Est. 1991 · Dhaka',

@@ -80,6 +80,16 @@ class SettingsForm
                         self::socialInput('instagram_url', 'Instagram'),
                     ])
                     ->columns(2),
+                Section::make('Integrations')
+                    ->description('Third-party services the public site uses.')
+                    ->schema([
+                        TextInput::make('google_maps_api_key')
+                            ->label('Google Maps API key')
+                            ->maxLength(255)
+                            ->autocomplete(false)
+                            ->helperText('Optional upgrade for the project locations map on the homepage: with a key the map is Google Maps, without one it uses OpenStreetMap. To use Google: create a browser key in Google Cloud, enable the Maps JavaScript API, and restrict the key to this website.')
+                            ->columnSpanFull(),
+                    ]),
                 Section::make('Default SEO')
                     ->description('Fallback metadata used when a page has none of its own.')
                     ->schema([

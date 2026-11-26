@@ -36,6 +36,7 @@ use App\Support\Blocks\Types\CompanyIntroBlock;
 use App\Support\Blocks\Types\CtaBlock;
 use App\Support\Blocks\Types\DividerBlock;
 use App\Support\Blocks\Types\EditorialBlock;
+use App\Support\Blocks\Types\EnquiryFormBlock;
 use App\Support\Blocks\Types\FaqBlock;
 use App\Support\Blocks\Types\FeatureListBlock;
 use App\Support\Blocks\Types\GalleryBlock;
@@ -44,12 +45,14 @@ use App\Support\Blocks\Types\HeadingBlock;
 use App\Support\Blocks\Types\HeroBlock;
 use App\Support\Blocks\Types\IconBlock;
 use App\Support\Blocks\Types\ImageBlock;
+use App\Support\Blocks\Types\LeaderMessageBlock;
 use App\Support\Blocks\Types\LeadershipGridBlock;
 use App\Support\Blocks\Types\ListBlock;
 use App\Support\Blocks\Types\MapBlock;
 use App\Support\Blocks\Types\MortgageCalculatorBlock;
 use App\Support\Blocks\Types\NoticeBlock;
 use App\Support\Blocks\Types\ProjectGridBlock;
+use App\Support\Blocks\Types\ProjectMapBlock;
 use App\Support\Blocks\Types\PropertySearchBlock;
 use App\Support\Blocks\Types\QuoteBlock;
 use App\Support\Blocks\Types\RichTextBlock;
@@ -80,11 +83,13 @@ class AppServiceProvider extends ServiceProvider
             new ProjectGridBlock,
             new StatisticsBlock,
             new CtaBlock,
+            new EnquiryFormBlock,
             new GalleryBlock,
             new EditorialBlock,
             new CompanyIntroBlock,
             new FeatureListBlock,
             new LeadershipGridBlock,
+            new LeaderMessageBlock,
             new NoticeBlock,
             new HeadingBlock,
             new ButtonBlock,
@@ -105,6 +110,7 @@ class AppServiceProvider extends ServiceProvider
             new MortgageCalculatorBlock,
             new FaqBlock,
             new TimelineBlock,
+            new ProjectMapBlock,
         ]));
     }
 

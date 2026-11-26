@@ -51,24 +51,6 @@ class CorporatePagesSeeder extends Seeder
     {
         return [
             [
-                'slug' => 'message-chairperson',
-                'title' => 'Message from the Chairperson',
-                'excerpt' => 'A message from the Chairperson of BORAK.',
-                'content' => '<p>This page will be published once the Chairperson’s verified message is supplied.</p>',
-                'meta_title' => 'Message from the Chairperson | BORAK',
-                'meta_description' => 'A message from the Chairperson of BORAK.',
-                'canonical_url' => url('/company/message-chairperson'),
-            ],
-            [
-                'slug' => 'message-md',
-                'title' => 'Message from the Managing Director',
-                'excerpt' => 'A message from the Managing Director of BORAK.',
-                'content' => '<p>This page will be published once the Managing Director’s verified message is supplied.</p>',
-                'meta_title' => 'Message from the Managing Director | BORAK',
-                'meta_description' => 'A message from the Managing Director of BORAK.',
-                'canonical_url' => url('/company/message-md'),
-            ],
-            [
                 'slug' => 'business-units',
                 'title' => 'Business Units',
                 'excerpt' => 'The business units of BORAK.',

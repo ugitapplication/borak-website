@@ -53,6 +53,29 @@ class SecurityAndCspTest extends TestCase
         $this->assertStringNotContainsString('frame-ancestors *', $csp);
     }
 
+    public function test_csp_allows_only_the_map_providers_the_site_ships(): void
+    {
+        Page::factory()->published()->create([
+            'title' => 'Map Hosts Page',
+            'slug' => 'map-hosts-page',
+            'content' => '<p>Body copy.</p>',
+        ]);
+
+        $csp = $this->get('/map-hosts-page')->assertOk()
+            ->headers->get('Content-Security-Policy');
+
+        // The Google Maps JavaScript API (homepage project map with a
+        // key) loads its script and data from Google's own hosts.
+        $this->assertStringContainsString('https://maps.googleapis.com', $csp);
+        $this->assertStringContainsString('https://maps.gstatic.com', $csp);
+        // The project map's no-key engine draws OpenStreetMap tiles.
+        $this->assertStringContainsString('https://tile.openstreetmap.org', $csp);
+        // Project pages frame the Google Maps embed.
+        $this->assertStringContainsString("frame-src 'self' https://www.google.com", $csp);
+        // The allowances stay host-exact: no wildcard source anywhere.
+        $this->assertStringNotContainsString('*', $csp);
+    }
+
     public function test_editor_page_has_frame_restrictions(): void
     {
         $editor = $this->userWithRole(Roles::EDITOR);

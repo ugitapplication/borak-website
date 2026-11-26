@@ -85,6 +85,7 @@ class HomepageSeeder extends Seeder
                     'body' => '<p>BORAK was incorporated on 18 August 1991 and began commercial operations in 1996. On 28 August 2010 the company became a public limited company.</p><p>The company’s head office is at Unique Trade Centre, The Westin Dhaka. Ready-mix concrete operations are based at Patira-Khilkhet in Dhaka and Nilnagar-Konabari in Gazipur.</p>',
                     'media_id' => null,
                     'secondary_media_id' => null,
+                    'truncate_body' => false,
                     'image_label' => 'Est. 1991 · Dhaka',
                     'image_caption' => 'Illustrative study',
                     'image_note' => 'Illustrative imagery · Not a specific Borak development',
@@ -120,17 +121,19 @@ class HomepageSeeder extends Seeder
                         [
                             'title' => 'Real estate development',
                             'description' => 'BORAK develops real estate in Bangladesh.',
+                            'image_media_id' => null,
+                            'link_label' => 'Explore projects',
+                            'link_url' => '/projects',
                         ],
                         [
                             'title' => 'Ready-mix concrete',
                             'description' => 'Production units operate at Patira-Khilkhet in Dhaka and Nilnagar-Konabari in Gazipur.',
-                        ],
-                        [
-                            'title' => 'Public company',
-                            'description' => 'BORAK has been a public limited company since 28 August 2010.',
+                            'image_media_id' => null,
+                            'link_label' => null,
+                            'link_url' => null,
                         ],
                     ],
-                    'columns' => 3,
+                    'columns' => 2,
                 ],
             ],
             [
@@ -151,29 +154,36 @@ class HomepageSeeder extends Seeder
                     'heading' => 'The people steering the company',
                     'intro' => 'Board and executive records appear here once they are verified and published.',
                     'type' => 'all',
-                    'limit' => 4,
+                    'limit' => 2,
                     'show_link' => true,
                 ],
             ],
+            // No investor notice is seeded on the homepage: investor
+            // content lives behind the Investors menu, and a standing
+            // status line does not earn a homepage section. The notice
+            // block stays available in the CMS (e.g. on the investors
+            // pages, or as a temporary homepage notice for real news).
             [
-                'block_type' => 'notice',
-                'label' => 'Investor relations notice',
+                'block_type' => 'enquiry_form',
+                'label' => 'Enquiry form',
                 'config' => [
-                    'eyebrow' => 'Investor relations',
-                    'body' => 'IPO application/preparation is in progress.',
-                    'tone' => 'brand',
-                    'cta_label' => 'Contact us',
-                    'cta_url' => '/contact',
+                    'eyebrow' => 'Contact',
+                    'heading' => "Let's connect",
+                    'description' => 'Share your details, and one of our team will be in touch shortly.',
+                    'background_media_id' => null,
+                    'submit_label' => 'Send enquiry',
                 ],
             ],
+            // The map closes the homepage, directly before the footer —
+            // the fixed section order lives in HomepageSections; the
+            // seed order simply mirrors it for editors.
             [
-                'block_type' => 'cta',
-                'label' => 'Contact call to action',
+                'block_type' => 'project_map',
+                'label' => 'Project locations',
                 'config' => [
-                    'heading' => 'Speak with the company',
-                    'description' => 'For company and project enquiries, contact the BORAK team.',
-                    'button_label' => 'Contact us',
-                    'button_url' => '/contact',
+                    'eyebrow' => 'Locations',
+                    'heading' => 'Where our projects stand',
+                    'intro' => null,
                 ],
             ],
         ];

@@ -16,6 +16,7 @@ return [
     'templates' => [
         'default' => 'Default',
         'full-width' => 'Full width',
+        'blocks' => 'Blocks',
         'home' => 'Homepage',
     ],
 

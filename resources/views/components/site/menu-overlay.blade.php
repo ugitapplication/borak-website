@@ -131,9 +131,9 @@
                 <span>A concern of Unique Group · Est. 1991</span>
 
                 @if ($socials->isNotEmpty())
-                    <div class="flex gap-6">
+                    <div class="flex flex-wrap gap-3">
                         @foreach ($socials as $social)
-                            <a href="{{ $social['url'] }}" target="_blank" rel="noreferrer" class="transition-colors hover:text-on-dark">{{ $social['label'] }}</a>
+                            <x-site.social-icon :label="$social['label']" :url="$social['url']" />
                         @endforeach
                     </div>
                 @endif

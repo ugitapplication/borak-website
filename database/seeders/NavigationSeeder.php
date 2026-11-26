@@ -11,8 +11,8 @@ use Illuminate\Database\Seeder;
  *
  * Menus are database-backed: this seeder is the initial deployment state, not
  * a second source of truth. It replaces the legacy page links that pointed at
- * `/about-us`, `/company-profile` and `/land-owners` with the consolidated
- * company structure. Sustainability, company sub-pages and legal pages are
+ * `/company-profile` and `/land-owners`, and the retired `/company` address,
+ * with the About page at `/about-us`. Sustainability, company sub-pages and legal pages are
  * intentionally absent until their pages are published: a URL menu item
  * would render even while its page is a draft, which would be a dead link.
  * Investors and Governance are seeded because their routes render honest
@@ -24,18 +24,29 @@ class NavigationSeeder extends Seeder
     {
         NavigationItem::query()
             ->whereNull('page_id')
-            ->whereIn('url', ['/about-us', '/company-profile', '/land-owners'])
+            ->whereIn('url', ['/company-profile', '/land-owners'])
             ->delete();
 
         $legacyPageIds = Page::query()
-            ->whereIn('slug', ['about-us', 'company-profile', 'land-owners'])
+            ->whereIn('slug', ['company-profile', 'land-owners'])
             ->pluck('id');
 
         NavigationItem::query()
             ->whereIn('page_id', $legacyPageIds)
             ->delete();
 
-        $company = $this->item('Company', '/company', NavigationItem::LOCATION_HEADER, 10);
+        // `/company` retired into the About page: drop every item that
+        // still points at it (and their children) before the About Us
+        // items below are (re)created.
+        $retiredCompanyIds = NavigationItem::query()
+            ->whereNull('page_id')
+            ->where('url', '/company')
+            ->pluck('id');
+
+        NavigationItem::query()->whereIn('parent_id', $retiredCompanyIds)->delete();
+        NavigationItem::query()->whereIn('id', $retiredCompanyIds)->delete();
+
+        $company = $this->item('About Us', '/about-us', NavigationItem::LOCATION_HEADER, 10);
         $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_HEADER, 10, $company);
         $this->item('Projects', '/projects', NavigationItem::LOCATION_HEADER, 20);
         $investors = $this->item('Investors', '/investors', NavigationItem::LOCATION_HEADER, 25);
@@ -53,8 +64,8 @@ class NavigationSeeder extends Seeder
         $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_HEADER, 30, $governance);
         $this->item('Contact', '/contact', NavigationItem::LOCATION_HEADER, 30);
 
-        $footerCompany = $this->item('Company', '/company', NavigationItem::LOCATION_FOOTER, 10);
-        $this->item('Company profile', '/company', NavigationItem::LOCATION_FOOTER, 10, $footerCompany);
+        $footerCompany = $this->item('Company', '/about-us', NavigationItem::LOCATION_FOOTER, 10);
+        $this->item('Company profile', '/about-us', NavigationItem::LOCATION_FOOTER, 10, $footerCompany);
         $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_FOOTER, 20, $footerCompany);
         $this->item('Projects', '/projects', NavigationItem::LOCATION_FOOTER, 20);
         $footerInvestors = $this->item('Investors', '/investors', NavigationItem::LOCATION_FOOTER, 30);

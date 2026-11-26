@@ -126,9 +126,13 @@ class ProjectGridFeaturedTest extends TestCase
 
         $response = $this->get(route('pages.show', $page->slug))->assertOk();
 
-        // Single-row snap slider of portrait showcase cards — no grid, no
-        // dark mosaic. The hover panel carries the basic facts.
-        $response->assertSee('snap-mandatory', false);
+        // Single-row carousel of portrait showcase cards — a clipped
+        // viewport with a sliding track, not a scrollable strip, no grid,
+        // no dark mosaic. The hover panel carries the basic facts.
+        $response->assertSee('featured-viewport', false);
+        $response->assertSee('transition-transform', false);
+        $response->assertDontSee('snap-mandatory', false);
+        $response->assertDontSee('overflow-x-auto', false);
         $response->assertSee('aspect-[3/4]', false);
         $response->assertDontSee('lg:grid-cols-3', false);
         $response->assertDontSee('col-span-7', false);

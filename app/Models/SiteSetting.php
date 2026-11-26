@@ -34,6 +34,7 @@ class SiteSetting extends Model
         'instagram_url',
         'seo_default_title',
         'seo_default_description',
+        'google_maps_api_key',
         'created_by',
         'updated_by',
     ];

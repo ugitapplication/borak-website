@@ -95,6 +95,20 @@
     -webkit-backdrop-filter: blur(20px);
 }
 
+/*
+ * On mobile the solid header must be fully opaque: at 90% with a blur
+ * the dark search bar's white placeholder text ghosts through the bar
+ * while it slides underneath the fixed header. Desktop keeps the
+ * translucent ivory.
+ */
+@media (max-width: 47.9375rem) {
+    .site-header--overlay[data-solid='true'] {
+        background-color: var(--color-surface);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
 .site-header__brand {
     display: inline-flex;
     align-items: center;
@@ -153,6 +167,22 @@
 @media (prefers-reduced-motion: reduce) {
     .site-header--overlay {
         transition: none;
+    }
+}
+
+/*
+ * The Enquire button is desktop-only. Its `hidden md:inline-flex`
+ * classes cannot hide it on mobile: .btn sets display:inline-flex in
+ * unlayered CSS, which beats Tailwind's layered `hidden` utility — so
+ * the responsive hiding has to live here, after .btn in source order.
+ */
+.site-header__enquire {
+    display: none;
+}
+
+@media (min-width: 48rem) {
+    .site-header__enquire {
+        display: inline-flex;
     }
 }
 
@@ -407,6 +437,12 @@
     inset: 0;
     z-index: 50;
     overflow-y: auto;
+    /* A too-wide child (e.g. the social links row) must never make the
+       full-screen menu horizontally scrollable: the overlay is exactly
+       one viewport wide, and any horizontal scroll shifts the whole
+       menu sideways. Wrapping children is the real fix; this is the
+       guard so a future wide child can only clip, never scroll. */
+    overflow-x: hidden;
     overscroll-behavior: contain;
     background-color: var(--color-surface-dark);
     color: var(--color-on-dark);
@@ -641,6 +677,74 @@
     color: var(--color-on-dark);
 }
 
+/* --------------------------------------------------------------------------
+   Social icons — circular brand marks shared by the menu overlay, the
+   site footer and the contact page. The glyph is currentColor; the circle
+   matches the overlay's round expand/close buttons.
+   -------------------------------------------------------------------------- */
+
+.social-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    height: 2.5rem;
+    width: 2.5rem;
+    border: 1px solid color-mix(in oklab, currentColor 30%, transparent);
+    border-radius: 999px;
+    color: inherit;
+    text-decoration: none;
+    transition:
+        background-color 500ms var(--ease-emphasized),
+        color 500ms var(--ease-emphasized),
+        border-color 500ms var(--ease-emphasized);
+}
+
+.social-icon svg {
+    height: 1.125rem;
+    width: 1.125rem;
+    fill: currentColor;
+}
+
+.social-icon svg.social-icon__stroke {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Doubled class so these beat the footers' own link rules
+   (.menu-overlay__footer a:hover, .site-footer__contact a:hover),
+   which would otherwise leave the glyph the same colour as the
+   hover fill and make it invisible. */
+.social-icon.social-icon--dark {
+    color: var(--color-on-dark);
+}
+
+.social-icon.social-icon--light {
+    color: var(--color-ink);
+}
+
+.social-icon.social-icon--dark:hover,
+.social-icon.social-icon--dark:focus-visible {
+    background-color: var(--color-on-dark);
+    color: var(--color-ink);
+    border-color: var(--color-on-dark);
+}
+
+.social-icon.social-icon--light:hover,
+.social-icon.social-icon--light:focus-visible {
+    background-color: var(--color-ink);
+    color: var(--color-surface);
+    border-color: var(--color-ink);
+}
+
+.social-icon:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
 /* Reserve the scrollbar gutter permanently: locking the page scroll while
    the menu overlay is open must never shift the layout by the scrollbar's
    width. */
@@ -724,6 +828,15 @@ body[data-menu-open='true'] {
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.site-footer__social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     list-style: none;
     margin: 0;
     padding: 0;

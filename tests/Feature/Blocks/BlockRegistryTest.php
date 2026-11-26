@@ -8,9 +8,11 @@ use App\Support\Blocks\Types\ButtonBlock;
 use App\Support\Blocks\Types\ButtonGroupBlock;
 use App\Support\Blocks\Types\ColumnBlock;
 use App\Support\Blocks\Types\ColumnsBlock;
+use App\Support\Blocks\Types\CompanyIntroBlock;
 use App\Support\Blocks\Types\CtaBlock;
 use App\Support\Blocks\Types\DividerBlock;
 use App\Support\Blocks\Types\EditorialBlock;
+use App\Support\Blocks\Types\EnquiryFormBlock;
 use App\Support\Blocks\Types\FaqBlock;
 use App\Support\Blocks\Types\FeatureListBlock;
 use App\Support\Blocks\Types\GalleryBlock;
@@ -19,18 +21,21 @@ use App\Support\Blocks\Types\HeadingBlock;
 use App\Support\Blocks\Types\HeroBlock;
 use App\Support\Blocks\Types\IconBlock;
 use App\Support\Blocks\Types\ImageBlock;
+use App\Support\Blocks\Types\LeaderMessageBlock;
 use App\Support\Blocks\Types\LeadershipGridBlock;
 use App\Support\Blocks\Types\ListBlock;
 use App\Support\Blocks\Types\MapBlock;
 use App\Support\Blocks\Types\MortgageCalculatorBlock;
 use App\Support\Blocks\Types\NoticeBlock;
 use App\Support\Blocks\Types\ProjectGridBlock;
+use App\Support\Blocks\Types\ProjectMapBlock;
 use App\Support\Blocks\Types\PropertySearchBlock;
 use App\Support\Blocks\Types\QuoteBlock;
 use App\Support\Blocks\Types\RichTextBlock;
 use App\Support\Blocks\Types\SectionBlock;
 use App\Support\Blocks\Types\SpacerBlock;
 use App\Support\Blocks\Types\StatisticsBlock;
+use App\Support\Blocks\Types\TimelineBlock;
 use App\Support\Blocks\Types\VideoBlock;
 use InvalidArgumentException;
 use Tests\TestCase;
@@ -47,10 +52,13 @@ class BlockRegistryTest extends TestCase
             'project_grid' => ProjectGridBlock::class,
             'statistics' => StatisticsBlock::class,
             'cta' => CtaBlock::class,
+            'enquiry_form' => EnquiryFormBlock::class,
             'gallery' => GalleryBlock::class,
             'editorial' => EditorialBlock::class,
+            'company_intro' => CompanyIntroBlock::class,
             'feature_list' => FeatureListBlock::class,
             'leadership_grid' => LeadershipGridBlock::class,
+            'leader_message' => LeaderMessageBlock::class,
             'notice' => NoticeBlock::class,
             'heading' => HeadingBlock::class,
             'button' => ButtonBlock::class,
@@ -70,6 +78,8 @@ class BlockRegistryTest extends TestCase
             'property_search' => PropertySearchBlock::class,
             'mortgage_calculator' => MortgageCalculatorBlock::class,
             'faq' => FaqBlock::class,
+            'timeline' => TimelineBlock::class,
+            'project_map' => ProjectMapBlock::class,
         ];
 
         $this->assertSame(array_keys($expected), array_keys($registry->all()));

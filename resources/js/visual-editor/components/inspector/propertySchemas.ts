@@ -341,6 +341,13 @@ export const PROPERTY_SCHEMAS: Record<string, PropertyField[]> = {
       description: 'Formatted body copy. Images reference the Media Library.',
     },
     {
+      key: 'truncate_body',
+      label: 'Short preview with Read more',
+      type: 'toggle' as const,
+      section: 'Content',
+      description: 'On mobile, show the first 3 lines with a “Read more” button that expands the full text. Desktop always shows the full text. Off shows the full text everywhere.',
+    },
+    {
       key: 'statement',
       label: 'Statement line',
       type: 'textarea',
@@ -442,10 +449,10 @@ export const PROPERTY_SCHEMAS: Record<string, PropertyField[]> = {
       key: 'items',
       label: 'Feature items',
       type: 'text',
-      placeholder: '[{ "title": "Speed", "description": "Fast delivery" }]',
+      placeholder: '[{ "title": "Speed", "description": "Fast delivery", "image_media_id": null, "link_label": null, "link_url": null }]',
       section: 'Content',
-      description: 'JSON array of { title, description } items (max 8).',
-      maxLength: 2000,
+      description: 'JSON array of { title, description, image_media_id, link_label, link_url } items (max 8).',
+      maxLength: 4000,
     },
     {
       key: 'columns',

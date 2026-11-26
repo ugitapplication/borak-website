@@ -57,6 +57,17 @@ class PersonForm
                             ->maxLength(5000)
                             ->helperText('Optional. Facts and credentials must be verified before publication.')
                             ->columnSpanFull(),
+                        TextInput::make('quote')
+                            ->label('Pull-quote')
+                            ->maxLength(255)
+                            ->helperText('Optional. One strong line from the message, shown large beside the portrait on the homepage.')
+                            ->columnSpanFull(),
+                        Textarea::make('message')
+                            ->label('Message')
+                            ->rows(10)
+                            ->maxLength(10000)
+                            ->helperText('Optional. The leader’s own public message, in the first person — separate from the biography. Separate paragraphs with a blank line.')
+                            ->columnSpanFull(),
                     ])
                     ->columns(2),
                 Section::make('Portrait')

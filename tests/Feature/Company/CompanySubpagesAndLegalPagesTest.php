@@ -22,15 +22,33 @@ class CompanySubpagesAndLegalPagesTest extends TestCase
     public function test_draft_company_subpage_returns_404(): void
     {
         Page::factory()->create([
-            'slug' => 'message-chairperson',
-            'title' => 'Message from the Chairperson',
+            'slug' => 'business-units',
+            'title' => 'Business Units',
         ]);
 
-        $this->get('/company/message-chairperson')->assertNotFound();
+        $this->get('/company/business-units')->assertNotFound();
     }
 
     public function test_published_company_subpage_returns_200_at_its_company_canonical_url(): void
     {
+        Page::factory()->published()->create([
+            'slug' => 'group',
+            'title' => 'Group',
+            'content' => '<p>Verified group information.</p>',
+            'canonical_url' => url('/company/group'),
+        ]);
+
+        $this->get('/company/group')
+            ->assertOk()
+            ->assertSee('Group')
+            ->assertSee('Verified group information')
+            ->assertSee('<link rel="canonical" href="'.url('/company/group').'">', false);
+    }
+
+    public function test_retired_message_addresses_are_not_found(): void
+    {
+        // The Chairperson's and Managing Director's messages live on the
+        // About page now; the old sub-page addresses no longer resolve.
         Page::factory()->published()->create([
             'slug' => 'message-chairperson',
             'title' => 'Message from the Chairperson',
@@ -38,11 +56,8 @@ class CompanySubpagesAndLegalPagesTest extends TestCase
             'canonical_url' => url('/company/message-chairperson'),
         ]);
 
-        $this->get('/company/message-chairperson')
-            ->assertOk()
-            ->assertSee('Message from the Chairperson')
-            ->assertSee('A verified message from the Chairperson')
-            ->assertSee('<link rel="canonical" href="'.url('/company/message-chairperson').'">', false);
+        $this->get('/company/message-chairperson')->assertNotFound();
+        $this->get('/company/message-md')->assertNotFound();
     }
 
     public function test_published_business_units_page_returns_200(): void
@@ -95,8 +110,8 @@ class CompanySubpagesAndLegalPagesTest extends TestCase
         $editor = $this->userWithRole(Roles::EDITOR);
 
         $page = Page::factory()->create([
-            'slug' => 'message-md',
-            'title' => 'Message from the Managing Director',
+            'slug' => 'group',
+            'title' => 'Group',
         ]);
 
         $this->actingAs($editor);

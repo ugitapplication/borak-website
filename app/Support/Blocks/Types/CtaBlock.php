@@ -41,6 +41,7 @@ final class CtaBlock extends Block
     public function defaultConfig(): array
     {
         return [
+            'eyebrow' => null,
             'heading' => 'Add a heading here.',
             'description' => null,
             'button_label' => 'Learn more',
@@ -51,6 +52,7 @@ final class CtaBlock extends Block
     public function rules(): array
     {
         return [
+            'eyebrow' => ['nullable', 'string', 'max:60'],
             'heading' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:300'],
             'button_label' => ['required', 'string', 'max:60'],
@@ -61,6 +63,10 @@ final class CtaBlock extends Block
     public function formSchema(): array
     {
         return [
+            TextInput::make('eyebrow')
+                ->maxLength(60)
+                ->helperText('Optional small label above the heading, e.g. "Contact".')
+                ->columnSpanFull(),
             TextInput::make('heading')
                 ->required()
                 ->maxLength(160)
