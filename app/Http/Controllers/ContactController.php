@@ -3,32 +3,34 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EnquiryPurpose;
+use App\Support\Pages\ContactFaqs;
 use App\Support\Seo\SeoService;
 use App\Support\Settings\SettingsService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Contact page (Phase 2): verified settings and office data, plus the
- * enquiry form. Submissions are stored in the Enquiries inbox first and
- * emailed to the sales address second — never the other way round.
+ * Contact page: the site's conversion destination. Everything on it
+ * comes from the verified site settings — channels, offices, hours —
+ * plus the enquiry form, whose submissions are stored in the Enquiries
+ * inbox first and emailed to the sales address second, never the other
+ * way round. The `purpose` query parameter preselects what the visitor
+ * came to do (a project page's site-visit link lands here ready).
  */
 class ContactController extends Controller
 {
     public function __invoke(Request $request, SettingsService $settings, SeoService $seo): View
     {
+        $faqs = ContactFaqs::items($settings);
+
         return view('pages.contact', [
             'settings' => $settings,
             'offices' => $settings->offices(),
+            'faqs' => $faqs,
+            'whatsappUrl' => $settings->whatsappUrl('Hello '.$settings->companyName().', I have an enquiry.'),
             'enquiryProject' => null,
             'selectedPurpose' => EnquiryPurpose::fromInput($request->query('purpose'), EnquiryPurpose::Enquire)?->value,
-            'seo' => $seo->simple(
-                'Contact — '.$settings->companyName(),
-                $settings->seoDescription(),
-                route('contact'),
-                'website',
-                [['name' => 'Contact', 'item' => route('contact')]],
-            )->toArray(),
+            'seo' => $seo->contact($faqs)->toArray(),
         ]);
     }
 }
