@@ -463,6 +463,34 @@ HTML,
                     'anchor_id' => 'message-md',
                 ],
             ],
+            $this->closingCtaBlock(),
+        ];
+    }
+
+    /**
+     * The page's closing invitation. A reader who has finished the
+     * company's story — its history, values and leaders — is offered the
+     * two natural next steps: see the proof (the projects) or start a
+     * conversation (the phone and email the panel reads from the site
+     * settings). The panel is the contained call-to-action the homepage
+     * closes with, kept quiet so it never shouts over the Managing
+     * Director's message above it. Shared by the fresh seed and the
+     * upgrade sync.
+     *
+     * @return array{block_type: string, label: string, config: array<string, mixed>}
+     */
+    private function closingCtaBlock(): array
+    {
+        return [
+            'block_type' => 'cta',
+            'label' => 'Closing CTA',
+            'config' => [
+                'eyebrow' => 'Since 1991',
+                'heading' => 'Become part of Borak\'s Blueprint',
+                'description' => 'Explore the residences and commercial landmarks we are building, or speak with our sales team about finding your place in one.',
+                'button_label' => 'Explore projects',
+                'button_url' => '/projects',
+            ],
         ];
     }
 
@@ -545,7 +573,8 @@ HTML,
      * Foundation section the founder's portrait and Who We Are its
      * magazine treatment, replace the seeded statistics strip with the
      * Our Journey timeline, turn the seeded Vision and Mission column
-     * into its two panels, and tidy the block order afterwards.
+     * into its two panels, append the closing invitation when the page
+     * has none, and tidy the block order afterwards.
      *
      * @param  array<string, Media|null>  $media
      */
@@ -647,6 +676,25 @@ HTML,
                 'schema_version' => 1,
                 'config' => $journey['config'],
                 'label' => $journey['label'],
+                'is_enabled' => true,
+            ]);
+
+            $structureChanged = true;
+        }
+
+        // The closing invitation goes last, after the leaders' messages,
+        // and is only ever appended when the page has none — an existing
+        // panel (and any edits to it) is the editor's.
+        if (! $blocks->contains('block_type', 'cta')) {
+            $cta = $this->closingCtaBlock();
+
+            PageBlock::query()->create([
+                'page_id' => $page->getKey(),
+                'block_type' => $cta['block_type'],
+                'sort_order' => (int) $page->blocks()->max('sort_order') + 1,
+                'schema_version' => 1,
+                'config' => $cta['config'],
+                'label' => $cta['label'],
                 'is_enabled' => true,
             ]);
 

@@ -99,7 +99,7 @@ class AboutPageTest extends TestCase
 
         $page = Page::query()->where('slug', 'about-us')->sole();
 
-        $this->assertSame(12, $page->blocks()->count());
+        $this->assertSame(13, $page->blocks()->count());
         $this->assertSame(2, Person::query()->count());
     }
 
@@ -111,7 +111,7 @@ class AboutPageTest extends TestCase
         $blocks = $page->blocks()->orderBy('sort_order')->get();
 
         $this->assertSame(
-            ['hero', 'editorial', 'editorial', 'editorial', 'feature_list', 'feature_list', 'editorial', 'editorial', 'timeline', 'editorial', 'leader_message', 'leader_message'],
+            ['hero', 'editorial', 'editorial', 'editorial', 'feature_list', 'feature_list', 'editorial', 'editorial', 'timeline', 'editorial', 'leader_message', 'leader_message', 'cta'],
             $blocks->pluck('block_type')->all(),
         );
 
@@ -121,6 +121,36 @@ class AboutPageTest extends TestCase
             ['1982', '1991', '1996', '2010'],
             collect($journey->config['items'])->pluck('year')->all(),
         );
+    }
+
+    public function test_the_page_closes_with_an_invitation_panel(): void
+    {
+        $this->seedAboutPage();
+
+        $page = Page::query()->where('slug', 'about-us')->sole();
+        $closing = $page->blocks()->orderBy('sort_order')->get()->last();
+
+        $this->assertSame('cta', $closing->block_type);
+        $this->assertSame('Become part of Borak\'s Blueprint', $closing->config['heading']);
+        $this->assertSame('/projects', $closing->config['button_url']);
+
+        $this->get('/about-us')
+            ->assertOk()
+            ->assertSee('Become part of Borak&#039;s Blueprint', false)
+            ->assertSee('Explore projects');
+
+        // The sync appends the panel to a page seeded before it
+        // existed, exactly once, and never overwrites an edited one.
+        $closing->delete();
+        $this->seedAboutPage();
+
+        $appended = $page->blocks()->where('block_type', 'cta')->sole();
+        $appended->forceFill(['config' => array_merge((array) $appended->config, ['heading' => 'An editor rewrote this heading'])])->save();
+
+        $this->seedAboutPage();
+
+        $this->assertSame(1, $page->blocks()->where('block_type', 'cta')->count());
+        $this->assertSame('An editor rewrote this heading', $page->blocks()->where('block_type', 'cta')->sole()->config['heading']);
     }
 
     public function test_seeded_logo_sections_carry_the_contain_fit(): void
@@ -210,7 +240,7 @@ class AboutPageTest extends TestCase
 
         $blocks = $page->blocks()->orderBy('sort_order')->get();
 
-        $this->assertSame(12, $blocks->count());
+        $this->assertSame(13, $blocks->count());
         $this->assertSame('timeline', $blocks->get(8)->block_type);
         $this->assertSame('Our Journey', $blocks->get(8)->label);
         $this->assertFalse($blocks->contains('block_type', 'statistics'));
@@ -234,7 +264,7 @@ class AboutPageTest extends TestCase
         // The sync is itself idempotent: a third run changes nothing.
         $this->seedAboutPage();
 
-        $this->assertSame(12, $page->blocks()->count());
+        $this->assertSame(13, $page->blocks()->count());
         $this->assertSame(1, substr_count((string) $page->blocks()->where('label', 'Who We Are')->sole()->config['body'], 'blueprint is our passion'));
     }
 
