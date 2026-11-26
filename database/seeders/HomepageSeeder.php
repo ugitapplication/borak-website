@@ -111,15 +111,6 @@ class HomepageSeeder extends Seeder
                 ],
             ],
             [
-                'block_type' => 'project_map',
-                'label' => 'Project locations',
-                'config' => [
-                    'eyebrow' => 'Locations',
-                    'heading' => 'Where our projects stand',
-                    'intro' => null,
-                ],
-            ],
-            [
                 'block_type' => 'feature_list',
                 'label' => 'What the company does',
                 'config' => [
@@ -181,6 +172,18 @@ class HomepageSeeder extends Seeder
                     'description' => 'Share your details, and one of our team will be in touch shortly.',
                     'background_media_id' => null,
                     'submit_label' => 'Send enquiry',
+                ],
+            ],
+            // The map closes the homepage, directly before the footer —
+            // the fixed section order lives in HomepageSections; the
+            // seed order simply mirrors it for editors.
+            [
+                'block_type' => 'project_map',
+                'label' => 'Project locations',
+                'config' => [
+                    'eyebrow' => 'Locations',
+                    'heading' => 'Where our projects stand',
+                    'intro' => null,
                 ],
             ],
         ];

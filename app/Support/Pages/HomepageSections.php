@@ -44,11 +44,11 @@ final class HomepageSections
         ['key' => 'intro', 'type' => 'company_intro', 'types' => ['company_intro', 'editorial'], 'label' => 'Company introduction'],
         ['key' => 'history', 'type' => 'timeline', 'label' => 'Company history'],
         ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
-        ['key' => 'project_map', 'type' => 'project_map', 'label' => 'Project locations'],
         ['key' => 'what_we_do', 'type' => 'feature_list', 'label' => 'What the company does'],
         ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
         ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
         ['key' => 'contact', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Contact'],
+        ['key' => 'project_map', 'type' => 'project_map', 'label' => 'Project locations'],
     ];
 
     /**

@@ -1,6 +1,9 @@
 {{--
     Project locations — every published project with coordinates,
-    pinned on a map. Two engines, one data source:
+    pinned on a map. The section closes the homepage, directly
+    before the footer: its header keeps the site container's line,
+    while the map itself runs full width, edge to edge. Two engines,
+    one data source:
 
     - With a Google Maps API key in site settings: the Google Maps
       JavaScript API (cooperative gestures, so it never traps the
@@ -52,8 +55,9 @@
 @endphp
 
 @if ($projects->isNotEmpty())
-    <section class="site-container py-16 md:py-24" data-block-uuid="{{ $block->uuid }}">
-        <div class="flex flex-wrap items-end justify-between gap-6" data-reveal>
+    <section data-block-uuid="{{ $block->uuid }}">
+        <div class="site-container pt-16 md:pt-24">
+            <div class="flex flex-wrap items-end justify-between gap-6" data-reveal>
             <div class="max-w-2xl">
                 @if (filled($config['eyebrow'] ?? null))
                     <p class="u-eyebrow">{{ $config['eyebrow'] }}</p>
@@ -69,6 +73,7 @@
             </div>
 
             <p class="text-sm text-muted">{{ $projects->count() }} {{ Str::plural('project', $projects->count()) }} on the map</p>
+            </div>
         </div>
 
         <div class="mt-10" data-reveal>
@@ -83,7 +88,8 @@
         {{-- The location list is the last-resort fallback: it is
              revealed when no map engine can run, and shown outright
              without JavaScript. --}}
-        <div id="project-map-fallback-{{ $block->uuid }}" hidden>
+        <div class="site-container">
+            <div id="project-map-fallback-{{ $block->uuid }}" hidden class="pb-16 md:pb-24">
             <ul class="mt-10 divide-y divide-line border-y border-line">
                 @foreach ($markers as $marker)
                     <li class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 py-4">
@@ -99,6 +105,7 @@
                     </li>
                 @endforeach
             </ul>
+            </div>
         </div>
 
         <noscript>
