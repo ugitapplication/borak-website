@@ -2,12 +2,16 @@
 
 namespace Tests\Feature\Pages;
 
+use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Person;
+use App\Support\Roles;
 use Database\Seeders\AboutPageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
+use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
@@ -17,7 +21,7 @@ use Tests\TestCase;
  */
 class AboutPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SeedsAccessControl;
 
     /**
      * Run the About seeder with every photograph download failing, the
@@ -144,6 +148,59 @@ class AboutPageTest extends TestCase
         $this->get(route('pages.show', $stage->slug))
             ->assertOk()
             ->assertSee('wwd-stage', false);
+    }
+
+    /**
+     * Regression test for the failure reported 2026-11-26: opening the
+     * seeded About page in the Filament editor and touching the Company
+     * Charter block's rich text threw Livewire's
+     * MaxNestingDepthExceededException. The blocks builder wraps the
+     * RichEditor's TipTap JSON in data.blocks.{id}.data, so the text node
+     * inside a list item sits ~13 dot-segments deep — past Livewire's
+     * default payload limit of 10. config/livewire.php raises the limit
+     * to 20; this test performs the same deep updates the browser sends.
+     */
+    public function test_about_page_editor_accepts_deeply_nested_rich_text_updates(): void
+    {
+        $this->assertGreaterThanOrEqual(20, (int) config('livewire.payload.max_nesting_depth'));
+
+        $this->seedAccessControl();
+        $this->seedAboutPage();
+
+        $page = Page::query()->where('slug', 'about-us')->firstOrFail();
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        $component = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
+
+        $blockKey = array_key_first($component->get('data.blocks'));
+        $this->assertNotNull($blockKey);
+        $body = "data.blocks.{$blockKey}.data.body";
+
+        $component
+            // The editor replaces the field's HTML with its TipTap
+            // document JSON: a bullet list holding one list item.
+            ->set($body, [
+                'type' => 'doc',
+                'content' => [[
+                    'type' => 'bulletList',
+                    'content' => [[
+                        'type' => 'listItem',
+                        'content' => [[
+                            'type' => 'paragraph',
+                            'content' => [['type' => 'text', 'text' => 'Integrity']],
+                        ]],
+                    ]],
+                ]],
+            ])
+            // The reported failure's exact path shape (11 segments)…
+            ->set("{$body}.content.3.content.0.content.0", ['type' => 'paragraph'])
+            // …and the text node inside a list item's paragraph (13).
+            ->set("{$body}.content.0.content.0.content.0.content.0", [
+                'type' => 'text',
+                'text' => 'Integrity',
+            ])
+            ->assertHasNoErrors();
     }
 
     /**
