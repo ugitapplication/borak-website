@@ -37,6 +37,7 @@ class Media extends Model
         'size',
         'width',
         'height',
+        'has_alpha',
         'checksum',
         'title',
         'alt_text',
@@ -48,6 +49,7 @@ class Media extends Model
         'size' => 'integer',
         'width' => 'integer',
         'height' => 'integer',
+        'has_alpha' => 'boolean',
     ];
 
     /**

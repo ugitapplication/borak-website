@@ -320,6 +320,9 @@ HTML,
 <p>Today, the span of UG operations is diversified into more than fifteen different business areas. These include Hospitality, Real Estate, Construction &amp; Infrastructure Development, Telecommunication, Share Management, Bank, Insurance, Financial Institution, Manpower Development &amp; Export, Ceramics Industry, Power Plant, International Trade, Media &amp; Publications and Economic Zones.</p>
 HTML,
                     'media_id' => $media['we_belong']?->getKey(),
+                    // The Unique Group mark is a logo, not a photograph:
+                    // it renders whole, never cropped into a frame.
+                    'media_fit' => 'contain',
                     'media_position' => 'left',
                     'cta_label' => null,
                     'cta_url' => null,
@@ -380,6 +383,9 @@ HTML,
 <p>Through its wide use, we create a consistent impact in building our corporate image. This undoubtedly enhances our profile among our internal and external stakeholders. Our corporate logo thus serves as an identity for our company. It signals the common values and beliefs that guide our behavior in all of our entrepreneurial activities. It embeds a sense of pride, unity and belonging in all of us.</p>
 HTML,
                     'media_id' => $media['logo']?->getKey(),
+                    // The company logo itself: whole and uncropped, like
+                    // the group mark above.
+                    'media_fit' => 'contain',
                     'media_position' => 'left',
                     'cta_label' => null,
                     'cta_url' => null,
@@ -577,6 +583,14 @@ HTML,
                     'Company Charter' => $fill('media_id', $media['charter']),
                     default => null,
                 };
+
+                // The two logo sections render their mark whole, never
+                // cropped into a photograph's frame — set the fit only
+                // while the editor has not chosen one themselves.
+                if (in_array($block->label, ['We Belong', 'Our Logo and Statement'], true) && empty($config['media_fit'])) {
+                    $config['media_fit'] = 'contain';
+                    $changed = true;
+                }
             }
 
             if ($changed) {

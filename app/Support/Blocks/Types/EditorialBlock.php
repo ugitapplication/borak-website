@@ -56,6 +56,7 @@ final class EditorialBlock extends Block
             'body' => 'Add your editorial copy here.',
             'media_id' => null,
             'media_position' => 'right',
+            'media_fit' => 'cover',
             'media_caption' => null,
             'secondary_media_id' => null,
             'secondary_media_caption' => null,
@@ -75,6 +76,7 @@ final class EditorialBlock extends Block
             'body' => ['required', 'string', 'max:200000'],
             'media_id' => ['nullable', 'integer'],
             'media_position' => ['required', 'string', Rule::in(['left', 'right'])],
+            'media_fit' => ['nullable', 'string', Rule::in(['cover', 'contain'])],
             'media_caption' => ['nullable', 'string', 'max:120'],
             'secondary_media_id' => ['nullable', 'integer'],
             'secondary_media_caption' => ['nullable', 'string', 'max:120'],
@@ -134,6 +136,12 @@ final class EditorialBlock extends Block
                 ->default('right')
                 ->native(false)
                 ->required(),
+            Select::make('media_fit')
+                ->label('Image fit')
+                ->options(['cover' => 'Photograph — fills the frame', 'contain' => 'Logo or graphic — whole image visible'])
+                ->default('cover')
+                ->native(false)
+                ->helperText('Logos and graphics are never cropped and never stretched; photographs fill their frame.'),
             Select::make('tone')
                 ->label('Section tone')
                 ->options(['default' => 'Default', 'subtle' => 'Subtle', 'dark' => 'Dark editorial'])

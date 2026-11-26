@@ -78,6 +78,59 @@ class MediaStorageServiceTest extends TestCase
         $this->assertSame(hash_file('sha256', $file->getRealPath()), $media->checksum);
     }
 
+    public function test_upload_records_whether_the_image_uses_transparency(): void
+    {
+        // A photograph (opaque JPEG, opaque PNG) is not transparent.
+        $jpeg = $this->service()->store(UploadedFile::fake()->image('photo.jpg', 120, 80));
+        $this->assertFalse($jpeg->has_alpha);
+
+        $png = $this->service()->store(UploadedFile::fake()->image('photo.png', 120, 80));
+        $this->assertFalse($png->has_alpha);
+
+        // A logo on a transparent canvas is.
+        $transparentPng = $this->gdUpload('logo.png', function ($image): void {
+            imagealphablending($image, false);
+            imagesavealpha($image, true);
+            $clear = imagecolorallocatealpha($image, 0, 0, 0, 127);
+            imagefilledrectangle($image, 0, 0, 119, 79, $clear);
+            $ink = imagecolorallocatealpha($image, 15, 41, 143, 0);
+            imagefilledellipse($image, 60, 40, 60, 30, $ink);
+        }, 'image/png', 'imagepng');
+
+        $logo = $this->service()->store($transparentPng);
+        $this->assertTrue($logo->has_alpha);
+
+        // So is a GIF with a transparent colour — the classic logo file.
+        $transparentGif = $this->gdUpload('logo.gif', function ($image): void {
+            $clear = imagecolorallocate($image, 200, 200, 220);
+            imagecolortransparent($image, $clear);
+            imagefilledrectangle($image, 0, 0, 119, 79, $clear);
+            $ink = imagecolorallocate($image, 15, 41, 143);
+            imagefilledellipse($image, 60, 40, 60, 30, $ink);
+        }, 'image/gif', 'imagegif');
+
+        $gif = $this->service()->store($transparentGif);
+        $this->assertTrue($gif->has_alpha);
+    }
+
+    /**
+     * Build an UploadedFile from a GD-drawn canvas, for the image
+     * contents the fake factory cannot produce (real transparency).
+     *
+     * @param  callable(\GdImage): void  $draw
+     */
+    private function gdUpload(string $name, callable $draw, string $mime, string $encoder): UploadedFile
+    {
+        $image = imagecreatetruecolor(120, 80);
+        $draw($image);
+
+        $path = sys_get_temp_dir().'/'.uniqid('media-alpha-', true).'-'.$name;
+        $encoder($image, $path);
+        imagedestroy($image);
+
+        return new UploadedFile($path, $name, $mime, null, true);
+    }
+
     public function test_public_media_is_stored_on_the_public_disk_and_resolves_public_urls(): void
     {
         $file = UploadedFile::fake()->image('hero.png', 400, 300);

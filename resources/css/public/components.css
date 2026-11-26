@@ -498,6 +498,13 @@
     background-color: var(--color-surface-subtle);
 }
 
+/* A logo or graphic carries no frame at all: no border, no fill — the
+   artwork floats on the section colour and its own transparency. */
+.media-frame--bare {
+    border-color: transparent;
+    background-color: transparent;
+}
+
 .media-frame img {
     display: block;
     height: auto;

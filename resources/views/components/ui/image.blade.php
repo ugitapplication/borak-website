@@ -9,6 +9,7 @@
     'height' => null,
     'fetchpriority' => null,
     'placeholder' => true,
+    'fit' => 'cover',
 ])
 @php
     use App\Models\Media;
@@ -33,6 +34,14 @@
     $webpSrcset = null;
     $placeholderUrl = null;
 
+    // fit="contain" is for logos and graphics: the whole artwork stays
+    // visible, never cropped. The blurred placeholder is a photograph
+    // treatment — it must never sit behind a transparent image (it
+    // shows through the transparent pixels as a smeared box) or behind
+    // a contained one (it fills the letterbox bands the same way).
+    $isContain = $fit === 'contain';
+    $fitClass = $isContain ? 'h-auto w-full object-contain' : 'h-full w-full object-cover';
+
     if ($media instanceof Media && $media->isImage()) {
         $src ??= $resolver->url($media, 'medium');
         $srcset = $resolver->srcset($media);
@@ -41,7 +50,9 @@
         $width ??= $media->width;
         $height ??= $media->height;
         $alt ??= $media->displayAlt();
-        $placeholderUrl = $placeholder ? $resolver->placeholderUrl($media) : null;
+        $placeholderUrl = $placeholder && ! $isContain && ! $media->has_alpha
+            ? $resolver->placeholderUrl($media)
+            : null;
     }
 
     // Honest alt: the media fallback chain, or an explicit alt the caller
@@ -69,7 +80,7 @@
             @if ($height) height="{{ $height }}" @endif
             @if (filled($fetchpriority)) fetchpriority="{{ $fetchpriority }}" @endif
             @if (filled($placeholderUrl)) style="background-image: url('{{ $placeholderUrl }}'); background-size: cover;" @endif
-            {{ $attributes->class(['h-full w-full object-cover', $aspectClass]) }}
+            {{ $attributes->class([$fitClass, $aspectClass]) }}
         >
     </picture>
 @else
@@ -84,6 +95,6 @@
         @if ($height) height="{{ $height }}" @endif
         @if (filled($fetchpriority)) fetchpriority="{{ $fetchpriority }}" @endif
         @if (filled($placeholderUrl)) style="background-image: url('{{ $placeholderUrl }}'); background-size: cover;" @endif
-        {{ $attributes->class(['h-full w-full object-cover', $aspectClass]) }}
+        {{ $attributes->class([$fitClass, $aspectClass]) }}
     >
 @endif

@@ -123,6 +123,27 @@ class AboutPageTest extends TestCase
         );
     }
 
+    public function test_seeded_logo_sections_carry_the_contain_fit(): void
+    {
+        $this->seedAboutPage();
+
+        $page = Page::query()->where('slug', 'about-us')->sole();
+
+        // The two logo sections render their marks whole; the sync also
+        // repairs the fit on a page seeded before the option existed.
+        foreach (['We Belong', 'Our Logo and Statement'] as $label) {
+            $block = $page->blocks()->where('label', $label)->sole();
+            $block->forceFill(['config' => array_merge((array) $block->config, ['media_fit' => null])])->save();
+        }
+
+        $this->seedAboutPage();
+
+        foreach (['We Belong', 'Our Logo and Statement'] as $label) {
+            $block = $page->blocks()->where('label', $label)->sole();
+            $this->assertSame('contain', $block->config['media_fit'], $label);
+        }
+    }
+
     public function test_seeder_upgrade_syncs_a_page_seeded_by_the_first_version(): void
     {
         // Media the seeder finds by title, so no download is attempted

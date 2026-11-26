@@ -32,6 +32,14 @@
     $portraitFrame = static fn (?Media $media): bool => $media !== null
         && (int) ($media->height ?? 0) > (int) ($media->width ?? 0);
 
+    /*
+     * A logo or graphic is never cropped, stretched or boxed into a
+     * photograph's frame: it sits whole, at its natural shape, centred
+     * in the column with air around it, and its transparency (if any)
+     * shows the section colour straight through.
+     */
+    $containFit = ($config['media_fit'] ?? 'cover') === 'contain';
+
     $imageFirst = ($config['media_position'] ?? 'right') === 'left';
     $body = PageContentRenderer::sanitizer()->sanitize((string) $config['body']);
     $highlights = array_values(array_filter(
@@ -70,17 +78,23 @@
                 <div class="{{ $mediaColumn }} {{ $mediaRevealClass }} lg:row-span-2 lg:row-start-1" data-clip-reveal>
                     @php
                         $imageIsPortrait = $portraitFrame($image);
-                        $figureClass = $imageIsPortrait
-                            ? 'aspect-[4/5] w-full lg:max-w-[34rem] ' . ($imageFirst ? '' : 'lg:ml-auto')
-                            : 'max-lg:aspect-[4/3]';
-                        $imgClass = $imageIsPortrait
-                            ? 'h-full object-cover object-top'
-                            : 'max-lg:h-full max-lg:object-cover';
+                        $figureClass = $containFit
+                            ? 'media-frame--bare mx-auto w-full max-w-[30rem] p-6 md:p-10'
+                            : ($imageIsPortrait
+                                ? 'aspect-[4/5] w-full lg:max-w-[34rem] ' . ($imageFirst ? '' : 'lg:ml-auto')
+                                : 'max-lg:aspect-[4/3]');
+                        $imgClass = $containFit
+                            ? ''
+                            : ($imageIsPortrait
+                                ? 'h-full object-cover object-top'
+                                : 'max-lg:h-full max-lg:object-cover');
+                        $figureToneClass = $containFit ? '' : ($onDark ? 'border-white/15 bg-white/5' : '');
                     @endphp
-                    <figure class="media-frame relative {{ $figureClass }} {{ $onDark ? 'border-white/15 bg-white/5' : '' }}">
+                    <figure class="media-frame relative {{ $figureClass }} {{ $figureToneClass }}">
                         <x-ui.image
                             :media="$image"
                             :alt="$image->displayAlt() ?? ''"
+                            :fit="$containFit ? 'contain' : 'cover'"
                             sizes="(max-width: 1024px) 100vw, 50vw"
                             class="{{ $imgClass }}"
                         />
@@ -92,17 +106,23 @@
                     @if ($secondaryImage !== null)
                         @php
                             $secondaryIsPortrait = $portraitFrame($secondaryImage);
-                            $secondaryFigureClass = $secondaryIsPortrait
-                                ? 'aspect-[4/5] w-full lg:max-w-[34rem] ' . ($imageFirst ? '' : 'lg:ml-auto')
-                                : 'max-lg:aspect-[4/3]';
-                            $secondaryImgClass = $secondaryIsPortrait
-                                ? 'h-full object-cover object-top'
-                                : 'max-lg:h-full max-lg:object-cover';
+                            $secondaryFigureClass = $containFit
+                                ? 'media-frame--bare mx-auto w-full max-w-[30rem] p-6 md:p-10'
+                                : ($secondaryIsPortrait
+                                    ? 'aspect-[4/5] w-full lg:max-w-[34rem] ' . ($imageFirst ? '' : 'lg:ml-auto')
+                                    : 'max-lg:aspect-[4/3]');
+                            $secondaryImgClass = $containFit
+                                ? ''
+                                : ($secondaryIsPortrait
+                                    ? 'h-full object-cover object-top'
+                                    : 'max-lg:h-full max-lg:object-cover');
+                            $secondaryFigureToneClass = $containFit ? '' : ($onDark ? 'border-white/15 bg-white/5' : '');
                         @endphp
-                        <figure class="media-frame relative mt-4 md:mt-6 {{ $secondaryFigureClass }} {{ $onDark ? 'border-white/15 bg-white/5' : '' }}">
+                        <figure class="media-frame relative mt-4 md:mt-6 {{ $secondaryFigureClass }} {{ $secondaryFigureToneClass }}">
                             <x-ui.image
                                 :media="$secondaryImage"
                                 :alt="$secondaryImage->displayAlt() ?? ''"
+                                :fit="$containFit ? 'contain' : 'cover'"
                                 sizes="(max-width: 1024px) 100vw, 50vw"
                                 class="{{ $secondaryImgClass }}"
                             />
