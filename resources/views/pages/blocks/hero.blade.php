@@ -82,7 +82,7 @@
                     <p class="animate-rise text-[10.5px] font-semibold uppercase tracking-[0.28em] [animation-delay:200ms] {{ $onImage ? 'text-on-dark/70' : 'text-muted' }}">{{ $config['eyebrow'] }}</p>
                 @endif
 
-                <h1 class="mt-5 font-serif text-[clamp(3.75rem,9vw,8rem)] leading-[0.95] tracking-[-0.015em]"><span class="line-mask"><span class="line-mask__inner" style="animation-delay: 340ms">{{ $headingFirst }}</span></span>@if ($headingRestHtml !== '')<span class="line-mask"><span class="line-mask__inner" style="animation-delay: 480ms">{!! $headingRestHtml !!}</span></span>@endif</h1>
+                <h1 class="mt-5 font-serif text-[clamp(3.75rem,9vw,8rem)] leading-[0.95] tracking-[-0.015em]"><span class="line-mask"><span class="line-mask__inner" style="animation-delay: 340ms">{{ $headingFirst }}</span></span> @if ($headingRestHtml !== '')<span class="line-mask"><span class="line-mask__inner" style="animation-delay: 480ms">{!! $headingRestHtml !!}</span></span>@endif</h1>
 
                 @if (filled($config['description'] ?? null))
                     <p class="mt-6 max-w-md animate-rise text-[15px] leading-relaxed [animation-delay:600ms] md:text-base {{ $onImage ? 'text-on-dark/70' : 'text-muted' }}">

@@ -62,9 +62,7 @@ class AboutPageTest extends TestCase
             'Attitude',
             'CSR',
             'Vision and Mission',
-            // The heading itself is word-masked for its reveal, so only
-            // its first word is contiguous in the raw markup.
-            'Built',
+            'Built for life',
             'Our Logo and Statement',
             'symbolic reflection of our passion',
             'Company Profile',
@@ -83,10 +81,11 @@ class AboutPageTest extends TestCase
         ]);
 
         // The motion and magazine treatments are in the markup: the hero
-        // headline rises from line masks, section headings reveal word by
-        // word, and Who We Are opens with a drop cap.
+        // headline rises from line masks, the page carries the
+        // blocks-template scope, and Who We Are opens with a drop cap.
+        // (The image-column reveals need media, which this seed omits.)
         $response->assertSee('line-mask__inner', false);
-        $response->assertSee('data-word-reveal', false);
+        $response->assertSee('blocks-template', false);
         $response->assertSee('prose--dropcap', false);
 
         $response->assertSee('id="message-chairperson"', false);
