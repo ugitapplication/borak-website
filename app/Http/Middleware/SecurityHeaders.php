@@ -15,7 +15,13 @@ use Symfony\Component\HttpFoundation\Response;
  *   rely on inline JavaScript and Alpine.js expression evaluation for form
  *   handling. This prevents
  *   clickjacking and arbitrary script execution without breaking Filament,
- *   Livewire or the public site, since all resources are same-origin.
+ *   Livewire or the public site.
+ * - The only cross-origin allowances are the map providers the site
+ *   itself ships: the Google Maps JavaScript API and its tile/font
+ *   hosts (homepage project map, when an API key is set), the Google
+ *   Maps embed frame (project pages), and OpenStreetMap tiles (the
+ *   project map's no-key engine). Hosts are named exactly — no
+ *   wildcards — so the policy stays closed to everything else.
  * - X-Content-Type-Options: nosniff blocks MIME-type sniffing.
  * - Referrer-Policy: no-referrer prevents leaking URLs in referrer headers.
  * - X-Frame-Options: SAMEORIGIN prevents embedding in cross-origin frames.
@@ -28,12 +34,12 @@ final class SecurityHeaders
 
         $csp = implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-            "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob:",
-            "font-src 'self'",
-            "connect-src 'self'",
-            "frame-src 'self'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "img-src 'self' data: blob: https://tile.openstreetmap.org https://maps.googleapis.com https://maps.gstatic.com",
+            "font-src 'self' https://fonts.gstatic.com",
+            "connect-src 'self' https://maps.googleapis.com",
+            "frame-src 'self' https://www.google.com",
             "frame-ancestors 'self'",
             "base-uri 'self'",
             "form-action 'self'",
