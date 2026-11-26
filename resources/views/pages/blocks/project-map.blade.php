@@ -8,12 +8,14 @@
     - Without a key: Leaflet over OpenStreetMap tiles — no key, no
       billing, the same pins straight from the project records.
 
-    Either map loads lazily when the section approaches the viewport.
-    Pins are the brand blue; a pin's popup carries the project's
-    cover, name, location, status and page link. If a map cannot run
-    (blocked script, no JavaScript) the same projects render as a
-    location list, and with no located projects the section renders
-    nothing at all.
+    The engines form a fallback chain: if the Google map cannot run
+    (blocked script, rejected key, billing or referrer problem, or a
+    slow load), the section quietly switches to the OpenStreetMap
+    engine instead of degrading, and only if that fails too does it
+    show the location list. Either map loads lazily when the section
+    approaches the viewport. Pins are the brand blue; a pin's popup
+    carries the project's cover, name, location, status and page
+    link. With no located projects the section renders nothing.
 --}}
 @php
     use App\Models\Media;
@@ -78,8 +80,9 @@
             ></div>
         </div>
 
-        {{-- The location list is the fallback: it is revealed when the
-             map cannot run, and shown outright without JavaScript. --}}
+        {{-- The location list is the last-resort fallback: it is
+             revealed when no map engine can run, and shown outright
+             without JavaScript. --}}
         <div id="project-map-fallback-{{ $block->uuid }}" hidden>
             <ul class="mt-10 divide-y divide-line border-y border-line">
                 @foreach ($markers as $marker)
@@ -114,7 +117,9 @@
                 var fallback = document.getElementById('project-map-fallback-{{ $block->uuid }}');
                 if (!canvas || !dataEl) { return; }
 
-                var started = false;
+                var googleReady = false;
+                var leafletStarted = false;
+                var switchedToLeaflet = false;
 
                 function showFallback() {
                     canvas.style.display = 'none';
@@ -168,10 +173,69 @@
                     }
                 }
 
+                function initLeafletMap() {
+                    var markers = readMarkers();
+                    var map = L.map(canvas, { scrollWheelZoom: false });
+                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '&copy; \u003ca href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap\u003c/a> contributors'
+                    }).addTo(map);
+                    var pin = L.divIcon({
+                        className: 'borak-map-pin',
+                        html: '\u003csvg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">\u003cpath d="M18 0C8.06 0 0 8.06 0 18c0 13.5 18 26 18 26s18-12.5 18-26C36 8.06 27.94 0 18 0z" fill="#0F298F"/>\u003ccircle cx="18" cy="18" r="7" fill="#ffffff"/>\u003c/svg>',
+                        iconSize: [36, 44],
+                        iconAnchor: [18, 44],
+                        popupAnchor: [0, -40]
+                    });
+                    var points = [];
+
+                    markers.forEach(function (item) {
+                        points.push([item.lat, item.lng]);
+                        L.marker([item.lat, item.lng], { icon: pin, title: item.name })
+                            .addTo(map)
+                            .bindPopup(popupHtml(item), { maxWidth: 260 });
+                    });
+
+                    if (points.length === 1) {
+                        map.setView(points[0], 15);
+                    } else if (points.length > 1) {
+                        map.fitBounds(points, { padding: [48, 48] });
+                    }
+                }
+
+                function loadLeaflet() {
+                    if (leafletStarted) { return; }
+                    leafletStarted = true;
+
+                    if (window.L) { initLeafletMap(); return; }
+                    var css = document.createElement('link');
+                    css.rel = 'stylesheet';
+                    css.href = '{{ asset('vendor/leaflet/leaflet.css') }}';
+                    document.head.appendChild(css);
+                    var script = document.createElement('script');
+                    script.src = '{{ asset('vendor/leaflet/leaflet.js') }}';
+                    script.onload = function () {
+                        if (window.L) { initLeafletMap(); } else { showFallback(); }
+                    };
+                    script.onerror = showFallback;
+                    document.head.appendChild(script);
+                }
+
+                // A failed Google map must never leave the visitor worse
+                // off than having no key at all: clear whatever partial
+                // state Google left in the canvas and run the
+                // OpenStreetMap engine in its place.
+                function useLeafletInstead() {
+                    if (googleReady || switchedToLeaflet) { return; }
+                    switchedToLeaflet = true;
+                    canvas.innerHTML = '';
+                    loadLeaflet();
+                }
+
                 @if (filled($apiKey))
                     function initGoogleMap() {
-                        if (started) { return; }
-                        started = true;
+                        if (googleReady || switchedToLeaflet) { return; }
+                        googleReady = true;
 
                         var markers = readMarkers();
                         var map = new google.maps.Map(canvas, {
@@ -209,65 +273,25 @@
 
                     function loadGoogleApi() {
                         if (window.google && window.google.maps) { initGoogleMap(); return; }
+                        // Google calls gm_authFailure when the key is
+                        // rejected (bad key, billing off, referrer not
+                        // allowed) — fall back instead of leaving
+                        // Google's error box on the page.
+                        window.gm_authFailure = useLeafletInstead;
                         window.__borakInitProjectMap = initGoogleMap;
                         var script = document.createElement('script');
                         script.src = 'https://maps.googleapis.com/maps/api/js?key={{ $apiKey }}&loading=async&callback=__borakInitProjectMap';
                         script.async = true;
                         script.defer = true;
-                        script.onerror = showFallback;
+                        script.onerror = useLeafletInstead;
                         document.head.appendChild(script);
+                        window.setTimeout(function () {
+                            if (!googleReady) { useLeafletInstead(); }
+                        }, 8000);
                     }
 
                     whenNearViewport(loadGoogleApi);
                 @else
-                    function initLeafletMap() {
-                        if (started) { return; }
-                        started = true;
-
-                        var markers = readMarkers();
-                        var map = L.map(canvas, { scrollWheelZoom: false });
-                        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                            maxZoom: 19,
-                            attribution: '&copy; \u003ca href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap\u003c/a> contributors'
-                        }).addTo(map);
-                        var pin = L.divIcon({
-                            className: 'borak-map-pin',
-                            html: '\u003csvg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">\u003cpath d="M18 0C8.06 0 0 8.06 0 18c0 13.5 18 26 18 26s18-12.5 18-26C36 8.06 27.94 0 18 0z" fill="#0F298F"/>\u003ccircle cx="18" cy="18" r="7" fill="#ffffff"/>\u003c/svg>',
-                            iconSize: [36, 44],
-                            iconAnchor: [18, 44],
-                            popupAnchor: [0, -40]
-                        });
-                        var points = [];
-
-                        markers.forEach(function (item) {
-                            points.push([item.lat, item.lng]);
-                            L.marker([item.lat, item.lng], { icon: pin, title: item.name })
-                                .addTo(map)
-                                .bindPopup(popupHtml(item), { maxWidth: 260 });
-                        });
-
-                        if (points.length === 1) {
-                            map.setView(points[0], 15);
-                        } else if (points.length > 1) {
-                            map.fitBounds(points, { padding: [48, 48] });
-                        }
-                    }
-
-                    function loadLeaflet() {
-                        if (window.L) { initLeafletMap(); return; }
-                        var css = document.createElement('link');
-                        css.rel = 'stylesheet';
-                        css.href = '{{ asset('vendor/leaflet/leaflet.css') }}';
-                        document.head.appendChild(css);
-                        var script = document.createElement('script');
-                        script.src = '{{ asset('vendor/leaflet/leaflet.js') }}';
-                        script.onload = function () {
-                            if (window.L) { initLeafletMap(); } else { showFallback(); }
-                        };
-                        script.onerror = showFallback;
-                        document.head.appendChild(script);
-                    }
-
                     whenNearViewport(loadLeaflet);
                 @endif
             })();

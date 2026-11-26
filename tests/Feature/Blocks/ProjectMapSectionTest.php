@@ -57,6 +57,10 @@ class ProjectMapSectionTest extends TestCase
         $response->assertSee('Borak Mehnur', false);
         $response->assertSee('23.7937', false);
         $response->assertSee('maps.googleapis.com/maps/api/js?key=test-browser-key', false);
+        // A rejected or unreachable Google map falls back to the
+        // OpenStreetMap engine rather than degrading to the list.
+        $response->assertSee('gm_authFailure', false);
+        $response->assertSee('vendor/leaflet/leaflet.js', false);
         $response->assertDontSee('Draft Tower');
         $response->assertDontSee('Unlocated Heights');
     }
