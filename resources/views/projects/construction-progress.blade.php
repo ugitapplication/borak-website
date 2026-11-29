@@ -13,81 +13,81 @@
             'In Progress' => 'bg-brand-500',
             'Not Started' => 'bg-muted',
         ];
+        $crumbs = array_filter([
+            ['label' => 'Home', 'url' => url('/')],
+            ['label' => 'Projects', 'url' => route('projects.index')],
+            $project->category ? ['label' => $project->category->name, 'url' => route('projects.index', ['category' => $project->category->slug])] : null,
+            ['label' => $project->name, 'url' => $project->publicUrl()],
+            ['label' => 'Construction progress'],
+        ]);
     @endphp
 
-    <div class="site-container py-10 lg:py-14">
-        <nav aria-label="Breadcrumb">
-            <ol class="flex flex-wrap items-center gap-2 text-sm text-muted">
-                <li><a href="{{ url('/') }}" class="transition-colors hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Home</a></li>
-                <li aria-hidden="true" class="text-line">/</li>
-                <li><a href="{{ route('projects.index') }}" class="transition-colors hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Projects</a></li>
-                @if ($project->category)
-                    <li aria-hidden="true" class="text-line">/</li>
-                    <li>
-                        <a href="{{ route('projects.index', ['category' => $project->category->slug]) }}" class="transition-colors hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                            {{ $project->category->name }}
-                        </a>
-                    </li>
-                @endif
-                <li aria-hidden="true" class="text-line">/</li>
-                <li><a href="{{ $project->publicUrl() }}" class="transition-colors hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ $project->name }}</a></li>
-                <li aria-hidden="true" class="text-line">/</li>
-                <li aria-current="page" class="font-medium text-ink">Construction progress</li>
-            </ol>
-        </nav>
-
-        <header class="mt-10" data-reveal>
-            <p class="u-eyebrow">Construction progress</p>
-            <h1 class="mt-3 font-serif text-4xl leading-[1.05] font-normal text-balance md:text-5xl">{{ $project->name }}</h1>
-            @if ($addressLine)
-                <p class="mt-3 flex items-center gap-1.5 text-[15px] text-ink-soft">
-                    <svg class="h-4 w-4 shrink-0 text-brand-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/></svg>
-                    {{ $addressLine }}
-                </p>
-            @endif
-        </header>
-
+    <section class="relative overflow-hidden bg-surface-dark text-on-dark">
         @if ($cover)
-            <figure class="mt-8" data-reveal>
-                <div class="aspect-[16/10] overflow-hidden bg-surface-subtle sm:aspect-[21/9]">
-                    <x-ui.image
-                        :media="$cover"
-                        :alt="$cover->displayAlt() ?? $project->name"
-                        sizes="(max-width: 1440px) 100vw, 1440px"
-                        class="h-full w-full object-cover"
-                    />
-                </div>
-            </figure>
+            <div class="absolute inset-0" aria-hidden="true">
+                <x-ui.image
+                    :media="$cover"
+                    :alt="''"
+                    loading="eager"
+                    fetchpriority="high"
+                    sizes="100vw"
+                    :placeholder="false"
+                    class="h-full w-full object-cover"
+                />
+                <div class="absolute inset-0 bg-gradient-to-r from-surface-dark/90 via-surface-dark/50 to-surface-dark/10"></div>
+                <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-surface-dark/75 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-surface-dark/80 via-surface-dark/30 to-transparent lg:hidden"></div>
+            </div>
         @endif
 
-        <div class="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
-            <div class="min-w-0">
-                <section aria-labelledby="construction-progress-overall-heading">
-                    <h2 id="construction-progress-overall-heading" data-reveal="blur" class="font-serif text-3xl font-normal">Overall progress</h2>
+        <div class="site-container relative">
+            <div class="{{ $cover ? 'pt-32 md:pt-40' : 'pt-14 md:pt-20' }} pb-12 md:pb-16" data-reveal>
+                <x-ui.breadcrumb class="breadcrumb--on-dark" :items="$crumbs" />
 
-                    <div class="mt-6 border border-line bg-surface p-6 sm:p-7" data-reveal>
-                        <x-project.progress-summary :report="$report" />
+                <p class="u-eyebrow u-eyebrow--on-dark mt-10">Construction progress</p>
 
-                        @if ($report->workItems->isNotEmpty())
-                            <dl class="mt-6 grid grid-cols-3 divide-x divide-line border-t border-line pt-5 text-center">
-                                <div class="px-2">
-                                    <dt class="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">Work items</dt>
-                                    <dd class="mt-1.5 font-serif text-2xl leading-none font-normal text-ink">{{ $report->workItems->count() }}</dd>
-                                </div>
-                                <div class="px-2">
-                                    <dt class="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">Completed</dt>
-                                    <dd class="mt-1.5 font-serif text-2xl leading-none font-normal text-ink">{{ $completedCount }}</dd>
-                                </div>
-                                <div class="px-2">
-                                    <dt class="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">In progress</dt>
-                                    <dd class="mt-1.5 font-serif text-2xl leading-none font-normal text-ink">{{ $inProgressCount }}</dd>
-                                </div>
-                            </dl>
-                        @endif
+                <h1 class="mt-4 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl">{{ $project->name }}</h1>
+
+                @if ($addressLine)
+                    <p class="mt-5 flex max-w-xl items-start gap-2 text-lg leading-8 text-on-dark-muted">
+                        <svg class="mt-1.5 h-5 w-5 shrink-0 text-brand-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span>{{ $addressLine }}</span>
+                    </p>
+                @endif
+
+                <div class="mt-10 border-t border-white/15 pt-7">
+                    <h2 class="text-[11px] font-semibold tracking-[0.16em] text-on-dark-muted uppercase">Overall progress</h2>
+                    <p class="mt-2 font-serif text-6xl leading-none font-normal">{{ $report->overallPercentage }}%</p>
+                    <div class="mt-5 h-2 w-full overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Overall construction progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $report->overallPercentage }}">
+                        <div class="progress-fill h-full bg-brand-300" style="width: {{ $report->overallPercentage }}%"></div>
                     </div>
-                </section>
+                    @if ($report->lastUpdatedAt)
+                        <p class="mt-3 text-sm text-on-dark-muted">Last updated {{ $report->lastUpdatedAt->format('F j, Y') }}</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </section>
 
+    <div class="site-container py-12 lg:py-16">
+        <div class="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
+            <div class="min-w-0">
                 @if ($report->workItems->isNotEmpty())
+                    <dl class="grid grid-cols-3 gap-px border border-line bg-line" data-reveal>
+                        <div class="bg-surface-subtle px-4 py-5 text-center sm:px-6">
+                            <dt class="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">Work items</dt>
+                            <dd class="mt-2 font-serif text-3xl leading-none font-normal text-ink">{{ $report->workItems->count() }}</dd>
+                        </div>
+                        <div class="bg-surface-subtle px-4 py-5 text-center sm:px-6">
+                            <dt class="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">Completed</dt>
+                            <dd class="mt-2 font-serif text-3xl leading-none font-normal text-ink">{{ $completedCount }}</dd>
+                        </div>
+                        <div class="bg-surface-subtle px-4 py-5 text-center sm:px-6">
+                            <dt class="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">In progress</dt>
+                            <dd class="mt-2 font-serif text-3xl leading-none font-normal text-ink">{{ $inProgressCount }}</dd>
+                        </div>
+                    </dl>
+
                     <section aria-labelledby="construction-progress-items-heading" class="mt-14">
                         <h2 id="construction-progress-items-heading" data-reveal="blur" class="font-serif text-3xl font-normal">Breakdown by work item</h2>
                         <p class="mt-3 max-w-2xl text-[15px] leading-7 text-ink-soft">Every stage of the build, in the order the work happens — updated by the project team as each stage moves.</p>
