@@ -2,17 +2,21 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Models\Media;
 use App\Models\Project;
 use App\Support\Projects\ProjectPaymentPlan;
 use App\Support\Projects\ProjectUnitTypes;
+use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 class ProjectSalesDetailsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SeedsAccessControl;
 
     public function test_payment_plan_unit_types_landmarks_and_video_render_on_the_detail_page(): void
     {
@@ -81,6 +85,22 @@ class ProjectSalesDetailsTest extends TestCase
             ->assertSee('Type B')
             ->assertDontSee('Secret Plan')
             ->assertDontSee('/media/'.$privateImage->getKey().'/file', false);
+    }
+
+    public function test_the_project_form_opens_when_a_media_title_is_missing(): void
+    {
+        $this->seedAccessControl();
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        $untitled = Media::factory()->public()->create(['title' => null]);
+
+        Livewire::test(CreateProject::class)
+            ->fillForm([
+                'unit_types' => [
+                    ['name' => 'Type A', 'plan_media_id' => $untitled->getKey()],
+                ],
+            ])
+            ->assertOk();
     }
 
     public function test_payment_plan_normalize_rejects_an_out_of_range_percent(): void

@@ -291,7 +291,10 @@ class ProjectForm
                                             ->options(fn (): array => Media::query()
                                                 ->where('mime_type', 'like', 'image/%')
                                                 ->orderBy('title')
-                                                ->pluck('title', 'id')
+                                                ->get(['id', 'title', 'original_name'])
+                                                ->mapWithKeys(fn (Media $media): array => [
+                                                    $media->getKey() => filled($media->title) ? $media->title : (filled($media->original_name) ? $media->original_name : 'Media #'.$media->getKey()),
+                                                ])
                                                 ->all())
                                             ->searchable()
                                             ->native(false),
