@@ -232,6 +232,7 @@ class PublicProjectController extends Controller
         return view('projects.construction-progress', [
             'project' => $project,
             'report' => $report,
+            'cover' => $this->publicImages(collect([$project->coverReference]))->first(),
             'seo' => $seo->simple(
                 'Construction progress — '.$project->name.' — '.app(SettingsService::class)->companyName(),
                 $project->seoDescription(),
