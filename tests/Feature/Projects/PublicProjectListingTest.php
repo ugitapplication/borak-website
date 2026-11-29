@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Enums\ProgressCalculationMode;
+use App\Enums\ProjectStatus;
 use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
@@ -28,6 +30,66 @@ class PublicProjectListingTest extends TestCase
             ->assertDontSee('Deleted Tower');
     }
 
+    public function test_the_listing_emits_an_item_list_of_the_rendered_projects(): void
+    {
+        Project::factory()->published()->create(['name' => 'Listed Tower']);
+
+        $this->get('/projects')
+            ->assertOk()
+            ->assertSee('ItemList')
+            ->assertSee('Listed Tower');
+    }
+
+    public function test_an_ongoing_project_shows_its_construction_progress_on_the_card(): void
+    {
+        Project::factory()->published()->create([
+            'name' => 'Rising Tower',
+            'project_status' => ProjectStatus::Ongoing,
+            'progress_calculation_mode' => ProgressCalculationMode::Manual,
+            'manual_progress_percentage' => 45,
+        ]);
+
+        $this->get('/projects')
+            ->assertOk()
+            ->assertSee('Construction progress')
+            ->assertSee('45%');
+    }
+
+    public function test_the_hero_shows_breadcrumbs_and_the_portfolio_count(): void
+    {
+        Project::factory()->published()->create(['name' => 'Counted Tower']);
+
+        $this->get('/projects')
+            ->assertOk()
+            ->assertSee('aria-label="Breadcrumb"', false)
+            ->assertSee('1 project');
+    }
+
+    public function test_the_fragment_response_returns_only_the_results_for_instant_filtering(): void
+    {
+        Project::factory()->published()->create(['name' => 'Fragment Tower']);
+
+        $response = $this->get('/projects', ['X-Projects-Fragment' => '1']);
+
+        $response->assertOk()
+            ->assertSee('Fragment Tower')
+            ->assertDontSee('Talk to sales')
+            ->assertHeader('X-Result-Count', '1');
+    }
+
+    public function test_active_filters_render_as_removable_chips(): void
+    {
+        Project::factory()->published()->create([
+            'name' => 'Chip Tower',
+            'project_status' => ProjectStatus::Ongoing,
+        ]);
+
+        $this->get('/projects?status=ongoing')
+            ->assertOk()
+            ->assertSee('data-filter-chips', false)
+            ->assertSee('Remove filter Ongoing');
+    }
+
     public function test_projects_are_ordered_by_display_order(): void
     {
         Project::factory()->published()->create(['name' => 'Second Project', 'display_order' => 20]);
@@ -50,6 +112,17 @@ class PublicProjectListingTest extends TestCase
         $this->get('/projects?page=2')
             ->assertOk()
             ->assertSee('Thirteenth Project');
+    }
+
+    public function test_instant_filtering_intercepts_only_pagination_and_chip_links(): void
+    {
+        Project::factory()->published()->count(13)->create();
+
+        $this->get('/projects')
+            ->assertOk()
+            ->assertSee('data-pagination', false)
+            ->assertSee('#project-results [data-pagination] a', false)
+            ->assertDontSee('#project-results a, [data-filter-chips] a', false);
     }
 
     public function test_empty_state_is_shown_when_nothing_is_published(): void

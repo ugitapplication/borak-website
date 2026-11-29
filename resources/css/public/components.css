@@ -611,3 +611,134 @@
         background: color-mix(in srgb, var(--color-surface-dark) 88%, transparent);
     }
 }
+
+/*
+ * Project filters: on mobile the panel is a bottom sheet over a
+ * slim sticky bar; the tall form never sticks to the screen. The
+ * sheet behaviour is scoped to html.js — without JavaScript the
+ * panel renders in place under the bar and the GET form works as
+ * it always has. Desktop keeps the panel static in the flow.
+ */
+.project-filters__backdrop {
+    display: none;
+}
+
+@media (max-width: 63.99rem) {
+    html.js .project-filters__panel {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        max-height: 88dvh;
+        transform: translateY(103%);
+        visibility: hidden;
+        transition:
+            transform 0.38s cubic-bezier(0.22, 0.61, 0.21, 1),
+            visibility 0s linear 0.38s;
+        box-shadow: 0 -16px 44px rgb(11 21 49 / 0.28);
+    }
+
+    html.js .project-filters.is-open .project-filters__panel {
+        transform: none;
+        visibility: visible;
+        transition:
+            transform 0.38s cubic-bezier(0.22, 0.61, 0.21, 1),
+            visibility 0s;
+    }
+
+    html.js .project-filters__panel form {
+        overflow-y: auto;
+    }
+
+    html.js .project-filters__backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        background: rgb(11 21 49 / 0.52);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+    }
+
+    html.js .project-filters.is-open .project-filters__backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .project-filters__panel,
+    .project-filters__backdrop {
+        transition: none;
+    }
+}
+
+/* Instant filtering: the results dim while the fragment loads. */
+.project-results {
+    position: relative;
+    transition: opacity 0.25s ease;
+}
+
+.project-results.is-loading {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+/*
+ * Project card hover — one composed gesture, not a pile of
+ * effects: the cover settles into a slow zoom, the card lifts on
+ * a deep navy shadow, and a brand arrow chip arrives in the
+ * cover's corner as the click affordance. Non-motion feedback
+ * (shadow, border, arrow fade) applies to every hover-capable
+ * pointer; the movement itself is reserved for users who accept
+ * motion. Touch pointers get none of it — a tap navigates.
+ */
+@media (hover: hover) {
+    .project-card {
+        transition:
+            transform 0.55s cubic-bezier(0.22, 0.61, 0.21, 1),
+            box-shadow 0.55s cubic-bezier(0.22, 0.61, 0.21, 1),
+            border-color 0.55s ease;
+    }
+
+    .project-card:hover {
+        border-color: var(--color-brand-300);
+        box-shadow: 0 26px 44px -20px rgb(11 21 49 / 0.35);
+    }
+
+    .project-card__img {
+        transition: transform 0.8s cubic-bezier(0.22, 0.61, 0.21, 1);
+    }
+
+    .project-card__arrow {
+        opacity: 0;
+        transition:
+            opacity 0.45s ease,
+            transform 0.55s cubic-bezier(0.22, 0.61, 0.21, 1);
+    }
+
+    .project-card:hover .project-card__arrow {
+        opacity: 1;
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .project-card:hover {
+        transform: translateY(-4px);
+    }
+
+    .project-card:hover .project-card__img {
+        transform: scale(1.06);
+    }
+
+    .project-card__arrow {
+        transform: translateY(6px);
+    }
+
+    .project-card:hover .project-card__arrow {
+        transform: none;
+    }
+}

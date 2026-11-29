@@ -851,3 +851,28 @@ html.js [data-reveal].is-visible .timeline-dot {
         opacity: 1;
     }
 }
+
+/*
+ * Project listing cards: a soft fade-rise as results render — on
+ * first load and after every instant-filter swap, since swapped-in
+ * cards are new nodes. Stagger comes from an inline animation-delay
+ * (capped in the card partial). Guarded by no-preference, so
+ * reduced-motion users get the cards simply present.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    .project-results .project-card {
+        animation: project-card-rise 0.7s cubic-bezier(0.22, 0.61, 0.21, 1) both;
+    }
+}
+
+@keyframes project-card-rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
