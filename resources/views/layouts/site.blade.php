@@ -26,7 +26,10 @@
          * header. Never overlay on a draft preview: the preview banner
          * must stay visible above the header.
          */
-        $heroOverlay = false;
+        // A controller page that opens with its own photographic hero
+        // (the contact page) may ask for the overlay header directly;
+        // the block-page check below can only add to that, never undo it.
+        $heroOverlay = $heroOverlay ?? false;
 
         if ($page !== null && ! ($preview ?? false) && $page->content_type === \App\Models\Page::CONTENT_TYPE_BLOCKS) {
             // The homepage's hero is resolved by type, not by editor
@@ -37,9 +40,9 @@
                 ? \App\Support\Pages\HomepageSections::heroBlock($page)
                 : $page->blocks->first();
 
-            $heroOverlay = $heroBlock !== null
+            $heroOverlay = $heroOverlay || ($heroBlock !== null
                 && $heroBlock->block_type === 'hero'
-                && filled($heroBlock->config['background_media_id'] ?? null);
+                && filled($heroBlock->config['background_media_id'] ?? null));
         }
     @endphp
 
