@@ -27,8 +27,8 @@
                     :placeholder="false"
                     class="h-full w-full object-cover"
                 />
-                <div class="absolute inset-0 bg-gradient-to-r from-surface-dark via-surface-dark/85 to-surface-dark/45"></div>
-                <div class="absolute inset-0 bg-surface-dark/25"></div>
+                <div class="absolute inset-0 bg-gradient-to-r from-surface-dark/90 via-surface-dark/50 to-surface-dark/10"></div>
+                <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-surface-dark/75 to-transparent"></div>
             </div>
         @endif
 
