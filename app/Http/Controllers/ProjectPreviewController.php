@@ -44,6 +44,7 @@ class ProjectPreviewController extends Controller
         $cover = $this->publicImages(collect([$project->coverReference]))->first();
         $gallery = $this->publicImages($project->galleryReferences);
         $floorPlans = $this->publicImages($project->floorPlanReferences);
+        $floorPlanDocuments = $this->publicPdfs($project->floorPlanReferences);
         $brochures = $this->publicPdfs($project->brochureReferences);
         $documents = $this->publicPdfs($project->documentReferences);
 
@@ -70,6 +71,7 @@ class ProjectPreviewController extends Controller
             'cover' => $cover,
             'gallery' => $gallery,
             'floorPlans' => $floorPlans,
+            'floorPlanDocuments' => $floorPlanDocuments,
             'brochures' => $brochures,
             'documents' => $documents,
             'amenities' => $project->amenities,

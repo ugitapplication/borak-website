@@ -5,6 +5,7 @@ namespace Tests\Feature\Projects;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Models\Media;
 use App\Models\Project;
+use App\Support\Media\MediaUrlResolver;
 use App\Support\Projects\ProjectPaymentPlan;
 use App\Support\Projects\ProjectUnitTypes;
 use App\Support\Roles;
@@ -56,6 +57,24 @@ class ProjectSalesDetailsTest extends TestCase
             ->assertSee('25 min drive')
             ->assertSee('Watch the project film')
             ->assertSee('https://www.youtube.com/watch?v=example', false);
+    }
+
+    public function test_a_floor_plan_pdf_opens_from_the_action_bar_and_is_listed_by_name(): void
+    {
+        $project = Project::factory()->published()->create(['slug' => 'plan-book-tower']);
+
+        $planBook = Media::factory()->public()->document()->create(['title' => 'Floor Plan Book']);
+        $project->mediaReferences()->create([
+            'media_id' => $planBook->getKey(),
+            'reference_field' => Project::MEDIA_FIELD_FLOOR_PLANS,
+            'sort_order' => 0,
+        ]);
+
+        $this->get('/projects/plan-book-tower')
+            ->assertOk()
+            ->assertSee('Floor Plans')
+            ->assertSee('Floor Plan Book')
+            ->assertSee(app(MediaUrlResolver::class)->url($planBook), false);
     }
 
     public function test_sections_stay_hidden_when_the_sales_details_are_empty(): void

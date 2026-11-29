@@ -444,21 +444,19 @@ class ProjectForm
                                             ->columnSpanFull(),
                                     ]),
                                 Section::make('Floor plans')
-                                    ->description('Upload floor-plan images directly or choose existing public images. Display order follows this form.')
+                                    ->description('Upload floor-plan images or a PDF floor-plan book. Images appear in the project gallery; a PDF opens from the Floor Plans button on the page. Display order follows this form.')
                                     ->schema([
                                         ProjectMediaPickerField::make('floor_plans')
-                                            ->label('Floor plan images')
+                                            ->label('Floor plans')
                                             ->columnSpanFull(),
                                         FileUpload::make('floor_plan_uploads')
                                             ->label('Upload floor plans')
-                                            ->image()
                                             ->multiple()
                                             ->reorderable()
-                                            ->acceptedFileTypes($imageTypes)
+                                            ->acceptedFileTypes([...$imageTypes, ...$documentTypes])
                                             ->maxSize($maxKilobytes)
                                             ->storeFiles(false)
                                             ->panelLayout('grid')
-                                            ->imagePreviewHeight('100')
                                             ->columnSpanFull(),
                                     ]),
                                 Section::make('Brochures and documents')

@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
  * Roles:
  *  - cover        | public image | single
  *  - gallery      | public images | ordered
- *  - floor_plans  | public images | ordered
+ *  - floor_plans  | public images or PDFs | ordered
  *  - description  | public images embedded in the rich text (extracted, validated the same way)
  *  - brochures    | public PDFs  | unordered
  *  - documents    | public PDFs  | unordered
@@ -92,6 +92,7 @@ final class ProjectMediaSynchronizer
     private function documentIds(array $roles): array
     {
         return array_values(array_unique(array_merge(
+            $roles['floor_plans'],
             $roles['brochures'],
             $roles['documents'],
         )));
@@ -236,7 +237,8 @@ final class ProjectMediaSynchronizer
                 ->map(static fn (mixed $id): int => (int) $id)
                 ->all();
 
-        $this->assertAllResolved($roles, ['cover', 'gallery', 'floor_plans', 'description'], $images, $errors, 'The selected image is missing, deleted, private, or not an image.');
+        $this->assertAllResolved($roles, ['cover', 'gallery', 'description'], $images, $errors, 'The selected image is missing, deleted, private, or not an image.');
+        $this->assertAllResolved($roles, ['floor_plans'], array_values(array_unique(array_merge($images, $documents))), $errors, 'The selected floor plan is missing, deleted, private, or not an image or PDF.');
         $this->assertAllResolved($roles, ['brochures', 'documents'], $documents, $errors, 'The selected document is missing, deleted, private, not a PDF, or not a document.');
 
         if ($errors !== []) {

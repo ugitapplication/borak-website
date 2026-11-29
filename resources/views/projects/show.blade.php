@@ -65,6 +65,7 @@
         $standalonePlans = $floorPlans->reject(fn ($media) => in_array($media->getKey(), $planMediaIds, true))->values();
         $firstBrochure = $brochures->first();
         $firstPlan = $standalonePlans->first() ?? collect($unitTypes)->pluck('planMedia')->filter()->first();
+        $firstPlanDocument = $floorPlanDocuments->first();
 
         $navItems = array_filter([
             ['id' => 'overview', 'label' => 'Overview'],
@@ -155,7 +156,7 @@
         </div>
     </section>
 
-    @if ($firstBrochure || $firstPlan || filled($project->video_url))
+    @if ($firstBrochure || $firstPlan || $firstPlanDocument || filled($project->video_url))
         <div class="border-b border-line bg-surface">
             <div class="site-container py-4">
                 <div class="flex flex-wrap items-center gap-2.5" data-reveal>
@@ -170,9 +171,9 @@
                             Download Brochure
                         </a>
                     @endif
-                    @if ($firstPlan)
+                    @if ($firstPlanDocument || $firstPlan)
                         <a
-                            href="{{ $resolver->url($firstPlan) }}"
+                            href="{{ $resolver->url($firstPlanDocument ?? $firstPlan) }}"
                             target="_blank"
                             rel="noopener noreferrer"
                             class="inline-flex min-h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -194,18 +195,25 @@
                     @endif
                 </div>
 
-                @if ($brochures->isNotEmpty())
-                    <p class="mt-3 text-xs leading-5 text-muted">
-                        @foreach ($brochures as $brochure)
-                            <a
-                                href="{{ $resolver->url($brochure) }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="font-medium text-ink-soft underline-offset-2 transition-colors hover:text-brand-500 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                            >{{ $brochure->title ?: $brochure->original_name }}</a>
-                            <span>· PDF · {{ $brochure->formattedSize() }}</span>@unless ($loop->last)<span class="mx-1.5" aria-hidden="true">|</span>@endunless
+                @if ($brochures->isNotEmpty() || $floorPlanDocuments->isNotEmpty())
+                    <div class="mt-3 space-y-1">
+                        @foreach (['Brochures' => $brochures, 'Floor plans' => $floorPlanDocuments] as $lineLabel => $lineFiles)
+                            @if ($lineFiles->isNotEmpty())
+                                <p class="text-xs leading-5 text-muted">
+                                    <span class="mr-1 font-semibold tracking-[0.08em] uppercase">{{ $lineLabel }}</span>
+                                    @foreach ($lineFiles as $lineFile)
+                                        <a
+                                            href="{{ $resolver->url($lineFile) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="font-medium text-ink-soft underline-offset-2 transition-colors hover:text-brand-500 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                        >{{ $lineFile->title ?: $lineFile->original_name }}</a>
+                                        <span>· PDF · {{ $lineFile->formattedSize() }}</span>@unless ($loop->last)<span class="mx-1.5" aria-hidden="true">|</span>@endunless
+                                    @endforeach
+                                </p>
+                            @endif
                         @endforeach
-                    </p>
+                    </div>
                 @endif
             </div>
         </div>
@@ -250,7 +258,7 @@
 
                         <dl class="mt-7 grid grid-cols-2 border-t border-l border-line lg:grid-cols-3">
                             @foreach ($atAGlance as $row)
-                                <div class="border-r border-b border-line bg-surface p-4 sm:p-5">
+                                <div class="border-r border-b border-line bg-surface-subtle p-4 sm:p-5">
                                     <dt class="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{{ $row['label'] }}</dt>
                                     <dd class="mt-1.5 font-serif text-lg text-ink">{{ $row['value'] }}</dd>
                                 </div>
@@ -265,7 +273,7 @@
 
                         <dl class="mt-7 grid grid-cols-2 border-t border-l border-line lg:grid-cols-3">
                             @foreach ($moreFacts as $label => $value)
-                                <div class="border-r border-b border-line bg-surface p-4 sm:p-5">
+                                <div class="border-r border-b border-line bg-surface-subtle p-4 sm:p-5">
                                     <dt class="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{{ $label }}</dt>
                                     <dd class="mt-1.5 text-[15px] text-ink">{{ $value }}</dd>
                                 </div>
@@ -298,6 +306,11 @@
                                                 class="h-full w-full object-contain"
                                             />
                                         </a>
+                                    @else
+                                        <div class="flex aspect-[4/3] flex-col items-center justify-center gap-2.5 bg-surface-subtle px-6 text-center">
+                                            <svg class="h-9 w-9 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
+                                            <p class="text-xs font-medium tracking-[0.08em] text-muted uppercase">Floor plan available on request</p>
+                                        </div>
                                     @endif
 
                                     <div class="flex flex-1 flex-col p-5">
@@ -523,7 +536,7 @@
                     <section id="progress" aria-labelledby="project-progress-heading" class="mt-14 scroll-mt-36" data-reveal>
                         <h2 id="project-progress-heading" class="font-serif text-3xl font-normal">Construction progress</h2>
 
-                        <div class="mt-7 border border-line bg-surface-subtle p-6">
+                        <div class="mt-7 border border-line bg-surface p-6 sm:p-7">
                             <x-project.progress-summary :report="$report" />
                         </div>
 
@@ -676,23 +689,32 @@
     </div>
     <div class="h-14 lg:hidden" aria-hidden="true"></div>
 
-    <dialog id="project-lightbox" class="m-auto w-[min(1100px,94vw)] max-w-none bg-surface-dark p-0 text-on-dark backdrop:bg-surface-dark/85" aria-label="Image viewer">
-        <div class="flex items-center justify-between gap-4 px-5 py-3.5">
-            <p class="min-w-0 truncate text-sm text-on-dark-muted"><span data-lightbox-caption></span></p>
-            <div class="flex shrink-0 items-center gap-1.5">
-                <span class="mr-1 text-xs text-on-dark-muted tabular-nums" data-lightbox-counter></span>
-                <button type="button" data-lightbox-prev class="inline-flex h-10 w-10 items-center justify-center border border-white/20 text-on-dark transition-colors hover:border-white/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" aria-label="Previous image">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-                </button>
-                <button type="button" data-lightbox-next class="inline-flex h-10 w-10 items-center justify-center border border-white/20 text-on-dark transition-colors hover:border-white/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" aria-label="Next image">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                </button>
-                <button type="button" data-lightbox-close class="inline-flex h-10 w-10 items-center justify-center border border-white/20 text-on-dark transition-colors hover:border-white/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" aria-label="Close image viewer">
+    <dialog id="project-lightbox" class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface-dark p-0 text-on-dark backdrop:bg-black/85" aria-label="Image viewer">
+        <div class="flex h-full flex-col">
+            <div class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
+                <p class="flex min-w-0 items-baseline gap-3">
+                    <span class="shrink-0 text-xs text-on-dark-muted tabular-nums" data-lightbox-counter></span>
+                    <span class="min-w-0 truncate text-sm text-on-dark" data-lightbox-caption></span>
+                </p>
+                <button type="button" data-lightbox-close class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 text-on-dark transition-colors hover:border-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" aria-label="Close image viewer">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
                 </button>
             </div>
+
+            <div class="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-24" data-lightbox-stage>
+                <img data-lightbox-img src="" alt="" class="max-h-full max-w-full object-contain shadow-2xl transition-opacity duration-300">
+                <button type="button" data-lightbox-prev class="absolute top-1/2 left-4 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/30 text-on-dark backdrop-blur transition-colors hover:border-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:inline-flex" aria-label="Previous image">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <button type="button" data-lightbox-next class="absolute top-1/2 right-4 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/30 text-on-dark backdrop-blur transition-colors hover:border-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:inline-flex" aria-label="Next image">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+            </div>
+
+            <div class="px-4 pt-3 pb-5 sm:px-6" data-lightbox-rail>
+                <div class="no-scrollbar mx-auto flex max-w-3xl justify-start gap-2 overflow-x-auto sm:justify-center" data-lightbox-thumbs></div>
+            </div>
         </div>
-        <img data-lightbox-img src="" alt="" class="max-h-[78vh] w-full object-contain">
     </dialog>
 
     <script>
@@ -704,15 +726,58 @@
                 var img = dialog.querySelector('[data-lightbox-img]');
                 var caption = dialog.querySelector('[data-lightbox-caption]');
                 var counter = dialog.querySelector('[data-lightbox-counter]');
+                var stage = dialog.querySelector('[data-lightbox-stage]');
+                var thumbs = dialog.querySelector('[data-lightbox-thumbs]');
+                var rail = dialog.querySelector('[data-lightbox-rail]');
                 var current = 0;
+                var thumbButtons = [];
+
+                links.forEach(function (link, index) {
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'lightbox-thumb';
+                    button.setAttribute('aria-label', 'View image ' + (index + 1));
+
+                    var thumbImg = document.createElement('img');
+                    thumbImg.src = link.getAttribute('href');
+                    thumbImg.alt = '';
+                    thumbImg.loading = 'lazy';
+                    button.appendChild(thumbImg);
+
+                    button.addEventListener('click', function () { show(index); });
+                    thumbs.appendChild(button);
+                    thumbButtons.push(button);
+                });
+
+                if (links.length === 1) {
+                    rail.style.display = 'none';
+                    dialog.querySelector('[data-lightbox-prev]').style.display = 'none';
+                    dialog.querySelector('[data-lightbox-next]').style.display = 'none';
+                }
+
+                img.addEventListener('load', function () {
+                    img.style.opacity = '1';
+                });
 
                 function show(index) {
                     current = (index + links.length) % links.length;
                     var link = links[current];
+                    img.style.opacity = '0';
                     img.src = link.getAttribute('href');
+                    if (img.complete) {
+                        img.style.opacity = '1';
+                    }
                     img.alt = link.getAttribute('aria-label') || '';
                     caption.textContent = link.getAttribute('data-caption') || '';
                     counter.textContent = (current + 1) + ' / ' + links.length;
+
+                    thumbButtons.forEach(function (button, thumbIndex) {
+                        button.classList.toggle('is-active', thumbIndex === current);
+                    });
+
+                    if (thumbButtons[current]) {
+                        thumbButtons[current].scrollIntoView({ block: 'nearest', inline: 'center' });
+                    }
                 }
 
                 function open(index) {
@@ -737,11 +802,28 @@
                 dialog.querySelector('[data-lightbox-prev]').addEventListener('click', function () { show(current - 1); });
                 dialog.querySelector('[data-lightbox-next]').addEventListener('click', function () { show(current + 1); });
 
-                dialog.addEventListener('click', function (event) {
-                    if (event.target === dialog) {
+                stage.addEventListener('click', function (event) {
+                    if (event.target === stage) {
                         dialog.close();
                     }
                 });
+
+                var touchX = null;
+
+                stage.addEventListener('touchstart', function (event) {
+                    touchX = event.changedTouches[0].clientX;
+                }, { passive: true });
+
+                stage.addEventListener('touchend', function (event) {
+                    if (touchX === null) {
+                        return;
+                    }
+                    var delta = event.changedTouches[0].clientX - touchX;
+                    touchX = null;
+                    if (Math.abs(delta) > 48) {
+                        show(delta > 0 ? current - 1 : current + 1);
+                    }
+                }, { passive: true });
 
                 dialog.addEventListener('keydown', function (event) {
                     if (event.key === 'ArrowLeft') {
@@ -796,6 +878,9 @@
                 }, { rootMargin: '-30% 0px -60% 0px' });
 
                 navLinks.forEach(function (link) {
+                    if (link.getAttribute('data-nav-link') === 'enquire') {
+                        return;
+                    }
                     var section = document.getElementById(link.getAttribute('data-nav-link'));
                     if (section) {
                         navObserver.observe(section);
