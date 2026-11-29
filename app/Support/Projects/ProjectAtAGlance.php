@@ -79,6 +79,10 @@ final class ProjectAtAGlance
             return null;
         }
 
+        if ($project->land_area_unit->value === 'katha') {
+            return null;
+        }
+
         $value = (float) $project->land_area_value;
 
         $katha = match ($project->land_area_unit->value) {
