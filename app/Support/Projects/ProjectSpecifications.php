@@ -132,9 +132,26 @@ final class ProjectSpecifications
         }
 
         $groups = [];
+        $flatItems = [];
 
         foreach ($stored as $group) {
             if (! is_array($group)) {
+                continue;
+            }
+
+            // Legacy rows written as a flat label/value list (old
+            // imports) join one unnamed group instead of vanishing.
+            if (! isset($group['items']) && (isset($group['label']) || isset($group['value']))) {
+                $label = trim((string) ($group['label'] ?? ''));
+                $value = trim((string) ($group['value'] ?? ''));
+
+                if ($label !== '' && $value !== '') {
+                    $flatItems[] = [
+                        'label' => mb_substr($label, 0, self::MAX_LABEL_LENGTH),
+                        'value' => mb_substr($value, 0, self::MAX_VALUE_LENGTH),
+                    ];
+                }
+
                 continue;
             }
 
@@ -171,6 +188,10 @@ final class ProjectSpecifications
                     'items' => $items,
                 ];
             }
+        }
+
+        if ($flatItems !== []) {
+            $groups[] = ['group' => '', 'items' => $flatItems];
         }
 
         return $groups;

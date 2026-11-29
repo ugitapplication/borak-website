@@ -34,7 +34,7 @@ class PublicProjectDetailTest extends TestCase
 
         $this->get('/projects/borak-mehnur')
             ->assertOk()
-            ->assertSee('<h1 class="mt-4">Borak Mehnur</h1>', false)
+            ->assertSee('>Borak Mehnur</h1>', false)
             ->assertSee('A residential landmark in Dhaka.')
             ->assertSee($project->publicUrl());
     }

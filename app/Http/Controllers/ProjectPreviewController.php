@@ -7,7 +7,10 @@ use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
 use App\Support\Projects\ProjectAtAGlance;
+use App\Support\Projects\ProjectLandmarks;
+use App\Support\Projects\ProjectPaymentPlan;
 use App\Support\Projects\ProjectSpecifications;
+use App\Support\Projects\ProjectUnitTypes;
 use App\Support\Seo\SeoService;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Response;
@@ -72,8 +75,12 @@ class ProjectPreviewController extends Controller
             'amenities' => $project->amenities,
             'atAGlance' => ProjectAtAGlance::forProject($project),
             'specifications' => ProjectSpecifications::forDisplay($project->specifications),
+            'paymentPlan' => ProjectPaymentPlan::forDisplay($project->payment_plan),
+            'unitTypes' => ProjectUnitTypes::withPlanMedia(ProjectUnitTypes::forDisplay($project->unit_types)),
+            'landmarks' => ProjectLandmarks::forDisplay($project->landmarks),
             'relatedProjects' => $relatedProjects,
             'report' => $report,
+            'heroOverlay' => $cover !== null,
             'seo' => $seo->forProject($project, $cover)->toArray(),
         ], 200, $headers);
     }

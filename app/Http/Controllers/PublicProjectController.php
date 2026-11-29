@@ -9,7 +9,10 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Support\Projects\ProjectAtAGlance;
 use App\Support\Projects\ProjectFilterService;
+use App\Support\Projects\ProjectLandmarks;
+use App\Support\Projects\ProjectPaymentPlan;
 use App\Support\Projects\ProjectSpecifications;
+use App\Support\Projects\ProjectUnitTypes;
 use App\Support\Seo\SeoService;
 use App\Support\Settings\SettingsService;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -182,6 +185,8 @@ class PublicProjectController extends Controller
 
         $report = app(ConstructionProgressCalculator::class)->resolve($project);
 
+        $unitTypes = ProjectUnitTypes::withPlanMedia(ProjectUnitTypes::forDisplay($project->unit_types));
+
         return view('projects.show', [
             'project' => $project,
             'cover' => $cover,
@@ -192,8 +197,12 @@ class PublicProjectController extends Controller
             'amenities' => $project->amenities,
             'atAGlance' => ProjectAtAGlance::forProject($project),
             'specifications' => ProjectSpecifications::forDisplay($project->specifications),
+            'paymentPlan' => ProjectPaymentPlan::forDisplay($project->payment_plan),
+            'unitTypes' => $unitTypes,
+            'landmarks' => ProjectLandmarks::forDisplay($project->landmarks),
             'relatedProjects' => $relatedProjects,
             'report' => $report,
+            'heroOverlay' => $cover !== null,
             'seo' => $seo->forProject($project, $cover)->toArray(),
         ]);
     }

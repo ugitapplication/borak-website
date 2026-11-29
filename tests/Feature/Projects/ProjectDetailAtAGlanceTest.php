@@ -73,7 +73,7 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertDontSee('RAJUK Approval');
     }
 
-    public function test_construction_progress_table_renders_on_the_detail_page(): void
+    public function test_construction_progress_summary_renders_on_the_detail_page(): void
     {
         $project = Project::factory()->published()->create([
             'slug' => 'progress-tower',
@@ -94,18 +94,27 @@ class ProjectDetailAtAGlanceTest extends TestCase
             'display_order' => 2,
         ]);
 
+        // The detail page carries the summary and the link; the work-item
+        // breakdown lives on the dedicated progress page (see
+        // ConstructionProgressManagementTest for the same contract).
         $this->get('/projects/progress-tower')
             ->assertOk()
             ->assertSee('Construction progress')
+            ->assertSee('45%')
+            ->assertSee('View construction progress')
+            ->assertDontSee('Foundation')
+            ->assertDontSee('Superstructure');
+
+        $this->get('/projects/progress-tower/construction-progress')
+            ->assertOk()
             ->assertSee('Foundation')
-            ->assertSee('Superstructure')
-            ->assertSee('45%');
+            ->assertSee('Superstructure');
     }
 
     public function test_brochure_download_link_is_shown_when_a_brochure_exists(): void
     {
         $project = Project::factory()->published()->create(['slug' => 'brochure-tower']);
-        $brochure = Media::factory()->public()->create(['title' => 'E-Brochure']);
+        $brochure = Media::factory()->public()->document()->create(['title' => 'E-Brochure']);
 
         $this->attachMedia($project, $brochure, 'brochures');
 

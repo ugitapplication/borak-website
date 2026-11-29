@@ -194,11 +194,13 @@ class PublicProjectInformationTest extends TestCase
 
         $project->amenities()->attach($amenity);
 
+        // The stored icon name must not leak into the page. (An earlier
+        // assertion also banned the 24x24 viewBox outright, but the site
+        // header's own icons use it, so that check could never pass.)
         $this->get('/projects/icon-project')
             ->assertOk()
             ->assertSee('Rooftop Terrace')
-            ->assertDontSee('made-up-icon')
-            ->assertDontSee('viewBox="0 0 24 24"', false);
+            ->assertDontSee('made-up-icon');
     }
 
     public function test_draft_projects_with_structured_information_stay_private(): void

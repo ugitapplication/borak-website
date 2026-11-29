@@ -10,6 +10,7 @@ use App\Filament\Projects\MediaPicker\Components\ProjectMediaPickerField;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Filament\Schemas\PublicationPanel;
 use App\Models\Amenity;
+use App\Models\Media;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\User;
@@ -241,6 +242,93 @@ class ProjectForm
                                     ->addActionLabel('Add specification group')
                                     ->defaultItems(0)
                                     ->helperText('Any specification that is not a core field: structural engineer, lift count, generator capacity, RAJUK reference, etc. Do not duplicate core fields. For the public “At A Glance” panel, add items labelled exactly “Unit size” and “Road size” here.')
+                                    ->columnSpanFull(),
+                                Repeater::make('payment_plan')
+                                    ->label('Payment plan')
+                                    ->schema([
+                                        TextInput::make('label')
+                                            ->label('Stage')
+                                            ->required()
+                                            ->maxLength(100)
+                                            ->placeholder('On booking'),
+                                        TextInput::make('percent')
+                                            ->label('Percent')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(100)
+                                            ->suffix('%'),
+                                        TextInput::make('note')
+                                            ->label('Note')
+                                            ->maxLength(255)
+                                            ->placeholder('e.g. Within 30 days of booking'),
+                                    ])
+                                    ->columns(3)
+                                    ->reorderable()
+                                    ->addActionLabel('Add payment stage')
+                                    ->defaultItems(0)
+                                    ->helperText('How the buyer pays, stage by stage. Shown on the project page; leave empty if the plan is only discussed in person.')
+                                    ->columnSpanFull(),
+                                Repeater::make('unit_types')
+                                    ->label('Unit types')
+                                    ->schema([
+                                        TextInput::make('name')
+                                            ->label('Type name')
+                                            ->required()
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. 3 Bedroom — Type A'),
+                                        TextInput::make('bedrooms')
+                                            ->numeric()
+                                            ->minValue(0),
+                                        TextInput::make('bathrooms')
+                                            ->numeric()
+                                            ->minValue(0),
+                                        TextInput::make('size')
+                                            ->label('Size')
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. 1,450 – 1,620 sq ft'),
+                                        Select::make('plan_media_id')
+                                            ->label('Floor plan image')
+                                            ->options(fn (): array => Media::query()
+                                                ->where('mime_type', 'like', 'image/%')
+                                                ->orderBy('title')
+                                                ->pluck('title', 'id')
+                                                ->all())
+                                            ->searchable()
+                                            ->native(false),
+                                        TextInput::make('note')
+                                            ->label('Note')
+                                            ->maxLength(255),
+                                    ])
+                                    ->columns(3)
+                                    ->reorderable()
+                                    ->addActionLabel('Add unit type')
+                                    ->defaultItems(0)
+                                    ->helperText('The layouts a buyer can choose from. The floor plan image also appears in the page gallery lightbox.')
+                                    ->columnSpanFull(),
+                                Repeater::make('landmarks')
+                                    ->label('Nearby landmarks')
+                                    ->schema([
+                                        TextInput::make('name')
+                                            ->required()
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. Hazrat Shahjalal Intl Airport'),
+                                        TextInput::make('distance')
+                                            ->label('Distance / time')
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. 25 min drive'),
+                                    ])
+                                    ->columns(2)
+                                    ->reorderable()
+                                    ->addActionLabel('Add landmark')
+                                    ->defaultItems(0)
+                                    ->helperText('Only list places whose distance you have verified.')
+                                    ->columnSpanFull(),
+                                TextInput::make('video_url')
+                                    ->label('Video / virtual tour URL')
+                                    ->url()
+                                    ->maxLength(255)
+                                    ->placeholder('https://www.youtube.com/watch?v=…')
+                                    ->helperText('A YouTube or Vimeo link; shown as a watch link with the gallery.')
                                     ->columnSpanFull(),
                                 Textarea::make('internal_source_note')
                                     ->label('Internal source note')
