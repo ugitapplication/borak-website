@@ -611,3 +611,78 @@
         background: color-mix(in srgb, var(--color-surface-dark) 88%, transparent);
     }
 }
+
+/*
+ * Project filters: on mobile the panel is a bottom sheet over a
+ * slim sticky bar; the tall form never sticks to the screen. The
+ * sheet behaviour is scoped to html.js — without JavaScript the
+ * panel renders in place under the bar and the GET form works as
+ * it always has. Desktop keeps the panel static in the flow.
+ */
+.project-filters__backdrop {
+    display: none;
+}
+
+@media (max-width: 63.99rem) {
+    html.js .project-filters__panel {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        max-height: 88dvh;
+        transform: translateY(103%);
+        visibility: hidden;
+        transition:
+            transform 0.38s cubic-bezier(0.22, 0.61, 0.21, 1),
+            visibility 0s linear 0.38s;
+        box-shadow: 0 -16px 44px rgb(11 21 49 / 0.28);
+    }
+
+    html.js .project-filters.is-open .project-filters__panel {
+        transform: none;
+        visibility: visible;
+        transition:
+            transform 0.38s cubic-bezier(0.22, 0.61, 0.21, 1),
+            visibility 0s;
+    }
+
+    html.js .project-filters__panel form {
+        overflow-y: auto;
+    }
+
+    html.js .project-filters__backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        background: rgb(11 21 49 / 0.52);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+    }
+
+    html.js .project-filters.is-open .project-filters__backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .project-filters__panel,
+    .project-filters__backdrop {
+        transition: none;
+    }
+}
+
+/* Instant filtering: the results dim while the fragment loads. */
+.project-results {
+    position: relative;
+    transition: opacity 0.25s ease;
+}
+
+.project-results.is-loading {
+    opacity: 0.45;
+    pointer-events: none;
+}

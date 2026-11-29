@@ -4,11 +4,12 @@
     @php
         $settings = app(\App\Support\Settings\SettingsService::class);
         $filters = $activeFilters ?? [];
-        $hasActiveFilters = collect($filters)->except('sort')->filter(fn ($value) => filled($value))->isNotEmpty();
+        $hasActiveFilters = $hasActiveFilters ?? collect($filters)->except('sort')->filter(fn ($value) => filled($value))->isNotEmpty();
         $contact = $settings->contact();
         $crumbs = $activeCategory
             ? [['label' => 'Home', 'url' => url('/')], ['label' => 'Projects', 'url' => route('projects.index')], ['label' => $activeCategory->name]]
             : [['label' => 'Home', 'url' => url('/')], ['label' => 'Projects']];
+
     @endphp
 
     {{-- A dedicated hero like the other main pages: a published
@@ -44,7 +45,7 @@
                 @endif
 
                 <p class="mt-7 border-t border-white/15 pt-5 text-sm text-on-dark-muted">
-                    {{ $projects->total() }} {{ \Illuminate\Support\Str::plural('project', $projects->total()) }}
+                    <span data-total-count>{{ $projects->total() }}</span> <span data-total-plural>{{ \Illuminate\Support\Str::plural('project', $projects->total()) }}</span>
                     @if ($locations->isNotEmpty())
                         · {{ $locations->count() }} {{ \Illuminate\Support\Str::plural('location', $locations->count()) }}
                     @endif
@@ -55,23 +56,53 @@
 
     <section class="site-container py-10 md:py-14">
         {{--
-            Project filters (Navana pattern). A plain GET form, so
-            filters work without JavaScript, are bookmarkable and
-            shareable, and the page is server-rendered for SEO. The bar
-            sticks below the site header while the results scroll; on
-            small screens the filters collapse behind a <details>
-            element — no JS-only bottom sheet that can fail to open.
-        --}}
-        <div class="sticky top-16 z-20 border border-line bg-surface px-4 py-4 md:px-5">
-            <details data-project-filters @if ($hasActiveFilters) open @endif>
-                <summary class="flex min-h-11 cursor-pointer items-center text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:hidden">
-                    Filter projects
-                    @if ($hasActiveFilters)
-                        <span class="text-accent">(filters applied)</span>
-                    @endif
-                </summary>
+            Project filters (Navana pattern). A plain GET form, so the
+            first render is server-side for SEO, filters are
+            bookmarkable and shareable, and everything works without
+            JavaScript. The script at the foot of the page then makes
+            filtering instant: changes fetch only the results
+            fragment and swap it in, keeping this URL contract.
 
-                <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Filter projects" class="mt-4 grid gap-4 sm:mt-0 sm:grid-cols-2 lg:grid-cols-6">
+            On mobile the panel becomes a bottom sheet over a slim
+            sticky bar — the tall form itself never sticks to the
+            screen. The sheet styling lives in components.css under
+            html.js, so without JavaScript the panel simply renders
+            in place under the bar.
+        --}}
+        <div class="project-filters sticky top-16 z-30 lg:static" data-project-filters>
+            <div class="flex items-center justify-between gap-3 border border-line bg-surface px-4 py-2 lg:hidden">
+                <button
+                    type="button"
+                    class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    data-filters-open
+                    aria-haspopup="dialog"
+                >
+                    <svg class="h-4.5 w-4.5 text-brand-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
+                    Filters
+                    <span data-filter-badge @if ($chips->isEmpty()) style="display: none" @endif class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1.5 text-[11px] font-bold text-white">{{ $chips->count() }}</span>
+                </button>
+
+                <p class="text-sm text-muted">
+                    <span data-total-count>{{ $projects->total() }}</span> <span data-total-plural>{{ \Illuminate\Support\Str::plural('project', $projects->total()) }}</span> found
+                </p>
+            </div>
+
+            <div class="project-filters__backdrop" data-filters-close aria-hidden="true"></div>
+
+            <div class="project-filters__panel border border-line bg-surface lg:px-5 lg:py-4" role="dialog" aria-modal="true" aria-label="Filter projects">
+                <div class="flex items-center justify-between px-4 pt-4 lg:hidden">
+                    <p class="font-serif text-xl">Filters</p>
+                    <button
+                        type="button"
+                        class="inline-flex h-10 w-10 items-center justify-center text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        data-filters-close
+                        aria-label="Close filters"
+                    >
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </button>
+                </div>
+
+                <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Filter projects" class="grid gap-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-6 lg:p-0" data-filter-form>
                     <div>
                         <label for="filter-search" class="block text-xs font-semibold tracking-[0.12em] text-muted uppercase">Search</label>
                         <input
@@ -153,9 +184,10 @@
                         </select>
                     </div>
 
-                    <div class="flex flex-wrap items-end gap-3 lg:col-span-6">
+                    <div class="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 bg-surface px-4 py-3 max-lg:border-t max-lg:border-line lg:static lg:col-span-6 lg:mx-0 lg:p-0">
                         <x-ui.button type="submit" variant="primary">
-                            Search projects
+                            <span class="lg:hidden">Show <span data-total-count>{{ $projects->total() }}</span> <span data-total-plural>{{ \Illuminate\Support\Str::plural('project', $projects->total()) }}</span></span>
+                            <span class="max-lg:hidden">Search projects</span>
                         </x-ui.button>
 
                         @if ($hasActiveFilters)
@@ -165,45 +197,12 @@
                         @endif
                     </div>
                 </form>
-            </details>
+            </div>
         </div>
 
-        <p class="mt-8 text-sm text-muted" role="status">
-            {{ $projects->total() }} {{ \Illuminate\Support\Str::plural('project', $projects->total()) }} found.
-        </p>
-
-        @if ($projects->isEmpty())
-            <div class="mt-6 border border-line bg-surface-subtle px-6 py-16 text-center">
-                <h2 class="font-serif text-2xl font-normal">{{ $hasActiveFilters ? 'No projects match these filters' : 'No projects to show yet' }}</h2>
-                <p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted">
-                    @if ($hasActiveFilters)
-                        Try a different combination, or clear the filters to see every published project.
-                    @elseif ($activeCategory)
-                        There are currently no published projects in this category.
-                    @else
-                        Published {{ $settings->companyName() }} projects will appear here as soon as they are available.
-                    @endif
-                </p>
-
-                @if ($hasActiveFilters || $activeCategory)
-                    <div class="mt-7">
-                        <x-ui.button :href="route('projects.index')" variant="outline">
-                            View all projects
-                        </x-ui.button>
-                    </div>
-                @endif
-            </div>
-        @else
-            <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($projects as $project)
-                    @include('projects.partials.card', ['project' => $project])
-                @endforeach
-            </div>
-
-            <div class="mt-12">
-                {{ $projects->links() }}
-            </div>
-        @endif
+        <div class="project-results mt-8 scroll-mt-32" id="project-results" aria-live="polite">
+            @include('projects.partials.results')
+        </div>
     </section>
 
     {{-- The listing never dead-ends: a buyer who has not found the
@@ -230,20 +229,132 @@
         </div>
     </section>
 
-    {{-- The filter <details> is the mobile collapse; on desktop the
-         form is simply the bar, so the script holds it open there.
-         Without JavaScript the desktop bar stays shut — the one
-         degradation, accepted for a no-JS mobile pattern that can
-         never fail to open. --}}
+    {{-- Instant filtering + the mobile filter sheet. Progressive
+         enhancement only: the form submits as a plain GET without
+         JavaScript, and every URL this script builds is the same
+         URL the server renders for crawlers and shared links. --}}
     <script>
         (function () {
-            var details = document.querySelector('[data-project-filters]');
-            if (!details) return;
-            var holdOpen = function () {
-                if (window.innerWidth >= 640) details.open = true;
+            var wrap = document.querySelector('[data-project-filters]');
+            var form = document.querySelector('[data-filter-form]');
+            var results = document.getElementById('project-results');
+            if (!wrap || !form || !results) return;
+
+            var closeSheet = function () {
+                wrap.classList.remove('is-open');
+                document.body.style.overflow = '';
             };
-            holdOpen();
-            window.addEventListener('resize', holdOpen);
+            var openSheet = function () {
+                wrap.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+            };
+
+            wrap.querySelectorAll('[data-filters-open]').forEach(function (el) {
+                el.addEventListener('click', openSheet);
+            });
+            wrap.querySelectorAll('[data-filters-close]').forEach(function (el) {
+                el.addEventListener('click', closeSheet);
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') closeSheet();
+            });
+
+            var controller = null;
+
+            var syncCounts = function (total, filterCount) {
+                document.querySelectorAll('[data-total-count]').forEach(function (el) {
+                    el.textContent = total;
+                });
+                document.querySelectorAll('[data-total-plural]').forEach(function (el) {
+                    el.textContent = total === '1' ? 'project' : 'projects';
+                });
+                document.querySelectorAll('[data-filter-badge]').forEach(function (el) {
+                    el.textContent = filterCount;
+                    el.style.display = filterCount === '0' ? 'none' : '';
+                });
+            };
+
+            var syncForm = function (url) {
+                var params = new URL(url, window.location.origin).searchParams;
+                form.querySelectorAll('[name]').forEach(function (field) {
+                    field.value = params.get(field.name) || '';
+                });
+            };
+
+            var load = function (url, push) {
+                if (controller) controller.abort();
+                controller = new AbortController();
+                results.classList.add('is-loading');
+
+                fetch(url, {
+                    headers: { 'X-Projects-Fragment': '1' },
+                    signal: controller.signal
+                }).then(function (response) {
+                    var total = response.headers.get('X-Result-Count');
+                    var filterCount = response.headers.get('X-Filter-Count');
+                    return response.text().then(function (html) {
+                        return { html: html, total: total, filterCount: filterCount };
+                    });
+                }).then(function (data) {
+                    results.innerHTML = data.html;
+                    if (data.total !== null) syncCounts(data.total, data.filterCount || '0');
+                    if (push) window.history.pushState({}, '', url);
+                }).catch(function (error) {
+                    if (error.name !== 'AbortError') {
+                        // The enhancement failed; fall back to the
+                        // plain navigation the form would have made.
+                        window.location.href = url;
+                    }
+                }).finally(function () {
+                    results.classList.remove('is-loading');
+                });
+            };
+
+            var formUrl = function () {
+                var params = new URLSearchParams();
+                new FormData(form).forEach(function (value, key) {
+                    if (value !== '' && value !== null) params.set(key, value);
+                });
+                var query = params.toString();
+                return form.action + (query ? '?' + query : '');
+            };
+
+            form.addEventListener('change', function () {
+                load(formUrl(), true);
+            });
+
+            var searchField = form.querySelector('[name="search"]');
+            var debounce = null;
+            if (searchField) {
+                searchField.addEventListener('input', function () {
+                    window.clearTimeout(debounce);
+                    debounce = window.setTimeout(function () {
+                        load(formUrl(), true);
+                    }, 400);
+                });
+            }
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                load(formUrl(), true);
+                closeSheet();
+            });
+
+            document.addEventListener('click', function (event) {
+                var link = event.target.closest('#project-results a, [data-filter-chips] a');
+                if (!link) return;
+                event.preventDefault();
+                load(link.href, true);
+                syncForm(link.href);
+                if (link.closest('#project-results')) {
+                    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+
+            window.addEventListener('popstate', function () {
+                syncForm(window.location.href);
+                load(window.location.href, false);
+            });
         })();
     </script>
 @endsection

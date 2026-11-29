@@ -33,7 +33,10 @@
         : null;
 @endphp
 
-<article class="group flex flex-col border border-line bg-surface transition-shadow hover:shadow-md">
+<article
+    class="project-card group flex flex-col border border-line bg-surface transition-shadow hover:shadow-md"
+    @isset($index) style="animation-delay: {{ min($index, 8) * 60 }}ms" @endisset
+>
     <a
         href="{{ $project->publicUrl() }}"
         class="relative block aspect-[4/3] overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"

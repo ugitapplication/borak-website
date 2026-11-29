@@ -65,6 +65,31 @@ class PublicProjectListingTest extends TestCase
             ->assertSee('1 project');
     }
 
+    public function test_the_fragment_response_returns_only_the_results_for_instant_filtering(): void
+    {
+        Project::factory()->published()->create(['name' => 'Fragment Tower']);
+
+        $response = $this->get('/projects', ['X-Projects-Fragment' => '1']);
+
+        $response->assertOk()
+            ->assertSee('Fragment Tower')
+            ->assertDontSee('Talk to sales')
+            ->assertHeader('X-Result-Count', '1');
+    }
+
+    public function test_active_filters_render_as_removable_chips(): void
+    {
+        Project::factory()->published()->create([
+            'name' => 'Chip Tower',
+            'project_status' => ProjectStatus::Ongoing,
+        ]);
+
+        $this->get('/projects?status=ongoing')
+            ->assertOk()
+            ->assertSee('data-filter-chips', false)
+            ->assertSee('Remove filter Ongoing');
+    }
+
     public function test_projects_are_ordered_by_display_order(): void
     {
         Project::factory()->published()->create(['name' => 'Second Project', 'display_order' => 20]);
