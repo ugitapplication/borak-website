@@ -114,6 +114,17 @@ class PublicProjectListingTest extends TestCase
             ->assertSee('Thirteenth Project');
     }
 
+    public function test_instant_filtering_intercepts_only_pagination_and_chip_links(): void
+    {
+        Project::factory()->published()->count(13)->create();
+
+        $this->get('/projects')
+            ->assertOk()
+            ->assertSee('data-pagination', false)
+            ->assertSee('#project-results [data-pagination] a', false)
+            ->assertDontSee('#project-results a, [data-filter-chips] a', false);
+    }
+
     public function test_empty_state_is_shown_when_nothing_is_published(): void
     {
         Project::factory()->create();

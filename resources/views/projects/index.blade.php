@@ -341,7 +341,7 @@
             });
 
             document.addEventListener('click', function (event) {
-                var link = event.target.closest('#project-results a, [data-filter-chips] a');
+                var link = event.target.closest('#project-results [data-pagination] a, [data-filter-chips] a');
                 if (!link) return;
                 event.preventDefault();
                 load(link.href, true);

@@ -63,7 +63,7 @@
         @endforeach
     </div>
 
-    <div class="mt-12">
+    <div class="mt-12" data-pagination>
         {{ $projects->links() }}
     </div>
 @endif
