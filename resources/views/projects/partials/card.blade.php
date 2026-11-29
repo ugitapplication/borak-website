@@ -34,7 +34,7 @@
 @endphp
 
 <article
-    class="project-card group flex flex-col border border-line bg-surface transition-shadow hover:shadow-md"
+    class="project-card group flex flex-col border border-line bg-surface"
     @isset($index) style="animation-delay: {{ min($index, 8) * 60 }}ms" @endisset
 >
     <a
@@ -48,7 +48,7 @@
                 :media="$coverMedia"
                 alt=""
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                class="project-card__img h-full w-full object-cover"
             />
         @else
             <span class="flex h-full items-center justify-center text-sm font-semibold tracking-[0.22em] text-muted uppercase">
@@ -59,6 +59,13 @@
         <span class="absolute top-3 left-3 inline-flex items-center gap-1.5 bg-surface/90 px-2.5 py-1 text-[11px] font-semibold tracking-[0.08em] text-ink uppercase backdrop-blur">
             <span class="h-1.5 w-1.5 rounded-full {{ $statusDot }}" aria-hidden="true"></span>
             {{ $project->project_status->label() }}
+        </span>
+
+        {{-- The hover affordance: a brand arrow chip that settles
+             into the cover's corner (see components.css — hover
+             capable pointers only, motion-safe). --}}
+        <span class="project-card__arrow absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full bg-brand-500 text-white" aria-hidden="true">
+            <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
         </span>
     </a>
 
