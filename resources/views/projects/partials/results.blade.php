@@ -55,7 +55,11 @@
 @else
     <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         @foreach ($projects as $project)
-            @include('projects.partials.card', ['project' => $project, 'index' => $loop->index])
+            {{-- No excerpt on the listing: the cover carries the
+                 card, backed by name, location and facts. The
+                 description's home is the project page itself —
+                 on a scanning grid it only unbalances the rows. --}}
+            @include('projects.partials.card', ['project' => $project, 'index' => $loop->index, 'showExcerpt' => false])
         @endforeach
     </div>
 
