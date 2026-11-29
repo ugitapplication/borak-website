@@ -6,6 +6,7 @@ use App\Domain\Projects\Services\ConstructionProgressCalculator;
 use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
+use App\Models\ProjectCategory;
 use App\Support\Projects\ProjectAtAGlance;
 use App\Support\Projects\ProjectFilterService;
 use App\Support\Projects\ProjectSpecifications;
@@ -45,11 +46,18 @@ class PublicProjectController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        $heroImage = $this->heroImage($activeCategory);
+
         return view('projects.index', [
             'projects' => $projects,
             'categories' => $categories,
             'locations' => $filters->locations(),
             'activeCategory' => $activeCategory,
+            'heroImage' => $heroImage,
+            // The listing opens with a photographic hero like the
+            // About and Contact pages, so the header overlays it
+            // whenever a published project cover can carry the hero.
+            'heroOverlay' => $heroImage !== null,
             'activeFilters' => [
                 'category' => $request->query('category'),
                 'location' => $request->query('location'),
@@ -61,8 +69,32 @@ class PublicProjectController extends Controller
             'sizeOptions' => ProjectFilterService::sizeOptions(),
             'statusOptions' => ProjectFilterService::statusOptions(),
             'sortOptions' => ProjectFilterService::sortOptions(),
-            'seo' => $seo->forProjectList($activeCategory)->toArray(),
+            'seo' => $seo->forProjectList($activeCategory, $projects->items())->toArray(),
         ]);
+    }
+
+    /**
+     * The hero photograph for the listing: the cover of the first
+     * featured published project (or the first published one with a
+     * cover), scoped to the active category when one is selected.
+     * Null when no published project carries a public cover — the
+     * hero then renders on deep navy and the solid header stays.
+     */
+    private function heroImage(?ProjectCategory $category): ?Media
+    {
+        $project = Project::query()
+            ->published()
+            ->when($category, fn ($query) => $query->where('category_id', $category->getKey()))
+            ->with('coverReference.media')
+            ->orderByDesc('is_featured')
+            ->orderBy('display_order')
+            ->limit(12)
+            ->get()
+            ->first(fn (Project $candidate): bool => $candidate->coverReference?->media instanceof Media
+                && $candidate->coverReference->media->isPublic()
+                && $candidate->coverReference->media->isImage());
+
+        return $project?->coverReference?->media;
     }
 
     public function show(string $slug, SeoService $seo): View

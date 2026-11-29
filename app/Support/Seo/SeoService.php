@@ -104,8 +104,46 @@ final class SeoService
         );
     }
 
-    public function forProjectList(?ProjectCategory $category = null): SeoData
+    /**
+     * @param  iterable<int, Project>|null  $projects  The projects on the rendered page, listed as an ItemList for search engines.
+     */
+    public function forProjectList(?ProjectCategory $category = null, ?iterable $projects = null): SeoData
     {
+        $schemas = [
+            $this->collectionPage(
+                $category?->name ?? 'Projects',
+                filled($category?->description) ? (string) $category->description : $this->settings->tagline(),
+                $category instanceof ProjectCategory
+                    ? route('projects.index', ['category' => $category->slug])
+                    : route('projects.index'),
+            ),
+            $this->breadcrumbs($category instanceof ProjectCategory
+                ? [['name' => 'Projects', 'item' => route('projects.index')], ['name' => $category->name, 'item' => route('projects.index', ['category' => $category->slug])]]
+                : [['name' => 'Projects', 'item' => route('projects.index')]]),
+        ];
+
+        if ($projects !== null) {
+            $items = [];
+            $position = 1;
+
+            foreach ($projects as $project) {
+                $items[] = [
+                    '@type' => 'ListItem',
+                    'position' => $position++,
+                    'name' => $project->name,
+                    'url' => $project->publicUrl(),
+                ];
+            }
+
+            if ($items !== []) {
+                $schemas[] = [
+                    '@context' => 'https://schema.org',
+                    '@type' => 'ItemList',
+                    'itemListElement' => $items,
+                ];
+            }
+        }
+
         return new SeoData(
             title: ($category?->name ?? 'Projects').' — '.$this->settings->companyName(),
             description: filled($category?->description)
@@ -115,18 +153,7 @@ final class SeoService
                 ? route('projects.index', ['category' => $category->slug])
                 : route('projects.index'),
             ogType: 'website',
-            structuredData: $this->withOrganization([
-                $this->collectionPage(
-                    $category?->name ?? 'Projects',
-                    filled($category?->description) ? (string) $category->description : $this->settings->tagline(),
-                    $category instanceof ProjectCategory
-                        ? route('projects.index', ['category' => $category->slug])
-                        : route('projects.index'),
-                ),
-                $this->breadcrumbs($category instanceof ProjectCategory
-                    ? [['name' => 'Projects', 'item' => route('projects.index')], ['name' => $category->name, 'item' => route('projects.index', ['category' => $category->slug])]]
-                    : [['name' => 'Projects', 'item' => route('projects.index')]]),
-            ]),
+            structuredData: $this->withOrganization($schemas),
         );
     }
 

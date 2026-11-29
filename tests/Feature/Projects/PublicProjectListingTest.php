@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Enums\ProgressCalculationMode;
+use App\Enums\ProjectStatus;
 use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
@@ -26,6 +28,41 @@ class PublicProjectListingTest extends TestCase
             ->assertSee('Published Tower')
             ->assertDontSee('Draft Tower')
             ->assertDontSee('Deleted Tower');
+    }
+
+    public function test_the_listing_emits_an_item_list_of_the_rendered_projects(): void
+    {
+        Project::factory()->published()->create(['name' => 'Listed Tower']);
+
+        $this->get('/projects')
+            ->assertOk()
+            ->assertSee('ItemList')
+            ->assertSee('Listed Tower');
+    }
+
+    public function test_an_ongoing_project_shows_its_construction_progress_on_the_card(): void
+    {
+        Project::factory()->published()->create([
+            'name' => 'Rising Tower',
+            'project_status' => ProjectStatus::Ongoing,
+            'progress_calculation_mode' => ProgressCalculationMode::Manual,
+            'manual_progress_percentage' => 45,
+        ]);
+
+        $this->get('/projects')
+            ->assertOk()
+            ->assertSee('Construction progress')
+            ->assertSee('45%');
+    }
+
+    public function test_the_hero_shows_breadcrumbs_and_the_portfolio_count(): void
+    {
+        Project::factory()->published()->create(['name' => 'Counted Tower']);
+
+        $this->get('/projects')
+            ->assertOk()
+            ->assertSee('aria-label="Breadcrumb"', false)
+            ->assertSee('1 project');
     }
 
     public function test_projects_are_ordered_by_display_order(): void

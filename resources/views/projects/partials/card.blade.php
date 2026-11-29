@@ -7,12 +7,36 @@
     // Optional override so block-based grids can hide the summary; defaults to visible.
     $showExcerpt = $showExcerpt ?? true;
     $summary = $showExcerpt && filled($project->short_description) ? \Illuminate\Support\Str::limit(trim(strip_tags($project->short_description)), 150) : null;
+
+    // The same facts, in the same words, as the homepage showcase.
+    $facts = array_filter([
+        $project->land_area_value !== null && $project->land_area_unit !== null
+            ? trim((string) $project->land_area_value).' '.$project->land_area_unit->label()
+            : null,
+        $project->total_units !== null ? $project->total_units.' units' : null,
+        $project->expected_completion_at ? 'Handover '.$project->expected_completion_at->format('M Y') : null,
+    ], fn ($value) => filled($value));
+
+    $statusDot = match ($project->project_status) {
+        \App\Enums\ProjectStatus::Ongoing => 'bg-brand-500',
+        \App\Enums\ProjectStatus::Upcoming => 'bg-amber-500',
+        \App\Enums\ProjectStatus::Completed => 'bg-emerald-600',
+        default => 'bg-muted',
+    };
+
+    // Construction progress belongs on an ongoing card: it is the
+    // figure the buyer is checking back for. The calculator returns
+    // null when a project has no trustworthy figure, and the bar
+    // simply stays off the card.
+    $progress = $project->project_status === \App\Enums\ProjectStatus::Ongoing
+        ? app(\App\Domain\Projects\Services\ConstructionProgressCalculator::class)->overall($project)
+        : null;
 @endphp
 
-<article class="group flex flex-col overflow-hidden border border-line bg-surface transition-shadow hover:shadow-md">
+<article class="group flex flex-col border border-line bg-surface transition-shadow hover:shadow-md">
     <a
         href="{{ $project->publicUrl() }}"
-        class="block aspect-[4/3] overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+        class="relative block aspect-[4/3] overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
         tabindex="-1"
         aria-hidden="true"
     >
@@ -28,20 +52,22 @@
                 {{ app(\App\Support\Settings\SettingsService::class)->companyName() }}
             </span>
         @endif
+
+        <span class="absolute top-3 left-3 inline-flex items-center gap-1.5 bg-surface/90 px-2.5 py-1 text-[11px] font-semibold tracking-[0.08em] text-ink uppercase backdrop-blur">
+            <span class="h-1.5 w-1.5 rounded-full {{ $statusDot }}" aria-hidden="true"></span>
+            {{ $project->project_status->label() }}
+        </span>
     </a>
 
-    <div class="flex flex-1 flex-col gap-3 p-5">
-        <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-            @if ($project->category)
-                <span class="border border-line px-2 py-0.5">{{ $project->category->name }}</span>
-            @endif
-            <span>{{ $project->project_status->label() }}</span>
-        </p>
+    <div class="flex flex-1 flex-col gap-2.5 p-5">
+        @if ($project->category)
+            <p class="text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">{{ $project->category->name }}</p>
+        @endif
 
-        <h3 class="text-lg font-semibold leading-snug">
+        <h3 class="font-serif text-[1.35rem] leading-snug font-normal">
             <a
                 href="{{ $project->publicUrl() }}"
-                class="transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                class="transition-colors hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
                 {{ $project->name }}
             </a>
@@ -51,23 +77,24 @@
             <p class="text-sm text-muted">{{ $location }}</p>
         @endif
 
-        @php
-            $cardSpecs = array_filter([
-                $project->land_area_value !== null && $project->land_area_unit !== null
-                    ? trim((string) $project->land_area_value).' '.$project->land_area_unit->label()
-                    : null,
-                $project->total_units !== null ? $project->total_units.' units' : null,
-            ], fn ($value) => filled($value));
-        @endphp
-
-        @if ($cardSpecs !== [])
-            <p class="text-sm text-muted">{{ implode(' · ', $cardSpecs) }}</p>
+        @if ($facts !== [])
+            <p class="text-sm text-ink-soft">{{ implode(' · ', $facts) }}</p>
         @endif
 
-        <p class="text-sm text-muted">Enquire for price</p>
+        @if ($progress !== null)
+            <div class="mt-1">
+                <p class="flex items-baseline justify-between text-xs">
+                    <span class="tracking-[0.08em] text-muted uppercase">Construction progress</span>
+                    <span class="font-semibold text-ink">{{ $progress }}%</span>
+                </p>
+                <div class="mt-1.5 h-1 bg-line" role="progressbar" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Construction progress">
+                    <div class="h-full bg-brand-500" style="width: {{ $progress }}%"></div>
+                </div>
+            </div>
+        @endif
 
         @if ($summary)
-            <p class="mt-auto text-sm text-muted">{{ $summary }}</p>
+            <p class="mt-auto pt-1.5 text-sm leading-6 text-muted">{{ $summary }}</p>
         @endif
     </div>
 </article>
