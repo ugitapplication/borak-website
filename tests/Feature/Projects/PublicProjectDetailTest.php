@@ -6,6 +6,7 @@ use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use App\Support\Media\MediaUrlResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -105,7 +106,9 @@ class PublicProjectDetailTest extends TestCase
 
         $this->get('/projects/documented-project')
             ->assertOk()
-            ->assertSee('Public Brochure')
+            ->assertSee('Download Brochure')
+            ->assertSee(app(MediaUrlResolver::class)->url($publicBrochure), false)
+            ->assertDontSee('Public Brochure')
             ->assertDontSee('Private Document')
             ->assertDontSee('Not A Document')
             ->assertDontSee('/media/'.$privateDocument->getKey().'/file', false);

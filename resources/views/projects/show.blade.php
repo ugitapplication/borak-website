@@ -160,7 +160,35 @@
         <div class="border-b border-line bg-surface">
             <div class="site-container py-4">
                 <div class="flex flex-wrap items-center gap-2.5" data-reveal>
-                    @if ($firstBrochure)
+                    @if ($brochures->count() > 1)
+                        <div class="relative" data-dropdown>
+                            <button
+                                type="button"
+                                data-dropdown-toggle
+                                aria-haspopup="true"
+                                aria-expanded="false"
+                                class="inline-flex min-h-11 items-center gap-2 bg-brand-500 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                                Download Brochure
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div class="absolute top-full left-0 z-40 mt-2 hidden w-72 max-w-[80vw] border border-line bg-surface py-1.5 shadow-[0_18px_38px_-18px_rgb(11_21_49/0.35)]" data-dropdown-menu role="menu">
+                                @foreach ($brochures as $brochure)
+                                    <a
+                                        href="{{ $resolver->url($brochure) }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        role="menuitem"
+                                        class="flex items-baseline justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                                    >
+                                        <span class="min-w-0 truncate text-sm font-medium text-ink">{{ $brochure->title ?: $brochure->original_name }}</span>
+                                        <span class="shrink-0 text-xs text-muted">PDF · {{ $brochure->formattedSize() }}</span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @elseif ($firstBrochure)
                         <a
                             href="{{ $resolver->url($firstBrochure) }}"
                             target="_blank"
@@ -171,7 +199,35 @@
                             Download Brochure
                         </a>
                     @endif
-                    @if ($firstPlanDocument || $firstPlan)
+                    @if ($floorPlanDocuments->count() > 1)
+                        <div class="relative" data-dropdown>
+                            <button
+                                type="button"
+                                data-dropdown-toggle
+                                aria-haspopup="true"
+                                aria-expanded="false"
+                                class="inline-flex min-h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
+                                Floor Plans
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div class="absolute top-full left-0 z-40 mt-2 hidden w-72 max-w-[80vw] border border-line bg-surface py-1.5 shadow-[0_18px_38px_-18px_rgb(11_21_49/0.35)]" data-dropdown-menu role="menu">
+                                @foreach ($floorPlanDocuments as $planDocument)
+                                    <a
+                                        href="{{ $resolver->url($planDocument) }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        role="menuitem"
+                                        class="flex items-baseline justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                                    >
+                                        <span class="min-w-0 truncate text-sm font-medium text-ink">{{ $planDocument->title ?: $planDocument->original_name }}</span>
+                                        <span class="shrink-0 text-xs text-muted">PDF · {{ $planDocument->formattedSize() }}</span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @elseif ($firstPlanDocument || $firstPlan)
                         <a
                             href="{{ $resolver->url($firstPlanDocument ?? $firstPlan) }}"
                             target="_blank"
@@ -195,26 +251,6 @@
                     @endif
                 </div>
 
-                @if ($brochures->isNotEmpty() || $floorPlanDocuments->isNotEmpty())
-                    <div class="mt-3 space-y-1">
-                        @foreach (['Brochures' => $brochures, 'Floor plans' => $floorPlanDocuments] as $lineLabel => $lineFiles)
-                            @if ($lineFiles->isNotEmpty())
-                                <p class="text-xs leading-5 text-muted">
-                                    <span class="mr-1 font-semibold tracking-[0.08em] uppercase">{{ $lineLabel }}</span>
-                                    @foreach ($lineFiles as $lineFile)
-                                        <a
-                                            href="{{ $resolver->url($lineFile) }}"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="font-medium text-ink-soft underline-offset-2 transition-colors hover:text-brand-500 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                                        >{{ $lineFile->title ?: $lineFile->original_name }}</a>
-                                        <span>· PDF · {{ $lineFile->formattedSize() }}</span>@unless ($loop->last)<span class="mx-1.5" aria-hidden="true">|</span>@endunless
-                                    @endforeach
-                                </p>
-                            @endif
-                        @endforeach
-                    </div>
-                @endif
             </div>
         </div>
     @endif
@@ -288,58 +324,93 @@
                         <h2 id="project-unit-types-heading" class="font-serif text-3xl font-normal">Unit types</h2>
                         <p class="mt-3 max-w-2xl text-[15px] leading-7 text-ink-soft">Choose the layout that fits your family — every type can be seen in person on a site visit.</p>
 
-                        <div class="mt-8 grid gap-5 sm:grid-cols-2">
-                            @foreach ($unitTypes as $type)
-                                <article class="project-card group flex flex-col border border-line bg-surface" data-reveal style="transition-delay: {{ min($loop->index, 3) * 80 }}ms">
-                                    @if ($type['planMedia'])
-                                        <a
-                                            href="{{ $resolver->url($type['planMedia']) }}"
-                                            data-lightbox
-                                            data-caption="{{ $type['name'] }} — floor plan"
-                                            class="block aspect-[4/3] overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-                                            aria-label="View the {{ $type['name'] }} floor plan"
-                                        >
-                                            <x-ui.image
-                                                :media="$type['planMedia']"
-                                                :alt="$type['planMedia']->displayAlt() ?? $type['name'].' floor plan'"
-                                                sizes="(max-width: 1024px) 100vw, 40vw"
-                                                class="h-full w-full object-contain"
-                                            />
-                                        </a>
-                                    @else
-                                        <div class="flex aspect-[4/3] flex-col items-center justify-center gap-2.5 bg-surface-subtle px-6 text-center">
-                                            <svg class="h-9 w-9 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
-                                            <p class="text-xs font-medium tracking-[0.08em] text-muted uppercase">Floor plan available on request</p>
+                        <div data-unit-tabs>
+                            @if (count($unitTypes) > 1)
+                                <div class="no-scrollbar -mx-6 mt-8 flex gap-2 overflow-x-auto px-6 sm:mx-0 sm:px-0" role="tablist" aria-label="Unit types">
+                                    @foreach ($unitTypes as $type)
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            id="unit-tab-{{ $loop->index }}"
+                                            aria-controls="unit-panel-{{ $loop->index }}"
+                                            aria-selected="{{ $loop->first ? 'true' : 'false' }}"
+                                            data-unit-tab="{{ $loop->index }}"
+                                            class="unit-tab shrink-0 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {{ $loop->first ? 'is-active' : '' }}"
+                                        >{{ $type['name'] }}@if ($type['bedrooms'] !== null && ! Str::contains(Str::lower($type['name']), 'bed'))<span class="opacity-75"> · {{ $type['bedrooms'] }} Bed</span>@endif</button>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            <div class="{{ count($unitTypes) > 1 ? 'mt-6' : 'mt-8' }} space-y-6">
+                                @foreach ($unitTypes as $type)
+                                    <article
+                                        role="tabpanel"
+                                        id="unit-panel-{{ $loop->index }}"
+                                        aria-labelledby="unit-tab-{{ $loop->index }}"
+                                        data-unit-panel="{{ $loop->index }}"
+                                        class="border border-line bg-surface"
+                                    >
+                                        <div class="grid lg:grid-cols-[minmax(0,1fr)_300px]">
+                                            @if ($type['planMedia'])
+                                                <a
+                                                    href="{{ $resolver->url($type['planMedia']) }}"
+                                                    data-lightbox
+                                                    data-caption="{{ $type['name'] }} — floor plan"
+                                                    class="block aspect-[4/3] overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent lg:aspect-auto lg:min-h-[340px]"
+                                                    aria-label="View the {{ $type['name'] }} floor plan"
+                                                >
+                                                    <x-ui.image
+                                                        :media="$type['planMedia']"
+                                                        :alt="$type['planMedia']->displayAlt() ?? $type['name'].' floor plan'"
+                                                        sizes="(max-width: 1024px) 100vw, 40vw"
+                                                        class="h-full w-full object-contain"
+                                                    />
+                                                </a>
+                                            @else
+                                                <div class="flex aspect-[4/3] flex-col items-center justify-center gap-2.5 bg-surface-subtle px-6 text-center lg:aspect-auto lg:min-h-[340px]">
+                                                    <svg class="h-9 w-9 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
+                                                    <p class="text-xs font-medium tracking-[0.08em] text-muted uppercase">Floor plan available on request</p>
+                                                </div>
+                                            @endif
+
+                                            <div class="flex flex-col p-5 sm:p-6 lg:border-l lg:border-line">
+                                                <h3 class="font-serif text-2xl font-normal">{{ $type['name'] }}</h3>
+
+                                                <dl class="mt-5 space-y-2.5 text-sm">
+                                                    @if ($type['bedrooms'] !== null)
+                                                        <div class="flex items-baseline justify-between gap-4">
+                                                            <dt class="text-muted">Bedrooms</dt>
+                                                            <dd class="font-medium text-ink">{{ $type['bedrooms'] }}</dd>
+                                                        </div>
+                                                    @endif
+                                                    @if ($type['bathrooms'] !== null)
+                                                        <div class="flex items-baseline justify-between gap-4">
+                                                            <dt class="text-muted">Bathrooms</dt>
+                                                            <dd class="font-medium text-ink">{{ $type['bathrooms'] }}</dd>
+                                                        </div>
+                                                    @endif
+                                                    @if ($type['size'])
+                                                        <div class="flex items-baseline justify-between gap-4">
+                                                            <dt class="text-muted">Size</dt>
+                                                            <dd class="font-medium text-ink">{{ $type['size'] }}</dd>
+                                                        </div>
+                                                    @endif
+                                                </dl>
+
+                                                @if ($type['note'])
+                                                    <p class="mt-4 text-sm leading-6 text-muted">{{ $type['note'] }}</p>
+                                                @endif
+
+                                                <p class="mt-auto pt-6">
+                                                    <a href="#enquire" class="text-sm font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                                                        Enquire about this type
+                                                    </a>
+                                                </p>
+                                            </div>
                                         </div>
-                                    @endif
-
-                                    <div class="flex flex-1 flex-col p-5">
-                                        <h3 class="font-serif text-xl font-normal">{{ $type['name'] }}</h3>
-
-                                        <p class="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
-                                            @if ($type['bedrooms'] !== null)
-                                                <span>{{ $type['bedrooms'] }} {{ Str::plural('Bed', $type['bedrooms']) }}</span>
-                                            @endif
-                                            @if ($type['bathrooms'] !== null)
-                                                <span>{{ $type['bathrooms'] }} {{ Str::plural('Bath', $type['bathrooms']) }}</span>
-                                            @endif
-                                            @if ($type['size'])
-                                                <span>{{ $type['size'] }}</span>
-                                            @endif
-                                        </p>
-
-                                        @if ($type['note'])
-                                            <p class="mt-2.5 text-sm leading-6 text-muted">{{ $type['note'] }}</p>
-                                        @endif
-
-                                        <p class="mt-4 pt-1">
-                                            <a href="#enquire" class="text-sm font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                                                Enquire about this type
-                                            </a>
-                                        </p>
-                                    </div>
-                                </article>
-                            @endforeach
+                                    </article>
+                                @endforeach
+                            </div>
                         </div>
                     </section>
                 @endif
@@ -676,18 +747,10 @@
         @endif
     </div>
 
-    <div id="project-mobile-bar" class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur transition-transform duration-300 lg:hidden">
-        <div class="flex">
-            @if ($phoneHref)
-                <a href="tel:{{ $phoneHref }}" class="inline-flex min-h-13 flex-1 items-center justify-center text-sm font-medium text-ink transition-colors hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent">Call</a>
-            @endif
-            @if ($settings->whatsappUrl())
-                <a href="{{ $settings->whatsappUrl('Hello BORAK, I am interested in '.$project->name.'.') }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-13 flex-1 items-center justify-center text-sm font-medium text-ink transition-colors hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent">WhatsApp</a>
-            @endif
-            <a href="#enquire" class="inline-flex min-h-13 flex-1 items-center justify-center bg-brand-500 text-sm font-semibold text-white transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent">Enquire</a>
-        </div>
-    </div>
-    <div class="h-14 lg:hidden" aria-hidden="true"></div>
+    <x-site.quick-contact
+        :phone-href="$phoneHref"
+        :whatsapp-url="$settings->whatsappUrl('Hello BORAK, I am interested in '.$project->name.'.')"
+    />
 
     <dialog id="project-lightbox" class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface-dark p-0 text-on-dark backdrop:bg-black/85" aria-label="Image viewer">
         <div class="flex h-full flex-col">
@@ -888,15 +951,67 @@
                 });
             }
 
-            var mobileBar = document.getElementById('project-mobile-bar');
-            var enquire = document.getElementById('enquire');
+            var dropdowns = Array.prototype.slice.call(document.querySelectorAll('[data-dropdown]'));
 
-            if (mobileBar && enquire && 'IntersectionObserver' in window) {
-                new IntersectionObserver(function (entries) {
-                    entries.forEach(function (entry) {
-                        mobileBar.style.transform = entry.isIntersecting ? 'translateY(100%)' : '';
+            function closeDropdowns(except) {
+                dropdowns.forEach(function (dropdown) {
+                    if (dropdown === except) {
+                        return;
+                    }
+                    dropdown.querySelector('[data-dropdown-menu]').classList.add('hidden');
+                    dropdown.querySelector('[data-dropdown-toggle]').setAttribute('aria-expanded', 'false');
+                });
+            }
+
+            dropdowns.forEach(function (dropdown) {
+                var toggle = dropdown.querySelector('[data-dropdown-toggle]');
+                var menu = dropdown.querySelector('[data-dropdown-menu]');
+
+                toggle.addEventListener('click', function () {
+                    var opening = menu.classList.contains('hidden');
+                    closeDropdowns(dropdown);
+                    menu.classList.toggle('hidden', ! opening);
+                    toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+                });
+            });
+
+            document.addEventListener('click', function (event) {
+                if (! event.target.closest('[data-dropdown]')) {
+                    closeDropdowns(null);
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    closeDropdowns(null);
+                }
+            });
+
+            var tabWrap = document.querySelector('[data-unit-tabs]');
+
+            if (tabWrap) {
+                var unitTabs = Array.prototype.slice.call(tabWrap.querySelectorAll('[data-unit-tab]'));
+                var unitPanels = Array.prototype.slice.call(tabWrap.querySelectorAll('[data-unit-panel]'));
+
+                if (unitTabs.length > 1) {
+                    var activateUnit = function (index) {
+                        unitTabs.forEach(function (tab, i) {
+                            tab.classList.toggle('is-active', i === index);
+                            tab.setAttribute('aria-selected', i === index ? 'true' : 'false');
+                        });
+                        unitPanels.forEach(function (panel, i) {
+                            panel.hidden = i !== index;
+                        });
+                    };
+
+                    unitTabs.forEach(function (tab, i) {
+                        tab.addEventListener('click', function () {
+                            activateUnit(i);
+                        });
                     });
-                }, { threshold: 0.15 }).observe(enquire);
+
+                    activateUnit(0);
+                }
             }
         })();
     </script>

@@ -59,7 +59,7 @@ class ProjectSalesDetailsTest extends TestCase
             ->assertSee('https://www.youtube.com/watch?v=example', false);
     }
 
-    public function test_a_floor_plan_pdf_opens_from_the_action_bar_and_is_listed_by_name(): void
+    public function test_a_floor_plan_pdf_opens_from_the_action_bar(): void
     {
         $project = Project::factory()->published()->create(['slug' => 'plan-book-tower']);
 
@@ -73,8 +73,54 @@ class ProjectSalesDetailsTest extends TestCase
         $this->get('/projects/plan-book-tower')
             ->assertOk()
             ->assertSee('Floor Plans')
-            ->assertSee('Floor Plan Book')
-            ->assertSee(app(MediaUrlResolver::class)->url($planBook), false);
+            ->assertSee(app(MediaUrlResolver::class)->url($planBook), false)
+            ->assertDontSee('Floor Plan Book');
+    }
+
+    public function test_multiple_downloads_are_listed_in_a_dropdown_menu(): void
+    {
+        $project = Project::factory()->published()->create(['slug' => 'multi-file-tower']);
+
+        $brochureA = Media::factory()->public()->document()->create(['title' => 'Main Brochure']);
+        $brochureB = Media::factory()->public()->document()->create(['title' => 'Price Brochure']);
+        $planA = Media::factory()->public()->document()->create(['title' => 'Plans North']);
+        $planB = Media::factory()->public()->document()->create(['title' => 'Plans South']);
+
+        foreach ([[$brochureA, Project::MEDIA_FIELD_BROCHURES, 0], [$brochureB, Project::MEDIA_FIELD_BROCHURES, 1], [$planA, Project::MEDIA_FIELD_FLOOR_PLANS, 0], [$planB, Project::MEDIA_FIELD_FLOOR_PLANS, 1]] as [$media, $field, $order]) {
+            $project->mediaReferences()->create([
+                'media_id' => $media->getKey(),
+                'reference_field' => $field,
+                'sort_order' => $order,
+            ]);
+        }
+
+        $this->get('/projects/multi-file-tower')
+            ->assertOk()
+            ->assertSee('data-dropdown', false)
+            ->assertSee('Main Brochure')
+            ->assertSee('Price Brochure')
+            ->assertSee('Plans North')
+            ->assertSee('Plans South');
+    }
+
+    public function test_unit_types_render_as_tab_panels(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'tabbed-tower',
+            'unit_types' => [
+                ['name' => 'Type A', 'bedrooms' => 3, 'bathrooms' => 2, 'size' => '1,450 sq ft'],
+                ['name' => 'Type B', 'bedrooms' => 4, 'bathrooms' => 3, 'size' => '1,900 sq ft'],
+            ],
+        ]);
+
+        $this->get('/projects/tabbed-tower')
+            ->assertOk()
+            ->assertSee('data-unit-tab="0"', false)
+            ->assertSee('data-unit-tab="1"', false)
+            ->assertSee('data-unit-panel="0"', false)
+            ->assertSee('data-unit-panel="1"', false)
+            ->assertSee('Type A')
+            ->assertSee('Type B');
     }
 
     public function test_sections_stay_hidden_when_the_sales_details_are_empty(): void

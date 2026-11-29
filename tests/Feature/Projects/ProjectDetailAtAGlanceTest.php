@@ -8,6 +8,7 @@ use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
 use App\Models\ProjectWorkItem;
+use App\Support\Media\MediaUrlResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -120,7 +121,9 @@ class ProjectDetailAtAGlanceTest extends TestCase
 
         $this->get('/projects/brochure-tower')
             ->assertOk()
-            ->assertSee('E-Brochure');
+            ->assertSee('Download Brochure')
+            ->assertSee(app(MediaUrlResolver::class)->url($brochure), false)
+            ->assertDontSee('E-Brochure');
     }
 
     public function test_map_embed_renders_only_when_coordinates_exist(): void
