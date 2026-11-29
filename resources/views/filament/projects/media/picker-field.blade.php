@@ -117,6 +117,18 @@
                         <span>{{ $card['message'] }}</span>
                         <button type="button" class="pmmedia-btn pmmedia-btn-secondary" x-on:click="call('removeMediaItem', { mediaId: {!! \Illuminate\Support\Js::from($card['id']) !!} })">Remove from project</button>
                     </div>
+                @elseif ($card['is_document'])
+                    <div class="pmmedia-pdf" style="grid-column: 1 / -1;">
+                        <div class="pmmedia-pdf-icon">PDF</div>
+                        <div class="pmmedia-pdf-main">
+                            <div class="pmmedia-title" title="{{ $card['title'] }}">{{ $card['title'] }}</div>
+                            <div class="pmmedia-meta">{{ $card['size'] }}@if ($card['extension']) · {{ $card['extension'] }}@endif</div>
+                        </div>
+                        <div class="pmmedia-pdf-actions">
+                            <a class="pmmedia-icon-btn" href="{{ $card['url'] }}" target="_blank" rel="noopener" title="Preview or download" aria-label="Preview or download {{ $card['title'] }}">⤢</a>
+                            <button type="button" class="pmmedia-icon-btn pmmedia-icon-btn-danger" title="Remove from project" aria-label="Remove {{ $card['title'] }} from project" x-on:click="call('removeMediaItem', { mediaId: {!! \Illuminate\Support\Js::from($card['id']) !!} })">✕</button>
+                        </div>
+                    </div>
                 @else
                     <figure class="pmmedia-card" data-media-id="{{ $card['id'] }}" @if ($isRows)
                         draggable="true"

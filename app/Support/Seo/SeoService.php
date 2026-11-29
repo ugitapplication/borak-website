@@ -87,7 +87,7 @@ final class SeoService
     public function forProject(Project $project, ?Media $cover = null): SeoData
     {
         $ogImage = $cover instanceof Media
-            ? $this->mediaUrls->absoluteUrl($cover, 'medium')
+            ? $this->mediaUrls->absoluteUrl($cover)
             : null;
 
         return new SeoData(

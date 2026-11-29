@@ -111,8 +111,26 @@ class ProjectMediaPickerTest extends TestCase
 
         Livewire::test(CreateProject::class)
             ->fillForm($this->basePayload())
-            ->call('callSchemaComponentMethod', 'form.floor_plans', 'addMediaLibraryItems', ['ids' => [$public->getKey(), $private->getKey(), $document->getKey(), 999999]])
-            ->assertSet('data.floor_plans', [['media_id' => (string) $public->getKey()]]);
+            ->call('callSchemaComponentMethod', 'form.gallery', 'addMediaLibraryItems', ['ids' => [$public->getKey(), $private->getKey(), $document->getKey(), 999999]])
+            ->assertSet('data.gallery', [['media_id' => (string) $public->getKey()]]);
+    }
+
+    public function test_floor_plan_picker_accepts_public_images_and_pdf_documents_only(): void
+    {
+        $public = Media::factory()->public()->create();
+        $private = Media::factory()->create();
+        $document = Media::factory()->public()->document()->create();
+        $privateDocument = Media::factory()->document()->create();
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(CreateProject::class)
+            ->fillForm($this->basePayload())
+            ->call('callSchemaComponentMethod', 'form.floor_plans', 'addMediaLibraryItems', ['ids' => [$public->getKey(), $private->getKey(), $document->getKey(), $privateDocument->getKey(), 999999]])
+            ->assertSet('data.floor_plans', [
+                ['media_id' => (string) $public->getKey()],
+                ['media_id' => (string) $document->getKey()],
+            ]);
     }
 
     public function test_document_pickers_accept_only_public_pdf_documents(): void

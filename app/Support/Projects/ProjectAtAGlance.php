@@ -31,7 +31,7 @@ final class ProjectAtAGlance
         $rows = [
             'Type' => $project->category?->name,
             'Present Status' => $project->project_status->label(),
-            'Total Units' => $project->total_units !== null ? (string) $project->total_units : null,
+            'Total units' => $project->total_units !== null ? (string) $project->total_units : null,
             'Unit Size' => self::specificationValue($specifications, 'Unit size'),
             'Floors' => $project->floor_label
                 ?? ($project->floor_count !== null ? (string) $project->floor_count : null),
@@ -79,6 +79,10 @@ final class ProjectAtAGlance
             return null;
         }
 
+        if ($project->land_area_unit->value === 'katha') {
+            return null;
+        }
+
         $value = (float) $project->land_area_value;
 
         $katha = match ($project->land_area_unit->value) {
@@ -96,6 +100,6 @@ final class ProjectAtAGlance
 
         return $project->land_area_unit->value === 'katha'
             ? $formatted.' Katha'
-            : $formatted.' Katha (approx.)';
+            : $formatted.' katha (approx.)';
     }
 }

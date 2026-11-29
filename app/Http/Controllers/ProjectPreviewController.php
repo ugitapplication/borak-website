@@ -7,7 +7,10 @@ use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
 use App\Support\Projects\ProjectAtAGlance;
+use App\Support\Projects\ProjectLandmarks;
+use App\Support\Projects\ProjectPaymentPlan;
 use App\Support\Projects\ProjectSpecifications;
+use App\Support\Projects\ProjectUnitTypes;
 use App\Support\Seo\SeoService;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Response;
@@ -41,6 +44,7 @@ class ProjectPreviewController extends Controller
         $cover = $this->publicImages(collect([$project->coverReference]))->first();
         $gallery = $this->publicImages($project->galleryReferences);
         $floorPlans = $this->publicImages($project->floorPlanReferences);
+        $floorPlanDocuments = $this->publicPdfs($project->floorPlanReferences);
         $brochures = $this->publicPdfs($project->brochureReferences);
         $documents = $this->publicPdfs($project->documentReferences);
 
@@ -67,13 +71,18 @@ class ProjectPreviewController extends Controller
             'cover' => $cover,
             'gallery' => $gallery,
             'floorPlans' => $floorPlans,
+            'floorPlanDocuments' => $floorPlanDocuments,
             'brochures' => $brochures,
             'documents' => $documents,
             'amenities' => $project->amenities,
             'atAGlance' => ProjectAtAGlance::forProject($project),
             'specifications' => ProjectSpecifications::forDisplay($project->specifications),
+            'paymentPlan' => ProjectPaymentPlan::forDisplay($project->payment_plan),
+            'unitTypes' => ProjectUnitTypes::withPlanMedia(ProjectUnitTypes::forDisplay($project->unit_types)),
+            'landmarks' => ProjectLandmarks::forDisplay($project->landmarks),
             'relatedProjects' => $relatedProjects,
             'report' => $report,
+            'heroOverlay' => $cover !== null,
             'seo' => $seo->forProject($project, $cover)->toArray(),
         ], 200, $headers);
     }

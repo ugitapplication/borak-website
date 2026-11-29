@@ -58,12 +58,12 @@ final class ProjectMediaPickerField extends Field
             'hint' => 'Drag cards to reorder. New uploads are appended after these images.',
         ],
         Project::MEDIA_FIELD_FLOOR_PLANS => [
-            'kind' => 'image',
+            'kind' => 'mixed',
             'shape' => 'rows',
             'upload_field' => 'floor_plan_uploads',
             'library_label' => 'Add floor plans from Media Library',
-            'empty' => 'No floor plans yet. Upload some above, or add existing public images.',
-            'hint' => 'Drag cards to reorder. New uploads are appended after these images.',
+            'empty' => 'No floor plans yet. Upload some above, or add existing public images or PDF documents.',
+            'hint' => 'Drag cards to reorder. Images appear in the page gallery; a PDF opens from the Floor Plans button.',
         ],
         Project::MEDIA_FIELD_BROCHURES => [
             'kind' => 'document',
@@ -206,6 +206,7 @@ final class ProjectMediaPickerField extends Field
                 $cards[] = [
                     'id' => (string) $id,
                     'missing' => true,
+                    'is_document' => false,
                     'title' => 'Media #'.$id,
                     'message' => 'This media is no longer available. Remove it from the project.',
                     'thumb' => null,
@@ -222,9 +223,10 @@ final class ProjectMediaPickerField extends Field
             $cards[] = [
                 'id' => (string) $item->getKey(),
                 'missing' => false,
+                'is_document' => ! $item->isImage(),
                 'title' => $item->title ?: $item->original_name,
-                'thumb' => $this->getKind() === 'image' ? $resolver->absoluteUrl($item, 'thumb') : null,
-                'original' => $this->getKind() === 'image' ? $resolver->absoluteUrl($item) : null,
+                'thumb' => $item->isImage() ? $resolver->absoluteUrl($item, 'thumb') : null,
+                'original' => $item->isImage() ? $resolver->absoluteUrl($item) : null,
                 'url' => route('media.file', $item),
                 'dimensions' => ($item->width && $item->height) ? $item->width.' × '.$item->height : null,
                 'size' => $item->formattedSize(),
@@ -312,7 +314,7 @@ final class ProjectMediaPickerField extends Field
         if ($eligible === []) {
             Notification::make()
                 ->title('No items were added')
-                ->body('Only public '.($this->getKind() === 'image' ? 'images' : 'PDF documents').' from the Media Library can be attached to this project.')
+                ->body('Only public '.$this->eligibleLabel().' from the Media Library can be attached to this project.')
                 ->warning()
                 ->send();
 
@@ -336,7 +338,7 @@ final class ProjectMediaPickerField extends Field
         if ($rejected > 0) {
             Notification::make()
                 ->title($rejected.' item'.($rejected === 1 ? '' : 's').' not added')
-                ->body('Only public '.($this->getKind() === 'image' ? 'images' : 'PDF documents').' can be attached to this project.')
+                ->body('Only public '.$this->eligibleLabel().' can be attached to this project.')
                 ->warning()
                 ->send();
         }
@@ -453,8 +455,27 @@ final class ProjectMediaPickerField extends Field
             return $query->where('category', Media::CATEGORY_IMAGE);
         }
 
+        if ($this->getKind() === 'mixed') {
+            return $query->where(function (Builder $query): void {
+                $query->where('category', Media::CATEGORY_IMAGE)
+                    ->orWhere(function (Builder $query): void {
+                        $query->where('category', Media::CATEGORY_DOCUMENT)
+                            ->where('mime_type', 'application/pdf');
+                    });
+            });
+        }
+
         return $query->where('category', Media::CATEGORY_DOCUMENT)
             ->where('mime_type', 'application/pdf');
+    }
+
+    private function eligibleLabel(): string
+    {
+        return match ($this->getKind()) {
+            'image' => 'images',
+            'mixed' => 'images or PDF documents',
+            default => 'PDF documents',
+        };
     }
 
     /**

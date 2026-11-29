@@ -14,8 +14,11 @@ use App\Models\ProjectProgressHistory;
 use App\Models\ProjectWorkItem;
 use App\Models\User;
 use App\Support\Permissions;
+use App\Support\Projects\ProjectLandmarks;
 use App\Support\Projects\ProjectMediaReferenceExtractor;
+use App\Support\Projects\ProjectPaymentPlan;
 use App\Support\Projects\ProjectSpecifications;
+use App\Support\Projects\ProjectUnitTypes;
 use App\Support\Publishing\PublicationRecorder;
 use App\Support\Publishing\PublicationSchedule;
 use Carbon\CarbonImmutable;
@@ -123,6 +126,10 @@ trait PreparesProjectData
     protected function normalizeProjectInformation(array $data): array
     {
         $data['specifications'] = ProjectSpecifications::normalize($data['specifications'] ?? null);
+        $data['payment_plan'] = ProjectPaymentPlan::normalize($data['payment_plan'] ?? null);
+        $data['unit_types'] = ProjectUnitTypes::normalize($data['unit_types'] ?? null);
+        $data['landmarks'] = ProjectLandmarks::normalize($data['landmarks'] ?? null);
+        $data['video_url'] = filled($data['video_url'] ?? null) ? trim((string) $data['video_url']) : null;
 
         $this->guardCompletionDates($data);
 
