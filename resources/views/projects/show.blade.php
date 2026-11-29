@@ -255,7 +255,7 @@
         </div>
     @endif
 
-    <nav aria-label="On this page" class="sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur">
+    <nav aria-label="On this page" class="sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <div class="site-container no-scrollbar flex gap-1 overflow-x-auto py-2">
             @foreach ($navItems as $item)
                 <a
@@ -274,7 +274,7 @@
             <div class="min-w-0">
                 @if ($hasOverview)
                     <section id="overview" aria-labelledby="project-overview-heading" class="scroll-mt-36" data-reveal>
-                        <h2 id="project-overview-heading" class="font-serif text-3xl font-normal">Project overview</h2>
+                        <h2 data-reveal="blur" id="project-overview-heading" class="font-serif text-3xl font-normal">Project overview</h2>
 
                         @if (filled($project->short_description))
                             <p class="mt-5 max-w-3xl text-lg leading-8 text-ink-soft">{{ $project->short_description }}</p>
@@ -290,7 +290,7 @@
 
                 @if ($atAGlance !== [])
                     <section @unless ($hasOverview) id="overview" @endunless aria-labelledby="project-glance-heading" class="{{ $hasOverview ? 'mt-14' : '' }} scroll-mt-36" data-reveal>
-                        <h2 id="project-glance-heading" class="font-serif text-3xl font-normal">At A Glance</h2>
+                        <h2 data-reveal="blur" id="project-glance-heading" class="font-serif text-3xl font-normal">At A Glance</h2>
 
                         <dl class="mt-7 grid grid-cols-2 border-t border-l border-line lg:grid-cols-3">
                             @foreach ($atAGlance as $row)
@@ -305,7 +305,7 @@
 
                 @if ($moreFacts !== [])
                     <section aria-labelledby="project-details-heading" class="mt-14" data-reveal>
-                        <h2 id="project-details-heading" class="font-serif text-3xl font-normal">More details</h2>
+                        <h2 data-reveal="blur" id="project-details-heading" class="font-serif text-3xl font-normal">More details</h2>
 
                         <dl class="mt-7 grid grid-cols-2 border-t border-l border-line lg:grid-cols-3">
                             @foreach ($moreFacts as $label => $value)
@@ -321,7 +321,7 @@
 
                 @if ($unitTypes !== [])
                     <section id="unit-types" aria-labelledby="project-unit-types-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <h2 id="project-unit-types-heading" class="font-serif text-3xl font-normal">Unit types</h2>
+                        <h2 data-reveal="blur" id="project-unit-types-heading" class="font-serif text-3xl font-normal">Unit types</h2>
                         <p class="mt-3 max-w-2xl text-[15px] leading-7 text-ink-soft">Choose the layout that fits your family — every type can be seen in person on a site visit.</p>
 
                         <div data-unit-tabs>
@@ -418,7 +418,7 @@
                 @if ($paymentPlan !== [])
                     <section id="payment-plan" aria-labelledby="project-payment-heading" class="mt-14 scroll-mt-36" data-reveal>
                         <div class="bg-surface-dark p-6 text-on-dark sm:p-8">
-                            <h2 id="project-payment-heading" class="font-serif text-3xl font-normal">Payment plan</h2>
+                            <h2 data-reveal="blur" id="project-payment-heading" class="font-serif text-3xl font-normal">Payment plan</h2>
                             <p class="mt-3 max-w-2xl text-[15px] leading-7 text-on-dark-muted">Pay as the building rises. The sales team confirms the exact schedule for your unit before booking.</p>
 
                             @php($allPercents = collect($paymentPlan)->every(fn ($stage) => $stage['percent'] !== null))
@@ -450,7 +450,7 @@
 
                 @if ($specifications !== [])
                     <section id="specifications" aria-labelledby="project-specifications-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <h2 id="project-specifications-heading" class="font-serif text-3xl font-normal">Specifications</h2>
+                        <h2 data-reveal="blur" id="project-specifications-heading" class="font-serif text-3xl font-normal">Specifications</h2>
 
                         <div class="mt-8 grid gap-10 sm:grid-cols-2">
                             @foreach ($specifications as $group)
@@ -475,7 +475,7 @@
 
                 @if ($amenities->isNotEmpty())
                     <section id="amenities" aria-labelledby="project-amenities-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <h2 id="project-amenities-heading" class="font-serif text-3xl font-normal">Amenities</h2>
+                        <h2 data-reveal="blur" id="project-amenities-heading" class="font-serif text-3xl font-normal">Amenities</h2>
 
                         <ul class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
                             @foreach ($amenities as $amenity)
@@ -521,7 +521,7 @@
                 @if ($gallery->isNotEmpty() || $standalonePlans->isNotEmpty())
                     <section id="gallery" aria-labelledby="project-gallery-heading" class="mt-14 scroll-mt-36" data-reveal>
                         <div class="flex items-end justify-between gap-4">
-                            <h2 id="project-gallery-heading" class="font-serif text-3xl font-normal">Gallery</h2>
+                            <h2 data-reveal="blur" id="project-gallery-heading" class="font-serif text-3xl font-normal">Gallery</h2>
 
                             @if ($gallery->count() > 1)
                                 <p class="text-sm text-muted tabular-nums sm:hidden"><span data-gallery-counter>1</span> / {{ $gallery->count() }}</p>
@@ -605,7 +605,7 @@
 
                 @if ($report !== null)
                     <section id="progress" aria-labelledby="project-progress-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <h2 id="project-progress-heading" class="font-serif text-3xl font-normal">Construction progress</h2>
+                        <h2 data-reveal="blur" id="project-progress-heading" class="font-serif text-3xl font-normal">Construction progress</h2>
 
                         <div class="mt-7 border border-line bg-surface p-6 sm:p-7">
                             <x-project.progress-summary :report="$report" />
@@ -619,7 +619,7 @@
 
                 @if ($locationLines !== [])
                     <section id="location" aria-labelledby="project-location-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <h2 id="project-location-heading" class="font-serif text-3xl font-normal">Location</h2>
+                        <h2 data-reveal="blur" id="project-location-heading" class="font-serif text-3xl font-normal">Location</h2>
 
                         <div class="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
                             <div>
@@ -727,7 +727,7 @@
         @if ($relatedProjects->isNotEmpty())
             <section aria-labelledby="related-projects-heading" class="mt-16 border-t border-line pt-12">
                 <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-                    <h2 id="related-projects-heading" class="font-serif text-3xl font-normal">Related projects</h2>
+                    <h2 data-reveal="blur" id="related-projects-heading" class="font-serif text-3xl font-normal">Related projects</h2>
                     <a
                         href="{{ $project->category ? route('projects.index', ['category' => $project->category->slug]) : route('projects.index') }}"
                         class="text-sm font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

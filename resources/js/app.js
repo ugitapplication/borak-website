@@ -40,6 +40,52 @@ window.addEventListener('scroll', refreshHeaderSolid, { passive: true });
 refreshHeaderSolid();
 
 /*
+ * Scroll-away header: past 200px, scrolling down slides the bar
+ * away and scrolling up brings it back, so reading gets the full
+ * screen without losing the way back to the navigation. It never
+ * hides while a mega menu or the menu overlay is open, and
+ * keyboard focus inside the header brings it back immediately.
+ * Reduced motion keeps the header permanently in place.
+ */
+let lastScrollY = window.scrollY;
+
+const setHeaderHidden = (hidden) => {
+    if (!header) {
+        return;
+    }
+
+    header.dataset.hidden = String(hidden);
+    document.documentElement.dataset.headerHidden = String(hidden);
+};
+
+const refreshHeaderHidden = () => {
+    if (!header || prefersReducedMotion) {
+        return;
+    }
+
+    const y = window.scrollY;
+    const blocked = openMegaKey !== null || document.body.dataset.menuOpen === 'true';
+    let hidden = header.dataset.hidden === 'true';
+
+    if (blocked || y <= 200) {
+        hidden = false;
+    } else if (y > lastScrollY + 4) {
+        hidden = true;
+    } else if (y < lastScrollY - 4) {
+        hidden = false;
+    }
+
+    setHeaderHidden(hidden);
+    lastScrollY = y;
+};
+
+window.addEventListener('scroll', refreshHeaderHidden, { passive: true });
+
+header?.addEventListener('focusin', () => {
+    setHeaderHidden(false);
+});
+
+/*
  * Desktop mega menus: hover intent (60ms to open, 140ms to close),
  * keyboard-operable triggers, Escape closes and returns focus.
  */

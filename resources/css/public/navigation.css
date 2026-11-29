@@ -63,6 +63,27 @@
     color: var(--color-ink);
     background-color: var(--color-surface);
     border-bottom: 1px solid var(--color-line);
+    transition: transform 450ms var(--ease-emphasized);
+}
+
+/*
+ * Scroll-away header: reading downward slides the bar out of the
+ * way, any upward scroll brings it straight back (app.js drives
+ * data-hidden). The sticky variant keeps its layout box, so the
+ * page never jumps; the fixed overlay variant simply leaves the
+ * viewport. Bars stuck under the header (project anchor nav, the
+ * listing filter bar) move up into the freed space in step.
+ */
+.site-header[data-hidden='true'] {
+    transform: translateY(-100%);
+}
+
+.sticky-under-header {
+    transition: top 450ms var(--ease-emphasized);
+}
+
+html[data-header-hidden='true'] .sticky-under-header {
+    top: 0;
 }
 
 .site-header--sticky {
@@ -83,7 +104,8 @@
         background-color 500ms var(--ease-emphasized),
         color 500ms var(--ease-emphasized),
         border-color 500ms var(--ease-emphasized),
-        box-shadow 500ms var(--ease-emphasized);
+        box-shadow 500ms var(--ease-emphasized),
+        transform 450ms var(--ease-emphasized);
 }
 
 .site-header--overlay[data-solid='true'] {

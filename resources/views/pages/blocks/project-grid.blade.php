@@ -66,7 +66,7 @@
                             <p class="u-eyebrow">{{ $eyebrow }}</p>
                         @endif
                         @if ($heading !== '')
-                            <h2 class="mt-4 font-serif text-display font-normal text-balance text-ink">{{ $heading }}</h2>
+                            <h2 data-reveal="blur" class="mt-4 font-serif text-display font-normal text-balance text-ink">{{ $heading }}</h2>
                         @endif
                     </div>
 

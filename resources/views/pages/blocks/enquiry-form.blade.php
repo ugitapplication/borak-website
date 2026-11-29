@@ -61,7 +61,7 @@
                     <p class="u-eyebrow u-eyebrow--on-dark">{{ $config['eyebrow'] }}</p>
                 @endif
 
-                <h2 class="mt-4 font-serif text-display font-normal text-balance">
+                <h2 data-reveal="blur" class="mt-4 font-serif text-display font-normal text-balance">
                     {{ $config['heading'] }}
                 </h2>
 
