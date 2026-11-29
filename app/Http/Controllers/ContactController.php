@@ -24,17 +24,23 @@ class ContactController extends Controller
     {
         $faqs = ContactFaqs::items($settings);
 
+        // The hero carries the brand's head-office photograph — the
+        // same Borak Mehnur image the About page opens with. When it
+        // is not in the library the hero falls back to deep navy.
+        $heroImage = Media::query()
+            ->where('title', 'About — Borak Mehnur')
+            ->where('category', Media::CATEGORY_IMAGE)
+            ->where('visibility', Media::VISIBILITY_PUBLIC)
+            ->first();
+
         return view('pages.contact', [
             'settings' => $settings,
             'offices' => $settings->offices(),
-            // The hero carries the brand's head-office photograph — the
-            // same Borak Mehnur image the About page opens with. When it
-            // is not in the library the hero falls back to deep navy.
-            'heroImage' => Media::query()
-                ->where('title', 'About — Borak Mehnur')
-                ->where('category', Media::CATEGORY_IMAGE)
-                ->where('visibility', Media::VISIBILITY_PUBLIC)
-                ->first(),
+            'heroImage' => $heroImage,
+            // With the photograph in place the page opens like the
+            // About page: the header overlays the hero and the utility
+            // strip steps aside. Without it the solid header stays.
+            'heroOverlay' => $heroImage !== null,
             'faqs' => $faqs,
             'whatsappUrl' => $settings->whatsappUrl('Hello '.$settings->companyName().', I have an enquiry.'),
             'enquiryProject' => null,

@@ -57,7 +57,10 @@
         @endif
 
         <div class="site-container relative">
-            <div class="max-w-3xl py-14 md:py-24" data-reveal>
+            {{-- With the photograph the header overlays the hero, so
+                 the content clears the fixed header; without it the
+                 solid sticky header takes that space itself. --}}
+            <div class="max-w-3xl {{ $heroImage !== null ? 'pt-32 pb-14 md:pt-40 md:pb-24' : 'py-14 md:py-24' }}" data-reveal>
                 <x-ui.breadcrumb class="breadcrumb--on-dark" :items="[['label' => 'Home', 'url' => url('/')], ['label' => 'Contact']]" />
 
                 <h1 class="mt-7 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl lg:text-7xl">Talk to us</h1>
@@ -179,7 +182,8 @@
                             <p class="text-[11px] font-semibold tracking-[0.22em] text-on-dark-muted uppercase">Follow us</p>
                             <ul class="mt-4 flex flex-wrap gap-2.5">
                                 @foreach ($social as $link)
-                                    <li><x-site.social-icon :label="$link['label']" :url="$link['url']" variant="light" /></li>
+                                    {{-- The variant names the surface, not the glyph: "dark" is a dark surface, which draws the white glyph the menu overlay uses. --}}
+                                    <li><x-site.social-icon :label="$link['label']" :url="$link['url']" variant="dark" /></li>
                                 @endforeach
                             </ul>
                         </div>
