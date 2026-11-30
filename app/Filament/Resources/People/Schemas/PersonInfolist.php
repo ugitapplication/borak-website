@@ -46,7 +46,7 @@ class PersonInfolist
                             ->placeholder('No message'),
                         ImageEntry::make('photo')
                             ->label('Portrait')
-                            ->getStateUsing(fn (Person $record): ?string => $record->photoUrl('thumb'))
+                            ->getStateUsing(fn (Person $record): ?string => $record->photoUrl('thumb', absolute: true))
                             ->columnSpanFull(),
                         TextEntry::make('creator.name')
                             ->label('Created by')

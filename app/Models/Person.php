@@ -188,8 +188,11 @@ class Person extends Model
 
     /**
      * Public photo URL, resolved only for a public image from the library.
+     * Filament's image components treat a root-relative state as a
+     * filesystem path and report the file as missing, so admin views pass
+     * $absolute: true; public <img> tags use the root-relative form.
      */
-    public function photoUrl(string $variant = 'medium'): ?string
+    public function photoUrl(string $variant = 'medium', bool $absolute = false): ?string
     {
         $media = $this->photo;
 
@@ -197,7 +200,11 @@ class Person extends Model
             return null;
         }
 
-        return app(MediaUrlResolver::class)->url($media, $variant);
+        $resolver = app(MediaUrlResolver::class);
+
+        return $absolute
+            ? $resolver->absoluteUrl($media, $variant)
+            : $resolver->url($media, $variant);
     }
 
     public function photoAltText(): string

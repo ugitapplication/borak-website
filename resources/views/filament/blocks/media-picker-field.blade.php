@@ -4,6 +4,7 @@
     $canUpload = $field->canUpload();
 @endphp
 
+<?php ob_start(); ?>
 <div class="mpick" x-data="{
     open: false,
     tab: 'library',
@@ -205,3 +206,4 @@
         </div>
     </div>
 </div>
+<?php echo $field->wrapEmbeddedHtml(ob_get_clean()); ?>
