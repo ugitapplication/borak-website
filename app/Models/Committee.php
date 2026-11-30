@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\CommitteeType;
 use App\Enums\PublicationStatus;
 use Database\Factories\CommitteeFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,7 +32,7 @@ class Committee extends Model
     protected $fillable = [
         'name',
         'slug',
-        'type',
+        'committee_type_id',
         'charter',
         'chair_person_id',
         'display_order',
@@ -51,7 +50,7 @@ class Committee extends Model
     protected function casts(): array
     {
         return [
-            'type' => CommitteeType::class,
+            'committee_type_id' => 'integer',
             'display_order' => 'integer',
             'publication_status' => PublicationStatus::class,
             'published_at' => 'datetime',
@@ -100,6 +99,16 @@ class Committee extends Model
     public function chair(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'chair_person_id');
+    }
+
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(CommitteeType::class, 'committee_type_id');
+    }
+
+    public function typeLabel(): string
+    {
+        return $this->type?->name ?? 'Committee';
     }
 
     public function creator(): BelongsTo

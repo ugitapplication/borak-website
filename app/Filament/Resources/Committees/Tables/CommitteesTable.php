@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Committees\Tables;
 
-use App\Enums\CommitteeType;
 use App\Enums\PublicationStatus;
 use App\Models\Committee;
 use App\Models\User;
@@ -36,9 +35,10 @@ class CommitteesTable
                     ->searchable()
                     ->sortable()
                     ->wrap(),
-                TextColumn::make('type')
+                TextColumn::make('type.name')
+                    ->label('Type')
                     ->badge()
-                    ->formatStateUsing(fn (CommitteeType $state): string => $state->label())
+                    ->placeholder('No type')
                     ->sortable(),
                 TextColumn::make('chair.name')
                     ->label('Chair')
@@ -69,9 +69,9 @@ class CommitteesTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('type')
+                SelectFilter::make('committee_type_id')
                     ->label('Committee type')
-                    ->options(CommitteeType::options()),
+                    ->relationship('type', 'name'),
                 SelectFilter::make('publication_status')
                     ->label('Publication')
                     ->options(PublicationStatus::options()),

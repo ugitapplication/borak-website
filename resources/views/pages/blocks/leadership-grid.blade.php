@@ -17,14 +17,14 @@
     button — the feature never promises text that is not there.
 --}}
 @php
-    use App\Enums\LeadershipType;
+    use App\Models\LeadershipGroup;
     use App\Models\Person;
 
-    $query = Person::query()->published()->ordered()->with('photo');
+    $query = Person::query()->published()->ordered()->with(['photo', 'group']);
     $type = (string) ($config['type'] ?? 'all');
 
-    if ($type !== 'all' && in_array($type, LeadershipType::values(), true)) {
-        $query->where('leadership_type', $type);
+    if ($type !== 'all' && LeadershipGroup::query()->where('slug', $type)->exists()) {
+        $query->whereHas('group', fn ($group) => $group->where('slug', $type));
     }
 
     $people = $query->limit(max(1, min(12, (int) $config['limit'])))->get();

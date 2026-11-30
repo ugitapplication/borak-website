@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
+use App\Models\LeadershipGroup;
 use App\Models\Person;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -22,7 +22,8 @@ class PersonFactory extends Factory
         return [
             'name' => fake()->name(),
             'position_title' => 'Director',
-            'leadership_type' => LeadershipType::Board,
+            'leadership_group_id' => LeadershipGroup::query()->board()->first()?->getKey()
+                ?? LeadershipGroup::factory()->board()->create()->getKey(),
             'bio' => fake()->paragraph(),
             'photo_media_id' => null,
             'display_order' => fake()->numberBetween(0, 20),
@@ -50,7 +51,8 @@ class PersonFactory extends Factory
     public function board(): static
     {
         return $this->state(fn (): array => [
-            'leadership_type' => LeadershipType::Board,
+            'leadership_group_id' => LeadershipGroup::query()->board()->first()?->getKey()
+                ?? LeadershipGroup::factory()->board()->create()->getKey(),
             'position_title' => 'Director',
         ]);
     }
@@ -58,7 +60,8 @@ class PersonFactory extends Factory
     public function executive(): static
     {
         return $this->state(fn (): array => [
-            'leadership_type' => LeadershipType::Executive,
+            'leadership_group_id' => LeadershipGroup::query()->where('slug', 'executive')->first()?->getKey()
+                ?? LeadershipGroup::factory()->executive()->create()->getKey(),
             'position_title' => 'General Manager',
         ]);
     }

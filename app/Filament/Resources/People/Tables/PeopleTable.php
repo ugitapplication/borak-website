@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\People\Tables;
 
-use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\People\PersonResource;
 use App\Models\Person;
@@ -39,15 +38,11 @@ class PeopleTable
                     ->label('Position')
                     ->searchable()
                     ->wrap(),
-                TextColumn::make('leadership_type')
+                TextColumn::make('group.name')
                     ->label('Group')
                     ->badge()
-                    ->formatStateUsing(fn (LeadershipType $state): string => $state->shortLabel())
-                    ->color(fn (LeadershipType $state): string => match ($state) {
-                        LeadershipType::Board => 'info',
-                        LeadershipType::Executive => 'success',
-                        LeadershipType::Advisor => 'gray',
-                    })
+                    ->color(fn (Person $record): string => $record->group?->is_board ? 'info' : 'gray')
+                    ->placeholder('No group')
                     ->sortable(),
                 TextColumn::make('publication_status')
                     ->label('Publication')
@@ -75,9 +70,9 @@ class PeopleTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('leadership_type')
+                SelectFilter::make('leadership_group_id')
                     ->label('Group')
-                    ->options(LeadershipType::options()),
+                    ->relationship('group', 'name'),
                 SelectFilter::make('publication_status')
                     ->label('Publication')
                     ->options(PublicationStatus::options()),

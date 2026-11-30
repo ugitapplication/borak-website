@@ -31,7 +31,7 @@
                     @foreach ($committees as $committee)
                         <article class="card card--padded card--interactive">
                             <div class="card__body">
-                                <p class="card__meta">{{ $committee->type->label() }}</p>
+                                <p class="card__meta">{{ $committee->typeLabel() }}</p>
                                 <h2 class="card__title"><a href="{{ route('governance.committees.show', ['slug' => $committee->slug]) }}">{{ $committee->name }}</a></h2>
                                 @if (filled($committee->charter))
                                     <p class="card__text">{{ \Illuminate\Support\Str::limit($committee->charter, 160) }}</p>

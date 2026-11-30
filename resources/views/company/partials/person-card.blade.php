@@ -20,7 +20,7 @@
     </div>
 
     <div class="person-card__body">
-        <p class="person-card__group">{{ $person->leadership_type->shortLabel() }}</p>
+        <p class="person-card__group">{{ $person->typeLabel() }}</p>
         <h3 class="person-card__name">{{ $person->name }}</h3>
         <p class="person-card__role">{{ $person->position_title }}</p>
 

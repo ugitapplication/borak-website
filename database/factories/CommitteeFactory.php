@@ -2,9 +2,9 @@
 
 namespace Database\Factories;
 
-use App\Enums\CommitteeType;
 use App\Enums\PublicationStatus;
 use App\Models\Committee;
+use App\Models\CommitteeType;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -25,7 +25,8 @@ class CommitteeFactory extends Factory
         return [
             'name' => Str::headline($name).' Committee',
             'slug' => Str::slug($name).'-committee-'.fake()->unique()->numberBetween(1000, 9999),
-            'type' => CommitteeType::Audit,
+            'committee_type_id' => CommitteeType::query()->where('slug', 'audit')->first()?->getKey()
+                ?? CommitteeType::factory()->audit()->create()->getKey(),
             'charter' => fake()->paragraph(),
             'chair_person_id' => null,
             'display_order' => fake()->numberBetween(0, 20),

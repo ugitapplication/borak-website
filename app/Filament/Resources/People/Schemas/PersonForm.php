@@ -2,10 +2,11 @@
 
 namespace App\Filament\Resources\People\Schemas;
 
-use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
 use App\Filament\Schemas\PublicationPanel;
+use App\Models\LeadershipGroup;
 use App\Models\Media;
+use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
 use Filament\Forms\Components\Select;
@@ -38,12 +39,13 @@ class PersonForm
                             ->required()
                             ->maxLength(150)
                             ->helperText('The public role, for example “Chairman” or “Director”.'),
-                        Select::make('leadership_type')
+                        Select::make('leadership_group_id')
                             ->label('Leadership group')
-                            ->options(LeadershipType::options())
-                            ->default(LeadershipType::Board->value)
+                            ->options(fn (?Person $record): array => self::groupOptions($record))
+                            ->default(fn (): ?int => LeadershipGroup::board()?->getKey())
                             ->required()
-                            ->native(false),
+                            ->native(false)
+                            ->helperText('Groups are managed under Content → Leadership Groups. Renaming a group updates every page that shows it.'),
                         TextInput::make('display_order')
                             ->label('Display order')
                             ->numeric()
@@ -111,6 +113,27 @@ class PersonForm
                                 : 'You can save drafts. A user with publish permission must publish the record.'),
                     ]),
             ]);
+    }
+
+    /**
+     * Groups offered for selection: active ones only, plus the record's
+     * own (possibly inactive) group when editing.
+     *
+     * @return array<int, string>
+     */
+    private static function groupOptions(?Person $record): array
+    {
+        return LeadershipGroup::query()
+            ->where(function (Builder $query) use ($record): void {
+                $query->active();
+
+                if ($record?->exists && $record->leadership_group_id) {
+                    $query->orWhere('id', $record->leadership_group_id);
+                }
+            })
+            ->ordered()
+            ->pluck('name', 'id')
+            ->all();
     }
 
     /**

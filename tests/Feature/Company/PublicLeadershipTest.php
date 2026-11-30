@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Company;
 
-use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
+use App\Models\LeadershipGroup;
 use App\Models\Media;
 use App\Models\Person;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,7 +29,7 @@ class PublicLeadershipTest extends TestCase
         ]);
         Person::factory()->published()->create([
             'name' => 'Advisor Person',
-            'leadership_type' => LeadershipType::Advisor,
+            'leadership_group_id' => LeadershipGroup::where('slug', 'advisor')->firstOrFail()->getKey(),
             'display_order' => 1,
         ]);
 

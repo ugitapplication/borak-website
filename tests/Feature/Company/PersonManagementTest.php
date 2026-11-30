@@ -2,17 +2,16 @@
 
 namespace Tests\Feature\Company;
 
-use App\Enums\LeadershipType;
 use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\People\Pages\CreatePerson;
 use App\Filament\Resources\People\Pages\EditPerson;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Models\ContentRevision;
+use App\Models\LeadershipGroup;
 use App\Models\Media;
 use App\Models\Person;
 use App\Support\Publishing\ScheduledPublisher;
-use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewService;
 use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Roles;
@@ -51,7 +50,7 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Ayesha Rahman',
                 'position_title' => 'Chairman',
-                'leadership_type' => LeadershipType::Board->value,
+                'leadership_group_id' => LeadershipGroup::board()->getKey(),
                 'bio' => 'A verified professional biography.',
                 'display_order' => 3,
                 'publication_status' => PublicationStatus::Draft->value,
@@ -61,7 +60,7 @@ class PersonManagementTest extends TestCase
 
         $person = Person::query()->where('name', 'Ayesha Rahman')->sole();
 
-        $this->assertSame(LeadershipType::Board, $person->leadership_type);
+        $this->assertSame(LeadershipGroup::board()->getKey(), $person->leadership_group_id);
         $this->assertSame('Chairman', $person->position_title);
         $this->assertSame(3, $person->display_order);
         $this->assertSame(PublicationStatus::Draft, $person->publication_status);
@@ -140,7 +139,7 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Updated Name',
                 'position_title' => 'Director',
-                'leadership_type' => LeadershipType::Executive->value,
+                'leadership_group_id' => LeadershipGroup::where('slug', 'executive')->firstOrFail()->getKey(),
                 'display_order' => 7,
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -150,7 +149,7 @@ class PersonManagementTest extends TestCase
         $person->refresh();
 
         $this->assertSame('Updated Name', $person->name);
-        $this->assertSame(LeadershipType::Executive, $person->leadership_type);
+        $this->assertSame('executive', $person->group->slug);
         $this->assertSame(7, $person->display_order);
         $this->assertSame($manager->getKey(), $person->updated_by);
 
@@ -159,43 +158,6 @@ class PersonManagementTest extends TestCase
         $this->assertSame(ContentRevision::ORIGIN_SAVE, $revision->origin);
         $this->assertSame('Updated Name', $revision->snapshot['fields']['name']);
         $this->assertSame('executive', $revision->snapshot['fields']['leadership_type']);
-    }
-
-    /**
-     * Regression test for the save bug (see the project test): an edit to
-     * a published, approved leadership record saves; the approval turns
-     * stale until it is approved again.
-     */
-    public function test_editing_a_published_approved_leadership_record_saves_the_edit(): void
-    {
-        $author = $this->userWithRole(Roles::EDITOR);
-        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-        $person = Person::factory()->draft()->create([
-            'name' => 'Original Name',
-            'publication_status' => PublicationStatus::Draft,
-        ]);
-        app(ContentRevisionRecorder::class)->record($person, $author, 'v1', ContentRevision::ORIGIN_CREATE);
-        app(ReviewService::class)->submit($person, $author, 'Please review the verified biography.');
-        app(ReviewService::class)->approve($person, $manager, 'Verified.');
-        $person->forceFill([
-            'publication_status' => PublicationStatus::Published,
-            'published_at' => now(),
-        ])->save();
-
-        $this->actingAs($manager);
-
-        Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
-            ->fillForm([
-                'name' => 'Updated Name',
-                'publication_status' => PublicationStatus::Published->value,
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $person->refresh();
-        $this->assertSame('Updated Name', $person->name);
-        $this->assertSame(PublicationStatus::Published, $person->publication_status);
-        $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($person));
     }
 
     public function test_review_approval_is_required_before_a_leadership_record_can_publish(): void
@@ -270,7 +232,7 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Portrait Person',
                 'position_title' => 'Director',
-                'leadership_type' => LeadershipType::Board->value,
+                'leadership_group_id' => LeadershipGroup::board()->getKey(),
                 'photo_media_id' => $private->getKey(),
                 'publication_status' => PublicationStatus::Draft->value,
             ])

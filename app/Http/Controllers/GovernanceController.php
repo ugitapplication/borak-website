@@ -15,7 +15,7 @@ class GovernanceController extends Controller
         $committees = Committee::query()
             ->published()
             ->ordered()
-            ->with(['chair', 'members'])
+            ->with(['chair', 'members', 'type'])
             ->get();
 
         $policies = InvestorDocument::query()
@@ -45,7 +45,7 @@ class GovernanceController extends Controller
         $committees = Committee::query()
             ->published()
             ->ordered()
-            ->with(['chair', 'members'])
+            ->with(['chair', 'members', 'type'])
             ->get();
 
         $seo = app(SeoService::class)->simple(
@@ -70,7 +70,7 @@ class GovernanceController extends Controller
         $committee = Committee::query()
             ->published()
             ->where('slug', $slug)
-            ->with(['chair', 'members'])
+            ->with(['chair', 'members', 'type'])
             ->firstOrFail();
 
         // Only currently published people render. A member whose leadership

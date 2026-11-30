@@ -2,14 +2,14 @@
 
 namespace App\Filament\Resources\Committees\Concerns;
 
-use App\Enums\CommitteeType;
-use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
 use App\Models\Committee;
+use App\Models\CommitteeType;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
 use App\Support\Reviews\MakerCheckerGate;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -42,17 +42,17 @@ trait PreparesCommitteeData
             ]);
         }
 
-        $type = CommitteeType::fromInput($data['type'] ?? null);
+        $typeId = $this->resolveTypeId($data['committee_type_id'] ?? null);
 
-        if ($type === null) {
+        if ($typeId === null) {
             throw ValidationException::withMessages([
-                'data.type' => 'Choose a committee type.',
+                'data.committee_type_id' => 'Choose a committee type.',
             ]);
         }
 
         $data['name'] = mb_substr($name, 0, 150);
         $data['slug'] = $this->normalizeSlug($data['slug'] ?? null, $data['name'], $original);
-        $data['type'] = $type->value;
+        $data['committee_type_id'] = $typeId;
         $data['charter'] = filled($data['charter'] ?? null)
             ? mb_substr(trim((string) $data['charter']), 0, 5000)
             : null;
@@ -119,7 +119,7 @@ trait PreparesCommitteeData
      */
     protected function contentChanged(array $data, Committee $original): bool
     {
-        $contentFields = ['name', 'slug', 'type', 'charter', 'display_order', 'chair_person_id'];
+        $contentFields = ['name', 'slug', 'committee_type_id', 'charter', 'display_order', 'chair_person_id'];
 
         foreach ($contentFields as $field) {
             if (($data[$field] ?? null) != $original->getAttribute($field)) {
@@ -223,7 +223,7 @@ trait PreparesCommitteeData
 
         $exists = Person::query()
             ->whereKey((int) $personId)
-            ->where('leadership_type', LeadershipType::Board->value)
+            ->whereHas('group', fn (Builder $group): Builder => $group->where('is_board', true))
             ->where('publication_status', PublicationStatus::Published->value)
             ->exists();
 
@@ -232,6 +232,22 @@ trait PreparesCommitteeData
                 $field => 'Choose a published board member.',
             ]);
         }
+    }
+
+    /**
+     * Resolve the submitted type to a real committee type id. Unlike the
+     * leadership group, a committee without a type is a validation error
+     * — there is no sensible default type.
+     */
+    private function resolveTypeId(mixed $typeId): ?int
+    {
+        $id = is_numeric($typeId) ? (int) $typeId : null;
+
+        if ($id === null) {
+            return null;
+        }
+
+        return CommitteeType::query()->whereKey($id)->exists() ? $id : null;
     }
 
     /**

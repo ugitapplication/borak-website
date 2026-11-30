@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\LeadershipType;
+use App\Models\LeadershipGroup;
 use App\Models\Person;
 use App\Support\Seo\SeoService;
 use Illuminate\Support\Collection;
@@ -15,21 +15,35 @@ class CompanyLeadershipController extends Controller
         $people = Person::query()
             ->published()
             ->ordered()
-            ->with('photo')
+            ->with(['photo', 'group'])
             ->get();
 
-        $grouped = $people
-            ->groupBy(fn (Person $person): string => $person->leadership_type instanceof LeadershipType
-                ? $person->leadership_type->value
-                : LeadershipType::Board->value);
-
-        $orderedGroups = collect(LeadershipType::cases())
-            ->map(fn (LeadershipType $type): array => [
-                'type' => $type,
-                'people' => $grouped->get($type->value, collect()),
-            ])
+        $orderedGroups = LeadershipGroup::query()
+            ->ordered()
+            ->get()
+            ->map(function (LeadershipGroup $group) use ($people): array {
+                return [
+                    'group' => $group,
+                    'people' => $people
+                        ->filter(fn (Person $person): bool => $person->effectiveGroup()?->getKey() === $group->getKey())
+                        ->values(),
+                ];
+            })
             ->filter(fn (array $group): bool => $group['people']->isNotEmpty())
             ->values();
+
+        // People with no group and no board group to fall back to still
+        // belong somewhere visible, under a plain heading.
+        $ungrouped = $people
+            ->filter(fn (Person $person): bool => $person->effectiveGroup() === null)
+            ->values();
+
+        if ($ungrouped->isNotEmpty()) {
+            $orderedGroups->push([
+                'group' => null,
+                'people' => $ungrouped,
+            ]);
+        }
 
         $collection = $seo->collectionPage(
             'Leadership',

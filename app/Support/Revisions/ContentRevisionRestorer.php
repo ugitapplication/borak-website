@@ -7,6 +7,7 @@ use App\Enums\PublicationStatus;
 use App\Models\Amenity;
 use App\Models\CompanyProfile;
 use App\Models\ContentRevision;
+use App\Models\LeadershipGroup;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
@@ -279,10 +280,15 @@ final class ContentRevisionRestorer
             $photoId = null;
         }
 
+        $groupSlug = $fields['leadership_type'] ?? null;
+        $groupId = is_string($groupSlug)
+            ? LeadershipGroup::query()->where('slug', $groupSlug)->value('id')
+            : null;
+
         $person->forceFill([
             'name' => $fields['name'] ?? $person->name,
             'position_title' => $fields['position_title'] ?? $person->position_title,
-            'leadership_type' => $fields['leadership_type'] ?? $person->leadership_type,
+            'leadership_group_id' => $groupId ?? $person->leadership_group_id,
             'bio' => $fields['bio'] ?? null,
             'display_order' => (int) ($fields['display_order'] ?? $person->display_order),
             'photo_media_id' => $photoId,

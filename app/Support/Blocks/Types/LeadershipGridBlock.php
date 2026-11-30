@@ -2,13 +2,14 @@
 
 namespace App\Support\Blocks\Types;
 
-use App\Enums\LeadershipType;
+use App\Models\LeadershipGroup;
 use App\Support\Blocks\Block;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /**
@@ -63,10 +64,39 @@ final class LeadershipGridBlock extends Block
             'eyebrow' => ['nullable', 'string', 'max:120'],
             'heading' => ['required', 'string', 'max:180'],
             'intro' => ['nullable', 'string', 'max:600'],
-            'type' => ['required', 'string', Rule::in(['all', ...LeadershipType::values()])],
+            'type' => ['required', 'string', Rule::in(['all', ...self::groupSlugs()])],
             'limit' => ['required', 'integer', 'min:1', 'max:12'],
             'show_link' => ['required', 'boolean'],
         ];
+    }
+
+    /**
+     * Slugs of the groups an editor may filter by. Read live so a group
+     * added in admin is selectable here without a deploy. When the table
+     * does not exist yet (a fresh install before migrations, or a
+     * contract test without a database) the block still validates and
+     * renders its default: all published people.
+     *
+     * @return array<int, string>
+     */
+    private static function groupSlugs(): array
+    {
+        if (! Schema::hasTable('leadership_groups')) {
+            return [];
+        }
+
+        return LeadershipGroup::query()->ordered()->pluck('slug')->all();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function groupOptions(): array
+    {
+        return ['all' => 'All published people'] + LeadershipGroup::query()
+            ->ordered()
+            ->pluck('name', 'slug')
+            ->all();
     }
 
     public function formSchema(): array
@@ -86,7 +116,9 @@ final class LeadershipGridBlock extends Block
                 ->columnSpanFull(),
             Select::make('type')
                 ->label('Leadership group')
-                ->options(['all' => 'All published people'] + LeadershipType::options())
+                ->options(fn (): array => Schema::hasTable('leadership_groups')
+                    ? self::groupOptions()
+                    : ['all' => 'All published people'])
                 ->default('all')
                 ->native(false)
                 ->required(),

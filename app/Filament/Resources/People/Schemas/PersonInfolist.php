@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\People\Schemas;
 
-use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
 use App\Models\Person;
 use Filament\Infolists\Components\ImageEntry;
@@ -21,10 +20,10 @@ class PersonInfolist
                         TextEntry::make('name'),
                         TextEntry::make('position_title')
                             ->label('Position'),
-                        TextEntry::make('leadership_type')
+                        TextEntry::make('group.name')
                             ->label('Group')
                             ->badge()
-                            ->formatStateUsing(fn (LeadershipType $state): string => $state->label()),
+                            ->placeholder('No group'),
                         TextEntry::make('publication_status')
                             ->label('Publication')
                             ->badge()
