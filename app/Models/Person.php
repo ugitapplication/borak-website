@@ -36,6 +36,7 @@ class Person extends Model
         'other_appointments',
         'quote',
         'message',
+        'message_document_media_id',
         'photo_media_id',
         'display_order',
         'appointed_on',
@@ -52,6 +53,7 @@ class Person extends Model
     {
         return [
             'leadership_group_id' => 'integer',
+            'message_document_media_id' => 'integer',
             'photo_media_id' => 'integer',
             'display_order' => 'integer',
             'appointed_on' => 'date',
@@ -103,6 +105,11 @@ class Person extends Model
     public function photo(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'photo_media_id');
+    }
+
+    public function messageDocument(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'message_document_media_id');
     }
 
     /**
@@ -230,6 +237,22 @@ class Person extends Model
         return $absolute
             ? $resolver->absoluteUrl($media, $variant)
             : $resolver->url($media, $variant);
+    }
+
+    /**
+     * Public URL of the attached message PDF, or null when no PDF is
+     * attached. Only a public PDF from the library qualifies — a
+     * private file or a non-PDF never produces a public link.
+     */
+    public function messageDocumentUrl(): ?string
+    {
+        $media = $this->messageDocument;
+
+        if (! $media instanceof Media || ! $media->isPublic() || ! $media->isDocument() || mb_strtolower((string) $media->extension) !== 'pdf') {
+            return null;
+        }
+
+        return app(MediaUrlResolver::class)->url($media, 'original');
     }
 
     public function photoAltText(): string

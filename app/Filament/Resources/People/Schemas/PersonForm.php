@@ -7,6 +7,7 @@ use App\Filament\Blocks\Components\MediaPickerField;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Filament\Schemas\PublicationPanel;
 use App\Models\LeadershipGroup;
+use App\Models\Media;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
@@ -22,6 +23,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Exists;
 
 class PersonForm
 {
@@ -97,6 +99,31 @@ class PersonForm
                             ->fileAttachments(false)
                             ->plugins([MediaImagePlugin::make()])
                             ->helperText('Formatted message in the leader’s own voice — separate from the biography. Shown on the director’s detail page and in the leadership messages section.')
+                            ->columnSpanFull(),
+                        Select::make('message_document_media_id')
+                            ->label('Message document (PDF)')
+                            ->relationship(
+                                name: 'messageDocument',
+                                titleAttribute: 'title',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query
+                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
+                            )
+                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => ($record->title ?: $record->original_name).' · PDF · '.$record->formattedSize())
+                            ->searchable()
+                            ->preload()
+                            ->native(false)
+                            ->nullable()
+                            ->exists(
+                                table: 'media',
+                                column: 'id',
+                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
+                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
+                                    ->where('extension', 'pdf')
+                                    ->whereNull('deleted_at'),
+                            )
+                            ->helperText('Optional. The full message as a PDF (for example, the annual-report extract). Only public PDFs are used; the button appears on the detail page only when a PDF is attached.')
                             ->columnSpanFull(),
                     ])
                     ->columns(2),

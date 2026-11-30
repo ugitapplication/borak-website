@@ -56,6 +56,7 @@ trait PreparesPersonData
         $data['message'] = $this->limitRichText($data['message'] ?? null, 10000, 'data.message');
 
         $this->assertPublicPhoto($data['photo_media_id'] ?? null);
+        $this->assertPublicMessageDocument($data['message_document_media_id'] ?? null);
         $this->guardPublicationTransition($actor, $data, $original);
 
         return $data;
@@ -140,6 +141,26 @@ trait PreparesPersonData
         if (! $exists) {
             throw ValidationException::withMessages([
                 'data.photo_media_id' => 'Choose a public image from the Media Library.',
+            ]);
+        }
+    }
+
+    private function assertPublicMessageDocument(mixed $documentId): void
+    {
+        if (blank($documentId)) {
+            return;
+        }
+
+        $exists = Media::query()
+            ->whereKey((int) $documentId)
+            ->where('category', Media::CATEGORY_DOCUMENT)
+            ->where('visibility', Media::VISIBILITY_PUBLIC)
+            ->where('extension', 'pdf')
+            ->exists();
+
+        if (! $exists) {
+            throw ValidationException::withMessages([
+                'data.message_document_media_id' => 'Choose a public PDF from the Media Library.',
             ]);
         }
     }
