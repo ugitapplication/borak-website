@@ -15,7 +15,7 @@
 
 <section class="site-container py-8 md:py-12" data-block-uuid="{{ $block->uuid }}">
     @if (filled($config['heading'] ?? null))
-        <h2 class="font-serif text-display font-normal text-balance text-ink">{{ $config['heading'] }}</h2>
+        <h2 data-reveal="blur" class="font-serif text-display font-normal text-balance text-ink">{{ $config['heading'] }}</h2>
     @endif
 
     <div class="mt-6 max-w-3xl divide-y divide-line border-y border-line">

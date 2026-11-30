@@ -229,9 +229,13 @@ class PublicProjectController extends Controller
 
         abort_if($report === null, 404);
 
+        $cover = $this->publicImages(collect([$project->coverReference]))->first();
+
         return view('projects.construction-progress', [
             'project' => $project,
             'report' => $report,
+            'cover' => $cover,
+            'heroOverlay' => $cover !== null,
             'seo' => $seo->simple(
                 'Construction progress — '.$project->name.' — '.app(SettingsService::class)->companyName(),
                 $project->seoDescription(),

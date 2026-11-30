@@ -69,7 +69,7 @@
             html.js, so without JavaScript the panel simply renders
             in place under the bar.
         --}}
-        <div class="project-filters sticky top-16 z-30 lg:static" data-project-filters>
+        <div class="project-filters sticky-under-header sticky top-16 z-30 lg:static" data-project-filters>
             <div class="flex items-center justify-between gap-3 border border-line bg-surface px-4 py-2 lg:hidden">
                 <button
                     type="button"
@@ -210,7 +210,7 @@
     <section class="site-container pb-16 md:pb-24">
         <div class="bg-surface-dark px-6 py-12 text-on-dark md:p-14" data-reveal>
             <p class="u-eyebrow u-eyebrow--on-dark">Talk to sales</p>
-            <h2 class="mt-4 max-w-2xl font-serif text-3xl leading-tight font-normal text-balance md:text-4xl">Tell us what you are looking for</h2>
+            <h2 data-reveal="blur" class="mt-4 max-w-2xl font-serif text-3xl leading-tight font-normal text-balance md:text-4xl">Tell us what you are looking for</h2>
             <p class="mt-4 max-w-xl leading-7 text-on-dark-muted">
                 Location, size, budget — tell the sales team what you need and they will help you compare the options, including upcoming releases.
             </p>

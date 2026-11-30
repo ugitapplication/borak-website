@@ -12,6 +12,6 @@
     @elseif (($config['level'] ?? 'h2') === 'h4')
         <h4 class="text-xl leading-snug font-semibold text-ink md:text-2xl {{ $alignClass }}">{{ $config['text'] }}</h4>
     @else
-        <h2 class="font-serif text-display leading-tight font-normal text-balance text-ink {{ $alignClass }}">{{ $config['text'] }}</h2>
+        <h2 data-reveal="blur" class="font-serif text-display leading-tight font-normal text-balance text-ink {{ $alignClass }}">{{ $config['text'] }}</h2>
     @endif
 </div>

@@ -138,7 +138,7 @@
             <div class="grid gap-12 lg:grid-cols-12">
                 <div class="lg:col-span-5">
                     <p class="u-eyebrow u-eyebrow--on-dark">Send an enquiry</p>
-                    <h2 class="mt-4 font-serif text-4xl leading-tight font-normal text-balance md:text-5xl">Tell us what you are looking for</h2>
+                    <h2 data-reveal="blur" class="mt-4 font-serif text-4xl leading-tight font-normal text-balance md:text-5xl">Tell us what you are looking for</h2>
                     <p class="mt-4 max-w-md text-base leading-7 text-on-dark-muted">
                         Fill in the form and the sales team will contact you shortly — or reach us directly:
                     </p>
@@ -206,7 +206,7 @@
     @if ($displayOffices !== [])
         <section class="site-container py-14 md:py-20" aria-labelledby="offices-heading">
             <p class="u-eyebrow">Offices</p>
-            <h2 id="offices-heading" class="mt-3 font-serif text-4xl font-normal text-balance md:text-5xl">Visit us</h2>
+            <h2 data-reveal="blur" id="offices-heading" class="mt-3 font-serif text-4xl font-normal text-balance md:text-5xl">Visit us</h2>
 
             <div class="mt-10 grid gap-10 lg:grid-cols-12">
                 <div class="grid content-start gap-4 lg:col-span-5 {{ count($displayOffices) > 1 ? 'sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2' : '' }}">
@@ -268,7 +268,7 @@
             <div class="site-container grid gap-10 py-14 md:py-20 lg:grid-cols-12">
                 <div class="lg:col-span-4">
                     <p class="u-eyebrow">Questions</p>
-                    <h2 id="contact-faq-heading" class="mt-3 font-serif text-4xl font-normal text-balance md:text-5xl">Before you ask</h2>
+                    <h2 data-reveal="blur" id="contact-faq-heading" class="mt-3 font-serif text-4xl font-normal text-balance md:text-5xl">Before you ask</h2>
                 </div>
 
                 <div class="lg:col-span-8">

@@ -47,7 +47,7 @@
                     <p class="u-eyebrow u-eyebrow--on-dark">{{ $config['eyebrow'] }}</p>
                 @endif
 
-                <h2 class="mt-3 font-serif text-4xl leading-[1.08] font-normal text-balance sm:text-5xl lg:text-6xl">
+                <h2 data-reveal="blur" class="mt-3 font-serif text-4xl leading-[1.08] font-normal text-balance sm:text-5xl lg:text-6xl">
                     {{ $config['heading'] }}@if (filled($config['heading_accent'] ?? null)) <em class="text-brand-300 italic">{{ $config['heading_accent'] }}</em>@endif
                 </h2>
 
@@ -84,7 +84,7 @@
                             <p class="u-eyebrow u-eyebrow--on-dark">{{ $config['eyebrow'] }}</p>
                         @endif
 
-                        <h2 class="mt-4 max-w-2xl font-serif text-display font-normal text-balance">
+                        <h2 data-reveal="blur" class="mt-4 max-w-2xl font-serif text-display font-normal text-balance">
                             {{ $config['heading'] }}@if (filled($config['heading_accent'] ?? null)) <em class="text-brand-300 italic">{{ $config['heading_accent'] }}</em>@endif
                         </h2>
 

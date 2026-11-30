@@ -1,57 +1,6 @@
 /*
- * Public navigation — utility bar, primary navigation, mobile drawer, footer.
+ * Public navigation — primary navigation, mobile drawer, footer.
  */
-
-/* --------------------------------------------------------------------------
-   Header shell
-   -------------------------------------------------------------------------- */
-
-.utility-bar {
-    background-color: var(--color-surface-subtle);
-    border-bottom: 1px solid var(--color-line);
-    font-size: 0.8125rem;
-}
-
-.utility-bar__inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
-    min-height: 2.5rem;
-    padding-block: 0.375rem;
-}
-
-.utility-bar__note {
-    color: var(--color-muted);
-    margin: 0;
-}
-
-.utility-nav__list,
-.utility-contact {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1.25rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.utility-nav__link,
-.utility-contact a,
-.utility-contact span {
-    color: var(--color-ink-soft);
-    font-size: 0.8125rem;
-    letter-spacing: 0.01em;
-    text-decoration: none;
-}
-
-.utility-nav__link:hover,
-.utility-contact a:hover {
-    color: var(--color-brand-700);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
 
 /*
  * Header shell — the reference design's fixed header: transparent with
@@ -63,6 +12,27 @@
     color: var(--color-ink);
     background-color: var(--color-surface);
     border-bottom: 1px solid var(--color-line);
+    transition: transform 450ms var(--ease-emphasized);
+}
+
+/*
+ * Scroll-away header: reading downward slides the bar out of the
+ * way, any upward scroll brings it straight back (app.js drives
+ * data-hidden). The sticky variant keeps its layout box, so the
+ * page never jumps; the fixed overlay variant simply leaves the
+ * viewport. Bars stuck under the header (project anchor nav, the
+ * listing filter bar) move up into the freed space in step.
+ */
+.site-header[data-hidden='true'] {
+    transform: translateY(-100%);
+}
+
+.sticky-under-header {
+    transition: top 450ms var(--ease-emphasized);
+}
+
+html[data-header-hidden='true'] .sticky-under-header {
+    top: 0;
 }
 
 .site-header--sticky {
@@ -83,7 +53,8 @@
         background-color 500ms var(--ease-emphasized),
         color 500ms var(--ease-emphasized),
         border-color 500ms var(--ease-emphasized),
-        box-shadow 500ms var(--ease-emphasized);
+        box-shadow 500ms var(--ease-emphasized),
+        transform 450ms var(--ease-emphasized);
 }
 
 .site-header--overlay[data-solid='true'] {

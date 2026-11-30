@@ -50,7 +50,7 @@
                 <div class="{{ $photoUrl !== null ? 'lg:col-span-7' : 'lg:col-span-12 max-w-3xl' }} {{ $photoRight ? 'lg:order-1' : 'lg:order-2' }}" data-reveal>
                     <p class="u-eyebrow">Message from the {{ $person->position_title }}</p>
 
-                    <h2 class="mt-4 font-serif text-display font-normal text-balance text-ink">
+                    <h2 data-reveal="blur" class="mt-4 font-serif text-display font-normal text-balance text-ink">
                         {{ $person->name }}
                     </h2>
 

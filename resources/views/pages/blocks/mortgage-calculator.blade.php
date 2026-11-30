@@ -1,6 +1,6 @@
 <section class="site-container py-8 md:py-12" data-block-uuid="{{ $block->uuid }}">
     @if (filled($config['heading'] ?? null))
-        <h2 class="font-serif text-display font-normal text-balance text-ink">{{ $config['heading'] }}</h2>
+        <h2 data-reveal="blur" class="font-serif text-display font-normal text-balance text-ink">{{ $config['heading'] }}</h2>
     @endif
 
     <form id="mortgage-{{ $block->uuid }}" class="mt-6 grid max-w-3xl gap-4 border border-line bg-surface-subtle p-4 sm:grid-cols-2 md:p-6" novalidate>

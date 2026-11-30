@@ -143,6 +143,27 @@ html.js [data-reveal='right'].is-visible {
 }
 
 /*
+ * Blur reveal (display headings): the heading comes into focus —
+ * blurred and slightly lowered, settling sharp. Quicker than the
+ * standard rise, because the travel is small; the blur carries the
+ * effect. Headings only: body copy blurring reads as a rendering
+ * fault, a serif display line reads as a camera finding focus.
+ */
+html.js [data-reveal='blur'] {
+    filter: blur(10px);
+    transform: translateY(10px);
+    transition:
+        opacity 0.9s var(--ease-out-expo),
+        filter 0.9s var(--ease-out-expo),
+        transform 0.9s var(--ease-out-expo);
+}
+
+html.js [data-reveal='blur'].is-visible {
+    filter: blur(0);
+    transform: none;
+}
+
+/*
  * Line-masked headline reveal (hero): each display line rises from
  * behind its own mask on page load — the masked-line pattern of the
  * reference designs. The padding keeps descenders inside the mask once
@@ -720,6 +741,10 @@ html.js [data-reveal].is-visible .timeline-dot {
         opacity: 1;
         transform: none;
         transition: none;
+    }
+
+    html.js [data-reveal='blur'] {
+        filter: none;
     }
 
     /* The premium motion utilities never hide or move content either. */
