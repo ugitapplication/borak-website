@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Committee;
 use App\Models\LeadershipGroup;
+use App\Models\Media;
 use App\Models\Person;
+use App\Models\Project;
 use App\Support\Seo\SeoService;
 use App\Support\Settings\SettingsService;
 use Illuminate\Support\Collection;
@@ -74,6 +76,8 @@ class CompanyLeadershipController extends Controller
             ]),
         ];
 
+        $heroImage = $this->heroImage();
+
         return view('company.leadership', [
             'board' => $board,
             'boardGroup' => $boardGroup,
@@ -81,8 +85,36 @@ class CompanyLeadershipController extends Controller
             'committees' => $committees,
             'chairTypes' => $this->chairTypes($committees),
             'boardCounts' => $this->boardCounts($board),
+            'heroImage' => $heroImage,
+            // The header overlays the hero whenever a published project
+            // cover can carry it; the compact gradient hero keeps the
+            // solid header.
+            'heroOverlay' => $heroImage !== null,
             'seo' => $seoData,
         ]);
+    }
+
+    /**
+     * The hero photograph: the cover of the first featured published
+     * project (or the first published one with a cover). Mirrors
+     * PublicProjectController::heroImage — null when no published
+     * project carries a public cover, and the page falls back to the
+     * compact gradient hero.
+     */
+    private function heroImage(): ?Media
+    {
+        $project = Project::query()
+            ->published()
+            ->with('coverReference.media')
+            ->orderByDesc('is_featured')
+            ->orderBy('display_order')
+            ->limit(12)
+            ->get()
+            ->first(fn (Project $candidate): bool => $candidate->coverReference?->media instanceof Media
+                && $candidate->coverReference->media->isPublic()
+                && $candidate->coverReference->media->isImage());
+
+        return $project?->coverReference?->media;
     }
 
     public function show(string $slug, SeoService $seo, SettingsService $settings): View
@@ -96,8 +128,10 @@ class CompanyLeadershipController extends Controller
         $committees = $this->personCommittees($person);
 
         $title = $person->name.' — '.$person->position_title;
+        // Biographies are RichEditor HTML now — strip tags first so raw
+        // markup never leaks into the meta description.
         $description = filled($person->bio)
-            ? Str::limit(trim(preg_replace('/\s+/', ' ', (string) $person->bio) ?? ''), 160)
+            ? Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $person->bio)) ?? ''), 160)
             : 'Board and executive leadership of BORAK.';
 
         $personSchema = array_filter([
@@ -230,7 +264,7 @@ class CompanyLeadershipController extends Controller
         foreach ($chairedCommittees as $committee) {
             $byId[$committee->getKey()] = [
                 'committee' => $committee,
-                'role' => 'Chair',
+                'role' => 'Chairperson',
             ];
         }
 

@@ -249,6 +249,52 @@ class PersonManagementTest extends TestCase
         );
     }
 
+    public function test_content_manager_can_save_a_formatted_biography_and_message(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->fillForm([
+                'name' => 'Formatted Person',
+                'position_title' => 'Director',
+                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'bio' => '<p>A <strong>formatted</strong> biography.</p>',
+                'message' => '<p>A <em>formatted</em> message.</p>',
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $person = Person::query()->where('name', 'Formatted Person')->sole();
+
+        $this->assertSame('<p>A <strong>formatted</strong> biography.</p>', $person->bio);
+        $this->assertSame('<p>A <em>formatted</em> message.</p>', $person->message);
+        $this->assertStringContainsString('<strong>formatted</strong>', $person->bioHtml());
+        $this->assertStringContainsString('<em>formatted</em>', $person->messageHtml());
+    }
+
+    public function test_an_over_long_biography_is_rejected_without_cutting_the_html(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->fillForm([
+                'name' => 'Long Bio Person',
+                'position_title' => 'Director',
+                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'bio' => '<p>'.str_repeat('x', 5001).'</p>',
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['bio']);
+
+        $this->assertSame(0, Person::query()->where('name', 'Long Bio Person')->count());
+    }
+
     public function test_edit_form_shows_the_current_portrait_thumbnail(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);

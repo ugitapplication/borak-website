@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PublicationStatus;
 use App\Support\Media\MediaUrlResolver;
+use App\Support\Pages\PageContentRenderer;
 use Database\Factories\PersonFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -244,7 +245,8 @@ class Person extends Model
 
     /**
      * The message split into paragraphs, in order. Messages are stored
-     * as plain text; blank lines separate paragraphs.
+     * as plain text or as RichEditor HTML; tags are stripped first so a
+     * formatted message never leaks raw markup into a plain-text list.
      *
      * @return array<int, string>
      */
@@ -254,7 +256,13 @@ class Person extends Model
             return [];
         }
 
-        $paragraphs = preg_split('/\R\s*\R/', trim((string) $this->message)) ?: [];
+        $plain = trim(strip_tags((string) $this->message));
+
+        if ($plain === '') {
+            return [];
+        }
+
+        $paragraphs = preg_split('/\R\s*\R/', $plain) ?: [];
 
         return array_values(array_filter(array_map(
             static fn (string $paragraph): string => trim($paragraph),
@@ -263,8 +271,62 @@ class Person extends Model
     }
 
     /**
+     * The message rendered as safe HTML for public pages. Stored
+     * RichEditor HTML passes through the shared page sanitizer;
+     * legacy plain-text messages are escaped and split into
+     * paragraphs, so old records render exactly as before.
+     */
+    public function messageHtml(): string
+    {
+        return $this->richTextHtml((string) $this->message);
+    }
+
+    /**
+     * The biography rendered as safe HTML for the detail page. See
+     * messageHtml(): HTML is sanitized, plain text is escaped into
+     * paragraphs.
+     */
+    public function bioHtml(): string
+    {
+        return $this->richTextHtml((string) $this->bio);
+    }
+
+    /**
+     * Render stored rich text: HTML content is sanitized with the same
+     * sanitizer the page renderer uses; plain text is escaped and
+     * wrapped in paragraphs.
+     */
+    private function richTextHtml(string $value): string
+    {
+        $value = trim($value);
+
+        if ($value === '') {
+            return '';
+        }
+
+        if ($value !== strip_tags($value)) {
+            return PageContentRenderer::sanitizer()->sanitize($value);
+        }
+
+        $paragraphs = preg_split('/\R\s*\R/', $value) ?: [];
+
+        $html = '';
+
+        foreach ($paragraphs as $paragraph) {
+            $paragraph = trim($paragraph);
+
+            if ($paragraph !== '') {
+                $html .= '<p>'.e($paragraph).'</p>';
+            }
+        }
+
+        return $html;
+    }
+
+    /**
      * The homepage teaser for the message: its first paragraph, or the
      * biography's opening when no message has been published yet.
+     * Plain text only — any stored HTML is stripped first.
      */
     public function messageExcerpt(int $limit = 320): ?string
     {
@@ -274,7 +336,9 @@ class Person extends Model
             return Str::limit($paragraphs[0], $limit);
         }
 
-        return filled($this->bio) ? Str::limit((string) $this->bio, $limit) : null;
+        return filled($this->bio)
+            ? Str::limit(trim(strip_tags((string) $this->bio)), $limit)
+            : null;
     }
 
     public function initials(): string
@@ -333,7 +397,7 @@ class Person extends Model
         $chairType = $chairTypes[$this->getKey()] ?? null;
 
         if ($chairType !== null) {
-            return 'Chair, '.$chairType;
+            return 'Chairperson, '.$chairType;
         }
 
         $position = mb_strtolower((string) $this->position_title);
@@ -367,8 +431,9 @@ class Person extends Model
     }
 
     /**
-     * The biography capped for the detail page's Skills & experience
-     * section. The stored text is never truncated — only the display.
+     * The biography capped for display. Tags are stripped first, so a
+     * formatted biography is never cut mid-tag — only the display is
+     * capped, never the stored text.
      */
     public function bioExcerpt(int $words = 250): ?string
     {
@@ -376,7 +441,7 @@ class Person extends Model
             return null;
         }
 
-        return Str::words((string) $this->bio, $words);
+        return Str::words(trim(strip_tags((string) $this->bio)), $words);
     }
 
     /**

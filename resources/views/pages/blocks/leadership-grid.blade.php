@@ -78,7 +78,7 @@
                                     height="{{ $person->photo->height }}"
                                     loading="lazy"
                                     decoding="async"
-                                    class="h-full w-full object-cover"
+                                    class="h-full w-full object-cover object-top"
                                 >
                             @else
                                 <span class="flex h-full items-center justify-center font-serif text-7xl text-muted" aria-hidden="true">{{ $person->initials() }}</span>
@@ -150,7 +150,7 @@
                                      as the author of a formal message. --}}
                                 <div class="leader-dialog__item mx-auto aspect-[4/5] w-48 overflow-hidden bg-white/5 md:w-56" style="--leader-delay: 120ms">
                                     @if ($photoUrl !== null)
-                                        <img src="{{ $photoUrl }}" alt="{{ $person->photoAltText() }}" class="h-full w-full object-cover" loading="lazy" decoding="async">
+                                        <img src="{{ $photoUrl }}" alt="{{ $person->photoAltText() }}" class="h-full w-full object-cover object-top" loading="lazy" decoding="async">
                                     @else
                                         <span class="flex h-full items-center justify-center font-serif text-6xl text-on-dark-muted" aria-hidden="true">{{ $person->initials() }}</span>
                                     @endif
@@ -165,9 +165,7 @@
                                 @endif
 
                                 <div class="leader-dialog__item mt-8 space-y-4 leading-[1.85] text-on-dark/85" style="--leader-delay: 360ms">
-                                    @foreach ($person->messageParagraphs() as $paragraph)
-                                        <p>{{ $paragraph }}</p>
-                                    @endforeach
+                                    {!! $person->messageHtml() !!}
                                 </div>
 
                                 <div class="leader-dialog__item mt-10 border-t border-white/15 pt-6 text-center" style="--leader-delay: 440ms">

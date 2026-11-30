@@ -3,7 +3,10 @@
 namespace Tests\Feature\Company;
 
 use App\Models\Committee;
+use App\Models\Media;
+use App\Models\MediaReference;
 use App\Models\Person;
+use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -56,11 +59,16 @@ class BoardOfDirectorsTest extends TestCase
         $response->assertSee('12 March 2021');
         $response->assertSee('Audit Committee');
         $response->assertSee('Risk Committee');
-        $response->assertSee('Chair');
+        $response->assertSee('Chairperson');
         $response->assertSee('Member');
         $response->assertSee('Director, Unique Group');
         $response->assertSee('Director, Borak Real Estate Ltd.');
-        $response->assertSee('Chair, Audit Committee');
+        $response->assertSee('Chairperson, Audit Committee');
+        $response->assertSee('Biography');
+        $response->assertSee('A verified biography with enough words to render on the detail page.');
+        $response->assertDontSee('Skills &amp; experience');
+        $response->assertDontSee('<dt>Category</dt>', false);
+        $response->assertDontSee('<dt>Role</dt>', false);
         $response->assertSee('"@type":"Person"', false);
         $response->assertSee('"jobTitle":"Independent Director"', false);
         $response->assertSee('<link rel="canonical" href="'.$person->publicUrl().'">', false);
@@ -143,5 +151,87 @@ class BoardOfDirectorsTest extends TestCase
             '/company/leadership#board-of-directors',
             $response->getTargetUrl(),
         );
+    }
+
+    public function test_detail_page_renders_biography_and_message_as_rich_text(): void
+    {
+        $person = Person::factory()->published()->board()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Independent Director',
+            'bio' => '<p>First <strong>bold</strong> paragraph.</p><p>Second paragraph.</p>',
+            'message' => '<p>A <em>personal</em> message.</p>',
+        ]);
+
+        $response = $this->get('/company/leadership/'.$person->slug)->assertOk();
+
+        $response->assertSee('Biography');
+        $response->assertSee('<strong>bold</strong>', false);
+        $response->assertSee('Message');
+        $response->assertSee('<em>personal</em>', false);
+        $response->assertDontSee('&lt;strong&gt;', false);
+        $response->assertDontSee('&lt;em&gt;', false);
+        $response->assertDontSee('Skills &amp; experience');
+    }
+
+    public function test_detail_page_renders_a_legacy_plain_text_biography_as_paragraphs(): void
+    {
+        $person = Person::factory()->published()->board()->create([
+            'name' => 'Plain Person',
+            'position_title' => 'Director',
+            'bio' => "First paragraph.\n\nSecond paragraph.",
+        ]);
+
+        $response = $this->get('/company/leadership/'.$person->slug)->assertOk();
+
+        $response->assertSee('<p>First paragraph.</p>', false);
+        $response->assertSee('<p>Second paragraph.</p>', false);
+    }
+
+    public function test_card_tag_reads_chairperson_for_a_committee_chair(): void
+    {
+        $person = Person::factory()->published()->board()->create([
+            'name' => 'Chair Person',
+            'position_title' => 'Director',
+        ]);
+
+        Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'chair_person_id' => $person->getKey(),
+        ]);
+
+        $this->get('/company/leadership')
+            ->assertOk()
+            ->assertSee('Chairperson, Audit Committee');
+    }
+
+    public function test_leadership_hero_uses_the_cover_of_a_featured_published_project(): void
+    {
+        Person::factory()->published()->board()->create(['name' => 'Board Person']);
+
+        $project = Project::factory()->published()->create(['is_featured' => true]);
+        $media = Media::factory()->public()->create(['path' => 'media/originals/hero-cover.jpg']);
+
+        MediaReference::query()->create([
+            'media_id' => $media->getKey(),
+            'referenceable_type' => $project->getMorphClass(),
+            'referenceable_id' => $project->getKey(),
+            'reference_field' => Project::MEDIA_FIELD_COVER,
+        ]);
+
+        $this->get('/company/leadership')
+            ->assertOk()
+            ->assertSee('/storage/media/variants/medium/'.$media->uuid.'.jpg', false)
+            ->assertSee('data-reveal', false);
+    }
+
+    public function test_leadership_hero_falls_back_to_the_gradient_when_no_cover_exists(): void
+    {
+        Person::factory()->published()->board()->create(['name' => 'Board Person']);
+
+        $this->get('/company/leadership')
+            ->assertOk()
+            ->assertSee('Board of Directors')
+            ->assertSee('data-reveal', false)
+            ->assertDontSee('/storage/media/variants/medium/', false);
     }
 }

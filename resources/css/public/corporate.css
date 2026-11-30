@@ -425,6 +425,9 @@ a.person-card:focus-visible {
     height: 100%;
     width: 100%;
     object-fit: cover;
+    /* Top-anchored: tall originals keep the head whole in the 4:5
+       frame instead of cropping it at the centre. */
+    object-position: 50% 0%;
 }
 
 .person-card__monogram {
