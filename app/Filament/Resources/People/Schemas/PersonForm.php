@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\People\Schemas;
 
 use App\Enums\PublicationStatus;
+use App\Filament\Blocks\Components\MediaPickerField;
 use App\Filament\Schemas\PublicationPanel;
 use App\Models\LeadershipGroup;
-use App\Models\Media;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
@@ -16,7 +16,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rules\Exists;
 
 class PersonForm
 {
@@ -75,29 +74,9 @@ class PersonForm
                 Section::make('Portrait')
                     ->description('A public image from the Media Library. When empty, the public card shows a typographic monogram instead.')
                     ->schema([
-                        Select::make('photo_media_id')
+                        MediaPickerField::make('photo_media_id')
                             ->label('Portrait image')
-                            ->relationship(
-                                name: 'photo',
-                                titleAttribute: 'title',
-                                modifyQueryUsing: fn (Builder $query): Builder => $query
-                                    ->where('category', Media::CATEGORY_IMAGE)
-                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
-                            )
-                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => $record->title ?: $record->original_name)
-                            ->searchable()
-                            ->preload()
-                            ->native(false)
-                            ->nullable()
-                            ->exists(
-                                table: 'media',
-                                column: 'id',
-                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
-                                    ->where('category', Media::CATEGORY_IMAGE)
-                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
-                                    ->whereNull('deleted_at'),
-                            )
-                            ->helperText('Only public images are available.'),
+                            ->helperText('Choose from the Media Library, upload a new image, or paste an image URL. Only public images are used.'),
                     ]),
                 Section::make('Publication')
                     ->description('Drafts and unpublished records never appear on the public site.')

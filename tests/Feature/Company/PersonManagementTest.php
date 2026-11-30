@@ -7,10 +7,12 @@ use App\Enums\PublicationStatus;
 use App\Filament\Resources\People\Pages\CreatePerson;
 use App\Filament\Resources\People\Pages\EditPerson;
 use App\Filament\Resources\People\Pages\ListPeople;
+use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Models\ContentRevision;
 use App\Models\LeadershipGroup;
 use App\Models\Media;
 use App\Models\Person;
+use App\Support\Media\MediaUrlResolver;
 use App\Support\Publishing\ScheduledPublisher;
 use App\Support\Reviews\ReviewService;
 use App\Support\Revisions\ContentRevisionRecorder;
@@ -217,6 +219,64 @@ class PersonManagementTest extends TestCase
             $person->publicationEvents()->firstOrFail()->event,
         );
         $this->assertNull($person->publicationEvents()->firstOrFail()->changed_by);
+    }
+
+    public function test_content_manager_can_pick_a_public_portrait_from_the_create_form(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $image = Media::factory()->create([
+            'category' => Media::CATEGORY_IMAGE,
+            'visibility' => Media::VISIBILITY_PUBLIC,
+        ]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->assertFormFieldExists('photo_media_id')
+            ->fillForm([
+                'name' => 'Portrait Person',
+                'position_title' => 'Director',
+                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'photo_media_id' => $image->getKey(),
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(
+            $image->getKey(),
+            Person::query()->where('name', 'Portrait Person')->sole()->photo_media_id,
+        );
+    }
+
+    public function test_edit_form_shows_the_current_portrait_thumbnail(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $image = Media::factory()->create([
+            'category' => Media::CATEGORY_IMAGE,
+            'visibility' => Media::VISIBILITY_PUBLIC,
+        ]);
+        $person = Person::factory()->draft()->create(['photo_media_id' => $image->getKey()]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
+            ->assertSee(app(MediaUrlResolver::class)->absoluteUrl($image, 'thumb'));
+    }
+
+    public function test_view_page_shows_the_portrait_thumbnail(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $image = Media::factory()->create([
+            'category' => Media::CATEGORY_IMAGE,
+            'visibility' => Media::VISIBILITY_PUBLIC,
+        ]);
+        $person = Person::factory()->draft()->create(['photo_media_id' => $image->getKey()]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])
+            ->assertSee(app(MediaUrlResolver::class)->absoluteUrl($image, 'thumb'));
     }
 
     public function test_private_media_cannot_be_selected_as_a_public_portrait(): void
