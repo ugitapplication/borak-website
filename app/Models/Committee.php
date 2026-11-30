@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -99,6 +100,68 @@ class Committee extends Model
     public function chair(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'chair_person_id');
+    }
+
+    /**
+     * The role the chair holds in THIS committee, as entered in admin on
+     * the chair's membership row (for example "Chairperson"). Null when
+     * the chair has no membership row — the role is never invented, so
+     * callers render the name without a role label then. Reads the
+     * already-loaded members first to avoid a query per committee.
+     */
+    public function chairRole(): ?string
+    {
+        if ($this->chair_person_id === null) {
+            return null;
+        }
+
+        $role = null;
+
+        if ($this->relationLoaded('members')) {
+            $role = $this->members->firstWhere('id', $this->chair_person_id)?->pivot?->role;
+        } else {
+            $role = DB::table('committee_person')
+                ->where('committee_id', $this->getKey())
+                ->where('person_id', $this->chair_person_id)
+                ->value('role');
+        }
+
+        return filled($role) ? (string) $role : null;
+    }
+
+    /**
+     * Replace this committee's membership rows. Each row carries a
+     * person_id plus the pivot values; rows for unknown people are
+     * dropped and duplicate people keep the first row.
+     *
+     * @param  array<int, array{person_id: mixed, role?: mixed, display_order?: mixed}>  $members
+     */
+    public function syncMembers(array $members): void
+    {
+        $rows = [];
+
+        foreach ($members as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $personId = is_numeric($row['person_id'] ?? null) ? (int) $row['person_id'] : null;
+
+            if ($personId === null || isset($rows[$personId])) {
+                continue;
+            }
+
+            $rows[$personId] = [
+                'role' => filled($row['role'] ?? null) ? mb_substr(trim((string) $row['role']), 0, 32) : 'Member',
+                'display_order' => max(0, (int) ($row['display_order'] ?? 0)),
+            ];
+        }
+
+        $validIds = Person::query()->whereKey(array_keys($rows))->pluck('id')->all();
+        $rows = array_intersect_key($rows, array_flip($validIds));
+
+        $this->members()->sync($rows);
+        $this->unsetRelation('members');
     }
 
     public function type(): BelongsTo

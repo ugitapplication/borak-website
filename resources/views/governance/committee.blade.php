@@ -25,13 +25,12 @@
             <div class="site-container">
                 <div class="company-section__header">
                     <div>
-                        <p class="kicker">Chairperson</p>
                         <h2 class="company-section__title">Chair of the committee</h2>
                     </div>
                 </div>
 
                 <div class="leadership-grid">
-                    @include('company.partials.person-card', ['person' => $chair])
+                    @include('company.partials.person-card', ['person' => $chair, 'role' => $chairRole ?? $chair->position_title])
                 </div>
             </div>
         </section>
@@ -54,7 +53,7 @@
             @else
                 <div class="leadership-grid">
                     @foreach ($members as $member)
-                        @include('company.partials.person-card', ['person' => $member])
+                        @include('company.partials.person-card', ['person' => $member, 'role' => filled($member->pivot->role) ? $member->pivot->role : 'Member'])
                     @endforeach
                 </div>
             @endif

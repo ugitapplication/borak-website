@@ -38,7 +38,11 @@
                                 @endif
                                 <p class="card__meta card__text--push">
                                     @if ($committee->chair)
-                                        Chairperson: {{ $committee->chair->name }} ·
+                                        @if ($committee->chairRole() !== null)
+                                            {{ $committee->chairRole() }}: {{ $committee->chair->name }} ·
+                                        @else
+                                            {{ $committee->chair->name }} ·
+                                        @endif
                                     @endif
                                     {{ $committee->members->count() }} {{ $committee->members->count() === 1 ? 'member' : 'members' }}
                                 </p>

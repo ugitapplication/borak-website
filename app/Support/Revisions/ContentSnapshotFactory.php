@@ -133,16 +133,34 @@ final class ContentSnapshotFactory
      */
     public static function forPerson(Person $person): array
     {
+        // leadership_type keeps its key and the PRIMARY team's slug, so
+        // revisions taken before the multi-team migration stay valid and
+        // nothing flips to "Approval outdated" for an unchanged record.
+        // representing and credentials are tracked like position_title —
+        // but only when set: a key that appears for every record would
+        // change the live fingerprint of all previously approved people
+        // (their old snapshots have no such key) and falsely flag every
+        // approval as outdated.
+        $fields = [
+            'name' => $person->name,
+            'position_title' => $person->position_title,
+            'leadership_type' => $person->primaryGroup()?->slug ?? 'board',
+            'bio' => $person->bio,
+            'display_order' => (int) $person->display_order,
+        ];
+
+        if (filled($person->representing)) {
+            $fields['representing'] = $person->representing;
+        }
+
+        if (filled($person->credentials)) {
+            $fields['credentials'] = $person->credentials;
+        }
+
         return [
             'revision_format' => self::FORMAT,
             'kind' => 'person',
-            'fields' => [
-                'name' => $person->name,
-                'position_title' => $person->position_title,
-                'leadership_type' => $person->group?->slug ?? 'board',
-                'bio' => $person->bio,
-                'display_order' => (int) $person->display_order,
-            ],
+            'fields' => $fields,
             'media' => [
                 'photo' => $person->photo_media_id !== null ? [(int) $person->photo_media_id] : [],
             ],

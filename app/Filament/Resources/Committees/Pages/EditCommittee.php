@@ -114,6 +114,8 @@ class EditCommittee extends EditRecord
             /** @var Committee $record */
             $record = parent::handleRecordUpdate($record, $data);
 
+            $record->syncMembers($data['members'] ?? []);
+
             app(PublicationRecorder::class)->recordStatusChange(
                 $record,
                 $beforeStatus,

@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Committees\Schemas;
 
 use App\Enums\PublicationStatus;
+use App\Models\Committee;
+use App\Models\Person;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -30,9 +32,12 @@ class CommitteeInfolist
                         TextEntry::make('chair.name')
                             ->label('Chair')
                             ->placeholder('Not set'),
-                        TextEntry::make('members.name')
+                        TextEntry::make('members')
                             ->label('Members')
                             ->listWithLineBreaks()
+                            ->getStateUsing(fn (Committee $record): array => $record->members
+                                ->map(fn (Person $person): string => $person->name.' — '.(filled($person->pivot->role) ? $person->pivot->role : 'Member'))
+                                ->all())
                             ->placeholder('No members yet'),
                         TextEntry::make('publication_status')
                             ->label('Publication')

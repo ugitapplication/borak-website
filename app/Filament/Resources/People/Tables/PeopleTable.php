@@ -38,12 +38,12 @@ class PeopleTable
                     ->label('Position')
                     ->searchable()
                     ->wrap(),
-                TextColumn::make('group.name')
-                    ->label('Group')
+                TextColumn::make('groups.name')
+                    ->label('Teams')
                     ->badge()
-                    ->color(fn (Person $record): string => $record->group?->is_board ? 'info' : 'gray')
-                    ->placeholder('No group')
-                    ->sortable(),
+                    ->color(fn (Person $record): string => $record->groups->contains(fn ($group): bool => (bool) $group->is_board) ? 'info' : 'gray')
+                    ->placeholder('No team')
+                    ->sortable(false),
                 TextColumn::make('publication_status')
                     ->label('Publication')
                     ->badge()
@@ -70,9 +70,9 @@ class PeopleTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('leadership_group_id')
-                    ->label('Group')
-                    ->relationship('group', 'name'),
+                SelectFilter::make('groups')
+                    ->label('Team')
+                    ->relationship('groups', 'name'),
                 SelectFilter::make('publication_status')
                     ->label('Publication')
                     ->options(PublicationStatus::options()),

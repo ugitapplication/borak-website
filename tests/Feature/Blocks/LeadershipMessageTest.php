@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Blocks;
 
+use App\Models\LeadershipGroup;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Person;
@@ -90,13 +91,24 @@ class LeadershipMessageTest extends TestCase
         $response->assertDontSee('<dialog', false);
     }
 
-    public function test_the_leadership_page_carries_the_full_message_at_an_anchor(): void
+    public function test_the_director_detail_page_carries_the_full_message(): void
     {
         $person = $this->leader(['position_title' => 'Chairperson']);
+        $person->groups()->attach(LeadershipGroup::board()->getKey(), [
+            'designation' => null,
+            'display_order' => 0,
+            'is_primary' => true,
+        ]);
 
-        $response = $this->get(route('company.leadership'))->assertOk();
+        // The leadership index no longer carries messages — they live on
+        // the homepage, the About page, and the director's own page.
+        $this->get(route('company.leadership'))
+            ->assertOk()
+            ->assertSee('Chairperson')
+            ->assertDontSee('First paragraph of the message.');
 
-        $response->assertSee('message-'.$person->id, false);
+        $response = $this->get('/company/leadership/'.$person->slug)->assertOk();
+
         $response->assertSeeText('First paragraph of the message.');
         $response->assertSeeText('Second paragraph of the message.');
     }

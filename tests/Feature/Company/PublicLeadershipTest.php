@@ -29,8 +29,11 @@ class PublicLeadershipTest extends TestCase
         ]);
         Person::factory()->published()->create([
             'name' => 'Advisor Person',
-            'leadership_group_id' => LeadershipGroup::where('slug', 'advisor')->firstOrFail()->getKey(),
             'display_order' => 1,
+        ])->groups()->attach(LeadershipGroup::where('slug', 'advisor')->firstOrFail()->getKey(), [
+            'designation' => null,
+            'display_order' => 0,
+            'is_primary' => true,
         ]);
 
         Person::factory()->draft()->create(['name' => 'Draft Person']);
@@ -57,10 +60,42 @@ class PublicLeadershipTest extends TestCase
         $response->assertDontSee('Future Person');
         $response->assertDontSee('Deleted Person');
 
-        $response->assertSee('<title>Board of Directors</title>', false);
+        $response->assertSee('<title>Leadership</title>', false);
         $response->assertSee('<link rel="canonical" href="'.url('/company/leadership').'">', false);
         $response->assertSee('CollectionPage', false);
         $this->assertSame(1, substr_count((string) $response->getContent(), '<h1'));
+    }
+
+    public function test_one_person_in_two_teams_appears_under_both_with_each_designation(): void
+    {
+        $person = Person::factory()->published()->create([
+            'name' => 'Two Team Person',
+            'position_title' => 'Managing Director',
+        ]);
+        $person->groups()->attach(LeadershipGroup::board()->getKey(), [
+            'designation' => 'Managing Director',
+            'display_order' => 0,
+            'is_primary' => true,
+        ]);
+        $person->groups()->attach(LeadershipGroup::where('slug', 'executive')->firstOrFail()->getKey(), [
+            'designation' => 'Member',
+            'display_order' => 0,
+            'is_primary' => false,
+        ]);
+
+        $response = $this->get('/company/leadership')->assertOk();
+
+        $response->assertSeeInOrder([
+            'Board of Directors',
+            'Two Team Person',
+            'Managing Director',
+            'Executive Management',
+            'Two Team Person',
+            'Member',
+        ]);
+        // Two cards (one per team); a third mention lives in the
+        // page's JSON-LD, so count the card headings, not the name.
+        $this->assertSame(2, substr_count((string) $response->getContent(), '<h3 class="person-card__name">Two Team Person</h3>'));
     }
 
     public function test_leadership_page_shows_a_controlled_empty_state_without_published_records(): void
@@ -82,7 +117,7 @@ class PublicLeadershipTest extends TestCase
             'height' => 600,
         ]);
 
-        Person::factory()->published()->create([
+        Person::factory()->published()->board()->create([
             'name' => 'Ayesha Rahman',
             'photo_media_id' => $media->getKey(),
         ]);
@@ -103,7 +138,7 @@ class PublicLeadershipTest extends TestCase
             'visibility' => Media::VISIBILITY_PRIVATE,
         ]);
 
-        Person::factory()->published()->create([
+        Person::factory()->published()->board()->create([
             'name' => 'Ayesha Rahman',
             'photo_media_id' => $media->getKey(),
         ]);

@@ -31,7 +31,8 @@ class Person extends Model
         'name',
         'slug',
         'position_title',
-        'leadership_group_id',
+        'representing',
+        'credentials',
         'bio',
         'other_appointments',
         'quote',
@@ -52,7 +53,6 @@ class Person extends Model
     protected function casts(): array
     {
         return [
-            'leadership_group_id' => 'integer',
             'message_document_media_id' => 'integer',
             'photo_media_id' => 'integer',
             'display_order' => 'integer',
@@ -129,31 +129,156 @@ class Person extends Model
             ->orderBy('committees.name');
     }
 
-    public function group(): BelongsTo
+    /**
+     * The teams this person belongs to. One record, many teams: the same
+     * person can sit on the Board as Managing Director and in the
+     * Management Team as a Member. The pivot carries the title held in
+     * that team (designation), the order within the team, and exactly
+     * one primary team.
+     *
+     * @return BelongsToMany<LeadershipGroup, $this>
+     */
+    public function groups(): BelongsToMany
     {
-        return $this->belongsTo(LeadershipGroup::class, 'leadership_group_id');
+        return $this->belongsToMany(LeadershipGroup::class, 'leadership_group_person')
+            ->withPivot(['designation', 'display_order', 'is_primary'])
+            ->withTimestamps()
+            ->orderByPivot('display_order')
+            ->orderBy('leadership_groups.sort_order')
+            ->orderBy('leadership_groups.id');
     }
 
     /**
-     * The group used for display. A record with no group (stale data from
-     * before the taxonomy migration) reads as a board member on public
-     * pages, so no leadership record ever vanishes from the listing.
-     * Committee membership rules deliberately do NOT use this fallback —
-     * see isBoardMember().
+     * The primary membership, if any — the team that stands for the
+     * person on the detail page.
+     */
+    public function primaryMembership(): ?LeadershipGroup
+    {
+        return $this->groups->first(fn (LeadershipGroup $group): bool => (bool) $group->pivot->is_primary)
+            ?? $this->groups->first();
+    }
+
+    /**
+     * The group used for display: the primary team, or null when the
+     * person belongs to no team (they render nowhere on public pages).
+     */
+    public function primaryGroup(): ?LeadershipGroup
+    {
+        return $this->primaryMembership();
+    }
+
+    /**
+     * The group used for display. Kept under its old name for callers
+     * that ask for "the" group of a person — it is the primary team.
      */
     public function effectiveGroup(): ?LeadershipGroup
     {
-        return $this->group ?? LeadershipGroup::board();
+        return $this->primaryGroup();
     }
 
     /**
-     * Strict board check for committee rules: only a person whose group is
-     * explicitly flagged as the board qualifies. A missing group never
-     * qualifies.
+     * Strict board check for committee rules: only a person with a
+     * membership in the group flagged as the board qualifies. A person
+     * with no memberships never qualifies.
      */
     public function isBoardMember(): bool
     {
-        return $this->group !== null && $this->group->is_board;
+        return $this->groups->contains(fn (LeadershipGroup $group): bool => (bool) $group->is_board);
+    }
+
+    /**
+     * The title shown for this person in a team: the membership's own
+     * designation when the admin set one, otherwise the person's main
+     * position. Both are admin-entered — nothing is derived here.
+     */
+    public function designationForGroup(LeadershipGroup|string $groupOrSlug): string
+    {
+        $group = is_string($groupOrSlug)
+            ? LeadershipGroup::query()->where('slug', $groupOrSlug)->first()
+            : $groupOrSlug;
+
+        $membership = $group !== null
+            ? $this->groups->first(fn (LeadershipGroup $candidate): bool => $candidate->getKey() === $group->getKey())
+            : null;
+
+        // A group taken straight from this person's groups relation
+        // already carries its pivot; a freshly queried one does not.
+        $designation = $membership?->pivot?->designation ?? $group?->pivot?->designation ?? null;
+
+        return filled($designation) ? (string) $designation : (string) $this->position_title;
+    }
+
+    /**
+     * The name as shown on cards and the detail page: the verified name
+     * with credentials after it when set ("FCA, FCS"). Schema, titles
+     * and breadcrumbs keep the plain name.
+     */
+    public function displayName(): string
+    {
+        return filled($this->credentials)
+            ? $this->name.' '.$this->credentials
+            : (string) $this->name;
+    }
+
+    /**
+     * Replace this person's team memberships with the given rows. Each
+     * row carries a leadership_group_id plus the pivot values; rows for
+     * unknown groups are dropped, duplicate groups keep the first row,
+     * and exactly one membership ends up primary (the first marked one,
+     * or the first row when none is marked).
+     *
+     * @param  array<int, array{leadership_group_id: mixed, designation?: mixed, display_order?: mixed, is_primary?: mixed}>  $memberships
+     */
+    public function syncMemberships(array $memberships): void
+    {
+        $rows = [];
+
+        foreach ($memberships as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $groupId = is_numeric($row['leadership_group_id'] ?? null) ? (int) $row['leadership_group_id'] : null;
+
+            if ($groupId === null || isset($rows[$groupId])) {
+                continue;
+            }
+
+            $rows[$groupId] = [
+                'designation' => filled($row['designation'] ?? null) ? mb_substr(trim((string) $row['designation']), 0, 150) : null,
+                'display_order' => max(0, (int) ($row['display_order'] ?? 0)),
+                'is_primary' => (bool) ($row['is_primary'] ?? false),
+            ];
+        }
+
+        $validIds = LeadershipGroup::query()->whereKey(array_keys($rows))->pluck('id')->all();
+        $rows = array_intersect_key($rows, array_flip($validIds));
+
+        if ($rows === []) {
+            $this->groups()->detach();
+
+            return;
+        }
+
+        if (! in_array(true, array_column($rows, 'is_primary'), true)) {
+            $first = array_key_first($rows);
+            $rows[$first]['is_primary'] = true;
+        } else {
+            $primarySet = false;
+
+            foreach ($rows as $groupId => $row) {
+                if ($row['is_primary'] && ! $primarySet) {
+                    $primarySet = true;
+
+                    continue;
+                }
+
+                $rows[$groupId]['is_primary'] = false;
+            }
+        }
+
+        $this->groups()->sync($rows);
+        $this->unsetRelation('groups');
     }
 
     public function creator(): BelongsTo
@@ -194,10 +319,10 @@ class Person extends Model
     public function scopeOfType(Builder $query, LeadershipGroup|string $type): Builder
     {
         if ($type instanceof LeadershipGroup) {
-            return $query->where('leadership_group_id', $type->getKey());
+            return $query->whereHas('groups', fn (Builder $group): Builder => $group->whereKey($type->getKey()));
         }
 
-        return $query->whereHas('group', fn (Builder $group): Builder => $group->where('slug', $type));
+        return $query->whereHas('groups', fn (Builder $group): Builder => $group->where('slug', $type));
     }
 
     public function isPublished(): bool
@@ -379,9 +504,14 @@ class Person extends Model
         return mb_substr($initials, 0, 3);
     }
 
-    public function typeLabel(): string
+    /**
+     * The primary team's name, or null when the person belongs to no
+     * team. Never falls back to a hardcoded group name: a person with
+     * no membership renders nowhere.
+     */
+    public function typeLabel(): ?string
     {
-        return $this->effectiveGroup()?->name ?? 'Board of Directors';
+        return $this->primaryGroup()?->name;
     }
 
     /**
@@ -391,49 +521,6 @@ class Person extends Model
     public function publicUrl(): string
     {
         return route('company.leadership.show', ['slug' => $this->slug]);
-    }
-
-    /**
-     * The single governance label shown on the person's card, derived
-     * only from real data: chairing a committee outranks everything,
-     * then an Independent position, then the Chairperson role. Anything
-     * else has no tag — a tag is never invented.
-     *
-     * Callers that already loaded the published committees pass the
-     * chair map (person id → committee type name) so a card grid never
-     * queries per person; without it, one lookup runs for this person.
-     *
-     * @param  array<int, string>|null  $chairTypes
-     */
-    public function governanceTag(?array $chairTypes = null): ?string
-    {
-        $chairTypes ??= Committee::query()
-            ->published()
-            ->where('chair_person_id', $this->getKey())
-            ->with('type')
-            ->get()
-            ->mapWithKeys(fn (Committee $committee): array => [
-                (int) $committee->chair_person_id => $committee->typeLabel(),
-            ])
-            ->all();
-
-        $chairType = $chairTypes[$this->getKey()] ?? null;
-
-        if ($chairType !== null) {
-            return 'Chairperson, '.$chairType;
-        }
-
-        $position = mb_strtolower((string) $this->position_title);
-
-        if (str_contains($position, 'independent')) {
-            return 'Independent Director';
-        }
-
-        if (str_contains($position, 'chairperson') || str_contains($position, 'chairman')) {
-            return $this->position_title;
-        }
-
-        return null;
     }
 
     /**

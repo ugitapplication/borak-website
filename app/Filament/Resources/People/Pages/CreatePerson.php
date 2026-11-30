@@ -48,6 +48,10 @@ class CreatePerson extends CreateRecord
             /** @var Person $person */
             $person = parent::handleRecordCreation($data);
 
+            // Sync before the revision is recorded, so the snapshot's
+            // primary-team slug matches what was just saved.
+            $person->syncMemberships($data['memberships'] ?? []);
+
             app(ContentRevisionRecorder::class)->record(
                 $person,
                 $actor,

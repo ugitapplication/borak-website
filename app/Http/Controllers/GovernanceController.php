@@ -112,6 +112,7 @@ class GovernanceController extends Controller
             'committee' => $committee,
             'members' => $members,
             'chair' => $chair,
+            'chairRole' => $chair !== null ? $committee->chairRole() : null,
             'seo' => $seo,
         ]);
     }

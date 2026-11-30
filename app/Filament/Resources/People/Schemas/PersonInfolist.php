@@ -5,6 +5,7 @@ namespace App\Filament\Resources\People\Schemas;
 use App\Enums\PublicationStatus;
 use App\Models\Person;
 use Filament\Infolists\Components\ImageEntry;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -23,10 +24,42 @@ class PersonInfolist
                             ->placeholder('Not set'),
                         TextEntry::make('position_title')
                             ->label('Position'),
-                        TextEntry::make('group.name')
-                            ->label('Group')
-                            ->badge()
-                            ->placeholder('No group'),
+                        TextEntry::make('credentials')
+                            ->label('Credentials')
+                            ->placeholder('Not set'),
+                        TextEntry::make('representing')
+                            ->label('Representing')
+                            ->placeholder('Not set'),
+                        RepeatableEntry::make('groups')
+                            ->label('Teams & memberships')
+                            ->schema([
+                                TextEntry::make('name')
+                                    ->label('Team'),
+                                TextEntry::make('pivot.designation')
+                                    ->label('Designation in this team')
+                                    ->placeholder('Same as Position'),
+                                TextEntry::make('pivot.is_primary')
+                                    ->label('Primary')
+                                    ->badge()
+                                    ->formatStateUsing(fn (mixed $state): string => $state ? 'Primary' : '—'),
+                                TextEntry::make('pivot.display_order')
+                                    ->label('Order'),
+                            ])
+                            ->columns(2)
+                            ->columnSpanFull()
+                            ->placeholder('No teams'),
+                        RepeatableEntry::make('committees')
+                            ->label('Committees')
+                            ->schema([
+                                TextEntry::make('name')
+                                    ->label('Committee'),
+                                TextEntry::make('pivot.role')
+                                    ->label('Role')
+                                    ->placeholder('Member'),
+                            ])
+                            ->columns(2)
+                            ->columnSpanFull()
+                            ->placeholder('No committees'),
                         TextEntry::make('appointed_on')
                             ->label('Appointed on')
                             ->date()
