@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Governance;
 
-use App\Enums\CommitteeType;
 use App\Filament\Resources\Committees\CommitteeResource;
 use App\Models\Committee;
+use App\Models\CommitteeType;
 use App\Models\Person;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,12 +26,12 @@ class CommitteeTest extends TestCase
     {
         $published = Committee::factory()->published()->create([
             'name' => 'Audit Committee',
-            'type' => CommitteeType::Audit,
+            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
         ]);
 
         Committee::factory()->create([
             'name' => 'Draft Committee Nobody Sees',
-            'type' => CommitteeType::Audit,
+            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
         ]);
 
         $this->get(route('governance.committees'))
@@ -68,7 +68,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::factory()->published()->create([
             'name' => 'Audit Committee',
             'slug' => 'audit-committee',
-            'type' => CommitteeType::Audit,
+            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
             'chair_person_id' => $chair->getKey(),
         ]);
 
@@ -100,7 +100,7 @@ class CommitteeTest extends TestCase
         Committee::factory()->published()->create([
             'name' => 'Risk Committee',
             'slug' => 'risk-committee',
-            'type' => CommitteeType::InvestmentRisk,
+            'committee_type_id' => CommitteeType::where('slug', 'investment-risk')->firstOrFail()->getKey(),
             'chair_person_id' => $draftChair->getKey(),
         ]);
 

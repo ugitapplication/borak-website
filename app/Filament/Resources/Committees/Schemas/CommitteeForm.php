@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Committees\Schemas;
 
-use App\Enums\CommitteeType;
-use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
 use App\Filament\Schemas\PublicationPanel;
+use App\Models\Committee;
+use App\Models\CommitteeType;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
@@ -37,11 +37,12 @@ class CommitteeForm
                             ->label('Web address')
                             ->maxLength(150)
                             ->helperText('Leave blank to generate it from the name. Letters, numbers and hyphens only, for example “audit-committee”.'),
-                        Select::make('type')
+                        Select::make('committee_type_id')
                             ->label('Committee type')
-                            ->options(CommitteeType::options())
+                            ->options(fn (?Committee $record): array => self::typeOptions($record))
                             ->required()
-                            ->native(false),
+                            ->native(false)
+                            ->helperText('Types are managed under Investors & Governance → Committee Types. Renaming a type updates every page that shows it.'),
                         TextInput::make('display_order')
                             ->label('Display order')
                             ->numeric()
@@ -107,8 +108,29 @@ class CommitteeForm
     private static function boardMembersQuery(Builder $query): Builder
     {
         return $query
-            ->where('leadership_type', LeadershipType::Board->value)
+            ->whereHas('group', fn (Builder $group): Builder => $group->where('is_board', true))
             ->where('publication_status', PublicationStatus::Published->value);
+    }
+
+    /**
+     * Types offered for selection: active ones only, plus the record's
+     * own (possibly inactive) type when editing.
+     *
+     * @return array<int, string>
+     */
+    private static function typeOptions(?Committee $record): array
+    {
+        return CommitteeType::query()
+            ->where(function (Builder $query) use ($record): void {
+                $query->active();
+
+                if ($record?->exists && $record->committee_type_id) {
+                    $query->orWhere('id', $record->committee_type_id);
+                }
+            })
+            ->ordered()
+            ->pluck('name', 'id')
+            ->all();
     }
 
     /**

@@ -168,6 +168,14 @@ final class Permissions
 
     public const COMMITTEES_REJECT_REVIEW = 'committees.reject_review';
 
+    public const COMMITTEE_TYPES_VIEW = 'committee_types.view';
+
+    public const COMMITTEE_TYPES_CREATE = 'committee_types.create';
+
+    public const COMMITTEE_TYPES_UPDATE = 'committee_types.update';
+
+    public const COMMITTEE_TYPES_DELETE = 'committee_types.delete';
+
     public const PEOPLE_VIEW = 'people.view';
 
     public const PEOPLE_CREATE = 'people.create';
@@ -183,6 +191,14 @@ final class Permissions
     public const PEOPLE_APPROVE = 'people.approve';
 
     public const PEOPLE_REJECT_REVIEW = 'people.reject_review';
+
+    public const LEADERSHIP_GROUPS_VIEW = 'leadership_groups.view';
+
+    public const LEADERSHIP_GROUPS_CREATE = 'leadership_groups.create';
+
+    public const LEADERSHIP_GROUPS_UPDATE = 'leadership_groups.update';
+
+    public const LEADERSHIP_GROUPS_DELETE = 'leadership_groups.delete';
 
     public const ENQUIRIES_VIEW = 'enquiries.view';
 
@@ -275,6 +291,10 @@ final class Permissions
             self::COMMITTEES_SUBMIT_REVIEW => 'Submit committees for review',
             self::COMMITTEES_APPROVE => 'Approve committees for publication',
             self::COMMITTEES_REJECT_REVIEW => 'Request changes on committees',
+            self::COMMITTEE_TYPES_VIEW => 'View committee types',
+            self::COMMITTEE_TYPES_CREATE => 'Create committee types',
+            self::COMMITTEE_TYPES_UPDATE => 'Update committee types',
+            self::COMMITTEE_TYPES_DELETE => 'Delete committee types',
             self::PEOPLE_VIEW => 'View leadership records',
             self::PEOPLE_CREATE => 'Create leadership records',
             self::PEOPLE_UPDATE => 'Update leadership records',
@@ -283,6 +303,10 @@ final class Permissions
             self::PEOPLE_SUBMIT_REVIEW => 'Submit leadership records for review',
             self::PEOPLE_APPROVE => 'Approve leadership records for publication',
             self::PEOPLE_REJECT_REVIEW => 'Request changes on leadership records',
+            self::LEADERSHIP_GROUPS_VIEW => 'View leadership groups',
+            self::LEADERSHIP_GROUPS_CREATE => 'Create leadership groups',
+            self::LEADERSHIP_GROUPS_UPDATE => 'Update leadership groups',
+            self::LEADERSHIP_GROUPS_DELETE => 'Delete leadership groups',
             self::ENQUIRIES_VIEW => 'View enquiries',
             self::ENQUIRIES_CREATE => 'Create enquiries',
             self::ENQUIRIES_UPDATE => 'Update enquiries and mark them handled',

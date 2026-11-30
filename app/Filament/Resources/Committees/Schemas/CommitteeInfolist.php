@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Committees\Schemas;
 
-use App\Enums\CommitteeType;
 use App\Enums\PublicationStatus;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -19,9 +18,10 @@ class CommitteeInfolist
                         TextEntry::make('name'),
                         TextEntry::make('slug')
                             ->label('Web address'),
-                        TextEntry::make('type')
+                        TextEntry::make('type.name')
+                            ->label('Type')
                             ->badge()
-                            ->formatStateUsing(fn (CommitteeType $state): string => $state->label()),
+                            ->placeholder('No type'),
                         TextEntry::make('display_order')
                             ->label('Order'),
                         TextEntry::make('charter')

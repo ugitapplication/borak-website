@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Enums\LeadershipType;
 use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
+use App\Models\LeadershipGroup;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
@@ -203,11 +203,17 @@ class AboutPageSeeder extends Seeder
      */
     private function seedPeople(array $media): array
     {
+        $boardId = LeadershipGroup::board()?->getKey()
+            ?? LeadershipGroup::firstOrCreate(
+                ['slug' => 'board'],
+                ['name' => 'Board of Directors', 'sort_order' => 10, 'is_active' => true, 'is_board' => true],
+            )->getKey();
+
         $chairperson = Person::query()->firstOrCreate(
             ['name' => 'Mrs Salina Ali'],
             [
                 'position_title' => 'Chairperson',
-                'leadership_type' => LeadershipType::Board,
+                'leadership_group_id' => $boardId,
                 'bio' => null,
                 'quote' => 'Following our philosophy of ‘Do good and do well’, we are committed to supporting the nation’s growth and progress.',
                 'message' => <<<'TEXT'
@@ -227,7 +233,7 @@ TEXT,
             ['name' => 'Mr Mohd Noor Ali'],
             [
                 'position_title' => 'Managing Director',
-                'leadership_type' => LeadershipType::Board,
+                'leadership_group_id' => $boardId,
                 'bio' => null,
                 'quote' => 'Real estate is more than just constructing buildings — it is about enhancing lives and creating lasting value.',
                 'message' => <<<'TEXT'

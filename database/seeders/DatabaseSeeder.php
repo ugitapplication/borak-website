@@ -13,6 +13,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolesAndPermissionsSeeder::class);
         $this->call(ProjectCategorySeeder::class);
+        $this->call(LeadershipGroupSeeder::class);
+        $this->call(CommitteeTypeSeeder::class);
         $this->call(OldSiteProjectSeeder::class);
         $this->call(RedirectSeeder::class);
         $this->call(NavigationSeeder::class);

@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\People\Concerns;
 
-use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
+use App\Models\LeadershipGroup;
 use App\Models\Media;
 use App\Models\Person;
 use App\Models\User;
@@ -32,8 +32,7 @@ trait PreparesPersonData
 
         $data['name'] = mb_substr($name, 0, 150);
         $data['position_title'] = mb_substr($position, 0, 150);
-        $data['leadership_type'] = (LeadershipType::fromInput($data['leadership_type'] ?? null, LeadershipType::Board)
-            ?? LeadershipType::Board)->value;
+        $data['leadership_group_id'] = $this->resolveGroupId($data['leadership_group_id'] ?? null);
         $data['publication_status'] = (PublicationStatus::fromInput($data['publication_status'] ?? null, PublicationStatus::Draft)
             ?? PublicationStatus::Draft)->value;
         $data['display_order'] = max(0, (int) ($data['display_order'] ?? 0));
@@ -47,6 +46,23 @@ trait PreparesPersonData
         $this->guardPublicationTransition($actor, $data, $original);
 
         return $data;
+    }
+
+    /**
+     * Resolve the submitted group to a real group id. An unknown or missing
+     * id falls back to the board group, matching the form's default; when
+     * no groups exist at all the record keeps a null group and reads as
+     * board on public pages (see Person::effectiveGroup).
+     */
+    private function resolveGroupId(mixed $groupId): ?int
+    {
+        $id = is_numeric($groupId) ? (int) $groupId : null;
+
+        if ($id !== null && LeadershipGroup::query()->whereKey($id)->exists()) {
+            return $id;
+        }
+
+        return LeadershipGroup::board()?->getKey();
     }
 
     /**

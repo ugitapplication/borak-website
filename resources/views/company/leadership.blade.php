@@ -34,8 +34,12 @@
                 <div class="site-container">
                     <div class="company-section__header">
                         <div>
-                            <p class="kicker">{{ $group['type']->label() }}</p>
-                            <h2 class="company-section__title">{{ $group['type']->label() }}</h2>
+                            <p class="kicker">{{ $group['group']?->name ?? 'Leadership' }}</p>
+                            <h2 class="company-section__title">{{ $group['group']?->name ?? 'Leadership' }}</h2>
+
+                            @if (filled($group['group']?->description))
+                                <p class="company-section__intro">{{ $group['group']->description }}</p>
+                            @endif
                         </div>
                     </div>
 

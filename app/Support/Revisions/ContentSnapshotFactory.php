@@ -3,7 +3,6 @@
 namespace App\Support\Revisions;
 
 use App\Enums\LandAreaUnit;
-use App\Enums\LeadershipType;
 use App\Enums\ProjectStatus;
 use App\Models\CompanyProfile;
 use App\Models\Page;
@@ -140,9 +139,7 @@ final class ContentSnapshotFactory
             'fields' => [
                 'name' => $person->name,
                 'position_title' => $person->position_title,
-                'leadership_type' => $person->leadership_type instanceof LeadershipType
-                    ? $person->leadership_type->value
-                    : $person->leadership_type,
+                'leadership_type' => $person->group?->slug ?? 'board',
                 'bio' => $person->bio,
                 'display_order' => (int) $person->display_order,
             ],

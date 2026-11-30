@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Models\Amenity;
 use App\Models\Committee;
+use App\Models\CommitteeType;
 use App\Models\CompanyProfile;
 use App\Models\Enquiry;
 use App\Models\InvestorDocument;
+use App\Models\LeadershipGroup;
 use App\Models\NavigationItem;
 use App\Models\Office;
 use App\Models\Page;
@@ -16,9 +18,11 @@ use App\Models\ProjectCategory;
 use App\Models\SiteSetting;
 use App\Policies\AmenityPolicy;
 use App\Policies\CommitteePolicy;
+use App\Policies\CommitteeTypePolicy;
 use App\Policies\CompanyProfilePolicy;
 use App\Policies\EnquiryPolicy;
 use App\Policies\InvestorDocumentPolicy;
+use App\Policies\LeadershipGroupPolicy;
 use App\Policies\NavigationItemPolicy;
 use App\Policies\OfficePolicy;
 use App\Policies\PagePolicy;
@@ -131,6 +135,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Person::class, PersonPolicy::class);
         Gate::policy(InvestorDocument::class, InvestorDocumentPolicy::class);
         Gate::policy(Committee::class, CommitteePolicy::class);
+        Gate::policy(CommitteeType::class, CommitteeTypePolicy::class);
+        Gate::policy(LeadershipGroup::class, LeadershipGroupPolicy::class);
         Gate::policy(Enquiry::class, EnquiryPolicy::class);
 
         FilamentAsset::register([

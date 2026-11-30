@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\LeadershipType;
 use App\Enums\PublicationStatus;
 use App\Support\Media\MediaUrlResolver;
 use Database\Factories\PersonFactory;
@@ -29,7 +28,7 @@ class Person extends Model
     protected $fillable = [
         'name',
         'position_title',
-        'leadership_type',
+        'leadership_group_id',
         'bio',
         'quote',
         'message',
@@ -47,7 +46,7 @@ class Person extends Model
     protected function casts(): array
     {
         return [
-            'leadership_type' => LeadershipType::class,
+            'leadership_group_id' => 'integer',
             'photo_media_id' => 'integer',
             'display_order' => 'integer',
             'publication_status' => PublicationStatus::class,
@@ -98,6 +97,33 @@ class Person extends Model
         return $this->belongsTo(Media::class, 'photo_media_id');
     }
 
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(LeadershipGroup::class, 'leadership_group_id');
+    }
+
+    /**
+     * The group used for display. A record with no group (stale data from
+     * before the taxonomy migration) reads as a board member on public
+     * pages, so no leadership record ever vanishes from the listing.
+     * Committee membership rules deliberately do NOT use this fallback —
+     * see isBoardMember().
+     */
+    public function effectiveGroup(): ?LeadershipGroup
+    {
+        return $this->group ?? LeadershipGroup::board();
+    }
+
+    /**
+     * Strict board check for committee rules: only a person whose group is
+     * explicitly flagged as the board qualifies. A missing group never
+     * qualifies.
+     */
+    public function isBoardMember(): bool
+    {
+        return $this->group !== null && $this->group->is_board;
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -133,12 +159,13 @@ class Person extends Model
         return $query->orderBy('display_order')->orderBy('id');
     }
 
-    public function scopeOfType(Builder $query, LeadershipType|string $type): Builder
+    public function scopeOfType(Builder $query, LeadershipGroup|string $type): Builder
     {
-        return $query->where(
-            'leadership_type',
-            $type instanceof LeadershipType ? $type->value : $type,
-        );
+        if ($type instanceof LeadershipGroup) {
+            return $query->where('leadership_group_id', $type->getKey());
+        }
+
+        return $query->whereHas('group', fn (Builder $group): Builder => $group->where('slug', $type));
     }
 
     public function isPublished(): bool
@@ -236,8 +263,6 @@ class Person extends Model
 
     public function typeLabel(): string
     {
-        return $this->leadership_type instanceof LeadershipType
-            ? $this->leadership_type->label()
-            : LeadershipType::Board->label();
+        return $this->effectiveGroup()?->name ?? 'Board of Directors';
     }
 }

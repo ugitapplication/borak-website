@@ -11,7 +11,7 @@
             ]" />
 
             <div class="company-hero__content">
-                <p class="kicker">{{ $committee->type->label() }}</p>
+                <p class="kicker">{{ $committee->typeLabel() }}</p>
                 <h1 class="company-hero__title">{{ $committee->name }}</h1>
                 @if (filled($committee->charter))
                     <p class="company-hero__intro">{{ $committee->charter }}</p>
