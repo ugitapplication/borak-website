@@ -25,7 +25,7 @@
             <div class="site-container">
                 <div class="company-section__header">
                     <div>
-                        <p class="kicker">Chair</p>
+                        <p class="kicker">Chairperson</p>
                         <h2 class="company-section__title">Chair of the committee</h2>
                     </div>
                 </div>

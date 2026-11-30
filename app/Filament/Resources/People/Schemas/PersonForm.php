@@ -4,12 +4,14 @@ namespace App\Filament\Resources\People\Schemas;
 
 use App\Enums\PublicationStatus;
 use App\Filament\Blocks\Components\MediaPickerField;
+use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Filament\Schemas\PublicationPanel;
 use App\Models\LeadershipGroup;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -73,11 +75,11 @@ class PersonForm
                         DatePicker::make('appointed_on')
                             ->label('Appointed on')
                             ->helperText('The date the director joined the board. Leave blank when it is not verified.'),
-                        Textarea::make('bio')
+                        RichEditor::make('bio')
                             ->label('Biography')
-                            ->rows(6)
-                            ->maxLength(5000)
-                            ->helperText('Optional. Facts and credentials must be verified before publication.')
+                            ->fileAttachments(false)
+                            ->plugins([MediaImagePlugin::make()])
+                            ->helperText('Formatted biography. Keep it concise (about 250 words) — facts and credentials must be verified before publication.')
                             ->columnSpanFull(),
                         Textarea::make('other_appointments')
                             ->label('Other current appointments')
@@ -90,11 +92,11 @@ class PersonForm
                             ->maxLength(255)
                             ->helperText('Optional. One strong line from the message, shown large beside the portrait on the homepage.')
                             ->columnSpanFull(),
-                        Textarea::make('message')
+                        RichEditor::make('message')
                             ->label('Message')
-                            ->rows(10)
-                            ->maxLength(10000)
-                            ->helperText('Optional. The leader’s own public message, in the first person — separate from the biography. Separate paragraphs with a blank line.')
+                            ->fileAttachments(false)
+                            ->plugins([MediaImagePlugin::make()])
+                            ->helperText('Formatted message in the leader’s own voice — separate from the biography. Shown on the director’s detail page and in the leadership messages section.')
                             ->columnSpanFull(),
                     ])
                     ->columns(2),

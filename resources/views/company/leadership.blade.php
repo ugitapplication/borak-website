@@ -1,18 +1,35 @@
 @extends('layouts.site')
 
 @section('content')
-    <section class="company-hero company-hero--compact">
-        <div class="site-container">
-            <x-ui.breadcrumb :items="[
-                ['label' => 'Home', 'url' => url('/')],
-                ['label' => 'About Us', 'url' => url('/about-us')],
-                ['label' => 'Board of Directors'],
-            ]" />
+    {{-- A photographic hero like the projects listing: a published
+         project's cover under the dark gradient (deep navy when no
+         cover exists), breadcrumbs, and the page intro. --}}
+    <section class="relative overflow-hidden bg-surface-dark text-on-dark">
+        @if (($heroImage ?? null) !== null)
+            <div class="absolute inset-0" aria-hidden="true">
+                <x-ui.image
+                    :media="$heroImage"
+                    :alt="''"
+                    sizes="100vw"
+                    :placeholder="false"
+                    class="h-full w-full object-cover"
+                />
+                <div class="absolute inset-0 bg-gradient-to-r from-surface-dark/90 via-surface-dark/50 to-surface-dark/10"></div>
+                <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-surface-dark/75 to-transparent"></div>
+            </div>
+        @endif
 
-            <div class="company-hero__content">
-                <p class="kicker">Company</p>
-                <h1 class="company-hero__title">Board of Directors</h1>
-                <p class="company-hero__intro">
+        <div class="site-container relative">
+            <div class="max-w-3xl {{ ($heroImage ?? null) !== null ? 'pt-32 pb-14 md:pt-40 md:pb-20' : 'py-14 md:py-20' }}" data-reveal>
+                <x-ui.breadcrumb class="breadcrumb--on-dark" :items="[
+                    ['label' => 'Home', 'url' => url('/')],
+                    ['label' => 'About Us', 'url' => url('/about-us')],
+                    ['label' => 'Board of Directors'],
+                ]" />
+
+                <p class="kicker kicker--on-dark mt-7">Company</p>
+                <h1 class="mt-3 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl">Board of Directors</h1>
+                <p class="mt-5 max-w-xl text-lg leading-8 text-on-dark-muted">
                     Board and executive records published by the company.
                 </p>
             </div>
@@ -48,7 +65,7 @@
         </nav>
 
         <section class="section" id="board-of-directors" aria-labelledby="board-heading">
-            <div class="site-container">
+            <div class="site-container" data-reveal>
                 <div class="company-section__header">
                     <div>
                         <p class="kicker">{{ $boardGroup?->name ?? 'Board of Directors' }}</p>
@@ -74,7 +91,7 @@
 
         @if ($executiveGroups->isNotEmpty())
             <section class="section section--subtle" id="executive-leadership" aria-labelledby="executives-heading">
-                <div class="site-container">
+                <div class="site-container" data-reveal>
                     <div class="company-section__header">
                         <div>
                             <p class="kicker">Executive Leadership</p>
@@ -103,7 +120,7 @@
 
         @if ($showGovernance)
             <section class="section section--tight" id="governance" aria-labelledby="governance-heading">
-                <div class="site-container">
+                <div class="site-container" data-reveal>
                     <div class="governance-strip">
                         <div class="company-section__header">
                             <div>
@@ -136,7 +153,7 @@
                                             <span class="text-muted">({{ $committee->typeLabel() }})</span>
                                         @endif
                                         @if ($committee->chair !== null)
-                                            <span class="text-muted"> — Chair:
+                                            <span class="text-muted"> — Chairperson:
                                                 @if ($committee->chair->isPublished() && $committee->chair->slug !== null)
                                                     <a class="link-line" href="{{ $committee->chair->publicUrl() }}">{{ $committee->chair->name }}</a>
                                                 @else
@@ -169,7 +186,7 @@
 
     @if ($messengers->isNotEmpty())
         <section class="section">
-            <div class="site-container">
+            <div class="site-container" data-reveal>
                 <div class="company-section__header">
                     <div>
                         <p class="kicker">Messages</p>
@@ -182,7 +199,7 @@
                         <div class="lg:col-span-3">
                             <div class="aspect-[4/5] overflow-hidden bg-surface-subtle">
                                 @if ($person->photoUrl('medium') !== null)
-                                    <img src="{{ $person->photoUrl('medium') }}" alt="{{ $person->photoAltText() }}" class="h-full w-full object-cover" loading="lazy" decoding="async">
+                                    <img src="{{ $person->photoUrl('medium') }}" alt="{{ $person->photoAltText() }}" class="h-full w-full object-cover object-top" loading="lazy" decoding="async">
                                 @else
                                     <span class="flex h-full items-center justify-center font-serif text-6xl text-muted" aria-hidden="true">{{ $person->initials() }}</span>
                                 @endif
@@ -199,9 +216,7 @@
                             @endif
 
                             <div class="mt-5 max-w-3xl space-y-4 leading-relaxed text-ink-soft">
-                                @foreach ($person->messageParagraphs() as $paragraph)
-                                    <p>{{ $paragraph }}</p>
-                                @endforeach
+                                {!! $person->messageHtml() !!}
                             </div>
 
                             <p class="mt-7 font-serif text-lg text-ink">{{ $person->name }}</p>

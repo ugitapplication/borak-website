@@ -48,14 +48,38 @@ trait PreparesPersonData
             $data['other_appointments'] = null;
         }
 
-        if (filled($data['bio'] ?? null)) {
-            $data['bio'] = mb_substr(trim((string) $data['bio']), 0, 5000);
-        }
+        // Biography and message are RichEditor HTML now. Never cut the
+        // stored HTML to a length — that would split a tag in half and
+        // break rendering. Enforce the limit on the plain-text length
+        // instead, and refuse over-long content with a form error.
+        $data['bio'] = $this->limitRichText($data['bio'] ?? null, 5000, 'data.bio');
+        $data['message'] = $this->limitRichText($data['message'] ?? null, 10000, 'data.message');
 
         $this->assertPublicPhoto($data['photo_media_id'] ?? null);
         $this->guardPublicationTransition($actor, $data, $original);
 
         return $data;
+    }
+
+    /**
+     * Keep RichEditor HTML intact while enforcing a plain-text length
+     * limit. Returns the trimmed HTML, or null when empty.
+     */
+    private function limitRichText(mixed $value, int $max, string $field): ?string
+    {
+        $value = trim((string) ($value ?? ''));
+
+        if ($value === '') {
+            return null;
+        }
+
+        if (mb_strlen(trim(strip_tags($value))) > $max) {
+            throw ValidationException::withMessages([
+                $field => "Keep this under {$max} characters of text.",
+            ]);
+        }
+
+        return $value;
     }
 
     /**

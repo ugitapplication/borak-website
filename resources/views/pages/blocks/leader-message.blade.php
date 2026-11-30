@@ -39,7 +39,7 @@
                                 alt="{{ $person->photoAltText() }}"
                                 @if ($person->photo?->width) width="{{ $person->photo->width }}" @endif
                                 @if ($person->photo?->height) height="{{ $person->photo->height }}" @endif
-                                class="aspect-[4/5] w-full object-cover"
+                                class="aspect-[4/5] w-full object-cover object-top"
                                 loading="lazy"
                                 decoding="async"
                             >
@@ -61,9 +61,7 @@
                     @endif
 
                     <div class="mt-8 space-y-5 text-lg leading-8 text-ink-soft">
-                        @foreach ($person->messageParagraphs() as $paragraph)
-                            <p>{{ $paragraph }}</p>
-                        @endforeach
+                        {!! $person->messageHtml() !!}
                     </div>
 
                     <p class="mt-10">
