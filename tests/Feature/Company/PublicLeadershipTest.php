@@ -57,7 +57,7 @@ class PublicLeadershipTest extends TestCase
         $response->assertDontSee('Future Person');
         $response->assertDontSee('Deleted Person');
 
-        $response->assertSee('<title>Leadership</title>', false);
+        $response->assertSee('<title>Board of Directors</title>', false);
         $response->assertSee('<link rel="canonical" href="'.url('/company/leadership').'">', false);
         $response->assertSee('CollectionPage', false);
         $this->assertSame(1, substr_count((string) $response->getContent(), '<h1'));

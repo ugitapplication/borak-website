@@ -18,12 +18,19 @@ class PersonInfolist
                 Section::make('Leadership record')
                     ->schema([
                         TextEntry::make('name'),
+                        TextEntry::make('slug')
+                            ->label('Page address (slug)')
+                            ->placeholder('Not set'),
                         TextEntry::make('position_title')
                             ->label('Position'),
                         TextEntry::make('group.name')
                             ->label('Group')
                             ->badge()
                             ->placeholder('No group'),
+                        TextEntry::make('appointed_on')
+                            ->label('Appointed on')
+                            ->date()
+                            ->placeholder('Not set'),
                         TextEntry::make('publication_status')
                             ->label('Publication')
                             ->badge()
@@ -37,6 +44,10 @@ class PersonInfolist
                         TextEntry::make('bio')
                             ->columnSpanFull()
                             ->placeholder('No biography'),
+                        TextEntry::make('other_appointments')
+                            ->label('Other current appointments')
+                            ->columnSpanFull()
+                            ->placeholder('No other appointments'),
                         TextEntry::make('quote')
                             ->label('Pull-quote')
                             ->columnSpanFull()

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -27,13 +28,16 @@ class Person extends Model
 
     protected $fillable = [
         'name',
+        'slug',
         'position_title',
         'leadership_group_id',
         'bio',
+        'other_appointments',
         'quote',
         'message',
         'photo_media_id',
         'display_order',
+        'appointed_on',
         'publication_status',
         'published_at',
         'created_by',
@@ -49,6 +53,7 @@ class Person extends Model
             'leadership_group_id' => 'integer',
             'photo_media_id' => 'integer',
             'display_order' => 'integer',
+            'appointed_on' => 'date',
             'publication_status' => PublicationStatus::class,
             'published_at' => 'datetime',
         ];
@@ -57,6 +62,8 @@ class Person extends Model
     protected static function booted(): void
     {
         static::saving(function (Person $person): void {
+            $person->slug = self::uniqueSlug($person);
+
             if ($person->publication_status === PublicationStatus::Published) {
                 $person->published_at ??= now();
 
@@ -95,6 +102,23 @@ class Person extends Model
     public function photo(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'photo_media_id');
+    }
+
+    /**
+     * Committees this person sits on as a member (the pivot). Chairs are
+     * held separately on the committee itself — see Committee::chair —
+     * so a chair who is not a pivot member still shows on the detail
+     * page; the detail controller merges both sides.
+     *
+     * @return BelongsToMany<Committee, $this>
+     */
+    public function committees(): BelongsToMany
+    {
+        return $this->belongsToMany(Committee::class, 'committee_person')
+            ->withPivot(['role', 'display_order', 'started_on', 'ended_on'])
+            ->withTimestamps()
+            ->orderByPivot('display_order')
+            ->orderBy('committees.name');
     }
 
     public function group(): BelongsTo
@@ -271,5 +295,120 @@ class Person extends Model
     public function typeLabel(): string
     {
         return $this->effectiveGroup()?->name ?? 'Board of Directors';
+    }
+
+    /**
+     * The public address of this person's detail page. A slug is always
+     * generated on save, so this never falls back to an id-based URL.
+     */
+    public function publicUrl(): string
+    {
+        return route('company.leadership.show', ['slug' => $this->slug]);
+    }
+
+    /**
+     * The single governance label shown on the person's card, derived
+     * only from real data: chairing a committee outranks everything,
+     * then an Independent position, then the Chairperson role. Anything
+     * else has no tag — a tag is never invented.
+     *
+     * Callers that already loaded the published committees pass the
+     * chair map (person id → committee type name) so a card grid never
+     * queries per person; without it, one lookup runs for this person.
+     *
+     * @param  array<int, string>|null  $chairTypes
+     */
+    public function governanceTag(?array $chairTypes = null): ?string
+    {
+        $chairTypes ??= Committee::query()
+            ->published()
+            ->where('chair_person_id', $this->getKey())
+            ->with('type')
+            ->get()
+            ->mapWithKeys(fn (Committee $committee): array => [
+                (int) $committee->chair_person_id => $committee->typeLabel(),
+            ])
+            ->all();
+
+        $chairType = $chairTypes[$this->getKey()] ?? null;
+
+        if ($chairType !== null) {
+            return 'Chair, '.$chairType;
+        }
+
+        $position = mb_strtolower((string) $this->position_title);
+
+        if (str_contains($position, 'independent')) {
+            return 'Independent Director';
+        }
+
+        if (str_contains($position, 'chairperson') || str_contains($position, 'chairman')) {
+            return $this->position_title;
+        }
+
+        return null;
+    }
+
+    /**
+     * Other current appointments, one per line as entered in admin.
+     *
+     * @return array<int, string>
+     */
+    public function otherAppointmentsList(): array
+    {
+        if (! filled($this->other_appointments)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            static fn (string $line): string => trim($line),
+            preg_split('/\R/', (string) $this->other_appointments) ?: [],
+        )));
+    }
+
+    /**
+     * The biography capped for the detail page's Skills & experience
+     * section. The stored text is never truncated — only the display.
+     */
+    public function bioExcerpt(int $words = 250): ?string
+    {
+        if (! filled($this->bio)) {
+            return null;
+        }
+
+        return Str::words((string) $this->bio, $words);
+    }
+
+    /**
+     * Normalise the slug and keep it unique. A slug is generated from
+     * the name only when blank, and never regenerated from a later name
+     * change — a published detail URL must stay stable once shared.
+     * A collision takes a numeric suffix.
+     */
+    private static function uniqueSlug(Person $person): string
+    {
+        $slug = Str::slug((string) ($person->slug ?: $person->name));
+        $slug = $slug !== '' ? $slug : 'director';
+
+        $base = $slug;
+        $suffix = 2;
+
+        $query = static::query()->where('slug', $slug);
+
+        if ($person->exists) {
+            $query->whereKeyNot($person->getKey());
+        }
+
+        while ($query->clone()->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+            $query = static::query()->where('slug', $slug);
+
+            if ($person->exists) {
+                $query->whereKeyNot($person->getKey());
+            }
+        }
+
+        return $slug;
     }
 }
