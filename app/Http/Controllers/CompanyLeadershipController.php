@@ -122,7 +122,7 @@ class CompanyLeadershipController extends Controller
         $person = Person::query()
             ->published()
             ->where('slug', $slug)
-            ->with(['photo', 'group'])
+            ->with(['photo', 'group', 'messageDocument'])
             ->firstOrFail();
 
         $committees = $this->personCommittees($person);

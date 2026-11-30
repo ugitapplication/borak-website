@@ -415,4 +415,76 @@ class PersonManagementTest extends TestCase
 
         $this->assertDatabaseMissing('people', ['name' => 'Portrait Person']);
     }
+
+    public function test_content_manager_can_attach_a_public_message_pdf_from_the_create_form(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $document = Media::factory()->document()->public()->create(['title' => 'Test Message PDF']);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->assertFormFieldExists('message_document_media_id')
+            ->fillForm([
+                'name' => 'Document Person',
+                'position_title' => 'Chairperson',
+                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'message' => '<p>A personal message.</p>',
+                'message_document_media_id' => $document->getKey(),
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(
+            $document->getKey(),
+            Person::query()->where('name', 'Document Person')->sole()->message_document_media_id,
+        );
+    }
+
+    public function test_private_media_cannot_be_selected_as_a_message_pdf(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $private = Media::factory()->document()->create([
+            'visibility' => Media::VISIBILITY_PRIVATE,
+        ]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->fillForm([
+                'name' => 'Document Person',
+                'position_title' => 'Chairperson',
+                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'message_document_media_id' => $private->getKey(),
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['message_document_media_id']);
+
+        $this->assertDatabaseMissing('people', ['name' => 'Document Person']);
+    }
+
+    public function test_a_non_pdf_media_cannot_be_selected_as_a_message_pdf(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $image = Media::factory()->public()->create([
+            'category' => Media::CATEGORY_IMAGE,
+        ]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->fillForm([
+                'name' => 'Document Person',
+                'position_title' => 'Chairperson',
+                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'message_document_media_id' => $image->getKey(),
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['message_document_media_id']);
+
+        $this->assertDatabaseMissing('people', ['name' => 'Document Person']);
+    }
 }

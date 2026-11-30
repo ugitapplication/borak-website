@@ -87,12 +87,29 @@
                 </div>
             @endif
 
-            @if (filled($person->message))
+            @php $messageDocumentUrl = $person->messageDocumentUrl(); @endphp
+
+            @if (filled($person->message) || $messageDocumentUrl !== null)
                 <div class="director-detail__section" data-reveal>
                     <h2 class="company-section__title">Message</h2>
-                    <div class="mt-5 max-w-3xl space-y-4 leading-relaxed text-ink-soft">
-                        {!! $person->messageHtml() !!}
-                    </div>
+                    @if (filled($person->message))
+                        <div class="mt-5 max-w-3xl space-y-4 leading-relaxed text-ink-soft">
+                            {!! $person->messageHtml() !!}
+                        </div>
+                    @endif
+                    @if ($messageDocumentUrl !== null)
+                        <p class="mt-6">
+                            <a
+                                href="{{ $messageDocumentUrl }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex min-h-11 items-center gap-2 bg-brand-500 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                                View Message PDF
+                            </a>
+                        </p>
+                    @endif
                 </div>
             @endif
 

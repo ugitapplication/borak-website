@@ -7,6 +7,7 @@ use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Person;
 use App\Models\Project;
+use App\Support\Media\MediaUrlResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -233,5 +234,84 @@ class BoardOfDirectorsTest extends TestCase
             ->assertSee('Board of Directors')
             ->assertSee('data-reveal', false)
             ->assertDontSee('/storage/media/variants/medium/', false);
+    }
+
+    public function test_detail_page_shows_view_message_pdf_button_when_a_public_pdf_is_attached(): void
+    {
+        $document = Media::factory()->document()->public()->create(['title' => 'Test Message PDF']);
+
+        $person = Person::factory()->published()->board()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Chairperson',
+            'message' => '<p>A personal message.</p>',
+            'message_document_media_id' => $document->getKey(),
+        ]);
+
+        $url = app(MediaUrlResolver::class)->url($document, 'original');
+
+        $this->get('/company/leadership/'.$person->slug)
+            ->assertOk()
+            ->assertSee('View Message PDF')
+            ->assertSee('href="'.$url.'"', false)
+            ->assertSee('target="_blank"', false);
+    }
+
+    public function test_detail_page_shows_no_message_pdf_button_without_an_attached_pdf(): void
+    {
+        $person = Person::factory()->published()->board()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Chairperson',
+            'message' => '<p>A personal message.</p>',
+        ]);
+
+        $this->get('/company/leadership/'.$person->slug)
+            ->assertOk()
+            ->assertSee('Message')
+            ->assertDontSee('View Message PDF');
+    }
+
+    public function test_detail_page_shows_message_pdf_button_even_without_message_text(): void
+    {
+        $document = Media::factory()->document()->public()->create(['title' => 'Test Message PDF']);
+
+        $person = Person::factory()->published()->board()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Chairperson',
+            'message' => null,
+            'message_document_media_id' => $document->getKey(),
+        ]);
+
+        $this->get('/company/leadership/'.$person->slug)
+            ->assertOk()
+            ->assertSee('Message')
+            ->assertSee('View Message PDF');
+    }
+
+    public function test_detail_page_shows_no_message_pdf_button_for_a_private_or_non_pdf_document(): void
+    {
+        $private = Media::factory()->document()->create(['title' => 'Private Message PDF']);
+        $image = Media::factory()->public()->create(['title' => 'Not A Document']);
+
+        $withPrivate = Person::factory()->published()->board()->create([
+            'name' => 'Private Person',
+            'position_title' => 'Director',
+            'message' => '<p>A personal message.</p>',
+            'message_document_media_id' => $private->getKey(),
+        ]);
+
+        $withImage = Person::factory()->published()->board()->create([
+            'name' => 'Image Person',
+            'position_title' => 'Director',
+            'message' => '<p>A personal message.</p>',
+            'message_document_media_id' => $image->getKey(),
+        ]);
+
+        $this->get('/company/leadership/'.$withPrivate->slug)
+            ->assertOk()
+            ->assertDontSee('View Message PDF');
+
+        $this->get('/company/leadership/'.$withImage->slug)
+            ->assertOk()
+            ->assertDontSee('View Message PDF');
     }
 }
