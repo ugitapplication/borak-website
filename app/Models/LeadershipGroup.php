@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -65,9 +65,17 @@ class LeadershipGroup extends Model
         });
     }
 
-    public function people(): HasMany
+    /**
+     * @return BelongsToMany<Person, $this>
+     */
+    public function people(): BelongsToMany
     {
-        return $this->hasMany(Person::class, 'leadership_group_id');
+        return $this->belongsToMany(Person::class, 'leadership_group_person')
+            ->withPivot(['designation', 'display_order', 'is_primary'])
+            ->withTimestamps()
+            ->orderByPivot('display_order')
+            ->orderBy('people.display_order')
+            ->orderBy('people.id');
     }
 
     public function scopeActive(Builder $query): Builder
@@ -96,14 +104,14 @@ class LeadershipGroup extends Model
 
     /**
      * A group may only be removed when nothing points at it — including
-     * soft-deleted people, which still hold a foreign key and would break
+     * soft-deleted people, which still hold a membership and would break
      * a later restore.
      */
     public function isDeletable(): bool
     {
         return ! Person::query()
             ->withTrashed()
-            ->where('leadership_group_id', $this->getKey())
+            ->whereHas('groups', fn (Builder $query): Builder => $query->whereKey($this->getKey()))
             ->exists();
     }
 

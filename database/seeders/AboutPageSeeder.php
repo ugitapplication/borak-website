@@ -213,7 +213,6 @@ class AboutPageSeeder extends Seeder
             ['name' => 'Mrs Salina Ali'],
             [
                 'position_title' => 'Chairperson',
-                'leadership_group_id' => $boardId,
                 'bio' => null,
                 'quote' => 'Following our philosophy of ‘Do good and do well’, we are committed to supporting the nation’s growth and progress.',
                 'message' => <<<'TEXT'
@@ -233,7 +232,6 @@ TEXT,
             ['name' => 'Mr Mohd Noor Ali'],
             [
                 'position_title' => 'Managing Director',
-                'leadership_group_id' => $boardId,
                 'bio' => null,
                 'quote' => 'Real estate is more than just constructing buildings — it is about enhancing lives and creating lasting value.',
                 'message' => <<<'TEXT'
@@ -256,6 +254,18 @@ TEXT,
         foreach ([[$chairperson, $media['chairperson']], [$md, $media['md']]] as [$person, $photo]) {
             if ($photo !== null && empty($person->photo_media_id)) {
                 $person->forceFill(['photo_media_id' => $photo->getKey()])->save();
+            }
+        }
+
+        // Board membership is attached only when the person has none —
+        // a re-seed never clobbers memberships an admin changed.
+        foreach ([$chairperson, $md] as $person) {
+            if (! $person->groups()->exists()) {
+                $person->groups()->attach($boardId, [
+                    'designation' => $person->position_title,
+                    'display_order' => (int) $person->display_order,
+                    'is_primary' => true,
+                ]);
             }
         }
 

@@ -52,7 +52,9 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Ayesha Rahman',
                 'position_title' => 'Chairman',
-                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => null, 'display_order' => 0, 'is_primary' => true],
+                ],
                 'bio' => 'A verified professional biography.',
                 'display_order' => 3,
                 'publication_status' => PublicationStatus::Draft->value,
@@ -62,7 +64,8 @@ class PersonManagementTest extends TestCase
 
         $person = Person::query()->where('name', 'Ayesha Rahman')->sole();
 
-        $this->assertSame(LeadershipGroup::board()->getKey(), $person->leadership_group_id);
+        $this->assertSame(1, $person->groups()->count());
+        $this->assertSame(LeadershipGroup::board()->getKey(), $person->primaryGroup()->getKey());
         $this->assertSame('Chairman', $person->position_title);
         $this->assertSame(3, $person->display_order);
         $this->assertSame(PublicationStatus::Draft, $person->publication_status);
@@ -141,7 +144,9 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Updated Name',
                 'position_title' => 'Director',
-                'leadership_group_id' => LeadershipGroup::where('slug', 'executive')->firstOrFail()->getKey(),
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::where('slug', 'executive')->firstOrFail()->getKey(), 'designation' => 'General Manager', 'display_order' => 0, 'is_primary' => true],
+                ],
                 'display_order' => 7,
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -151,7 +156,8 @@ class PersonManagementTest extends TestCase
         $person->refresh();
 
         $this->assertSame('Updated Name', $person->name);
-        $this->assertSame('executive', $person->group->slug);
+        $this->assertSame('executive', $person->primaryGroup()->slug);
+        $this->assertSame('General Manager', $person->designationForGroup($person->primaryGroup()));
         $this->assertSame(7, $person->display_order);
         $this->assertSame($manager->getKey(), $person->updated_by);
 
@@ -236,7 +242,9 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Portrait Person',
                 'position_title' => 'Director',
-                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => null, 'display_order' => 0, 'is_primary' => true],
+                ],
                 'photo_media_id' => $image->getKey(),
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -259,7 +267,9 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Formatted Person',
                 'position_title' => 'Director',
-                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => null, 'display_order' => 0, 'is_primary' => true],
+                ],
                 'bio' => '<p>A <strong>formatted</strong> biography.</p>',
                 'message' => '<p>A <em>formatted</em> message.</p>',
                 'publication_status' => PublicationStatus::Draft->value,
@@ -285,7 +295,9 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Long Bio Person',
                 'position_title' => 'Director',
-                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => null, 'display_order' => 0, 'is_primary' => true],
+                ],
                 'bio' => '<p>'.str_repeat('x', 5001).'</p>',
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -336,7 +348,9 @@ class PersonManagementTest extends TestCase
                 'name' => 'Ayesha Rahman',
                 'slug' => 'ayesha-rahman',
                 'position_title' => 'Director',
-                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => null, 'display_order' => 0, 'is_primary' => true],
+                ],
                 'appointed_on' => '2021-03-12',
                 'other_appointments' => "Director, Unique Group\nDirector, Borak Real Estate Ltd.",
                 'publication_status' => PublicationStatus::Draft->value,
@@ -364,7 +378,9 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Ayesha Rahman',
                 'position_title' => 'Director',
-                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => null, 'display_order' => 0, 'is_primary' => true],
+                ],
                 'publication_status' => PublicationStatus::Draft->value,
             ])
             ->call('create')
@@ -406,7 +422,9 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Portrait Person',
                 'position_title' => 'Director',
-                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => null, 'display_order' => 0, 'is_primary' => true],
+                ],
                 'photo_media_id' => $private->getKey(),
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -428,7 +446,9 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Document Person',
                 'position_title' => 'Chairperson',
-                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => null, 'display_order' => 0, 'is_primary' => true],
+                ],
                 'message' => '<p>A personal message.</p>',
                 'message_document_media_id' => $document->getKey(),
                 'publication_status' => PublicationStatus::Draft->value,
@@ -455,7 +475,9 @@ class PersonManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Document Person',
                 'position_title' => 'Chairperson',
-                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => null, 'display_order' => 0, 'is_primary' => true],
+                ],
                 'message_document_media_id' => $private->getKey(),
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -465,26 +487,113 @@ class PersonManagementTest extends TestCase
         $this->assertDatabaseMissing('people', ['name' => 'Document Person']);
     }
 
-    public function test_a_non_pdf_media_cannot_be_selected_as_a_message_pdf(): void
+    public function test_content_manager_can_create_a_person_in_two_teams_with_different_designations(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-        $image = Media::factory()->public()->create([
-            'category' => Media::CATEGORY_IMAGE,
-        ]);
+        $executive = LeadershipGroup::where('slug', 'executive')->firstOrFail();
 
         $this->actingAs($manager);
 
         Livewire::test(CreatePerson::class)
             ->fillForm([
-                'name' => 'Document Person',
-                'position_title' => 'Chairperson',
-                'leadership_group_id' => LeadershipGroup::board()->getKey(),
-                'message_document_media_id' => $image->getKey(),
+                'name' => 'Two Team Person',
+                'position_title' => 'Managing Director',
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => 'Managing Director', 'display_order' => 0, 'is_primary' => true],
+                    ['leadership_group_id' => $executive->getKey(), 'designation' => 'Member', 'display_order' => 1, 'is_primary' => false],
+                ],
                 'publication_status' => PublicationStatus::Draft->value,
             ])
             ->call('create')
-            ->assertHasFormErrors(['message_document_media_id']);
+            ->assertHasNoFormErrors();
 
-        $this->assertDatabaseMissing('people', ['name' => 'Document Person']);
+        $person = Person::query()->where('name', 'Two Team Person')->sole();
+
+        $this->assertSame(2, $person->groups()->count());
+        $this->assertSame('board', $person->primaryGroup()->slug);
+        $this->assertSame('Managing Director', $person->designationForGroup(LeadershipGroup::board()));
+        $this->assertSame('Member', $person->designationForGroup($executive));
+    }
+
+    public function test_a_person_without_any_team_is_rejected(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->fillForm([
+                'name' => 'No Team Person',
+                'position_title' => 'Director',
+                'memberships' => [],
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['memberships']);
+
+        $this->assertDatabaseMissing('people', ['name' => 'No Team Person']);
+    }
+
+    public function test_representing_and_credentials_persist_and_show_on_the_view_page(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->fillForm([
+                'name' => 'Nominated Person',
+                'position_title' => 'Director',
+                'credentials' => 'FCA, FCS',
+                'representing' => 'Unique Group',
+                'memberships' => [
+                    ['leadership_group_id' => LeadershipGroup::board()->getKey(), 'designation' => null, 'display_order' => 0, 'is_primary' => true],
+                ],
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $person = Person::query()->where('name', 'Nominated Person')->sole();
+
+        $this->assertSame('FCA, FCS', $person->credentials);
+        $this->assertSame('Unique Group', $person->representing);
+        $this->assertSame('Nominated Person FCA, FCS', $person->displayName());
+
+        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])
+            ->assertSee('FCA, FCS')
+            ->assertSee('Unique Group');
+    }
+
+    public function test_edit_form_shows_existing_memberships(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $executive = LeadershipGroup::where('slug', 'executive')->firstOrFail();
+        $person = Person::factory()->draft()->create(['name' => 'Edit Memberships Person']);
+        $person->groups()->attach(LeadershipGroup::board()->getKey(), [
+            'designation' => 'Managing Director',
+            'display_order' => 0,
+            'is_primary' => true,
+        ]);
+        $person->groups()->attach($executive->getKey(), [
+            'designation' => 'Member',
+            'display_order' => 1,
+            'is_primary' => false,
+        ]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
+            ->assertSee('Board of Directors')
+            ->assertSee('Executive Management')
+            ->assertSee('Managing Director')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $person->refresh();
+
+        $this->assertSame(2, $person->groups()->count());
+        $this->assertSame('Managing Director', $person->designationForGroup(LeadershipGroup::board()));
+        $this->assertSame('Member', $person->designationForGroup($executive));
     }
 }

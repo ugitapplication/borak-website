@@ -60,7 +60,10 @@ class LeadershipGroupTest extends TestCase
 
         Person::factory()->published()->create([
             'name' => 'Renamed Group Person',
-            'leadership_group_id' => $group->getKey(),
+        ])->groups()->attach($group->getKey(), [
+            'designation' => null,
+            'display_order' => 0,
+            'is_primary' => true,
         ]);
 
         $admin = $this->userWithRole(Roles::ADMINISTRATOR);
@@ -90,7 +93,10 @@ class LeadershipGroupTest extends TestCase
 
         Person::factory()->create([
             'name' => 'Group Member',
-            'leadership_group_id' => $group->getKey(),
+        ])->groups()->attach($group->getKey(), [
+            'designation' => null,
+            'display_order' => 0,
+            'is_primary' => true,
         ]);
 
         $admin = $this->userWithRole(Roles::ADMINISTRATOR);
@@ -139,7 +145,7 @@ class LeadershipGroupTest extends TestCase
 
         $person = Person::query()->where('name', 'Default Group Person')->sole();
 
-        $this->assertSame(LeadershipGroup::board()->getKey(), $person->leadership_group_id);
+        $this->assertSame(LeadershipGroup::board()->getKey(), $person->primaryGroup()->getKey());
         $this->assertTrue($person->isBoardMember());
     }
 
@@ -153,7 +159,10 @@ class LeadershipGroupTest extends TestCase
 
         Person::factory()->published()->create([
             'name' => 'Old Group Person',
-            'leadership_group_id' => $group->getKey(),
+        ])->groups()->attach($group->getKey(), [
+            'designation' => null,
+            'display_order' => 0,
+            'is_primary' => true,
         ]);
 
         $this->assertSame('Old Group', Person::query()->where('name', 'Old Group Person')->sole()->typeLabel());

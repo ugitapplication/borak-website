@@ -9,7 +9,6 @@ use App\Filament\Resources\CommitteeTypes\Pages\EditCommitteeType;
 use App\Filament\Resources\CommitteeTypes\Pages\ListCommitteeTypes;
 use App\Models\Committee;
 use App\Models\CommitteeType;
-use App\Models\LeadershipGroup;
 use App\Models\Person;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -107,9 +106,8 @@ class CommitteeTypeTest extends TestCase
 
     public function test_only_a_published_board_member_can_chair_a_committee(): void
     {
-        $executive = Person::factory()->published()->create([
+        $executive = Person::factory()->published()->executive()->create([
             'name' => 'Executive Person',
-            'leadership_group_id' => LeadershipGroup::where('slug', 'executive')->firstOrFail()->getKey(),
         ]);
 
         $admin = $this->userWithRole(Roles::ADMINISTRATOR);

@@ -2,17 +2,30 @@
 
 namespace Tests\Feature\Governance;
 
+use App\Enums\PublicationStatus;
 use App\Filament\Resources\Committees\CommitteeResource;
+use App\Filament\Resources\Committees\Pages\CreateCommittee;
+use App\Filament\Resources\Committees\Pages\EditCommittee;
 use App\Models\Committee;
 use App\Models\CommitteeType;
 use App\Models\Person;
 use App\Models\User;
+use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 class CommitteeTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SeedsAccessControl;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seedAccessControl();
+    }
 
     public function test_governance_hub_returns_200_with_an_honest_empty_state(): void
     {
@@ -108,6 +121,115 @@ class CommitteeTest extends TestCase
             ->assertOk()
             ->assertDontSee('Chair of the committee')
             ->assertDontSee('Draft Chairperson');
+    }
+
+    public function test_committee_detail_shows_each_members_admin_entered_role(): void
+    {
+        $chair = Person::factory()->published()->board()->create([
+            'name' => 'Chair Person',
+            'position_title' => 'Director',
+        ]);
+        $member = Person::factory()->published()->board()->create([
+            'name' => 'Member Person',
+            'position_title' => 'Director',
+        ]);
+
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'chair_person_id' => $chair->getKey(),
+        ]);
+        $committee->members()->attach([
+            $chair->getKey() => ['role' => 'Convenor', 'display_order' => 0],
+            $member->getKey() => ['role' => 'Member of the Committee', 'display_order' => 1],
+        ]);
+
+        // The chair's role is whatever the admin typed — never a
+        // hardcoded "Chairperson".
+        $this->get(route('governance.committees.show', ['slug' => 'audit-committee']))
+            ->assertOk()
+            ->assertSee('Convenor')
+            ->assertSee('Member of the Committee')
+            ->assertDontSee('Chairperson');
+    }
+
+    public function test_committee_form_saves_member_roles_and_adds_the_chair_with_the_chairperson_role(): void
+    {
+        $chair = Person::factory()->published()->board()->create(['name' => 'Chair Person']);
+        $member = Person::factory()->published()->board()->create(['name' => 'Member Person']);
+
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(CreateCommittee::class)
+            ->fillForm([
+                'name' => 'Audit Committee',
+                'slug' => 'audit-committee',
+                'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+                'chair_person_id' => $chair->getKey(),
+                'members' => [
+                    ['person_id' => $member->getKey(), 'role' => 'Member of the Committee', 'display_order' => 1],
+                ],
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $committee = Committee::query()->where('slug', 'audit-committee')->sole();
+
+        $this->assertSame(
+            'Member of the Committee',
+            $committee->members()->where('people.id', $member->getKey())->firstOrFail()->pivot->role,
+        );
+        $this->assertSame(
+            'Chairperson',
+            $committee->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
+        );
+    }
+
+    public function test_chair_role_can_be_changed_from_the_committee_form(): void
+    {
+        $chair = Person::factory()->published()->board()->create(['name' => 'Chair Person']);
+
+        // Membership edits are blocked once a committee is published,
+        // so the role is changed while the committee is still a draft.
+        $committee = Committee::factory()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'chair_person_id' => $chair->getKey(),
+        ]);
+        $committee->members()->attach($chair->getKey(), ['role' => 'Chairperson', 'display_order' => 0]);
+
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(EditCommittee::class, ['record' => $committee->getRouteKey()])
+            ->fillForm([
+                'members' => [
+                    ['person_id' => $chair->getKey(), 'role' => 'Convenor', 'display_order' => 0],
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(
+            'Convenor',
+            $committee->fresh()->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
+        );
+
+        $committee->forceFill([
+            'publication_status' => PublicationStatus::Published,
+            'published_at' => now(),
+        ])->save();
+
+        $this->get(route('governance.committees.show', ['slug' => 'audit-committee']))
+            ->assertOk()
+            ->assertSee('Convenor')
+            ->assertDontSee('Chairperson');
     }
 
     public function test_policies_and_compliance_pages_return_200(): void

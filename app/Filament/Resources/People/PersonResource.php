@@ -58,7 +58,7 @@ class PersonResource extends Resource
     {
         return parent::getEloquentQuery()
             ->withoutGlobalScopes([SoftDeletingScope::class])
-            ->with(['photo', 'creator', 'updater']);
+            ->with(['photo', 'creator', 'updater', 'groups']);
     }
 
     public static function getPages(): array

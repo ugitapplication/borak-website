@@ -12,10 +12,12 @@ use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -60,13 +62,73 @@ class PersonForm
                             ->required()
                             ->maxLength(150)
                             ->helperText('The public role, for example “Chairman” or “Director”.'),
-                        Select::make('leadership_group_id')
-                            ->label('Leadership group')
-                            ->options(fn (?Person $record): array => self::groupOptions($record))
-                            ->default(fn (): ?int => LeadershipGroup::board()?->getKey())
-                            ->required()
-                            ->native(false)
-                            ->helperText('Groups are managed under Content → Leadership Groups. Renaming a group updates every page that shows it.'),
+                        TextInput::make('credentials')
+                            ->label('Credentials')
+                            ->maxLength(150)
+                            ->helperText('Optional. Letters after the name, for example “FCA, FCS”. Shown after the name on the card and detail page.'),
+                        TextInput::make('representing')
+                            ->label('Representing')
+                            ->maxLength(150)
+                            ->helperText('Optional. The organisation this director represents, for example “Unique Group”. Shown on the card and detail page only when set.'),
+                        Repeater::make('memberships')
+                            ->label('Teams & memberships')
+                            ->schema([
+                                Select::make('leadership_group_id')
+                                    ->label('Team')
+                                    ->options(fn (?Person $record): array => self::groupOptions($record))
+                                    ->required()
+                                    ->native(false)
+                                    ->helperText('Teams are managed under Content → Leadership Groups. Renaming a team updates every page that shows it.'),
+                                TextInput::make('designation')
+                                    ->label('Designation in this team')
+                                    ->maxLength(150)
+                                    ->placeholder('Same as the Position above')
+                                    ->helperText('The title shown for this team, for example “Managing Director”. Leave blank to use the Position above.'),
+                                TextInput::make('display_order')
+                                    ->label('Order')
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->default(0)
+                                    ->helperText('Lower numbers appear first in this team.'),
+                                Toggle::make('is_primary')
+                                    ->label('Primary team')
+                                    ->helperText('The main team — shown as the category on the detail page. Exactly one team is primary.')
+                                    ->default(false),
+                            ])
+                            ->columns(2)
+                            ->reorderable(false)
+                            ->minItems(1)
+                            ->addActionLabel('Add team membership')
+                            ->default(fn (?Person $record): array => $record !== null
+                                ? self::membershipRows($record)
+                                : self::defaultMembershipRows())
+                            ->afterStateHydrated(function (Repeater $component, ?Person $record): void {
+                                // default() only applies when the form is
+                                // filled without data (create). On edit the
+                                // form is filled from the record, and this
+                                // field is not a model attribute, so the
+                                // memberships are loaded here instead.
+                                // Never overwrite state the editor already
+                                // has (a re-hydration after their edits).
+                                if ($record === null || ! $record->exists) {
+                                    return;
+                                }
+
+                                if (filled($component->getState())) {
+                                    return;
+                                }
+
+                                $component->state(self::membershipRows($record));
+                            })
+                            ->itemLabel(function (array $state): ?string {
+                                $groupId = is_numeric($state['leadership_group_id'] ?? null) ? (int) $state['leadership_group_id'] : null;
+                                $group = $groupId !== null ? LeadershipGroup::query()->find($groupId) : null;
+
+                                return $group?->name ?? 'Team membership';
+                            })
+                            ->helperText('A person can belong to several teams with a different designation in each — the Board as Managing Director and the Management Team as a Member, for example. At least one team is required.')
+                            ->columnSpanFull(),
                         TextInput::make('display_order')
                             ->label('Display order')
                             ->numeric()
@@ -152,23 +214,66 @@ class PersonForm
 
     /**
      * Groups offered for selection: active ones only, plus the record's
-     * own (possibly inactive) group when editing.
+     * own (possibly inactive) groups when editing.
      *
      * @return array<int, string>
      */
     private static function groupOptions(?Person $record): array
     {
+        $ownIds = $record?->exists
+            ? $record->groups()->pluck('leadership_groups.id')->all()
+            : [];
+
         return LeadershipGroup::query()
-            ->where(function (Builder $query) use ($record): void {
+            ->where(function (Builder $query) use ($ownIds): void {
                 $query->active();
 
-                if ($record?->exists && $record->leadership_group_id) {
-                    $query->orWhere('id', $record->leadership_group_id);
+                if ($ownIds !== []) {
+                    $query->orWhereIn('id', $ownIds);
                 }
             })
             ->ordered()
             ->pluck('name', 'id')
             ->all();
+    }
+
+    /**
+     * The repeater rows for an existing record: one row per membership,
+     * in membership order.
+     *
+     * @return array<int, array{leadership_group_id: int, designation: string|null, display_order: int, is_primary: bool}>
+     */
+    private static function membershipRows(Person $record): array
+    {
+        return $record->groups()
+            ->orderByPivot('display_order')
+            ->orderBy('leadership_groups.sort_order')
+            ->get()
+            ->map(fn (LeadershipGroup $group): array => [
+                'leadership_group_id' => $group->getKey(),
+                'designation' => $group->pivot->designation,
+                'display_order' => (int) $group->pivot->display_order,
+                'is_primary' => (bool) $group->pivot->is_primary,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The repeater rows for a new record: a single board membership,
+     * primary, with no designation (so the Position is used). When no
+     * board group exists yet the team is left blank for the editor.
+     *
+     * @return array<int, array{leadership_group_id: int|null, designation: string|null, display_order: int, is_primary: bool}>
+     */
+    private static function defaultMembershipRows(): array
+    {
+        return [[
+            'leadership_group_id' => LeadershipGroup::board()?->getKey(),
+            'designation' => null,
+            'display_order' => 0,
+            'is_primary' => true,
+        ]];
     }
 
     /**

@@ -88,15 +88,15 @@ return new class extends Migration
         }
 
         Schema::table('people', function (Blueprint $table): void {
-            $table->dropIndex(['leadership_group_id', 'display_order']);
             $table->dropForeign(['leadership_group_id']);
+            $table->dropIndex(['leadership_group_id', 'display_order']);
             $table->dropColumn('leadership_group_id');
             $table->index(['leadership_type', 'display_order']);
         });
 
         Schema::table('committees', function (Blueprint $table): void {
-            $table->dropIndex(['committee_type_id', 'display_order']);
             $table->dropForeign(['committee_type_id']);
+            $table->dropIndex(['committee_type_id', 'display_order']);
             $table->dropColumn('committee_type_id');
             $table->index(['type', 'display_order']);
         });

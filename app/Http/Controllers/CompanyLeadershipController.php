@@ -20,20 +20,20 @@ class CompanyLeadershipController extends Controller
         $people = Person::query()
             ->published()
             ->ordered()
-            ->with(['photo', 'group'])
+            ->with(['photo', 'groups'])
             ->get();
 
         $boardGroup = LeadershipGroup::board();
 
-        // The board first: people in the flagged board group, plus people
-        // with no group at all when no board group exists — they read as
-        // board (see Person::effectiveGroup), so they never vanish.
-        $board = $people
-            ->filter(fn (Person $person): bool => $this->isBoardPerson($person, $boardGroup))
-            ->values();
+        // The board first: people with a membership in the flagged board
+        // group. A person in several teams appears under every one of
+        // them, with that team's designation.
+        $board = $boardGroup !== null
+            ? $this->membersOf($people, $boardGroup)
+            : collect();
 
-        // Executives second: every other group in sort order, empty groups
-        // skipped. Board and management are never mixed in one list.
+        // Every other group in sort order, empty groups skipped. Board
+        // and management are never mixed in one list.
         $executiveGroups = LeadershipGroup::query()
             ->ordered()
             ->where('is_board', false)
@@ -41,29 +41,21 @@ class CompanyLeadershipController extends Controller
             ->map(function (LeadershipGroup $group) use ($people): array {
                 return [
                     'group' => $group,
-                    'people' => $people
-                        ->filter(fn (Person $person): bool => $person->leadership_group_id === $group->getKey())
-                        ->values(),
+                    'members' => $this->membersOf($people, $group),
                 ];
             })
-            ->filter(fn (array $group): bool => $group['people']->isNotEmpty())
+            ->filter(fn (array $group): bool => $group['members']->isNotEmpty())
             ->values();
 
-        $committees = Committee::query()
-            ->published()
-            ->ordered()
-            ->with(['chair', 'type'])
-            ->get();
-
         $collection = $seo->collectionPage(
-            'Board of Directors',
+            'Leadership',
             'Board and executive leadership of BORAK.',
             url('/company/leadership'),
         );
         $collection['mainEntity'] = $this->itemList($people);
 
         $seoData = [
-            'title' => 'Board of Directors',
+            'title' => 'Leadership',
             'description' => 'Board and executive leadership of BORAK.',
             'canonical' => url('/company/leadership'),
             'og_type' => 'website',
@@ -71,7 +63,7 @@ class CompanyLeadershipController extends Controller
                 $collection,
                 $seo->breadcrumbs([
                     ['name' => 'Company', 'item' => url('/company')],
-                    ['name' => 'Board of Directors', 'item' => url('/company/leadership')],
+                    ['name' => 'Leadership', 'item' => url('/company/leadership')],
                 ]),
             ]),
         ];
@@ -82,9 +74,6 @@ class CompanyLeadershipController extends Controller
             'board' => $board,
             'boardGroup' => $boardGroup,
             'executiveGroups' => $executiveGroups,
-            'committees' => $committees,
-            'chairTypes' => $this->chairTypes($committees),
-            'boardCounts' => $this->boardCounts($board),
             'heroImage' => $heroImage,
             // The header overlays the hero whenever a published project
             // cover can carry it; the compact gradient hero keeps the
@@ -92,6 +81,36 @@ class CompanyLeadershipController extends Controller
             'heroOverlay' => $heroImage !== null,
             'seo' => $seoData,
         ]);
+    }
+
+    /**
+     * The members of one team, each with the designation they hold in
+     * that team. Ordered by the membership order, then the person's
+     * own display order.
+     *
+     * @param  Collection<int, Person>  $people
+     * @return Collection<int, array{person: Person, designation: string}>
+     */
+    private function membersOf(Collection $people, LeadershipGroup $group): Collection
+    {
+        return $people
+            ->filter(fn (Person $person): bool => $person->groups->contains('id', $group->getKey()))
+            ->map(function (Person $person) use ($group): array {
+                $membership = $person->groups->firstWhere('id', $group->getKey());
+
+                return [
+                    'person' => $person,
+                    'designation' => $person->designationForGroup($membership),
+                    'order' => (int) ($membership->pivot->display_order ?? 0),
+                ];
+            })
+            ->sortBy(fn (array $row): string => sprintf(
+                '%05d-%05d-%010d',
+                $row['order'],
+                $row['person']->display_order,
+                $row['person']->getKey(),
+            ))
+            ->values();
     }
 
     /**
@@ -122,9 +141,10 @@ class CompanyLeadershipController extends Controller
         $person = Person::query()
             ->published()
             ->where('slug', $slug)
-            ->with(['photo', 'group', 'messageDocument'])
+            ->with(['photo', 'groups', 'messageDocument'])
             ->firstOrFail();
 
+        $memberships = $person->groups;
         $committees = $this->personCommittees($person);
 
         $title = $person->name.' — '.$person->position_title;
@@ -159,7 +179,7 @@ class CompanyLeadershipController extends Controller
                 $personSchema,
                 $seo->breadcrumbs([
                     ['name' => 'Company', 'item' => url('/company')],
-                    ['name' => 'Board of Directors', 'item' => url('/company/leadership')],
+                    ['name' => 'Leadership', 'item' => url('/company/leadership')],
                     ['name' => $person->name, 'item' => $person->publicUrl()],
                 ]),
             ]),
@@ -167,72 +187,21 @@ class CompanyLeadershipController extends Controller
 
         return view('company.leadership-show', [
             'person' => $person,
+            'memberships' => $memberships,
             'committees' => $committees,
-            'chairTypes' => $this->chairTypes($committees->map(fn (array $row): Committee => $row['committee'])),
             'seo' => $seoData,
         ]);
     }
 
-    private function isBoardPerson(Person $person, ?LeadershipGroup $boardGroup): bool
-    {
-        if ($person->leadership_group_id === null) {
-            return true;
-        }
-
-        return $boardGroup !== null && $person->leadership_group_id === $boardGroup->getKey();
-    }
-
-    /**
-     * Board composition, counted from the published board only. A
-     * category with no one in it is left out — the strip never claims
-     * an independent or nominated director the data does not support.
-     *
-     * @param  Collection<int, Person>  $board
-     * @return array{total: int, independent: int, nominated: int}
-     */
-    private function boardCounts(Collection $board): array
-    {
-        return [
-            'total' => $board->count(),
-            'independent' => $board->filter(
-                fn (Person $person): bool => str_contains(mb_strtolower($person->position_title), 'independent'),
-            )->count(),
-            'nominated' => $board->filter(
-                fn (Person $person): bool => str_contains(mb_strtolower($person->position_title), 'nominated'),
-            )->count(),
-        ];
-    }
-
-    /**
-     * Person id → committee type name for every published committee
-     * chair, so the card grid can render governance tags without a
-     * query per person. Draft committees never confer a tag.
-     *
-     * @param  Collection<int, Committee>  $committees
-     * @return array<int, string>
-     */
-    private function chairTypes(Collection $committees): array
-    {
-        $map = [];
-
-        foreach ($committees as $committee) {
-            if ($committee->chair_person_id === null) {
-                continue;
-            }
-
-            $map[(int) $committee->chair_person_id] ??= $committee->typeLabel();
-        }
-
-        return $map;
-    }
-
     /**
      * The committees a person belongs to: pivot memberships plus
-     * committees they chair (the chair is a separate foreign key, not a
-     * pivot row). A chair who is also a pivot member appears once, as
-     * Chair. Ordered by the committee's display order.
+     * committees they chair. The role always comes from the pivot row
+     * the admin set ("Member" when the row carries no role); a chair
+     * without a pivot row — data created outside the form — shows with
+     * no role rather than an invented one. Ordered by the committee's
+     * display order.
      *
-     * @return Collection<int, array{committee: Committee, role: string}>
+     * @return Collection<int, array{committee: Committee, role: string|null}>
      */
     private function personCommittees(Person $person): Collection
     {
@@ -262,10 +231,12 @@ class CompanyLeadershipController extends Controller
             ->get();
 
         foreach ($chairedCommittees as $committee) {
-            $byId[$committee->getKey()] = [
-                'committee' => $committee,
-                'role' => 'Chairperson',
-            ];
+            if (! isset($byId[$committee->getKey()])) {
+                $byId[$committee->getKey()] = [
+                    'committee' => $committee,
+                    'role' => null,
+                ];
+            }
         }
 
         return collect(array_values($byId))

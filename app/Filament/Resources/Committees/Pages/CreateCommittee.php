@@ -45,6 +45,8 @@ class CreateCommittee extends CreateRecord
             /** @var Committee $committee */
             $committee = parent::handleRecordCreation($data);
 
+            $committee->syncMembers($data['members'] ?? []);
+
             app(PublicationRecorder::class)->recordStatusChange(
                 $committee,
                 null,

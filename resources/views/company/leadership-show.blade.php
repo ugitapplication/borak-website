@@ -6,7 +6,7 @@
             <x-ui.breadcrumb :items="[
                 ['label' => 'Home', 'url' => url('/')],
                 ['label' => 'About Us', 'url' => url('/about-us')],
-                ['label' => 'Board of Directors', 'url' => route('company.leadership')],
+                ['label' => 'Leadership', 'url' => route('company.leadership')],
                 ['label' => $person->name],
             ]" />
         </div>
@@ -33,50 +33,47 @@
                 </div>
 
                 <div class="director-detail__body">
-                    <p class="kicker">{{ $person->typeLabel() }}</p>
-                    <h1 class="director-detail__name">{{ $person->name }}</h1>
+                    @if ($person->typeLabel() !== null)
+                        <p class="kicker">{{ $person->typeLabel() }}</p>
+                    @endif
+                    <h1 class="director-detail__name">{{ $person->displayName() }}</h1>
                     <p class="director-detail__role">{{ $person->position_title }}</p>
 
-                    @php
-                        $tag = $person->governanceTag($chairTypes ?? null);
-
-                        if ($tag !== null && strcasecmp($tag, (string) $person->position_title) === 0) {
-                            $tag = null;
-                        }
-                    @endphp
-
-                    @if ($tag !== null)
-                        <p class="person-card__tag mt-3">{{ $tag }}</p>
+                    @if (filled($person->representing))
+                        <p class="mt-2 text-sm text-muted">{{ $person->representing }}</p>
                     @endif
 
-                    @if ($person->appointed_on !== null || $committees->isNotEmpty())
+                    @if ($person->appointed_on !== null)
                         <dl class="director-facts">
-                            @if ($person->appointed_on !== null)
-                                <div class="director-facts__row">
-                                    <dt>Appointed</dt>
-                                    <dd>{{ $person->appointed_on->format('j F Y') }}</dd>
-                                </div>
-                            @endif
-
-                            @if ($committees->isNotEmpty())
-                                <div class="director-facts__row">
-                                    <dt>Committees</dt>
-                                    <dd>
-                                        <ul class="director-facts__list">
-                                            @foreach ($committees as $row)
-                                                <li>
-                                                    <a class="link-line" href="{{ route('governance.committees.show', ['slug' => $row['committee']->slug]) }}">{{ $row['committee']->name }}</a>
-                                                    <span class="text-muted">— {{ $row['role'] }}</span>
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    </dd>
-                                </div>
-                            @endif
+                            <div class="director-facts__row">
+                                <dt>Appointed</dt>
+                                <dd>{{ $person->appointed_on->format('j F Y') }}</dd>
+                            </div>
                         </dl>
                     @endif
                 </div>
             </div>
+
+            @if ($memberships->isNotEmpty() || $committees->isNotEmpty())
+                <div class="director-detail__section" data-reveal>
+                    <h2 class="company-section__title">Roles &amp; memberships</h2>
+                    <ul class="director-detail__appointments mt-5">
+                        @foreach ($memberships as $membership)
+                            <li>
+                                {{ $membership->name }} — {{ $person->designationForGroup($membership) }}
+                            </li>
+                        @endforeach
+                        @foreach ($committees as $row)
+                            <li>
+                                <a class="link-line" href="{{ route('governance.committees.show', ['slug' => $row['committee']->slug]) }}">{{ $row['committee']->name }}</a>
+                                @if (filled($row['role']))
+                                    <span class="text-muted">— {{ $row['role'] }}</span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
             @if (filled($person->bio))
                 <div class="director-detail__section" data-reveal>
@@ -128,7 +125,7 @@
 
     <section class="section section--tight">
         <div class="site-container">
-            <a class="link-arrow" href="{{ route('company.leadership') }}">Back to Board of Directors</a>
+            <a class="link-arrow" href="{{ route('company.leadership') }}">Back to Leadership</a>
         </div>
     </section>
 @endsection

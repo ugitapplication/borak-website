@@ -46,7 +46,7 @@ class BoardOfDirectorsTest extends TestCase
         Committee::factory()->published()->create([
             'name' => 'Audit Committee',
             'chair_person_id' => $person->getKey(),
-        ]);
+        ])->members()->attach($person->getKey(), ['role' => 'Chairperson', 'display_order' => 0]);
 
         $member = Committee::factory()->published()->create([
             'name' => 'Risk Committee',
@@ -62,9 +62,11 @@ class BoardOfDirectorsTest extends TestCase
         $response->assertSee('Risk Committee');
         $response->assertSee('Chairperson');
         $response->assertSee('Member');
+        $response->assertSee('Roles & memberships');
+        $response->assertSee('Board of Directors');
         $response->assertSee('Director, Unique Group');
         $response->assertSee('Director, Borak Real Estate Ltd.');
-        $response->assertSee('Chairperson, Audit Committee');
+        $response->assertDontSee('Chairperson, Audit Committee');
         $response->assertSee('Biography');
         $response->assertSee('A verified biography with enough words to render on the detail page.');
         $response->assertDontSee('Skills &amp; experience');
@@ -113,25 +115,22 @@ class BoardOfDirectorsTest extends TestCase
         $response->assertSee('id="executive-leadership"', false);
     }
 
-    public function test_governance_strip_counts_come_from_real_data(): void
+    public function test_leadership_page_has_no_governance_strip_or_messages_section(): void
     {
         Person::factory()->published()->board()->create([
-            'name' => 'Independent Person',
-            'position_title' => 'Independent Director',
-        ]);
-        Person::factory()->published()->board()->create([
-            'name' => 'Plain Person',
-            'position_title' => 'Director',
+            'name' => 'Board Person',
+            'position_title' => 'Chairperson',
+            'message' => '<p>A personal message.</p>',
         ]);
 
         $response = $this->get('/company/leadership')->assertOk();
 
-        $response->assertSee('2 directors');
-        $response->assertSee('1 independent');
-        $response->assertDontSee('nominated');
-        $response->assertSee('Corporate Governance');
-        $response->assertSee('Annual reports');
-        $response->assertSee('Disclosures');
+        $response->assertSee('>Leadership</h1>', false);
+        $response->assertDontSee('BOARD COMPOSITION');
+        $response->assertDontSee('Corporate Governance');
+        $response->assertDontSee('Annual reports');
+        $response->assertDontSee('Messages from our leadership');
+        $response->assertDontSee('A personal message.');
     }
 
     public function test_cards_link_to_the_detail_page(): void
@@ -188,7 +187,7 @@ class BoardOfDirectorsTest extends TestCase
         $response->assertSee('<p>Second paragraph.</p>', false);
     }
 
-    public function test_card_tag_reads_chairperson_for_a_committee_chair(): void
+    public function test_card_shows_the_admin_entered_designation_and_no_derived_tag(): void
     {
         $person = Person::factory()->published()->board()->create([
             'name' => 'Chair Person',
@@ -202,7 +201,11 @@ class BoardOfDirectorsTest extends TestCase
 
         $this->get('/company/leadership')
             ->assertOk()
-            ->assertSee('Chairperson, Audit Committee');
+            ->assertSee('Chair Person')
+            ->assertSee('Director')
+            ->assertDontSee('Chair, Audit Committee')
+            ->assertDontSee('Chairperson, Audit Committee')
+            ->assertDontSee('Independent Director');
     }
 
     public function test_leadership_hero_uses_the_cover_of_a_featured_published_project(): void
@@ -231,7 +234,7 @@ class BoardOfDirectorsTest extends TestCase
 
         $this->get('/company/leadership')
             ->assertOk()
-            ->assertSee('Board of Directors')
+            ->assertSee('>Leadership</h1>', false)
             ->assertSee('data-reveal', false)
             ->assertDontSee('/storage/media/variants/medium/', false);
     }

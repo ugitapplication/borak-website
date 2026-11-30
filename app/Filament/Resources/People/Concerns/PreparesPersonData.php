@@ -34,7 +34,13 @@ trait PreparesPersonData
         $data['name'] = mb_substr($name, 0, 150);
         $data['position_title'] = mb_substr($position, 0, 150);
         $data['slug'] = $this->resolveSlug($data['slug'] ?? null, $name);
-        $data['leadership_group_id'] = $this->resolveGroupId($data['leadership_group_id'] ?? null);
+        $data['representing'] = filled($data['representing'] ?? null)
+            ? mb_substr(trim((string) $data['representing']), 0, 150)
+            : null;
+        $data['credentials'] = filled($data['credentials'] ?? null)
+            ? mb_substr(trim((string) $data['credentials']), 0, 150)
+            : null;
+        $data['memberships'] = $this->normalizeMemberships($data['memberships'] ?? []);
         $data['publication_status'] = (PublicationStatus::fromInput($data['publication_status'] ?? null, PublicationStatus::Draft)
             ?? PublicationStatus::Draft)->value;
         $data['display_order'] = max(0, (int) ($data['display_order'] ?? 0));
@@ -97,20 +103,71 @@ trait PreparesPersonData
     }
 
     /**
-     * Resolve the submitted group to a real group id. An unknown or missing
-     * id falls back to the board group, matching the form's default; when
-     * no groups exist at all the record keeps a null group and reads as
-     * board on public pages (see Person::effectiveGroup).
+     * Normalise the Teams & memberships repeater into the rows the model
+     * syncs. At least one team is required — a person with none vanishes
+     * from the public page. Unknown teams are a form error, duplicate
+     * teams keep the first row, and exactly one row ends up primary
+     * (the first marked one, or the first row when none is marked).
+     *
+     * @return array<int, array{leadership_group_id: int, designation: string|null, display_order: int, is_primary: bool}>
      */
-    private function resolveGroupId(mixed $groupId): ?int
+    private function normalizeMemberships(mixed $memberships): array
     {
-        $id = is_numeric($groupId) ? (int) $groupId : null;
+        $rows = [];
 
-        if ($id !== null && LeadershipGroup::query()->whereKey($id)->exists()) {
-            return $id;
+        foreach (is_array($memberships) ? array_values($memberships) : [] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $groupId = is_numeric($row['leadership_group_id'] ?? null) ? (int) $row['leadership_group_id'] : null;
+
+            if ($groupId === null || isset($rows[$groupId])) {
+                continue;
+            }
+
+            $rows[$groupId] = [
+                'leadership_group_id' => $groupId,
+                'designation' => filled($row['designation'] ?? null) ? mb_substr(trim((string) $row['designation']), 0, 150) : null,
+                'display_order' => max(0, (int) ($row['display_order'] ?? 0)),
+                'is_primary' => (bool) ($row['is_primary'] ?? false),
+            ];
         }
 
-        return LeadershipGroup::board()?->getKey();
+        if ($rows === []) {
+            throw ValidationException::withMessages([
+                'data.memberships' => 'Add at least one team — a leadership record with no team never appears on the public site.',
+            ]);
+        }
+
+        $knownIds = LeadershipGroup::query()->whereKey(array_keys($rows))->pluck('id')->all();
+
+        foreach (array_keys($rows) as $groupId) {
+            if (! in_array($groupId, $knownIds, true)) {
+                throw ValidationException::withMessages([
+                    'data.memberships' => 'Choose a team from the list.',
+                ]);
+            }
+        }
+
+        if (! in_array(true, array_column($rows, 'is_primary'), true)) {
+            $first = array_key_first($rows);
+            $rows[$first]['is_primary'] = true;
+        } else {
+            $primarySet = false;
+
+            foreach ($rows as $groupId => $row) {
+                if ($row['is_primary'] && ! $primarySet) {
+                    $primarySet = true;
+
+                    continue;
+                }
+
+                $rows[$groupId]['is_primary'] = false;
+            }
+        }
+
+        return array_values($rows);
     }
 
     /**

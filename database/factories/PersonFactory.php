@@ -22,8 +22,6 @@ class PersonFactory extends Factory
         return [
             'name' => fake()->name(),
             'position_title' => 'Director',
-            'leadership_group_id' => LeadershipGroup::query()->board()->first()?->getKey()
-                ?? LeadershipGroup::factory()->board()->create()->getKey(),
             'bio' => fake()->paragraph(),
             'photo_media_id' => null,
             'display_order' => fake()->numberBetween(0, 20),
@@ -50,19 +48,35 @@ class PersonFactory extends Factory
 
     public function board(): static
     {
-        return $this->state(fn (): array => [
-            'leadership_group_id' => LeadershipGroup::query()->board()->first()?->getKey()
-                ?? LeadershipGroup::factory()->board()->create()->getKey(),
-            'position_title' => 'Director',
-        ]);
+        return $this->state(fn (): array => ['position_title' => 'Director'])
+            ->afterCreating(fn (Person $person): bool => $this->attachGroup($person, 'board'));
     }
 
     public function executive(): static
     {
-        return $this->state(fn (): array => [
-            'leadership_group_id' => LeadershipGroup::query()->where('slug', 'executive')->first()?->getKey()
-                ?? LeadershipGroup::factory()->executive()->create()->getKey(),
-            'position_title' => 'General Manager',
+        return $this->state(fn (): array => ['position_title' => 'General Manager'])
+            ->afterCreating(fn (Person $person): bool => $this->attachGroup($person, 'executive'));
+    }
+
+    /**
+     * Attach the person to one team as their primary membership. The
+     * sync replaces any membership an earlier state attached, so the
+     * last team state applied wins — a plain factory person belongs to
+     * no team at all.
+     */
+    private function attachGroup(Person $person, string $slug): bool
+    {
+        $group = LeadershipGroup::query()->where('slug', $slug)->first()
+            ?? LeadershipGroup::factory()->{$slug}()->create();
+
+        $person->groups()->sync([
+            $group->getKey() => [
+                'designation' => null,
+                'display_order' => $person->display_order,
+                'is_primary' => true,
+            ],
         ]);
+
+        return true;
     }
 }

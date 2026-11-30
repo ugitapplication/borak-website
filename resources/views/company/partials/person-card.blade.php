@@ -1,13 +1,10 @@
 @php
     $photoUrl = $person->photoUrl('medium');
     $initials = $person->initials();
-    $tag = $person->governanceTag($chairTypes ?? null);
-
-    // The tag is a governance signal, not a repeat of the role: when it
-    // reads exactly as the position, the role line already says it.
-    if ($tag !== null && strcasecmp($tag, (string) $person->position_title) === 0) {
-        $tag = null;
-    }
+    // The role shown is the one the caller passes (the designation in
+    // this team, or the committee role) — otherwise the person's own
+    // position. No tag is ever derived here.
+    $displayRole = $role ?? $person->position_title;
 @endphp
 
 @if ($person->slug !== null)
@@ -31,11 +28,11 @@
     </div>
 
     <div class="person-card__body">
-        <h3 class="person-card__name">{{ $person->name }}</h3>
-        <p class="person-card__role">{{ $person->position_title }}</p>
+        <h3 class="person-card__name">{{ $person->displayName() }}</h3>
+        <p class="person-card__role">{{ $displayRole }}</p>
 
-        @if ($tag !== null)
-            <p class="person-card__tag">{{ $tag }}</p>
+        @if (filled($person->representing))
+            <p class="text-sm text-muted">{{ $person->representing }}</p>
         @endif
     </div>
 @if ($person->slug !== null)

@@ -6,7 +6,7 @@
     pull-quote, in the pattern of a "leader speak" feature. Two or
     more get alternating editorial rows — portrait left, then right —
     divided by hairlines. Each feature carries the leader's label
-    ("Message from the Chairperson", taken from their position
+    ("Message from the Managing Director", taken from their position
     title), their pull-quote, an excerpt of the message, and a
     "Read the message" button that opens the full message as a
     full-screen reading overlay — a native dialog in the menu
@@ -20,11 +20,11 @@
     use App\Models\LeadershipGroup;
     use App\Models\Person;
 
-    $query = Person::query()->published()->ordered()->with(['photo', 'group']);
+    $query = Person::query()->published()->ordered()->with(['photo', 'groups']);
     $type = (string) ($config['type'] ?? 'all');
 
     if ($type !== 'all' && LeadershipGroup::query()->where('slug', $type)->exists()) {
-        $query->whereHas('group', fn ($group) => $group->where('slug', $type));
+        $query->whereHas('groups', fn ($group) => $group->where('slug', $type));
     }
 
     $people = $query->limit(max(1, min(12, (int) $config['limit'])))->get();

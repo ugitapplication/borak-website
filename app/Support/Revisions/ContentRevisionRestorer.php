@@ -288,12 +288,41 @@ final class ContentRevisionRestorer
         $person->forceFill([
             'name' => $fields['name'] ?? $person->name,
             'position_title' => $fields['position_title'] ?? $person->position_title,
-            'leadership_group_id' => $groupId ?? $person->leadership_group_id,
+            // representing and credentials are tracked only when set (see
+            // ContentSnapshotFactory::forPerson): an absent key means the
+            // value was empty at snapshot time, so restore it to null.
+            'representing' => array_key_exists('representing', $fields) ? $fields['representing'] : null,
+            'credentials' => array_key_exists('credentials', $fields) ? $fields['credentials'] : null,
             'bio' => $fields['bio'] ?? null,
             'display_order' => (int) ($fields['display_order'] ?? $person->display_order),
             'photo_media_id' => $photoId,
             'updated_by' => $actor->getKey(),
         ])->save();
+
+        // The snapshot carries only the PRIMARY team (under its old
+        // leadership_type key). Restoring makes that team the primary
+        // membership and clears the flag on the others; an unresolvable
+        // slug leaves the current memberships untouched. An existing
+        // membership keeps its designation — the snapshot never stored
+        // one, so restoring must not erase it.
+        if ($groupId !== null) {
+            if (! $person->groups()->where('leadership_groups.id', $groupId)->exists()) {
+                $person->groups()->attach($groupId, [
+                    'designation' => null,
+                    'display_order' => (int) $person->display_order,
+                    'is_primary' => true,
+                ]);
+            }
+
+            $person->groups()->newPivotQuery()
+                ->where('person_id', $person->getKey())
+                ->update(['is_primary' => false]);
+            $person->groups()->newPivotQuery()
+                ->where('person_id', $person->getKey())
+                ->where('leadership_group_id', $groupId)
+                ->update(['is_primary' => true]);
+            $person->unsetRelation('groups');
+        }
     }
 
     /**

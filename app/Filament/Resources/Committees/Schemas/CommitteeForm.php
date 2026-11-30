@@ -9,6 +9,7 @@ use App\Models\CommitteeType;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -73,20 +74,61 @@ class CommitteeForm
                             ->preload()
                             ->native(false)
                             ->nullable()
-                            ->helperText('The committee chair, shown first on the public page.'),
-                        Select::make('members')
+                            ->helperText('The committee chair, shown first on the public page. Choosing a chair adds them to the members below with the role “Chairperson” — change the role there if the committee calls it something else.'),
+                        Repeater::make('members')
                             ->label('Members')
-                            ->relationship(
-                                name: 'members',
-                                titleAttribute: 'name',
-                                modifyQueryUsing: fn (Builder $query): Builder => self::boardMembersQuery($query),
-                            )
-                            ->getOptionLabelFromRecordUsing(fn (Person $record): string => $record->name.($record->position_title ? ' — '.$record->position_title : ''))
-                            ->multiple()
-                            ->searchable()
-                            ->preload()
-                            ->native(false)
-                            ->helperText('Published board members of this committee. Every member starts with the role “Member”.'),
+                            ->schema([
+                                Select::make('person_id')
+                                    ->label('Person')
+                                    ->options(fn (): array => self::memberOptions())
+                                    ->required()
+                                    ->searchable()
+                                    ->native(false),
+                                TextInput::make('role')
+                                    ->label('Role in this committee')
+                                    ->maxLength(32)
+                                    ->default('Member')
+                                    ->placeholder('e.g. Chairperson, Member of the Committee')
+                                    ->helperText('Shown on the public committee page, exactly as typed.'),
+                                TextInput::make('display_order')
+                                    ->label('Order')
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->default(0)
+                                    ->helperText('Lower numbers appear first.'),
+                            ])
+                            ->columns(3)
+                            ->reorderable(false)
+                            ->addActionLabel('Add member')
+                            ->default(fn (?Committee $record): array => $record !== null
+                                ? self::memberRows($record)
+                                : [])
+                            ->afterStateHydrated(function (Repeater $component, ?Committee $record): void {
+                                // default() only applies when the form is
+                                // filled without data (create). On edit the
+                                // form is filled from the record, and this
+                                // field is not a model attribute, so the
+                                // members are loaded here instead. Never
+                                // overwrite state the editor already has.
+                                if ($record === null || ! $record->exists) {
+                                    return;
+                                }
+
+                                if (filled($component->getState())) {
+                                    return;
+                                }
+
+                                $component->state(self::memberRows($record));
+                            })
+                            ->itemLabel(function (array $state): ?string {
+                                $personId = is_numeric($state['person_id'] ?? null) ? (int) $state['person_id'] : null;
+                                $person = $personId !== null ? Person::query()->find($personId) : null;
+
+                                return $person?->name ?? 'Committee member';
+                            })
+                            ->helperText('Published board members of this committee. Every member’s role is shown on the public page.')
+                            ->columnSpanFull(),
                     ])
                     ->columns(2),
                 Section::make('Publication')
@@ -108,8 +150,46 @@ class CommitteeForm
     private static function boardMembersQuery(Builder $query): Builder
     {
         return $query
-            ->whereHas('group', fn (Builder $group): Builder => $group->where('is_board', true))
+            ->whereHas('groups', fn (Builder $group): Builder => $group->where('is_board', true))
             ->where('publication_status', PublicationStatus::Published->value);
+    }
+
+    /**
+     * People offered as members: published board members, name plus
+     * position so two people with similar names stay apart.
+     *
+     * @return array<int, string>
+     */
+    private static function memberOptions(): array
+    {
+        return self::boardMembersQuery(Person::query())
+            ->ordered()
+            ->get(['id', 'name', 'position_title'])
+            ->mapWithKeys(fn (Person $person): array => [
+                $person->getKey() => $person->name.($person->position_title ? ' — '.$person->position_title : ''),
+            ])
+            ->all();
+    }
+
+    /**
+     * The repeater rows for an existing committee: one row per member,
+     * in membership order, with the stored role.
+     *
+     * @return array<int, array{person_id: int, role: string, display_order: int}>
+     */
+    private static function memberRows(Committee $record): array
+    {
+        return $record->members()
+            ->orderByPivot('display_order')
+            ->orderBy('people.name')
+            ->get()
+            ->map(fn (Person $person): array => [
+                'person_id' => $person->getKey(),
+                'role' => filled($person->pivot->role) ? (string) $person->pivot->role : 'Member',
+                'display_order' => (int) $person->pivot->display_order,
+            ])
+            ->values()
+            ->all();
     }
 
     /**

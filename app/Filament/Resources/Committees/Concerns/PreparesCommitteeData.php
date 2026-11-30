@@ -62,7 +62,7 @@ trait PreparesCommitteeData
         $data['updated_by'] = $actor->getKey();
 
         $this->assertBoardMember($data['chair_person_id'] ?? null, 'data.chair_person_id');
-        $data['members'] = $this->normalizeMembers($data['members'] ?? []);
+        $data['members'] = $this->normalizeMembers($data['members'] ?? [], $data['chair_person_id'] ?? null);
         $this->guardPublicationTransition($actor, $data, $original);
 
         if ($original !== null) {
@@ -127,8 +127,24 @@ trait PreparesCommitteeData
             }
         }
 
-        $originalMembers = $original->members->pluck('id')->sort()->values()->all();
-        $newMembers = collect($data['members'] ?? [])->sort()->values()->all();
+        $originalMembers = $original->members
+            ->map(fn (Person $person): array => [
+                'person_id' => $person->getKey(),
+                'role' => filled($person->pivot->role) ? (string) $person->pivot->role : 'Member',
+                'display_order' => (int) $person->pivot->display_order,
+            ])
+            ->sortBy('person_id')
+            ->values()
+            ->all();
+        $newMembers = collect($data['members'] ?? [])
+            ->map(fn (array $row): array => [
+                'person_id' => (int) $row['person_id'],
+                'role' => $row['role'] ?? 'Member',
+                'display_order' => (int) ($row['display_order'] ?? 0),
+            ])
+            ->sortBy('person_id')
+            ->values()
+            ->all();
 
         return $originalMembers !== $newMembers;
     }
@@ -223,7 +239,7 @@ trait PreparesCommitteeData
 
         $exists = Person::query()
             ->whereKey((int) $personId)
-            ->whereHas('group', fn (Builder $group): Builder => $group->where('is_board', true))
+            ->whereHas('groups', fn (Builder $group): Builder => $group->where('is_board', true))
             ->where('publication_status', PublicationStatus::Published->value)
             ->exists();
 
@@ -251,21 +267,51 @@ trait PreparesCommitteeData
     }
 
     /**
-     * @return array<int, int>
+     * Normalise the Members repeater into the rows the committee syncs.
+     * Every member must be a published board member; duplicate people
+     * keep the first row; a blank role becomes "Member". The chair
+     * always has a row: choosing a chair adds one with the role
+     * "Chairperson" when they are not already a member, and an existing
+     * row keeps whatever role the admin set for it.
+     *
+     * @return array<int, array{person_id: int, role: string, display_order: int}>
      */
-    private function normalizeMembers(mixed $members): array
+    private function normalizeMembers(mixed $members, mixed $chairId): array
     {
-        $ids = collect(is_array($members) ? $members : [])
-            ->map(fn (mixed $id): int => (int) $id)
-            ->filter(fn (int $id): bool => $id > 0)
-            ->unique()
-            ->values()
-            ->all();
+        $rows = [];
 
-        foreach ($ids as $id) {
-            $this->assertBoardMember($id, 'data.members');
+        foreach (is_array($members) ? array_values($members) : [] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $personId = is_numeric($row['person_id'] ?? null) ? (int) $row['person_id'] : null;
+
+            if ($personId === null || isset($rows[$personId])) {
+                continue;
+            }
+
+            $rows[$personId] = [
+                'person_id' => $personId,
+                'role' => filled($row['role'] ?? null) ? mb_substr(trim((string) $row['role']), 0, 32) : 'Member',
+                'display_order' => max(0, (int) ($row['display_order'] ?? 0)),
+            ];
         }
 
-        return $ids;
+        foreach (array_keys($rows) as $personId) {
+            $this->assertBoardMember($personId, 'data.members');
+        }
+
+        $chairId = is_numeric($chairId) ? (int) $chairId : null;
+
+        if ($chairId !== null && ! isset($rows[$chairId])) {
+            $rows[$chairId] = [
+                'person_id' => $chairId,
+                'role' => 'Chairperson',
+                'display_order' => 0,
+            ];
+        }
+
+        return array_values($rows);
     }
 }

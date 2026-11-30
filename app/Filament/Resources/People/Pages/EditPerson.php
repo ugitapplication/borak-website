@@ -124,6 +124,10 @@ class EditPerson extends EditRecord
             /** @var Person $record */
             $record = parent::handleRecordUpdate($record, $data);
 
+            // Sync before the revision is recorded, so the snapshot's
+            // primary-team slug matches what was just saved.
+            $record->syncMemberships($data['memberships'] ?? []);
+
             app(ContentRevisionRecorder::class)->record(
                 $record,
                 $actor,
