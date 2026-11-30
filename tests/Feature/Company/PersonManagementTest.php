@@ -279,6 +279,74 @@ class PersonManagementTest extends TestCase
             ->assertSee(app(MediaUrlResolver::class)->absoluteUrl($image, 'thumb'));
     }
 
+    public function test_content_manager_can_set_the_detail_fields_from_the_create_form(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->fillForm([
+                'name' => 'Ayesha Rahman',
+                'slug' => 'ayesha-rahman',
+                'position_title' => 'Director',
+                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'appointed_on' => '2021-03-12',
+                'other_appointments' => "Director, Unique Group\nDirector, Borak Real Estate Ltd.",
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $person = Person::query()->where('name', 'Ayesha Rahman')->sole();
+
+        $this->assertSame('ayesha-rahman', $person->slug);
+        $this->assertSame('2021-03-12', $person->appointed_on->format('Y-m-d'));
+        $this->assertSame(
+            "Director, Unique Group\nDirector, Borak Real Estate Ltd.",
+            $person->other_appointments,
+        );
+    }
+
+    public function test_slug_is_generated_from_the_name_when_left_blank(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreatePerson::class)
+            ->fillForm([
+                'name' => 'Ayesha Rahman',
+                'position_title' => 'Director',
+                'leadership_group_id' => LeadershipGroup::board()->getKey(),
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(
+            'ayesha-rahman',
+            Person::query()->where('name', 'Ayesha Rahman')->sole()->slug,
+        );
+    }
+
+    public function test_view_page_shows_the_new_detail_fields(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $person = Person::factory()->draft()->create([
+            'slug' => 'ayesha-rahman',
+            'appointed_on' => '2021-03-12',
+            'other_appointments' => 'Director, Unique Group',
+        ]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])
+            ->assertSee('ayesha-rahman')
+            ->assertSee('Mar 12, 2021')
+            ->assertSee('Director, Unique Group');
+    }
+
     public function test_private_media_cannot_be_selected_as_a_public_portrait(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);

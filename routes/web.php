@@ -38,7 +38,12 @@ Route::get('/search', SearchController::class)->name('search.index');
 | served by the page catch-all below. `/company` permanently redirects
 | there; it is a reserved slug so no CMS page can claim the address.
 | `/company/leadership` renders only currently published leadership
-| records; drafts and deleted people are never reachable.
+| records; drafts and deleted people are never reachable. Each
+| published person also has a detail page at
+| `/company/leadership/{slug}`. `/company/board-of-directors` is the
+| canonical board address for filings and the annual report — it
+| redirects to the board section of the same page, so there is never
+| a second copy of the board list.
 |
 | The Chairperson's and Managing Director's messages used to live at
 | `/company/message-chairperson` and `/company/message-md`; they are
@@ -51,6 +56,12 @@ Route::redirect('/company', '/about-us', 301);
 
 Route::get('/company/leadership', CompanyLeadershipController::class)
     ->name('company.leadership');
+
+Route::get('/company/leadership/{slug}', [CompanyLeadershipController::class, 'show'])
+    ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+    ->name('company.leadership.show');
+
+Route::redirect('/company/board-of-directors', '/company/leadership#board-of-directors', 301);
 
 /*
 |--------------------------------------------------------------------------

@@ -9,13 +9,17 @@ use App\Models\LeadershipGroup;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class PersonForm
 {
@@ -32,7 +36,21 @@ class PersonForm
                         TextInput::make('name')
                             ->required()
                             ->maxLength(150)
-                            ->autofocus(),
+                            ->autofocus()
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                // Only seed the slug while it is still empty, so a
+                                // manually edited address is never overwritten.
+                                if (blank($get('slug')) && filled($state)) {
+                                    $set('slug', Str::slug($state));
+                                }
+                            }),
+                        TextInput::make('slug')
+                            ->label('Page address (slug)')
+                            ->maxLength(150)
+                            ->unique('people', 'slug', ignoreRecord: true)
+                            ->live(onBlur: true)
+                            ->helperText('The address of the director’s public page, for example “salina-ali”. Leave blank to generate it from the name. Changing a published slug breaks links shared in filings.'),
                         TextInput::make('position_title')
                             ->label('Position')
                             ->required()
@@ -52,11 +70,20 @@ class PersonForm
                             ->minValue(0)
                             ->default(0)
                             ->helperText('Lower numbers appear first.'),
+                        DatePicker::make('appointed_on')
+                            ->label('Appointed on')
+                            ->helperText('The date the director joined the board. Leave blank when it is not verified.'),
                         Textarea::make('bio')
                             ->label('Biography')
                             ->rows(6)
                             ->maxLength(5000)
                             ->helperText('Optional. Facts and credentials must be verified before publication.')
+                            ->columnSpanFull(),
+                        Textarea::make('other_appointments')
+                            ->label('Other current appointments')
+                            ->rows(4)
+                            ->maxLength(2000)
+                            ->helperText('One appointment per line, for example “Director, Unique Group”. Only verified appointments.')
                             ->columnSpanFull(),
                         TextInput::make('quote')
                             ->label('Pull-quote')

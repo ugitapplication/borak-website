@@ -8,6 +8,7 @@ use App\Models\Media;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 trait PreparesPersonData
@@ -32,11 +33,20 @@ trait PreparesPersonData
 
         $data['name'] = mb_substr($name, 0, 150);
         $data['position_title'] = mb_substr($position, 0, 150);
+        $data['slug'] = $this->resolveSlug($data['slug'] ?? null, $name);
         $data['leadership_group_id'] = $this->resolveGroupId($data['leadership_group_id'] ?? null);
         $data['publication_status'] = (PublicationStatus::fromInput($data['publication_status'] ?? null, PublicationStatus::Draft)
             ?? PublicationStatus::Draft)->value;
         $data['display_order'] = max(0, (int) ($data['display_order'] ?? 0));
         $data['updated_by'] = $actor->getKey();
+
+        $data['appointed_on'] = blank($data['appointed_on'] ?? null) ? null : $data['appointed_on'];
+
+        if (filled($data['other_appointments'] ?? null)) {
+            $data['other_appointments'] = mb_substr(trim((string) $data['other_appointments']), 0, 2000);
+        } else {
+            $data['other_appointments'] = null;
+        }
 
         if (filled($data['bio'] ?? null)) {
             $data['bio'] = mb_substr(trim((string) $data['bio']), 0, 5000);
@@ -46,6 +56,19 @@ trait PreparesPersonData
         $this->guardPublicationTransition($actor, $data, $original);
 
         return $data;
+    }
+
+    /**
+     * Resolve the submitted slug: a blank slug is generated from the
+     * name, and anything entered is normalised. Uniqueness itself is
+     * enforced by the form rule and the model's saving hook, so two
+     * people with the same name never collide.
+     */
+    private function resolveSlug(mixed $slug, string $name): string
+    {
+        $resolved = Str::slug((string) ($slug ?: $name));
+
+        return $resolved !== '' ? $resolved : 'director';
     }
 
     /**

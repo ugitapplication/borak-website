@@ -1,0 +1,147 @@
+<?php
+
+namespace Tests\Feature\Company;
+
+use App\Models\Committee;
+use App\Models\Person;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BoardOfDirectorsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_slugs_are_generated_from_the_name_and_stay_unique(): void
+    {
+        $first = Person::factory()->published()->create(['name' => 'Ayesha Rahman']);
+        $second = Person::factory()->published()->create(['name' => 'Ayesha Rahman']);
+
+        $this->assertSame('ayesha-rahman', $first->slug);
+        $this->assertSame('ayesha-rahman-2', $second->slug);
+    }
+
+    public function test_slug_is_not_regenerated_when_the_name_changes(): void
+    {
+        $person = Person::factory()->published()->create(['name' => 'Ayesha Rahman']);
+
+        $person->update(['name' => 'Ayesha Rahman Chowdhury']);
+
+        $this->assertSame('ayesha-rahman', $person->fresh()->slug);
+    }
+
+    public function test_detail_page_renders_a_published_director_with_committees(): void
+    {
+        $person = Person::factory()->published()->board()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Independent Director',
+            'appointed_on' => '2021-03-12',
+            'bio' => 'A verified biography with enough words to render on the detail page.',
+            'other_appointments' => "Director, Unique Group\nDirector, Borak Real Estate Ltd.",
+        ]);
+
+        Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'chair_person_id' => $person->getKey(),
+        ]);
+
+        $member = Committee::factory()->published()->create([
+            'name' => 'Risk Committee',
+        ]);
+        $member->members()->attach($person->getKey(), ['role' => 'Member', 'display_order' => 1]);
+
+        $response = $this->get('/company/leadership/'.$person->slug)->assertOk();
+
+        $response->assertSee('Ayesha Rahman');
+        $response->assertSee('Independent Director');
+        $response->assertSee('12 March 2021');
+        $response->assertSee('Audit Committee');
+        $response->assertSee('Risk Committee');
+        $response->assertSee('Chair');
+        $response->assertSee('Member');
+        $response->assertSee('Director, Unique Group');
+        $response->assertSee('Director, Borak Real Estate Ltd.');
+        $response->assertSee('Chair, Audit Committee');
+        $response->assertSee('"@type":"Person"', false);
+        $response->assertSee('"jobTitle":"Independent Director"', false);
+        $response->assertSee('<link rel="canonical" href="'.$person->publicUrl().'">', false);
+        $response->assertSee('<title>Ayesha Rahman — Independent Director</title>', false);
+        $this->assertSame(1, substr_count((string) $response->getContent(), '<h1'));
+    }
+
+    public function test_detail_page_404s_for_a_draft_person_and_an_unknown_slug(): void
+    {
+        $draft = Person::factory()->draft()->create(['name' => 'Draft Director']);
+
+        $this->get('/company/leadership/'.$draft->slug)->assertNotFound();
+        $this->get('/company/leadership/no-such-director')->assertNotFound();
+    }
+
+    public function test_leadership_page_shows_the_board_and_skips_an_empty_executive_section(): void
+    {
+        Person::factory()->published()->board()->create(['name' => 'Board Person']);
+
+        $response = $this->get('/company/leadership')->assertOk();
+
+        $response->assertSee('id="board-of-directors"', false);
+        $response->assertSee('Board Person');
+        $response->assertDontSee('id="executive-leadership"', false);
+        $response->assertDontSee('Executive Leadership');
+    }
+
+    public function test_leadership_page_shows_both_sections_when_executives_exist(): void
+    {
+        Person::factory()->published()->board()->create(['name' => 'Board Person']);
+        Person::factory()->published()->executive()->create(['name' => 'Executive Person']);
+
+        $response = $this->get('/company/leadership')->assertOk();
+
+        $response->assertSeeInOrder([
+            'Board of Directors',
+            'Board Person',
+            'Executive Leadership',
+            'Executive Person',
+        ]);
+        $response->assertSee('id="executive-leadership"', false);
+    }
+
+    public function test_governance_strip_counts_come_from_real_data(): void
+    {
+        Person::factory()->published()->board()->create([
+            'name' => 'Independent Person',
+            'position_title' => 'Independent Director',
+        ]);
+        Person::factory()->published()->board()->create([
+            'name' => 'Plain Person',
+            'position_title' => 'Director',
+        ]);
+
+        $response = $this->get('/company/leadership')->assertOk();
+
+        $response->assertSee('2 directors');
+        $response->assertSee('1 independent');
+        $response->assertDontSee('nominated');
+        $response->assertSee('Corporate Governance');
+        $response->assertSee('Annual reports');
+        $response->assertSee('Disclosures');
+    }
+
+    public function test_cards_link_to_the_detail_page(): void
+    {
+        $person = Person::factory()->published()->board()->create(['name' => 'Linked Person']);
+
+        $this->get('/company/leadership')
+            ->assertOk()
+            ->assertSee('<a class="person-card" href="'.$person->publicUrl().'">', false);
+    }
+
+    public function test_board_of_directors_address_redirects_to_the_leadership_page(): void
+    {
+        $response = $this->get('/company/board-of-directors');
+
+        $response->assertStatus(301);
+        $this->assertSame(
+            '/company/leadership#board-of-directors',
+            $response->getTargetUrl(),
+        );
+    }
+}
