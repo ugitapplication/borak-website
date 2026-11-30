@@ -13,31 +13,7 @@
 
     $phone = $settings->primaryPhone();
     $email = $settings->primaryEmail();
-
-    $hasUtilityLinks = collect(config('site.utility_navigation', []))
-        ->contains(fn (mixed $entry): bool => is_array($entry)
-            && filled($entry['route'] ?? null)
-            && Route::has($entry['route']));
-    $hasUtility = $hasUtilityLinks || filled($phone) || filled($email);
 @endphp
-
-{{--
-    The utility strip only renders on inner pages: over a full-bleed hero
-    the header is fixed and transparent, so the strip would cover the
-    photo. Its links (Investor Relations, phone, email) also live in the
-    main navigation, the menu overlay and the footer.
---}}
-@if (! $overlay && $hasUtility)
-    <div class="utility-bar">
-        <div class="site-container utility-bar__inner">
-            @if (filled($settings->tagline()))
-                <p class="utility-bar__note">{{ $settings->tagline() }}</p>
-            @endif
-
-            <x-site.utility-navigation :phone="$phone" :email="$email" />
-        </div>
-    </div>
-@endif
 
 <header
     class="site-header {{ $overlay ? 'site-header--overlay' : 'site-header--sticky' }}"

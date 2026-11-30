@@ -824,3 +824,19 @@
 .unit-tab.is-active:hover {
     color: #fff;
 }
+
+.progress-fill {
+    transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html.js [data-reveal] .progress-fill {
+        transform: scaleX(0);
+        transition: transform 1.2s var(--ease-out-expo);
+        transition-delay: 200ms;
+    }
+
+    html.js [data-reveal].is-visible .progress-fill {
+        transform: scaleX(1);
+    }
+}
