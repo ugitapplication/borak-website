@@ -73,19 +73,34 @@ class NavigationSeeder extends Seeder
         $this->item('Board of Directors', '/company/leadership#board-of-directors', NavigationItem::LOCATION_HEADER, 10, $leadership);
         $this->item('Management Team', '/company/leadership#management-team', NavigationItem::LOCATION_HEADER, 20, $leadership);
         $this->item('Projects', '/projects', NavigationItem::LOCATION_HEADER, 20);
+        // Investors and Governance group their children the same way About
+        // does: a child with children becomes a titled column in the mega
+        // menu. The groups only regroup the existing routes — no new pages
+        // or content. A group title links to its section hub (/investors,
+        // /governance); the leaf links are unchanged.
         $investors = $this->item('Investors', '/investors', NavigationItem::LOCATION_HEADER, 25);
-        $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_HEADER, 10, $investors);
-        $this->item('Annual Reports', '/investors/annual-reports', NavigationItem::LOCATION_HEADER, 20, $investors);
-        $this->item('Annual General Meetings', '/investors/agm', NavigationItem::LOCATION_HEADER, 30, $investors);
-        $this->item('Dividends', '/investors/dividends', NavigationItem::LOCATION_HEADER, 40, $investors);
-        $this->item('Shareholding', '/investors/shareholding', NavigationItem::LOCATION_HEADER, 50, $investors);
-        $this->item('IPO', '/investors/ipo', NavigationItem::LOCATION_HEADER, 60, $investors);
-        $this->item('Disclosures', '/investors/disclosures', NavigationItem::LOCATION_HEADER, 70, $investors);
-        $this->item('Contact', '/investors/contact', NavigationItem::LOCATION_HEADER, 80, $investors);
+        $this->dropFlatChildren($investors, ['Financial Results', 'Annual Reports', 'Annual General Meetings', 'Dividends', 'Shareholding', 'IPO', 'Disclosures', 'Contact']);
+        $financialInformation = $this->item('Financial Information', '/investors', NavigationItem::LOCATION_HEADER, 10, $investors);
+        $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_HEADER, 10, $financialInformation);
+        $this->item('Annual Reports', '/investors/annual-reports', NavigationItem::LOCATION_HEADER, 20, $financialInformation);
+        $this->item('Disclosures', '/investors/disclosures', NavigationItem::LOCATION_HEADER, 30, $financialInformation);
+        $dividend = $this->item('Dividend', '/investors', NavigationItem::LOCATION_HEADER, 20, $investors);
+        $this->item('Dividends', '/investors/dividends', NavigationItem::LOCATION_HEADER, 10, $dividend);
+        $investorsInformation = $this->item('Investors Information', '/investors', NavigationItem::LOCATION_HEADER, 30, $investors);
+        $this->item('Annual General Meetings', '/investors/agm', NavigationItem::LOCATION_HEADER, 10, $investorsInformation);
+        $this->item('Shareholding', '/investors/shareholding', NavigationItem::LOCATION_HEADER, 20, $investorsInformation);
+        $ipo = $this->item('IPO', '/investors', NavigationItem::LOCATION_HEADER, 40, $investors);
+        $this->item('IPO', '/investors/ipo', NavigationItem::LOCATION_HEADER, 10, $ipo);
+        $investorsRelation = $this->item('Investors Relation', '/investors', NavigationItem::LOCATION_HEADER, 50, $investors);
+        $this->item('Contact', '/investors/contact', NavigationItem::LOCATION_HEADER, 10, $investorsRelation);
         $governance = $this->item('Governance', '/governance', NavigationItem::LOCATION_HEADER, 26);
-        $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_HEADER, 10, $governance);
-        $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_HEADER, 20, $governance);
-        $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_HEADER, 30, $governance);
+        $this->dropFlatChildren($governance, ['Committees', 'Policies', 'Compliance']);
+        $boardCommittees = $this->item('Board Committees', '/governance', NavigationItem::LOCATION_HEADER, 10, $governance);
+        $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_HEADER, 10, $boardCommittees);
+        $codeOfConduct = $this->item('Code of Conduct', '/governance', NavigationItem::LOCATION_HEADER, 20, $governance);
+        $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_HEADER, 10, $codeOfConduct);
+        $corporateGovernance = $this->item('Corporate Governance', '/governance', NavigationItem::LOCATION_HEADER, 30, $governance);
+        $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_HEADER, 10, $corporateGovernance);
         $this->item('Contact', '/contact', NavigationItem::LOCATION_HEADER, 30);
 
         $footerCompany = $this->item('Company', '/about-us', NavigationItem::LOCATION_FOOTER, 10);
@@ -105,6 +120,25 @@ class NavigationSeeder extends Seeder
         $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_FOOTER, 10, $footerGovernance);
         $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_FOOTER, 20, $footerGovernance);
         $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_FOOTER, 30, $footerGovernance);
+    }
+
+    /**
+     * Drop the pre-grouping flat children of a menu item, so the leaves do
+     * not render twice once their group owns them. Only childless rows are
+     * removed: a group row has children, so re-running the seeder never
+     * deletes a group (and never orphans its leaves into top-level items —
+     * parent_id is nullOnDelete).
+     *
+     * @param  array<int, string>  $labels
+     */
+    private function dropFlatChildren(NavigationItem $parent, array $labels): void
+    {
+        NavigationItem::query()
+            ->where('location', NavigationItem::LOCATION_HEADER)
+            ->where('parent_id', $parent->getKey())
+            ->whereIn('label', $labels)
+            ->whereDoesntHave('children')
+            ->delete();
     }
 
     private function item(
