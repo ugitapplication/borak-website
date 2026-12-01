@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\InvestorDocumentCategory;
 use App\Models\Committee;
 use App\Models\InvestorDocument;
+use App\Models\Media;
+use App\Models\Project;
 use App\Support\Seo\SeoService;
 use Illuminate\View\View;
 
@@ -15,15 +17,18 @@ class GovernanceController extends Controller
         $committees = Committee::query()
             ->published()
             ->ordered()
-            ->with(['chair', 'members', 'type'])
+            ->with(['chair.photo', 'members.photo', 'type'])
             ->get();
 
         $policies = InvestorDocument::query()
             ->published()
             ->forCategory(InvestorDocumentCategory::Policy)
             ->ordered()
+            ->with('file')
             ->limit(5)
             ->get();
+
+        $heroImage = $this->heroImage();
 
         $seo = app(SeoService::class)->simple(
             'Governance',
@@ -36,8 +41,33 @@ class GovernanceController extends Controller
         return view('governance.index', [
             'committees' => $committees,
             'policies' => $policies,
+            'heroImage' => $heroImage,
+            'heroOverlay' => $heroImage !== null,
             'seo' => $seo,
         ]);
+    }
+
+    /**
+     * The hero photograph: the cover of the first featured published
+     * project (or the first published one with a cover). Mirrors
+     * CompanyLeadershipController::heroImage — null when no published
+     * project carries a public cover, and the page falls back to the
+     * compact gradient hero.
+     */
+    private function heroImage(): ?Media
+    {
+        $project = Project::query()
+            ->published()
+            ->with('coverReference.media')
+            ->orderByDesc('is_featured')
+            ->orderBy('display_order')
+            ->limit(12)
+            ->get()
+            ->first(fn (Project $candidate): bool => $candidate->coverReference?->media instanceof Media
+                && $candidate->coverReference->media->isPublic()
+                && $candidate->coverReference->media->isImage());
+
+        return $project?->coverReference?->media;
     }
 
     public function committees(): View
