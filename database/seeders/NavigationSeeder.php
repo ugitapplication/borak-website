@@ -46,8 +46,32 @@ class NavigationSeeder extends Seeder
         NavigationItem::query()->whereIn('parent_id', $retiredCompanyIds)->delete();
         NavigationItem::query()->whereIn('id', $retiredCompanyIds)->delete();
 
-        $company = $this->item('About Us', '/about-us', NavigationItem::LOCATION_HEADER, 10);
-        $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_HEADER, 10, $company);
+        // About Us groups its children the way the mega menu renders
+        // them: a child with children becomes a titled column. "Who We
+        // Are" links to the About page's own sections (every anchor is
+        // a real section id on that page); "Leadership" links to the
+        // leadership page's sections. Two UHRL items are deliberately
+        // NOT seeded: "Strategic Objectives" has no section on the
+        // About page yet, and "Operations Team" is a hotel concept —
+        // if Borak has such a team, create it as a Leadership Group in
+        // admin and the menu item follows from there.
+        // About Us links to the About page itself (not just its URL) so
+        // the mega menu can read the page's description for the overview
+        // rail. The page is seeded by AboutPageSeeder; on a fresh install
+        // NavigationSeeder runs after it (see DatabaseSeeder), and on an
+        // existing database the lookup below finds the page.
+        $aboutPageId = Page::query()->where('slug', 'about-us')->value('id');
+        $company = $this->item('About Us', '/about-us', NavigationItem::LOCATION_HEADER, 10, null, $aboutPageId);
+        $whoWeAre = $this->item('Who We Are', '/about-us', NavigationItem::LOCATION_HEADER, 10, $company);
+        $this->item('Company Profile', '/about-us', NavigationItem::LOCATION_HEADER, 10, $whoWeAre);
+        $this->item('Vision & Mission', '/about-us#vision-mission', NavigationItem::LOCATION_HEADER, 20, $whoWeAre);
+        $this->item('Core Values', '/about-us#core-values', NavigationItem::LOCATION_HEADER, 30, $whoWeAre);
+        $this->item('Company Charter', '/about-us#company-charter', NavigationItem::LOCATION_HEADER, 40, $whoWeAre);
+        $this->item('Message from the Chairperson', '/about-us#message-chairperson', NavigationItem::LOCATION_HEADER, 50, $whoWeAre);
+        $this->item('Message from the Managing Director', '/about-us#message-md', NavigationItem::LOCATION_HEADER, 60, $whoWeAre);
+        $leadership = $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_HEADER, 20, $company);
+        $this->item('Board of Directors', '/company/leadership#board-of-directors', NavigationItem::LOCATION_HEADER, 10, $leadership);
+        $this->item('Management Team', '/company/leadership#management-team', NavigationItem::LOCATION_HEADER, 20, $leadership);
         $this->item('Projects', '/projects', NavigationItem::LOCATION_HEADER, 20);
         $investors = $this->item('Investors', '/investors', NavigationItem::LOCATION_HEADER, 25);
         $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_HEADER, 10, $investors);
@@ -89,6 +113,7 @@ class NavigationSeeder extends Seeder
         string $location,
         int $sortOrder,
         ?NavigationItem $parent = null,
+        ?int $pageId = null,
     ): NavigationItem {
         return NavigationItem::query()->updateOrCreate(
             [
@@ -97,8 +122,10 @@ class NavigationSeeder extends Seeder
                 'parent_id' => $parent?->getKey(),
             ],
             [
-                'page_id' => null,
-                'url' => $url,
+                // The model allows a CMS page OR a custom URL, never both:
+                // a page-linked item resolves its URL from the page.
+                'page_id' => $pageId,
+                'url' => $pageId !== null ? null : $url,
                 'sort_order' => $sortOrder,
                 'is_active' => true,
                 'target' => NavigationItem::TARGET_SELF,

@@ -17,10 +17,13 @@ class DatabaseSeeder extends Seeder
         $this->call(CommitteeTypeSeeder::class);
         $this->call(OldSiteProjectSeeder::class);
         $this->call(RedirectSeeder::class);
-        $this->call(NavigationSeeder::class);
         $this->call(CorporatePagesSeeder::class);
         $this->call(HomepageSeeder::class);
         $this->call(AboutPageSeeder::class);
+        // Navigation runs after the About page exists: the About Us menu
+        // item links to that page, so the mega menu can read its
+        // description for the overview rail.
+        $this->call(NavigationSeeder::class);
         $this->call(CompanyProfileSeeder::class);
     }
 }

@@ -58,9 +58,10 @@
     $copyReveal = $imageFirst ? 'right' : 'left';
     $mediaColumn = $imageFirst ? 'lg:col-start-1' : 'lg:col-start-2';
     $copyColumn = $imageFirst ? 'lg:col-start-2' : 'lg:col-start-1';
+    $anchor = filled($config['anchor_id'] ?? null) ? (string) $config['anchor_id'] : null;
 @endphp
 
-<section class="{{ $sectionClass }}" data-block-uuid="{{ $block->uuid }}">
+<section @if ($anchor !== null) id="{{ $anchor }}" @endif class="{{ $sectionClass }}" data-block-uuid="{{ $block->uuid }}">
     <div class="site-container py-16 md:py-24">
         @if ($image !== null)
             {{-- Rows are sized min-content + 1fr so the row-spanning

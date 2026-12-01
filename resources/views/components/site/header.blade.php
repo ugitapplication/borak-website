@@ -58,7 +58,27 @@
 
                             @if ($hasChildren)
                                 <div class="mega-panel" data-mega-panel="{{ $key }}" aria-hidden="true">
-                                    <div class="mx-auto max-w-[1440px] px-5 py-10 md:px-10 xl:px-14">
+                                    <div class="grain" aria-hidden="true"></div>
+
+                                    @php
+                                        // The rail shows the section's own
+                                        // description from its linked page —
+                                        // CMS copy, never a hard-coded blurb.
+                                        // Menus without a linked page simply
+                                        // have no rail.
+                                        $railDescription = $item->page?->seoDescription();
+
+                                        // seoDescription() cuts at a fixed
+                                        // length, which can split a word
+                                        // ("our values, o..."). Drop the
+                                        // partial word so the rail ends
+                                        // cleanly on a whole word.
+                                        if ($railDescription !== null && str_ends_with($railDescription, '...')) {
+                                            $railDescription = (string) preg_replace('/\s*\S+\.\.\.$/', '…', $railDescription);
+                                        }
+                                    @endphp
+
+                                    <div class="mega-panel__inner mx-auto max-w-[1440px] px-5 py-10 md:px-10 xl:px-14">
                                         <div class="mega-panel__head">
                                             <p class="mega-panel__eyebrow">{{ $item->label }}</p>
                                             <a href="{{ $item->resolvedUrl() }}" class="mega-panel__overview link-line">
@@ -69,7 +89,23 @@
                                             </a>
                                         </div>
 
-                                        <x-site.navigation-tree :items="$item->children" variant="mega" />
+                                        <div class="mega-panel__body {{ $railDescription ? '' : 'mega-panel__body--no-rail' }}">
+                                            <x-site.navigation-tree :items="$item->children" variant="mega" />
+
+                                            @if ($railDescription)
+                                                <aside class="mega-panel__rail" style="--d: 300ms">
+                                                    <p class="mega-panel__rail-eyebrow">Overview</p>
+                                                    <p class="mega-panel__rail-title">{{ $item->label }}</p>
+                                                    <p class="mega-panel__rail-text">{{ $railDescription }}</p>
+                                                    <a href="{{ $item->resolvedUrl() }}" class="mega-panel__rail-link">
+                                                        <span>Explore {{ $item->label }}</span>
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                                            <path d="M7 17 17 7M8 7h9v9" />
+                                                        </svg>
+                                                    </a>
+                                                </aside>
+                                            @endif
+                                        </div>
                                     </div>
                                 </div>
                             @endif

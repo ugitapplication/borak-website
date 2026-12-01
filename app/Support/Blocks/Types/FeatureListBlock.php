@@ -57,6 +57,7 @@ final class FeatureListBlock extends Block
             ],
             'columns' => 3,
             'presentation' => 'stage',
+            'anchor_id' => null,
         ];
     }
 
@@ -75,6 +76,7 @@ final class FeatureListBlock extends Block
             'items.*.link_url' => ['nullable', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
             'columns' => ['required', 'integer', Rule::in([2, 3])],
             'presentation' => ['nullable', 'string', Rule::in(['stage', 'panels'])],
+            'anchor_id' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
         ];
     }
 
@@ -133,6 +135,11 @@ final class FeatureListBlock extends Block
                 ->default('stage')
                 ->native(false)
                 ->helperText('Panels never turns into the scroll stage, on any screen.'),
+            TextInput::make('anchor_id')
+                ->label('Anchor ID')
+                ->maxLength(60)
+                ->helperText('Optional. Lets other pages link straight to this section, e.g. "vision-mission".')
+                ->columnSpanFull(),
         ];
     }
 
