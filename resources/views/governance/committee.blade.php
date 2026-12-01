@@ -41,13 +41,19 @@
             <div class="company-section__header">
                 <div>
                     <p class="kicker">Members</p>
-                    <h2 class="company-section__title">Committee members</h2>
+                    {{-- The heading names this committee — "Audit Committee
+                         Members", "Nomination & Remuneration Committee
+                         Members" — instead of the generic "Committee
+                         members" every committee shared. The name is the
+                         admin-entered committee name, so no new field is
+                         needed; renaming the committee renames the heading. --}}
+                    <h2 class="company-section__title">{{ $committee->name }} Members</h2>
                 </div>
             </div>
 
             @if ($members->isEmpty())
                 <x-ui.empty-state
-                    title="Committee members are not published yet"
+                    :title="$committee->name.' members are not published yet'"
                     text="Verified members of this committee will appear here once their leadership records are published."
                 />
             @else

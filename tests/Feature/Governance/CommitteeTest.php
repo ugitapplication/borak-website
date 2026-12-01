@@ -103,6 +103,56 @@ class CommitteeTest extends TestCase
         $this->assertSame(1, substr_count((string) $response->getContent(), $chair->name));
     }
 
+    public function test_committee_detail_members_section_is_titled_after_the_committee(): void
+    {
+        $chair = Person::factory()->published()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Director',
+        ]);
+
+        $member = Person::factory()->published()->create([
+            'name' => 'Tanvir Hossain',
+            'position_title' => 'Director',
+        ]);
+
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Nomination & Remuneration Committee',
+            'slug' => 'nomination-remuneration-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+            'chair_person_id' => $chair->getKey(),
+        ]);
+
+        $committee->members()->attach([
+            $chair->getKey() => ['role' => 'Chairperson', 'display_order' => 0],
+            $member->getKey() => ['role' => 'member', 'display_order' => 1],
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => 'nomination-remuneration-committee']))
+            ->assertOk()
+            ->assertSee('Nomination & Remuneration Committee Members')
+            ->assertDontSee('Committee members');
+    }
+
+    public function test_committee_detail_empty_members_state_is_titled_after_the_committee(): void
+    {
+        $chair = Person::factory()->published()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Director',
+        ]);
+
+        Committee::factory()->published()->create([
+            'name' => 'Nomination & Remuneration Committee',
+            'slug' => 'nomination-remuneration-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+            'chair_person_id' => $chair->getKey(),
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => 'nomination-remuneration-committee']))
+            ->assertOk()
+            ->assertSee('Nomination & Remuneration Committee Members')
+            ->assertSee('Nomination & Remuneration Committee members are not published yet');
+    }
+
     public function test_committee_detail_without_a_published_chair_shows_no_chair_section(): void
     {
         $draftChair = Person::factory()->draft()->create([
