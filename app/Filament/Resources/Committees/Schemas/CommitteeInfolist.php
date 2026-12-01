@@ -29,6 +29,12 @@ class CommitteeInfolist
                         TextEntry::make('charter')
                             ->columnSpanFull()
                             ->placeholder('No charter'),
+                        TextEntry::make('members_heading')
+                            ->label('Members heading')
+                            ->getStateUsing(fn (Committee $record): string => $record->membersHeading()),
+                        TextEntry::make('chair_heading')
+                            ->label('Chair heading')
+                            ->getStateUsing(fn (Committee $record): string => $record->chairHeading()),
                         TextEntry::make('chair.name')
                             ->label('Chair')
                             ->placeholder('Not set'),

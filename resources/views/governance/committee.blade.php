@@ -25,7 +25,12 @@
             <div class="site-container">
                 <div class="company-section__header">
                     <div>
-                        <h2 class="company-section__title">Chair of the committee</h2>
+                        {{-- The heading above the chair: the admin-entered
+                             chair heading when set ("Chairman of the
+                             Committee"), otherwise the generic "Chair of
+                             the committee" label. See
+                             Committee::chairHeading(). --}}
+                        <h2 class="company-section__title">{{ $committee->chairHeading() }}</h2>
                     </div>
                 </div>
 
