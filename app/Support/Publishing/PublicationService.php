@@ -5,6 +5,7 @@ namespace App\Support\Publishing;
 use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Committee;
+use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
@@ -54,7 +55,7 @@ final class PublicationService
             );
         }
 
-        if ($record instanceof InvestorDocument || $record instanceof Committee) {
+        if ($record instanceof InvestorDocument || $record instanceof Committee || $record instanceof GovernanceContent) {
             return $this->validatorBlockers(
                 fn () => app(MakerCheckerGate::class)->assertPublishable($record, $actor),
             );
@@ -67,7 +68,7 @@ final class PublicationService
      * Publish the record: authorize, enforce readiness, stamp approval
      * when an approver publishes, transition the status and notify.
      *
-     * @param  Page|Project|Person|InvestorDocument|Committee  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
      *
      * @throws ValidationException When a readiness blocker stops publication.
      */
@@ -82,8 +83,9 @@ final class PublicationService
         }
 
         // Publishing by an approver IS the approval: record it, so the
-        // published document or committee is never left unapproved.
-        if (($record instanceof InvestorDocument || $record instanceof Committee)
+        // published document, committee or governance page is never left
+        // unapproved.
+        if (($record instanceof InvestorDocument || $record instanceof Committee || $record instanceof GovernanceContent)
             && ! $record->isApproved()
             && $actor->can($this->approvePermission($record))) {
             $record->forceFill([
@@ -98,7 +100,7 @@ final class PublicationService
     /**
      * Return the record to draft.
      *
-     * @param  Page|Project|Person|InvestorDocument|Committee  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
      */
     public function unpublish(Model $record, User $actor): void
     {
@@ -260,10 +262,12 @@ final class PublicationService
         return null;
     }
 
-    private function approvePermission(InvestorDocument|Committee $record): string
+    private function approvePermission(InvestorDocument|Committee|GovernanceContent $record): string
     {
-        return $record instanceof InvestorDocument
-            ? Permissions::INVESTOR_DOCUMENTS_APPROVE
-            : Permissions::COMMITTEES_APPROVE;
+        return match (true) {
+            $record instanceof InvestorDocument => Permissions::INVESTOR_DOCUMENTS_APPROVE,
+            $record instanceof Committee => Permissions::COMMITTEES_APPROVE,
+            $record instanceof GovernanceContent => Permissions::GOVERNANCE_CONTENTS_APPROVE,
+        };
     }
 }

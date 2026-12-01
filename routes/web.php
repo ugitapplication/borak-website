@@ -110,6 +110,7 @@ Route::get('/governance/committees/{slug}', [GovernanceController::class, 'commi
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->name('governance.committees.show');
 Route::get('/governance/policies', [GovernanceController::class, 'policies'])->name('governance.policies');
+Route::get('/governance/code-of-conduct', [GovernanceController::class, 'codeOfConduct'])->name('governance.code-of-conduct');
 Route::get('/governance/compliance', [GovernanceController::class, 'compliance'])->name('governance.compliance');
 
 /*

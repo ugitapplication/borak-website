@@ -3,14 +3,15 @@
 namespace App\Support\Reviews;
 
 use App\Models\Committee;
+use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\User;
 use App\Support\Permissions;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Maker-checker for the Phase 1 corporate records (investor documents
- * and committees).
+ * Maker-checker for the Phase 1 corporate records (investor documents,
+ * committees and governance pages).
  *
  * Rule (decided by HASAN 2026-11-22, replacing the stricter Phase 1
  * rule): the approval permission is what matters, not authorship. A user
@@ -57,7 +58,7 @@ final class MakerCheckerGate
         ])->save();
     }
 
-    public function isApproved(InvestorDocument|Committee $record): bool
+    public function isApproved(InvestorDocument|Committee|GovernanceContent $record): bool
     {
         return $record->isApproved();
     }
@@ -73,7 +74,7 @@ final class MakerCheckerGate
      *
      * @throws ValidationException
      */
-    public function assertPublishable(InvestorDocument|Committee $record, User $actor, bool $contentApproved = true, string $field = 'data.publication_status'): void
+    public function assertPublishable(InvestorDocument|Committee|GovernanceContent $record, User $actor, bool $contentApproved = true, string $field = 'data.publication_status'): void
     {
         $approved = $contentApproved && $record->isApproved();
 
@@ -86,10 +87,12 @@ final class MakerCheckerGate
         ]);
     }
 
-    private function approvePermission(InvestorDocument|Committee $record): string
+    private function approvePermission(InvestorDocument|Committee|GovernanceContent $record): string
     {
-        return $record instanceof InvestorDocument
-            ? Permissions::INVESTOR_DOCUMENTS_APPROVE
-            : Permissions::COMMITTEES_APPROVE;
+        return match (true) {
+            $record instanceof InvestorDocument => Permissions::INVESTOR_DOCUMENTS_APPROVE,
+            $record instanceof Committee => Permissions::COMMITTEES_APPROVE,
+            $record instanceof GovernanceContent => Permissions::GOVERNANCE_CONTENTS_APPROVE,
+        };
     }
 }

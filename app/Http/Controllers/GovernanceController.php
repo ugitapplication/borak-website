@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\GovernanceContentPage;
 use App\Enums\InvestorDocumentCategory;
 use App\Models\Committee;
+use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Media;
+use App\Models\Person;
 use App\Models\Project;
 use App\Support\Seo\SeoService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
 
 class GovernanceController extends Controller
@@ -185,8 +189,53 @@ class GovernanceController extends Controller
         ]);
     }
 
+    /**
+     * The Code of Conduct page: the board-approved statement and topics
+     * written by the Company Secretary, plus the full Code of Conduct
+     * document to download. Until the content is published, the page
+     * shows an honest empty state.
+     */
+    public function codeOfConduct(): View
+    {
+        $content = GovernanceContent::query()
+            ->published()
+            ->forPage(GovernanceContentPage::CodeOfConduct)
+            ->with('document.file')
+            ->first();
+
+        $heroImage = $this->heroImage();
+
+        $seo = app(SeoService::class)->webPage(
+            'Code of Conduct',
+            'Code of conduct of BORAK — the ethical standards and business conduct expected of the board, management and employees.',
+            route('governance.code-of-conduct'),
+            [
+                ['name' => 'Governance', 'item' => route('governance.index')],
+                ['name' => 'Code of Conduct', 'item' => route('governance.code-of-conduct')],
+            ],
+        )->toArray();
+
+        return view('governance.code-of-conduct', [
+            'content' => $content,
+            'heroImage' => $heroImage,
+            'heroOverlay' => $heroImage !== null,
+            'seo' => $seo,
+        ]);
+    }
+
     public function compliance(): View
     {
+        $content = GovernanceContent::query()
+            ->published()
+            ->forPage(GovernanceContentPage::Compliance)
+            ->with('document.file')
+            ->first();
+
+        $boardCount = Person::query()
+            ->published()
+            ->whereHas('groups', fn (Builder $group): Builder => $group->where('is_board', true))
+            ->count();
+
         $policies = InvestorDocument::query()
             ->published()
             ->forCategory(InvestorDocumentCategory::Policy)
@@ -199,6 +248,8 @@ class GovernanceController extends Controller
             ->ordered()
             ->get(['slug', 'name']);
 
+        $heroImage = $this->heroImage();
+
         $seo = app(SeoService::class)->webPage(
             'Compliance',
             'Corporate governance compliance of BORAK — the governance statement, code of conduct and board committees.',
@@ -210,8 +261,12 @@ class GovernanceController extends Controller
         )->toArray();
 
         return view('governance.compliance', [
+            'content' => $content,
+            'boardCount' => $boardCount,
             'policies' => $policies,
             'committees' => $committees,
+            'heroImage' => $heroImage,
+            'heroOverlay' => $heroImage !== null,
             'seo' => $seo,
         ]);
     }

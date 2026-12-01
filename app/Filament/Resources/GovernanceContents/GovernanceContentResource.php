@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Filament\Resources\GovernanceContents;
+
+use App\Enums\PublicationStatus;
+use App\Filament\Resources\GovernanceContents\Pages\CreateGovernanceContent;
+use App\Filament\Resources\GovernanceContents\Pages\EditGovernanceContent;
+use App\Filament\Resources\GovernanceContents\Pages\ListGovernanceContents;
+use App\Filament\Resources\GovernanceContents\Pages\ViewGovernanceContent;
+use App\Filament\Resources\GovernanceContents\Schemas\GovernanceContentForm;
+use App\Filament\Resources\GovernanceContents\Schemas\GovernanceContentInfolist;
+use App\Filament\Resources\GovernanceContents\Tables\GovernanceContentsTable;
+use App\Models\GovernanceContent;
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+
+class GovernanceContentResource extends Resource
+{
+    protected static ?string $model = GovernanceContent::class;
+
+    protected static ?string $slug = 'governance-contents';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;
+
+    protected static ?string $navigationLabel = 'Governance Pages';
+
+    protected static ?string $modelLabel = 'governance page';
+
+    protected static ?string $pluralModelLabel = 'governance pages';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Investors & Governance';
+
+    protected static ?int $navigationSort = 4;
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = static::awaitingApprovalCount();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): string|Htmlable|null
+    {
+        $count = static::awaitingApprovalCount();
+
+        return $count > 0 ? ($count === 1 ? '1 governance page awaiting approval' : "{$count} governance pages awaiting approval") : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'info';
+    }
+
+    private static function awaitingApprovalCount(): int
+    {
+        return GovernanceContent::query()
+            ->where('publication_status', PublicationStatus::Draft)
+            ->whereNull('approved_by')
+            ->count();
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return GovernanceContentForm::configure($schema);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return GovernanceContentInfolist::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return GovernanceContentsTable::configure($table);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class])
+            ->with(['document', 'creator', 'updater', 'approver']);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListGovernanceContents::route('/'),
+            'create' => CreateGovernanceContent::route('/create'),
+            'view' => ViewGovernanceContent::route('/{record}'),
+            'edit' => EditGovernanceContent::route('/{record}/edit'),
+        ];
+    }
+}

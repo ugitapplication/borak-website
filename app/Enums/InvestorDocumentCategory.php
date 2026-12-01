@@ -12,6 +12,7 @@ enum InvestorDocumentCategory: string
     case Ipo = 'ipo';
     case Disclosure = 'disclosure';
     case Policy = 'policy';
+    case CodeOfConduct = 'code-of-conduct';
     case Notice = 'notice';
 
     public function label(): string
@@ -25,6 +26,7 @@ enum InvestorDocumentCategory: string
             self::Ipo => 'IPO',
             self::Disclosure => 'Disclosure',
             self::Policy => 'Policy',
+            self::CodeOfConduct => 'Code of Conduct',
             self::Notice => 'Notice',
         };
     }
@@ -43,6 +45,7 @@ enum InvestorDocumentCategory: string
             self::Ipo => 'investors.ipo',
             self::Disclosure, self::Notice => 'investors.disclosures',
             self::Policy => 'governance.policies',
+            self::CodeOfConduct => 'governance.code-of-conduct',
         };
     }
 
