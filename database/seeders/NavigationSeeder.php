@@ -129,16 +129,24 @@ class NavigationSeeder extends Seeder
      * deletes a group (and never orphans its leaves into top-level items —
      * parent_id is nullOnDelete).
      *
+     * The ids are plucked first and the delete runs on those ids alone:
+     * MySQL refuses a DELETE whose WHERE clause subqueries the same
+     * table (error 1093), so the childless check must not live inside
+     * the delete itself. SQLite allows it, which is why the tests —
+     * which run on SQLite — never caught the MySQL failure.
+     *
      * @param  array<int, string>  $labels
      */
     private function dropFlatChildren(NavigationItem $parent, array $labels): void
     {
-        NavigationItem::query()
+        $flatIds = NavigationItem::query()
             ->where('location', NavigationItem::LOCATION_HEADER)
             ->where('parent_id', $parent->getKey())
             ->whereIn('label', $labels)
             ->whereDoesntHave('children')
-            ->delete();
+            ->pluck('id');
+
+        NavigationItem::query()->whereIn('id', $flatIds)->delete();
     }
 
     private function item(
