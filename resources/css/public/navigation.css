@@ -374,6 +374,13 @@ html[data-header-hidden='true'] .sticky-under-header {
     align-items: start;
 }
 
+/* Without the overview rail the groups span the full panel width, so
+   they get the third column (Investors, Governance) instead of
+   inheriting the two-column grid sized for About's groups + rail. */
+.mega-panel__body--no-rail .mega-panel__groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .mega-panel__group-title {
     display: flex;
     align-items: baseline;
