@@ -62,6 +62,12 @@ class CommitteeForm
                 Section::make('Membership')
                     ->description('Only published board members can be chosen. The chair is shown first on the public page.')
                     ->schema([
+                        TextInput::make('members_heading')
+                            ->label('Members heading')
+                            ->maxLength(150)
+                            ->placeholder('e.g. NR Committee Members')
+                            ->helperText('Heading shown above the members on the public committee page. Leave empty to use the committee name followed by “Members”.')
+                            ->columnSpanFull(),
                         Select::make('chair_person_id')
                             ->label('Chair')
                             ->relationship(

@@ -35,6 +35,7 @@ class Committee extends Model
         'slug',
         'committee_type_id',
         'charter',
+        'members_heading',
         'chair_person_id',
         'display_order',
         'publication_status',
@@ -172,6 +173,19 @@ class Committee extends Model
     public function typeLabel(): string
     {
         return $this->type?->name ?? 'Committee';
+    }
+
+    /**
+     * The heading above the members on the public committee page: the
+     * admin-entered heading when set ("NR Committee Members"),
+     * otherwise the committee name followed by "Members"
+     * ("Audit Committee Members").
+     */
+    public function membersHeading(): string
+    {
+        return filled($this->members_heading)
+            ? (string) $this->members_heading
+            : $this->name.' Members';
     }
 
     public function creator(): BelongsTo

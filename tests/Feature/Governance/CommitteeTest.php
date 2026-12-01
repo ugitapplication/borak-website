@@ -153,6 +153,60 @@ class CommitteeTest extends TestCase
             ->assertSee('Nomination & Remuneration Committee members are not published yet');
     }
 
+    public function test_committee_detail_shows_the_admin_entered_members_heading_when_set(): void
+    {
+        $chair = Person::factory()->published()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Director',
+        ]);
+
+        $member = Person::factory()->published()->create([
+            'name' => 'Tanvir Hossain',
+            'position_title' => 'Director',
+        ]);
+
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Nomination & Remuneration Committee',
+            'slug' => 'nomination-remuneration-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+            'members_heading' => 'NR Committee Members',
+            'chair_person_id' => $chair->getKey(),
+        ]);
+
+        $committee->members()->attach([
+            $chair->getKey() => ['role' => 'Chairperson', 'display_order' => 0],
+            $member->getKey() => ['role' => 'member', 'display_order' => 1],
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => 'nomination-remuneration-committee']))
+            ->assertOk()
+            ->assertSee('NR Committee Members')
+            ->assertDontSee('Nomination & Remuneration Committee Members');
+    }
+
+    public function test_committee_form_saves_the_members_heading(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(CreateCommittee::class)
+            ->fillForm([
+                'name' => 'Nomination & Remuneration Committee',
+                'slug' => 'nomination-remuneration-committee',
+                'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+                'members_heading' => 'NR Committee Members',
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(
+            'NR Committee Members',
+            Committee::query()->where('slug', 'nomination-remuneration-committee')->sole()->members_heading,
+        );
+    }
+
     public function test_committee_detail_without_a_published_chair_shows_no_chair_section(): void
     {
         $draftChair = Person::factory()->draft()->create([

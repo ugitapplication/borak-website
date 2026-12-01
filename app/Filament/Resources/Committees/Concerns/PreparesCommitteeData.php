@@ -119,7 +119,7 @@ trait PreparesCommitteeData
      */
     protected function contentChanged(array $data, Committee $original): bool
     {
-        $contentFields = ['name', 'slug', 'committee_type_id', 'charter', 'display_order', 'chair_person_id'];
+        $contentFields = ['name', 'slug', 'committee_type_id', 'charter', 'members_heading', 'display_order', 'chair_person_id'];
 
         foreach ($contentFields as $field) {
             if (($data[$field] ?? null) != $original->getAttribute($field)) {

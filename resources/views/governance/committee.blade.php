@@ -41,13 +41,12 @@
             <div class="company-section__header">
                 <div>
                     <p class="kicker">Members</p>
-                    {{-- The heading names this committee — "Audit Committee
-                         Members", "Nomination & Remuneration Committee
-                         Members" — instead of the generic "Committee
-                         members" every committee shared. The name is the
-                         admin-entered committee name, so no new field is
-                         needed; renaming the committee renames the heading. --}}
-                    <h2 class="company-section__title">{{ $committee->name }} Members</h2>
+                    {{-- The heading names this committee: the admin-entered
+                         members heading when set ("NR Committee Members"),
+                         otherwise the committee name followed by "Members"
+                         ("Audit Committee Members"). See
+                         Committee::membersHeading(). --}}
+                    <h2 class="company-section__title">{{ $committee->membersHeading() }}</h2>
                 </div>
             </div>
 
