@@ -93,7 +93,7 @@
                     </div>
 
                     @foreach ($executiveGroups as $group)
-                        <div class="{{ $loop->first ? '' : 'mt-14 border-t border-line pt-14' }}">
+                        <div id="{{ $group['group']->slug }}" class="{{ $loop->first ? '' : 'mt-14 border-t border-line pt-14' }}">
                             <p class="u-eyebrow">{{ $group['group']->name }}</p>
 
                             @if (filled($group['group']->description))
