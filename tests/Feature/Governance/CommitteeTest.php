@@ -8,7 +8,10 @@ use App\Filament\Resources\Committees\Pages\CreateCommittee;
 use App\Filament\Resources\Committees\Pages\EditCommittee;
 use App\Models\Committee;
 use App\Models\CommitteeType;
+use App\Models\Media;
+use App\Models\MediaReference;
 use App\Models\Person;
+use App\Models\Project;
 use App\Models\User;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,6 +124,113 @@ class CommitteeTest extends TestCase
             ->assertOk()
             ->assertSee($published->name)
             ->assertDontSee('Draft Committee Nobody Sees');
+    }
+
+    public function test_committees_listing_uses_the_photographic_hero_and_redesigned_cards(): void
+    {
+        $project = Project::factory()->published()->create(['is_featured' => true]);
+        $media = Media::factory()->public()->create(['path' => 'media/originals/hero-cover.jpg']);
+
+        MediaReference::query()->create([
+            'media_id' => $media->getKey(),
+            'referenceable_type' => $project->getMorphClass(),
+            'referenceable_id' => $project->getKey(),
+            'reference_field' => Project::MEDIA_FIELD_COVER,
+        ]);
+
+        $chair = Person::factory()->published()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Director',
+        ]);
+
+        $member = Person::factory()->published()->create([
+            'name' => 'Tanvir Hossain',
+            'position_title' => 'Director',
+        ]);
+
+        $unpublishedMember = Person::factory()->draft()->create([
+            'name' => 'Unpublished Person',
+            'position_title' => 'Director',
+        ]);
+
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'chair_person_id' => $chair->getKey(),
+        ]);
+
+        $committee->members()->attach([
+            $chair->getKey() => ['role' => 'Chairperson', 'display_order' => 0],
+            $member->getKey() => ['role' => 'member', 'display_order' => 1],
+            $unpublishedMember->getKey() => ['role' => 'member', 'display_order' => 2],
+        ]);
+
+        // A second committee so the stagger delay appears on the grid.
+        Committee::factory()->published()->create([
+            'name' => 'Nomination & Remuneration Committee',
+            'slug' => 'nomination-remuneration-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+        ]);
+
+        $this->get(route('governance.committees'))
+            ->assertOk()
+            ->assertSee('/storage/media/variants/medium/'.$media->uuid.'.jpg', false)
+            ->assertSee('data-reveal', false)
+            ->assertSee('--reveal-delay: 60ms', false)
+            ->assertSee($chair->name)
+            ->assertSee('Chairperson')
+            // The chair renders as a monogram (no photo attached) and the
+            // member as an avatar initial — not as plain names.
+            ->assertSee('>AR<', false)
+            ->assertSee('>TH<', false)
+            ->assertSee('2 members')
+            ->assertDontSee('Unpublished Person')
+            // The old plain card printed "Role: Name · N members" on one
+            // line; the redesigned card keeps role and name separate.
+            ->assertDontSee('Chairperson:');
+    }
+
+    public function test_committee_detail_uses_the_photographic_hero(): void
+    {
+        $project = Project::factory()->published()->create(['is_featured' => true]);
+        $media = Media::factory()->public()->create(['path' => 'media/originals/hero-cover.jpg']);
+
+        MediaReference::query()->create([
+            'media_id' => $media->getKey(),
+            'referenceable_type' => $project->getMorphClass(),
+            'referenceable_id' => $project->getKey(),
+            'reference_field' => Project::MEDIA_FIELD_COVER,
+        ]);
+
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+            'charter' => 'The audit committee oversees financial reporting.',
+            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => $committee->slug]))
+            ->assertOk()
+            ->assertSee('/storage/media/variants/medium/'.$media->uuid.'.jpg', false)
+            ->assertSee('data-reveal', false)
+            ->assertSee('>Audit Committee</h1>', false)
+            ->assertSee('The audit committee oversees financial reporting.');
+    }
+
+    public function test_committee_detail_hero_falls_back_to_the_gradient_when_no_cover_exists(): void
+    {
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => $committee->slug]))
+            ->assertOk()
+            ->assertSee('>Audit Committee</h1>', false)
+            ->assertSee('data-reveal', false)
+            ->assertDontSee('/storage/media/variants/medium/', false);
     }
 
     public function test_draft_committee_detail_returns_404(): void

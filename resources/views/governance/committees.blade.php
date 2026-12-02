@@ -1,18 +1,35 @@
 @extends('layouts.site')
 
 @section('content')
-    <section class="company-hero company-hero--compact">
-        <div class="site-container">
-            <x-ui.breadcrumb :items="[
-                ['label' => 'Home', 'url' => url('/')],
-                ['label' => 'Governance', 'url' => route('governance.index')],
-                ['label' => 'Committees'],
-            ]" />
+    {{-- A photographic hero like /governance and /company/leadership: a
+         published project's cover under the dark gradient (deep navy when
+         no cover exists), breadcrumbs, and the page intro. --}}
+    <section class="relative overflow-hidden bg-surface-dark text-on-dark">
+        @if (($heroImage ?? null) !== null)
+            <div class="absolute inset-0" aria-hidden="true">
+                <x-ui.image
+                    :media="$heroImage"
+                    :alt="''"
+                    sizes="100vw"
+                    :placeholder="false"
+                    class="h-full w-full object-cover"
+                />
+                <div class="absolute inset-0 bg-gradient-to-r from-surface-dark/90 via-surface-dark/50 to-surface-dark/10"></div>
+                <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-surface-dark/75 to-transparent"></div>
+            </div>
+        @endif
 
-            <div class="company-hero__content">
-                <p class="kicker">Governance</p>
-                <h1 class="company-hero__title">Board Committees</h1>
-                <p class="company-hero__intro">
+        <div class="site-container relative">
+            <div class="max-w-3xl {{ ($heroImage ?? null) !== null ? 'pt-32 pb-14 md:pt-40 md:pb-20' : 'py-14 md:py-20' }}" data-reveal>
+                <x-ui.breadcrumb class="breadcrumb--on-dark" :items="[
+                    ['label' => 'Home', 'url' => url('/')],
+                    ['label' => 'Governance', 'url' => route('governance.index')],
+                    ['label' => 'Committees'],
+                ]" />
+
+                <p class="kicker kicker--on-dark mt-7">Governance</p>
+                <h1 class="mt-3 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl">Board Committees</h1>
+                <p class="mt-5 max-w-xl text-lg leading-8 text-on-dark-muted">
                     Committees of the board of BORAK, their charters and members.
                 </p>
             </div>
@@ -29,25 +46,11 @@
             @else
                 <div class="corporate-grid">
                     @foreach ($committees as $committee)
-                        <article class="card card--padded card--interactive">
-                            <div class="card__body">
-                                <p class="card__meta">{{ $committee->typeLabel() }}</p>
-                                <h2 class="card__title"><a href="{{ route('governance.committees.show', ['slug' => $committee->slug]) }}">{{ $committee->name }}</a></h2>
-                                @if (filled($committee->charter))
-                                    <p class="card__text">{{ \Illuminate\Support\Str::limit($committee->charter, 160) }}</p>
-                                @endif
-                                <p class="card__meta card__text--push">
-                                    @if ($committee->chair)
-                                        @if ($committee->chairRole() !== null)
-                                            {{ $committee->chairRole() }}: {{ $committee->chair->name }} ·
-                                        @else
-                                            {{ $committee->chair->name }} ·
-                                        @endif
-                                    @endif
-                                    {{ $committee->members->count() }} {{ $committee->members->count() === 1 ? 'member' : 'members' }}
-                                </p>
-                            </div>
-                        </article>
+                        @include('governance.partials.committee-card', [
+                            'committee' => $committee,
+                            'headingLevel' => 'h2',
+                            'revealDelay' => $loop->index * 60,
+                        ])
                     @endforeach
                 </div>
             @endif

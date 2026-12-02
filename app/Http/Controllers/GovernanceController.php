@@ -75,8 +75,10 @@ class GovernanceController extends Controller
         $committees = Committee::query()
             ->published()
             ->ordered()
-            ->with(['chair', 'members', 'type'])
+            ->with(['chair.photo', 'members.photo', 'type'])
             ->get();
+
+        $heroImage = $this->heroImage();
 
         $seo = app(SeoService::class)->simple(
             'Board Committees',
@@ -91,6 +93,8 @@ class GovernanceController extends Controller
 
         return view('governance.committees', [
             'committees' => $committees,
+            'heroImage' => $heroImage,
+            'heroOverlay' => $heroImage !== null,
             'seo' => $seo,
         ]);
     }
@@ -125,6 +129,8 @@ class GovernanceController extends Controller
 
         $url = route('governance.committees.show', ['slug' => $committee->slug]);
 
+        $heroImage = $this->heroImage();
+
         $seo = app(SeoService::class)->webPage(
             $committee->name,
             $committee->charter
@@ -143,6 +149,8 @@ class GovernanceController extends Controller
             'members' => $members,
             'chair' => $chair,
             'chairRole' => $chair !== null ? $committee->chairRole() : null,
+            'heroImage' => $heroImage,
+            'heroOverlay' => $heroImage !== null,
             'seo' => $seo,
         ]);
     }

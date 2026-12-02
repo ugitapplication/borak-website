@@ -222,6 +222,34 @@ class Committee extends Model
             ->values();
     }
 
+    /**
+     * The chair, for public lists — null when there is no chair or the
+     * chair's leadership record is not published. Same rule as the
+     * committee detail page.
+     */
+    public function publicChair(): ?Person
+    {
+        $chair = $this->chair;
+
+        return $chair !== null && $chair->isPublished() ? $chair : null;
+    }
+
+    /**
+     * Published members other than the chair, for public lists. Reads
+     * the already-loaded members first to avoid a query per committee.
+     */
+    public function publicMembers(): Collection
+    {
+        $members = $this->relationLoaded('members')
+            ? $this->members
+            : $this->members()->published()->get();
+
+        return $members
+            ->filter(fn (Person $member): bool => $member->isPublished()
+                && $member->getKey() !== $this->chair_person_id)
+            ->values();
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
