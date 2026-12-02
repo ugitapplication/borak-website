@@ -119,7 +119,7 @@ trait PreparesCommitteeData
      */
     protected function contentChanged(array $data, Committee $original): bool
     {
-        $contentFields = ['name', 'slug', 'committee_type_id', 'charter', 'display_order', 'chair_person_id'];
+        $contentFields = ['name', 'slug', 'committee_type_id', 'charter', 'members_heading', 'chair_heading', 'display_order', 'chair_person_id'];
 
         foreach ($contentFields as $field) {
             if (($data[$field] ?? null) != $original->getAttribute($field)) {
@@ -270,9 +270,11 @@ trait PreparesCommitteeData
      * Normalise the Members repeater into the rows the committee syncs.
      * Every member must be a published board member; duplicate people
      * keep the first row; a blank role becomes "Member". The chair
-     * always has a row: choosing a chair adds one with the role
-     * "Chairperson" when they are not already a member, and an existing
-     * row keeps whatever role the admin set for it.
+     * always has a row: choosing a chair adds one with no role set when
+     * they are not already a member — the admin sets the role in the
+     * members list, and the public page falls back to the person's
+     * position title until then. An existing row keeps whatever role
+     * the admin set for it. No title is ever invented here.
      *
      * @return array<int, array{person_id: int, role: string, display_order: int}>
      */
@@ -307,7 +309,7 @@ trait PreparesCommitteeData
         if ($chairId !== null && ! isset($rows[$chairId])) {
             $rows[$chairId] = [
                 'person_id' => $chairId,
-                'role' => 'Chairperson',
+                'role' => '',
                 'display_order' => 0,
             ];
         }

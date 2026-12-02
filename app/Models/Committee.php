@@ -36,6 +36,8 @@ class Committee extends Model
         'slug',
         'committee_type_id',
         'charter',
+        'members_heading',
+        'chair_heading',
         'chair_person_id',
         'display_order',
         'publication_status',
@@ -105,10 +107,12 @@ class Committee extends Model
 
     /**
      * The role the chair holds in THIS committee, as entered in admin on
-     * the chair's membership row (for example "Chairperson"). Null when
-     * the chair has no membership row — the role is never invented, so
-     * callers render the name without a role label then. Reads the
-     * already-loaded members first to avoid a query per committee.
+     * the chair's membership row (for example "Chairman"). Null when the
+     * chair has no membership row, or when the row carries only the
+     * generic "Member" label — that label is not a title, so callers
+     * fall back to the person's position title then. The role is never
+     * invented. Reads the already-loaded members first to avoid a query
+     * per committee.
      */
     public function chairRole(): ?string
     {
@@ -127,7 +131,11 @@ class Committee extends Model
                 ->value('role');
         }
 
-        return filled($role) ? (string) $role : null;
+        if (! filled($role) || strcasecmp(trim((string) $role), 'Member') === 0) {
+            return null;
+        }
+
+        return (string) $role;
     }
 
     /**

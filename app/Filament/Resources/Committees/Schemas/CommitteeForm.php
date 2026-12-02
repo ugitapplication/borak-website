@@ -62,6 +62,18 @@ class CommitteeForm
                 Section::make('Membership')
                     ->description('Only published board members can be chosen. The chair is shown first on the public page.')
                     ->schema([
+                        TextInput::make('members_heading')
+                            ->label('Members heading')
+                            ->maxLength(150)
+                            ->placeholder('e.g. NR Committee Members')
+                            ->helperText('Heading shown above the members on the public committee page. Leave empty to use the committee name followed by “Members”.')
+                            ->columnSpanFull(),
+                        TextInput::make('chair_heading')
+                            ->label('Chair heading')
+                            ->maxLength(150)
+                            ->placeholder('e.g. Chairman of the Committee')
+                            ->helperText('Heading shown above the chair on the public committee page. Leave empty to use “Chair of the committee”.')
+                            ->columnSpanFull(),
                         Select::make('chair_person_id')
                             ->label('Chair')
                             ->relationship(
@@ -74,7 +86,7 @@ class CommitteeForm
                             ->preload()
                             ->native(false)
                             ->nullable()
-                            ->helperText('The committee chair, shown first on the public page. Choosing a chair adds them to the members below with the role “Chairperson” — change the role there if the committee calls it something else.'),
+                            ->helperText('The committee chair, shown first on the public page. Choosing a chair adds them to the members below — set their role there (for example “Chairman” or “Chairperson”).'),
                         Repeater::make('members')
                             ->label('Members')
                             ->schema([

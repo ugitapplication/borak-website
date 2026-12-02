@@ -173,6 +173,206 @@ class CommitteeTest extends TestCase
         $this->assertSame(1, substr_count((string) $response->getContent(), $chair->name));
     }
 
+    public function test_committee_detail_members_section_is_titled_after_the_committee(): void
+    {
+        $chair = Person::factory()->published()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Director',
+        ]);
+
+        $member = Person::factory()->published()->create([
+            'name' => 'Tanvir Hossain',
+            'position_title' => 'Director',
+        ]);
+
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Nomination & Remuneration Committee',
+            'slug' => 'nomination-remuneration-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+            'chair_person_id' => $chair->getKey(),
+        ]);
+
+        $committee->members()->attach([
+            $chair->getKey() => ['role' => 'Chairperson', 'display_order' => 0],
+            $member->getKey() => ['role' => 'member', 'display_order' => 1],
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => 'nomination-remuneration-committee']))
+            ->assertOk()
+            ->assertSee('Nomination & Remuneration Committee Members')
+            ->assertDontSee('Committee members');
+    }
+
+    public function test_committee_detail_empty_members_state_is_titled_after_the_committee(): void
+    {
+        $chair = Person::factory()->published()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Director',
+        ]);
+
+        Committee::factory()->published()->create([
+            'name' => 'Nomination & Remuneration Committee',
+            'slug' => 'nomination-remuneration-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+            'chair_person_id' => $chair->getKey(),
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => 'nomination-remuneration-committee']))
+            ->assertOk()
+            ->assertSee('Nomination & Remuneration Committee Members')
+            ->assertSee('Nomination & Remuneration Committee members are not published yet');
+    }
+
+    public function test_committee_detail_shows_the_admin_entered_members_heading_when_set(): void
+    {
+        $chair = Person::factory()->published()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Director',
+        ]);
+
+        $member = Person::factory()->published()->create([
+            'name' => 'Tanvir Hossain',
+            'position_title' => 'Director',
+        ]);
+
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Nomination & Remuneration Committee',
+            'slug' => 'nomination-remuneration-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+            'members_heading' => 'NR Committee Members',
+            'chair_person_id' => $chair->getKey(),
+        ]);
+
+        $committee->members()->attach([
+            $chair->getKey() => ['role' => 'Chairperson', 'display_order' => 0],
+            $member->getKey() => ['role' => 'member', 'display_order' => 1],
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => 'nomination-remuneration-committee']))
+            ->assertOk()
+            ->assertSee('NR Committee Members')
+            ->assertDontSee('Nomination & Remuneration Committee Members');
+    }
+
+    public function test_committee_form_saves_the_members_heading(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(CreateCommittee::class)
+            ->fillForm([
+                'name' => 'Nomination & Remuneration Committee',
+                'slug' => 'nomination-remuneration-committee',
+                'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+                'members_heading' => 'NR Committee Members',
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(
+            'NR Committee Members',
+            Committee::query()->where('slug', 'nomination-remuneration-committee')->sole()->members_heading,
+        );
+    }
+
+    public function test_committee_detail_shows_the_admin_entered_chair_heading_when_set(): void
+    {
+        $chair = Person::factory()->published()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Director',
+        ]);
+
+        $member = Person::factory()->published()->create([
+            'name' => 'Tanvir Hossain',
+            'position_title' => 'Director',
+        ]);
+
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'chair_heading' => 'Chairman of the Committee',
+            'chair_person_id' => $chair->getKey(),
+        ]);
+
+        $committee->members()->attach([
+            $chair->getKey() => ['role' => 'Chairman', 'display_order' => 0],
+            $member->getKey() => ['role' => 'member', 'display_order' => 1],
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => 'audit-committee']))
+            ->assertOk()
+            ->assertSee('Chairman of the Committee')
+            ->assertSee('Chairman')
+            ->assertDontSee('Chair of the committee');
+    }
+
+    public function test_committee_form_saves_the_chair_heading(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(CreateCommittee::class)
+            ->fillForm([
+                'name' => 'Audit Committee',
+                'slug' => 'audit-committee',
+                'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+                'chair_heading' => 'Chairman of the Committee',
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(
+            'Chairman of the Committee',
+            Committee::query()->where('slug', 'audit-committee')->sole()->chair_heading,
+        );
+    }
+
+    public function test_committee_form_does_not_stamp_a_chair_title_on_the_chair(): void
+    {
+        $chair = Person::factory()->published()->board()->create([
+            'name' => 'Chair Person',
+            'position_title' => 'Managing Director',
+        ]);
+
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(CreateCommittee::class)
+            ->fillForm([
+                'name' => 'Audit Committee',
+                'slug' => 'audit-committee',
+                'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+                'chair_person_id' => $chair->getKey(),
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $committee = Committee::query()->where('slug', 'audit-committee')->sole();
+
+        // Choosing a chair adds them to the members, but must not invent
+        // a title for them: the stored role is only the generic label.
+        $this->assertNotSame(
+            'Chairperson',
+            $committee->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
+        );
+
+        // The public page then shows the chair's own position title —
+        // the real, admin-entered title — and no invented chair title.
+        $committee->update(['publication_status' => PublicationStatus::Published->value]);
+
+        $this->get(route('governance.committees.show', ['slug' => 'audit-committee']))
+            ->assertOk()
+            ->assertSee('Managing Director')
+            ->assertDontSee('Chairperson');
+    }
+
     public function test_committee_detail_without_a_published_chair_shows_no_chair_section(): void
     {
         $draftChair = Person::factory()->draft()->create([
@@ -224,7 +424,7 @@ class CommitteeTest extends TestCase
             ->assertDontSee('Chairperson');
     }
 
-    public function test_committee_form_saves_member_roles_and_adds_the_chair_with_the_chairperson_role(): void
+    public function test_committee_form_saves_member_roles_and_adds_the_chair_without_inventing_a_title(): void
     {
         $chair = Person::factory()->published()->board()->create(['name' => 'Chair Person']);
         $member = Person::factory()->published()->board()->create(['name' => 'Member Person']);
@@ -253,8 +453,10 @@ class CommitteeTest extends TestCase
             'Member of the Committee',
             $committee->members()->where('people.id', $member->getKey())->firstOrFail()->pivot->role,
         );
+        // Choosing a chair adds them to the members, but the stored role
+        // is only the generic label — no title is invented for them.
         $this->assertSame(
-            'Chairperson',
+            'Member',
             $committee->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
         );
     }

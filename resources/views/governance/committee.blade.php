@@ -25,7 +25,12 @@
             <div class="site-container">
                 <div class="company-section__header">
                     <div>
-                        <h2 class="company-section__title">Chair of the committee</h2>
+                        {{-- The heading above the chair: the admin-entered
+                             chair heading when set ("Chairman of the
+                             Committee"), otherwise the generic "Chair of
+                             the committee" label. See
+                             Committee::chairHeading(). --}}
+                        <h2 class="company-section__title">{{ $committee->chairHeading() }}</h2>
                     </div>
                 </div>
 
@@ -41,13 +46,18 @@
             <div class="company-section__header">
                 <div>
                     <p class="kicker">Members</p>
-                    <h2 class="company-section__title">Committee members</h2>
+                    {{-- The heading names this committee: the admin-entered
+                         members heading when set ("NR Committee Members"),
+                         otherwise the committee name followed by "Members"
+                         ("Audit Committee Members"). See
+                         Committee::membersHeading(). --}}
+                    <h2 class="company-section__title">{{ $committee->membersHeading() }}</h2>
                 </div>
             </div>
 
             @if ($members->isEmpty())
                 <x-ui.empty-state
-                    title="Committee members are not published yet"
+                    :title="$committee->name.' members are not published yet'"
                     text="Verified members of this committee will appear here once their leadership records are published."
                 />
             @else
