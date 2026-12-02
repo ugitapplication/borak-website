@@ -195,28 +195,31 @@ class Committee extends Model
     }
 
     /**
-     * The heading above the members on the public committee page: the
-     * admin-entered heading when set ("NR Committee Members"),
-     * otherwise the committee name followed by "Members"
-     * ("Audit Committee Members").
+     * The chair, for public lists — null when there is no chair or the
+     * chair's leadership record is not published. Same rule as the
+     * committee detail page.
      */
-    public function membersHeading(): string
+    public function publicChair(): ?Person
     {
-        return filled($this->members_heading)
-            ? (string) $this->members_heading
-            : $this->name.' Members';
+        $chair = $this->chair;
+
+        return $chair !== null && $chair->isPublished() ? $chair : null;
     }
 
     /**
-     * The heading above the chair on the public committee page: the
-     * admin-entered heading when set ("Chairman of the Committee"),
-     * otherwise the generic "Chair of the committee" label.
+     * Published members other than the chair, for public lists. Reads
+     * the already-loaded members first to avoid a query per committee.
      */
-    public function chairHeading(): string
+    public function publicMembers(): Collection
     {
-        return filled($this->chair_heading)
-            ? (string) $this->chair_heading
-            : 'Chair of the committee';
+        $members = $this->relationLoaded('members')
+            ? $this->members
+            : $this->members()->published()->get();
+
+        return $members
+            ->filter(fn (Person $member): bool => $member->isPublished()
+                && $member->getKey() !== $this->chair_person_id)
+            ->values();
     }
 
     /**
