@@ -3,6 +3,7 @@
 namespace App\Filament\Schemas;
 
 use App\Models\Committee;
+use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\Auth;
 final class PublicationPanel
 {
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
      */
     public static function section(Model $record): Section
     {
@@ -50,7 +51,7 @@ final class PublicationPanel
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
      */
     private static function statusLabel(Model $record): string
     {
@@ -62,11 +63,11 @@ final class PublicationPanel
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
      */
     private static function reviewLabel(Model $record): string
     {
-        if ($record instanceof InvestorDocument || $record instanceof Committee) {
+        if ($record instanceof InvestorDocument || $record instanceof Committee || $record instanceof GovernanceContent) {
             return $record->isApproved() ? 'Approved' : 'Awaiting approval';
         }
 
@@ -83,7 +84,7 @@ final class PublicationPanel
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
      */
     private static function timingLabel(Model $record): string
     {
@@ -103,7 +104,7 @@ final class PublicationPanel
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
      */
     private static function readinessLabel(Model $record): string
     {

@@ -168,6 +168,22 @@ final class Permissions
 
     public const COMMITTEES_REJECT_REVIEW = 'committees.reject_review';
 
+    public const GOVERNANCE_CONTENTS_VIEW = 'governance_contents.view';
+
+    public const GOVERNANCE_CONTENTS_CREATE = 'governance_contents.create';
+
+    public const GOVERNANCE_CONTENTS_UPDATE = 'governance_contents.update';
+
+    public const GOVERNANCE_CONTENTS_DELETE = 'governance_contents.delete';
+
+    public const GOVERNANCE_CONTENTS_PUBLISH = 'governance_contents.publish';
+
+    public const GOVERNANCE_CONTENTS_SUBMIT_REVIEW = 'governance_contents.submit_review';
+
+    public const GOVERNANCE_CONTENTS_APPROVE = 'governance_contents.approve';
+
+    public const GOVERNANCE_CONTENTS_REJECT_REVIEW = 'governance_contents.reject_review';
+
     public const COMMITTEE_TYPES_VIEW = 'committee_types.view';
 
     public const COMMITTEE_TYPES_CREATE = 'committee_types.create';
@@ -291,6 +307,14 @@ final class Permissions
             self::COMMITTEES_SUBMIT_REVIEW => 'Submit committees for review',
             self::COMMITTEES_APPROVE => 'Approve committees for publication',
             self::COMMITTEES_REJECT_REVIEW => 'Request changes on committees',
+            self::GOVERNANCE_CONTENTS_VIEW => 'View governance pages',
+            self::GOVERNANCE_CONTENTS_CREATE => 'Create governance pages',
+            self::GOVERNANCE_CONTENTS_UPDATE => 'Update governance pages',
+            self::GOVERNANCE_CONTENTS_DELETE => 'Delete governance pages',
+            self::GOVERNANCE_CONTENTS_PUBLISH => 'Publish and unpublish governance pages',
+            self::GOVERNANCE_CONTENTS_SUBMIT_REVIEW => 'Submit governance pages for review',
+            self::GOVERNANCE_CONTENTS_APPROVE => 'Approve governance pages for publication',
+            self::GOVERNANCE_CONTENTS_REJECT_REVIEW => 'Request changes on governance pages',
             self::COMMITTEE_TYPES_VIEW => 'View committee types',
             self::COMMITTEE_TYPES_CREATE => 'Create committee types',
             self::COMMITTEE_TYPES_UPDATE => 'Update committee types',

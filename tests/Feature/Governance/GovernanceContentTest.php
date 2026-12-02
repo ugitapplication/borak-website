@@ -1,0 +1,276 @@
+<?php
+
+namespace Tests\Feature\Governance;
+
+use App\Enums\GovernanceContentPage;
+use App\Enums\InvestorDocumentCategory;
+use App\Enums\PublicationStatus;
+use App\Filament\Resources\GovernanceContents\GovernanceContentResource;
+use App\Filament\Resources\GovernanceContents\Pages\CreateGovernanceContent;
+use App\Filament\Resources\GovernanceContents\Pages\EditGovernanceContent;
+use App\Models\GovernanceContent;
+use App\Models\InvestorDocument;
+use App\Models\Media;
+use App\Models\Person;
+use App\Models\User;
+use App\Support\Roles;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\Feature\Concerns\SeedsAccessControl;
+use Tests\TestCase;
+
+class GovernanceContentTest extends TestCase
+{
+    use RefreshDatabase, SeedsAccessControl;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seedAccessControl();
+    }
+
+    public function test_code_of_conduct_page_returns_200_with_an_honest_empty_state(): void
+    {
+        $this->get(route('governance.code-of-conduct'))
+            ->assertOk()
+            ->assertSee('Code of Conduct')
+            ->assertSee('The Code of Conduct is not published yet');
+    }
+
+    public function test_code_of_conduct_page_renders_the_published_statement_topics_and_document(): void
+    {
+        $document = $this->documentWithFile([
+            'title' => 'Code of Conduct 2024',
+            'category' => InvestorDocumentCategory::CodeOfConduct,
+        ]);
+
+        GovernanceContent::factory()->published()->create([
+            'page' => GovernanceContentPage::CodeOfConduct,
+            'statement' => '<p>We do business with integrity.</p>',
+            'topics' => [
+                ['title' => 'Conflict of Interest', 'summary' => 'Put the company first.'],
+                ['title' => 'Fair Dealing', 'summary' => 'Deal fairly with everyone.'],
+            ],
+            'document_id' => $document->getKey(),
+        ]);
+
+        $this->get(route('governance.code-of-conduct'))
+            ->assertOk()
+            ->assertSee('We do business with integrity.', false)
+            ->assertSee('Conflict of Interest')
+            ->assertSee('Fair Dealing')
+            ->assertSee('01')
+            ->assertSee('02')
+            ->assertSee('Code of Conduct 2024')
+            ->assertSee(route('investors.documents.download', ['document' => $document->getKey()]), false)
+            ->assertDontSee('The Code of Conduct is not published yet');
+    }
+
+    public function test_code_of_conduct_page_does_not_show_a_draft_record(): void
+    {
+        GovernanceContent::factory()->create([
+            'page' => GovernanceContentPage::CodeOfConduct,
+            'statement' => '<p>Draft statement nobody should see.</p>',
+        ]);
+
+        $this->get(route('governance.code-of-conduct'))
+            ->assertOk()
+            ->assertSee('The Code of Conduct is not published yet')
+            ->assertDontSee('Draft statement nobody should see.');
+    }
+
+    public function test_code_of_conduct_category_routes_to_the_new_page(): void
+    {
+        $this->assertSame(
+            'governance.code-of-conduct',
+            InvestorDocumentCategory::CodeOfConduct->hubRoute(),
+        );
+    }
+
+    public function test_compliance_page_returns_200_with_an_honest_empty_state(): void
+    {
+        $this->get(route('governance.compliance'))
+            ->assertOk()
+            ->assertSee('Compliance')
+            ->assertSee('The Corporate Governance Statement is not published yet');
+    }
+
+    public function test_compliance_page_renders_the_published_statement_framework_and_board_count(): void
+    {
+        Person::factory()->published()->board()->create([
+            'name' => 'Ayesha Rahman',
+            'position_title' => 'Director',
+        ]);
+
+        GovernanceContent::factory()->published()->create([
+            'page' => GovernanceContentPage::Compliance,
+            'statement' => '<p>We govern with transparency.</p>',
+            'framework_text' => '<p>We follow the BSEC Corporate Governance Code.</p>',
+        ]);
+
+        $this->get(route('governance.compliance'))
+            ->assertOk()
+            ->assertSee('We govern with transparency.', false)
+            ->assertSee('We follow the BSEC Corporate Governance Code.', false)
+            ->assertSee('The board has 1 director')
+            ->assertSee('Meet the board')
+            ->assertDontSee('The Corporate Governance Statement is not published yet');
+    }
+
+    public function test_compliance_page_keeps_the_policies_and_committees_lists(): void
+    {
+        $policy = InvestorDocument::factory()->published()->create([
+            'title' => 'Whistleblower Policy',
+            'category' => InvestorDocumentCategory::Policy,
+        ]);
+
+        $this->get(route('governance.compliance'))
+            ->assertOk()
+            ->assertSee('Whistleblower Policy')
+            ->assertSee('Committees are not published yet');
+    }
+
+    public function test_governance_content_form_saves_the_code_of_conduct_statement_topics_and_document(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        $document = InvestorDocument::factory()->published()->create([
+            'title' => 'Code of Conduct 2024',
+            'category' => InvestorDocumentCategory::CodeOfConduct,
+        ]);
+
+        Livewire::test(CreateGovernanceContent::class)
+            ->fillForm([
+                'page' => GovernanceContentPage::CodeOfConduct->value,
+                'statement' => '<p>We do business with integrity.</p>',
+                'topics' => [
+                    ['title' => 'Conflict of Interest', 'summary' => 'Put the company first.'],
+                    ['title' => 'Fair Dealing', 'summary' => 'Deal fairly with everyone.'],
+                ],
+                'document_id' => $document->getKey(),
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $content = GovernanceContent::query()->forPage(GovernanceContentPage::CodeOfConduct)->sole();
+
+        $this->assertStringContainsString('We do business with integrity.', $content->statement);
+        $this->assertSame('Conflict of Interest', $content->topicsList()[0]['title']);
+        $this->assertSame('Fair Dealing', $content->topicsList()[1]['title']);
+        $this->assertSame($document->getKey(), $content->document_id);
+        $this->assertTrue($content->isDraft());
+    }
+
+    public function test_governance_content_form_refuses_a_draft_document(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        $draftDocument = InvestorDocument::factory()->draft()->create([
+            'title' => 'Code of Conduct draft',
+            'category' => InvestorDocumentCategory::CodeOfConduct,
+        ]);
+
+        Livewire::test(CreateGovernanceContent::class)
+            ->fillForm([
+                'page' => GovernanceContentPage::CodeOfConduct->value,
+                'statement' => '<p>We do business with integrity.</p>',
+                'document_id' => $draftDocument->getKey(),
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['document_id']);
+
+        $this->assertSame(0, GovernanceContent::query()->count());
+    }
+
+    public function test_editing_a_published_page_returns_it_to_draft_and_clears_the_approval(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        $content = GovernanceContent::factory()->published()->create([
+            'page' => GovernanceContentPage::CodeOfConduct,
+            'statement' => '<p>Old statement.</p>',
+        ]);
+
+        $this->assertTrue($content->isApproved());
+
+        Livewire::test(EditGovernanceContent::class, ['record' => $content->getKey()])
+            ->fillForm([
+                'statement' => '<p>New statement.</p>',
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $content->refresh();
+
+        $this->assertTrue($content->isDraft());
+        $this->assertNull($content->approved_by);
+        $this->assertNull($content->approved_at);
+        $this->assertStringContainsString('New statement.', $content->statement);
+    }
+
+    public function test_editing_a_published_page_without_returning_it_to_draft_is_refused(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        $content = GovernanceContent::factory()->published()->create([
+            'page' => GovernanceContentPage::CodeOfConduct,
+            'statement' => '<p>Old statement.</p>',
+        ]);
+
+        Livewire::test(EditGovernanceContent::class, ['record' => $content->getKey()])
+            ->fillForm([
+                'statement' => '<p>New statement.</p>',
+                'publication_status' => PublicationStatus::Published->value,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['statement']);
+
+        $this->assertStringContainsString('Old statement.', $content->fresh()->statement);
+    }
+
+    public function test_navigation_badge_counts_governance_pages_awaiting_approval(): void
+    {
+        $this->assertNull(GovernanceContentResource::getNavigationBadge());
+
+        $approver = User::factory()->create();
+
+        GovernanceContent::factory()->create(['page' => GovernanceContentPage::CodeOfConduct]);
+        GovernanceContent::factory()->create([
+            'page' => GovernanceContentPage::Compliance,
+            'approved_by' => $approver->getKey(),
+        ]);
+
+        $this->assertSame('1', GovernanceContentResource::getNavigationBadge());
+        $this->assertSame('1 governance page awaiting approval', GovernanceContentResource::getNavigationBadgeTooltip());
+    }
+
+    /**
+     * A published document with an attached file, so the public page
+     * renders a real download link for it.
+     *
+     * @param  array<string, mixed>  $overrides
+     */
+    private function documentWithFile(array $overrides = []): InvestorDocument
+    {
+        $media = Media::factory()->document()->create();
+
+        Storage::disk('local')->put($media->path, 'fake pdf content');
+
+        return InvestorDocument::factory()->published()->create(array_merge([
+            'media_id' => $media->getKey(),
+        ], $overrides));
+    }
+}
