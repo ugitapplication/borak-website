@@ -350,6 +350,12 @@
     scroll-margin-top: 8.5rem;
 }
 
+#board-committees,
+#policies,
+#compliance {
+    scroll-margin-top: 8.5rem;
+}
+
 /*
  * Board anchor nav — sticks under the header (see .sticky-under-header)
  * and scrolls horizontally inside its own bar at phone width, so every
@@ -730,6 +736,128 @@ a.person-card:focus-visible {
     .corporate-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+}
+
+/* --------------------------------------------------------------------------
+   Committee cards (governance hub)
+   -------------------------------------------------------------------------- */
+
+.committee-card__chair {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+}
+
+.committee-card__chair img {
+    border-radius: 9999px;
+    flex-shrink: 0;
+    height: 3rem;
+    object-fit: cover;
+    /* Top-anchored, like person-card portraits: tall originals keep
+       the head whole in the circle instead of cropping it. */
+    object-position: 50% 0%;
+    width: 3rem;
+}
+
+.committee-card__monogram {
+    align-items: center;
+    background-color: var(--color-surface-subtle);
+    border: 1px solid var(--color-line);
+    border-radius: 9999px;
+    color: var(--color-brand-500);
+    display: inline-flex;
+    flex-shrink: 0;
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    height: 3rem;
+    justify-content: center;
+    letter-spacing: 0.04em;
+    width: 3rem;
+}
+
+.committee-card__role {
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.committee-card__name {
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.35;
+    margin: 0.125rem 0 0;
+}
+
+.committee-card__foot {
+    align-items: center;
+    border-top: 1px solid var(--color-line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 0.875rem;
+}
+
+.committee-card__foot .card__meta,
+.committee-card__foot .link-arrow {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.committee-card__members {
+    align-items: center;
+    display: flex;
+    gap: 0.625rem;
+    min-width: 0;
+}
+
+.committee-card__avatars {
+    align-items: center;
+    display: inline-flex;
+}
+
+.committee-card__avatars img,
+.committee-card__avatar-monogram,
+.committee-card__more {
+    border: 2px solid var(--color-surface);
+    border-radius: 9999px;
+    height: 2rem;
+    width: 2rem;
+}
+
+.committee-card__avatars img {
+    object-fit: cover;
+    object-position: 50% 0%;
+}
+
+.committee-card__avatars > * + * {
+    margin-left: -0.5rem;
+}
+
+.committee-card__avatar-monogram,
+.committee-card__more {
+    align-items: center;
+    background-color: var(--color-surface-subtle);
+    display: inline-flex;
+    justify-content: center;
+}
+
+.committee-card__avatar-monogram {
+    color: var(--color-brand-500);
+    font-family: var(--font-serif);
+    font-size: 0.6875rem;
+    letter-spacing: 0.02em;
+}
+
+.committee-card__more {
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
 }
 
 .document-list {
