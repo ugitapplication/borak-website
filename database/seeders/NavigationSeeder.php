@@ -98,7 +98,6 @@ class NavigationSeeder extends Seeder
         $boardCommittees = $this->item('Board Committees', '/governance', NavigationItem::LOCATION_HEADER, 10, $governance);
         $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_HEADER, 10, $boardCommittees);
         $codeOfConduct = $this->item('Code of Conduct', '/governance', NavigationItem::LOCATION_HEADER, 20, $governance);
-        $this->item('Code of Conduct', '/governance/code-of-conduct', NavigationItem::LOCATION_HEADER, 5, $codeOfConduct);
         $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_HEADER, 10, $codeOfConduct);
         $corporateGovernance = $this->item('Corporate Governance', '/governance', NavigationItem::LOCATION_HEADER, 30, $governance);
         $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_HEADER, 10, $corporateGovernance);

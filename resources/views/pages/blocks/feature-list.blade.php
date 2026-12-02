@@ -49,10 +49,11 @@
         default => 'sm:grid-cols-2 lg:grid-cols-3',
     };
     $companyName = app(\App\Support\Settings\SettingsService::class)->companyName();
+    $anchor = filled($config['anchor_id'] ?? null) ? (string) $config['anchor_id'] : null;
 @endphp
 
 @if ($count > 0)
-    <section class="bg-surface-dark text-on-dark" data-block-uuid="{{ $block->uuid }}">
+    <section @if ($anchor !== null) id="{{ $anchor }}" @endif class="bg-surface-dark text-on-dark" data-block-uuid="{{ $block->uuid }}">
         <div id="wwd-header-{{ $block->uuid }}" class="site-container pt-16 md:pt-24">
             <div class="max-w-3xl" data-reveal>
                 @if (filled($config['eyebrow'] ?? null))

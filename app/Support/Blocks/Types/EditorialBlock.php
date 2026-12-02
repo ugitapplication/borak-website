@@ -65,6 +65,7 @@ final class EditorialBlock extends Block
             'cta_label' => null,
             'cta_url' => null,
             'tone' => 'default',
+            'anchor_id' => null,
         ];
     }
 
@@ -87,6 +88,7 @@ final class EditorialBlock extends Block
             'cta_label' => ['nullable', 'string', 'max:60'],
             'cta_url' => ['nullable', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
             'tone' => ['required', 'string', Rule::in(['default', 'subtle', 'dark'])],
+            'anchor_id' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
         ];
     }
 
@@ -155,6 +157,11 @@ final class EditorialBlock extends Block
                 ->label('Link URL')
                 ->maxLength(255)
                 ->helperText('http(s), mailto, tel, or a root-relative path.'),
+            TextInput::make('anchor_id')
+                ->label('Anchor ID')
+                ->maxLength(60)
+                ->helperText('Optional. Lets other pages link straight to this section, e.g. "company-charter".')
+                ->columnSpanFull(),
         ];
     }
 
