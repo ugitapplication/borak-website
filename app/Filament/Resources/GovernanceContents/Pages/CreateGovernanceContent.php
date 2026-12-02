@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\GovernanceContents\Pages;
 
+use App\Filament\Concerns\HandlesPendingEdits;
 use App\Filament\Resources\GovernanceContents\Concerns\PreparesGovernanceContentData;
 use App\Filament\Resources\GovernanceContents\GovernanceContentResource;
 use App\Models\GovernanceContent;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class CreateGovernanceContent extends CreateRecord
 {
+    use HandlesPendingEdits;
     use PreparesGovernanceContentData;
 
     protected static string $resource = GovernanceContentResource::class;

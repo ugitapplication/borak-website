@@ -8,6 +8,7 @@ use App\Models\Media;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
+use App\Support\Publishing\PublicationSchedule;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -43,6 +44,7 @@ trait PreparesPersonData
         $data['memberships'] = $this->normalizeMemberships($data['memberships'] ?? []);
         $data['publication_status'] = (PublicationStatus::fromInput($data['publication_status'] ?? null, PublicationStatus::Draft)
             ?? PublicationStatus::Draft)->value;
+        $data = PublicationSchedule::normalizeScheduledPublication($data);
         $data['display_order'] = max(0, (int) ($data['display_order'] ?? 0));
         $data['updated_by'] = $actor->getKey();
 
@@ -175,10 +177,20 @@ trait PreparesPersonData
      */
     protected function guardPublicationTransition(User $actor, array $data, ?Person $original): void
     {
-        $wasPublished = $original?->isPublished() ?? false;
-        $willBePublished = ($data['publication_status'] ?? null) === PublicationStatus::Published->value;
+        // Changed counts as live: a record whose edits are held as pending
+        // changes is still live, so saving it is not a publication change.
+        // Scheduled counts as exposed too: the scheduler will make it
+        // public without any further review, and the review gate for a
+        // newly scheduled record runs in the edit page.
+        $wasExposed = ($original?->isPublished() ?? false)
+            || ($original?->isScheduled() ?? false);
+        $willBeExposed = in_array($data['publication_status'] ?? null, [
+            PublicationStatus::Published->value,
+            PublicationStatus::Changed->value,
+            PublicationStatus::Scheduled->value,
+        ], true);
 
-        if ($wasPublished !== $willBePublished) {
+        if ($wasExposed !== $willBeExposed) {
             abort_unless($actor->can(Permissions::PEOPLE_PUBLISH), 403);
         }
     }

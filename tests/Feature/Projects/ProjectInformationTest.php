@@ -9,6 +9,7 @@ use App\Models\Amenity;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Support\Projects\ProjectSpecifications;
+use App\Support\Publishing\PublicationService;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -42,20 +43,30 @@ class ProjectInformationTest extends TestCase
         ], $overrides);
     }
 
+    /**
+     * Saving never publishes, so the project is created as a draft and
+     * then published through the service: the lifecycle status stays
+     * exactly what the form saved, independent of publication.
+     */
     public function test_lifecycle_status_is_stored_independently_of_publication(): void
     {
-        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
 
         Livewire::test(CreateProject::class)
             ->fillForm($this->basePayload([
                 'project_status' => ProjectStatus::Ongoing->value,
-                'publication_status' => PublicationStatus::Published->value,
                 'short_description' => 'An ongoing development.',
             ]))
             ->call('create')
             ->assertHasNoFormErrors();
 
         $project = Project::query()->where('slug', 'structured-project')->firstOrFail();
+
+        app(PublicationService::class)->publish($project, $manager);
+
+        $project->refresh();
 
         $this->assertSame(ProjectStatus::Ongoing, $project->project_status);
         $this->assertSame(PublicationStatus::Published, $project->publication_status);

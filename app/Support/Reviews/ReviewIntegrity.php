@@ -10,6 +10,7 @@ use App\Models\Person;
 use App\Models\Project;
 use App\Support\Revisions\ContentFingerprint;
 use App\Support\Revisions\ContentSnapshotFactory;
+use App\Support\Revisions\PendingChanges;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -38,9 +39,21 @@ final class ReviewIntegrity
 
     public function currentMatchesApproval(Page|Project|Person|CompanyProfile $record): bool
     {
-        // The latest decision must be an approval; a newer pending
-        // submission or a changes-requested rejection supersedes any older
-        // approval of the same fingerprint, so it can no longer publish.
+        return $this->matchesApprovalFor(self::fingerprint($record), $record);
+    }
+
+    /**
+     * Whether the fingerprint matches a still-current approval. The
+     * latest decision must be an approval — a newer pending submission
+     * or a changes-requested rejection supersedes any older approval of
+     * the same fingerprint, so it can no longer publish. Approval
+     * sticks to the revision it was given on; later edits change the
+     * fingerprint and no longer correspond to it. An older approval
+     * remains valid for its exact content even after an unrelated later
+     * cycle was resolved.
+     */
+    private function matchesApprovalFor(string $fingerprint, Page|Project|Person|CompanyProfile $record): bool
+    {
         $latest = ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())
             ->where('reviewable_id', $record->getKey())
@@ -51,15 +64,11 @@ final class ReviewIntegrity
             return false;
         }
 
-        // The exact content must have been approved. Approval sticks to the
-        // revision it was given on; later edits change the fingerprint and
-        // no longer correspond to it. An older approval remains valid for
-        // its exact content even after an unrelated later cycle was resolved.
         return ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())
             ->where('reviewable_id', $record->getKey())
             ->where('decision', ReviewDecision::Approved->value)
-            ->whereHas('revision', fn ($query) => $query->where('fingerprint', self::fingerprint($record)))
+            ->whereHas('revision', fn ($query) => $query->where('fingerprint', $fingerprint))
             ->exists();
     }
 
@@ -88,7 +97,31 @@ final class ReviewIntegrity
      */
     public function assertPublishable(Page|Project|Person|CompanyProfile $record, string $contentKey): void
     {
-        if ($this->publicationAllowed($record)) {
+        $this->assertPublishableFor(self::fingerprint($record), $record, $contentKey);
+    }
+
+    /**
+     * The live-row variant of assertPublishable, for flows that change
+     * the live row itself (restoring a historical revision): the
+     * restored live content — not any pending edits — must be approved.
+     *
+     * @throws ValidationException
+     */
+    public function assertLivePublishable(Page|Project|Person|CompanyProfile $record, string $contentKey): void
+    {
+        $this->assertPublishableFor(self::liveFingerprint($record), $record, $contentKey);
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function assertPublishableFor(string $fingerprint, Page|Project|Person|CompanyProfile $record, string $contentKey): void
+    {
+        $allowed = $record instanceof CompanyProfile
+            ? $this->matchesApprovalFor($fingerprint, $record)
+            : ! $this->hasReviewHistory($record) || $this->matchesApprovalFor($fingerprint, $record);
+
+        if ($allowed) {
             return;
         }
 
@@ -99,7 +132,16 @@ final class ReviewIntegrity
         ]);
     }
 
+    /**
+     * The fingerprint that counts for approval matching: the pending
+     * edits while the record is Changed, otherwise the live content.
+     */
     private static function fingerprint(Page|Project|Person|CompanyProfile $record): string
+    {
+        return PendingChanges::effectiveFingerprint($record);
+    }
+
+    private static function liveFingerprint(Page|Project|Person|CompanyProfile $record): string
     {
         return ContentFingerprint::of(ContentSnapshotFactory::forRecord($record));
     }

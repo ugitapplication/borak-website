@@ -15,8 +15,10 @@ use Throwable;
  * The enquiry row is written before this runs, so a mail failure can
  * never lose an enquiry: it is recorded on the row (`email_error`) and
  * in the log, and the Filament inbox remains the source of truth.
- * When no sales email is configured in Site Settings, no mail is
- * attempted — the enquiry is still stored and the inbox is used.
+ * Mail goes to the dedicated enquiry inbox from Site Settings when one
+ * is set, falling back to the public Primary email only when it is
+ * blank. When neither address is configured, no mail is attempted —
+ * the enquiry is still stored and the inbox is used.
  */
 final class EnquiryNotifier
 {
@@ -24,14 +26,14 @@ final class EnquiryNotifier
 
     public function notify(Enquiry $enquiry): bool
     {
-        $salesEmail = $this->settings->primaryEmail();
+        $salesEmail = $this->settings->enquiryRecipient();
 
         if (blank($salesEmail)) {
-            Log::warning('Enquiry stored without a sales email configured.', [
+            Log::warning('Enquiry stored without an enquiry email configured.', [
                 'enquiry_id' => $enquiry->getKey(),
             ]);
 
-            $enquiry->update(['email_error' => 'No sales email is configured in Site Settings.']);
+            $enquiry->update(['email_error' => 'No enquiry email is configured in Site Settings.']);
 
             return false;
         }

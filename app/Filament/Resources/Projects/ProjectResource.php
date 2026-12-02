@@ -10,7 +10,7 @@ use App\Filament\Resources\Projects\Pages\ViewProject;
 use App\Filament\Resources\Projects\Schemas\ProjectForm;
 use App\Filament\Resources\Projects\Schemas\ProjectInfolist;
 use App\Filament\Resources\Projects\Tables\ProjectsTable;
-use App\Models\ContentReview;
+use App\Filament\Widgets\WorkQueueStatsWidget;
 use App\Models\Project;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -58,7 +58,10 @@ class ProjectResource extends Resource
 
     private static function awaitingReviewCount(): int
     {
-        return ContentReview::awaitingReviewCountFor(Project::class);
+        // One shared definition with the dashboard widget (audit §6.2):
+        // Draft with a pending submission, or Draft/Changed with an
+        // approval that no longer matches the content.
+        return WorkQueueStatsWidget::awaitingReviewCount(Project::class, 'publication_status');
     }
 
     public static function form(Schema $schema): Schema

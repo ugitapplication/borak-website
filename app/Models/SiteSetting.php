@@ -26,6 +26,7 @@ class SiteSetting extends Model
         'whatsapp_number',
         'additional_phones',
         'primary_email',
+        'enquiry_email',
         'additional_emails',
         'registered_address',
         'general_contact',

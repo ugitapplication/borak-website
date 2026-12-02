@@ -51,7 +51,9 @@ class ProjectInfolist
                             ->color(fn (PublicationStatus $state): string => match ($state) {
                                 PublicationStatus::Published => 'success',
                                 PublicationStatus::Scheduled => 'warning',
+                                PublicationStatus::Changed => 'warning',
                                 PublicationStatus::Draft => 'gray',
+                                default => 'gray',
                             }),
                         TextEntry::make('published_at')
                             ->label('Publication time')

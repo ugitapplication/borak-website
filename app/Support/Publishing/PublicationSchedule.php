@@ -2,8 +2,10 @@
 
 namespace App\Support\Publishing;
 
+use App\Enums\PublicationStatus;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -70,5 +72,49 @@ final class PublicationSchedule
             : CarbonImmutable::instance($now);
 
         return CarbonImmutable::instance($value)->gt($now);
+    }
+
+    /**
+     * Convert the form's virtual `scheduled_for` field into the persisted
+     * `published_at` column, for the PublicationStatus-based record types
+     * (people, committees, investor documents, governance pages).
+     *
+     * Pages and projects have their own copies of this conversion inside
+     * their Prepares* traits, because they also normalise a Published
+     * save; the flag and review types leave Published and Draft to the
+     * model hooks, so only the Scheduled branch lives here.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalizeScheduledPublication(array $data, string $statusKey = 'publication_status'): array
+    {
+        $status = PublicationStatus::fromInput($data[$statusKey] ?? null, PublicationStatus::Draft)
+            ?? PublicationStatus::Draft;
+        $scheduledFor = $data['scheduled_for'] ?? null;
+
+        unset($data['scheduled_for']);
+
+        if ($status !== PublicationStatus::Scheduled) {
+            return $data;
+        }
+
+        $utc = self::toUtc($scheduledFor);
+
+        if ($utc === null) {
+            throw ValidationException::withMessages([
+                'data.scheduled_for' => 'Choose the date and time when this should be published.',
+            ]);
+        }
+
+        if (! self::isFuture($utc)) {
+            throw ValidationException::withMessages([
+                'data.scheduled_for' => 'The scheduled publication time must be in the future.',
+            ]);
+        }
+
+        $data['published_at'] = $utc;
+
+        return $data;
     }
 }

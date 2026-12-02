@@ -2,18 +2,28 @@
 
 namespace Tests\Feature\Publishing;
 
+use App\Enums\GovernanceContentPage;
+use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Committees\Pages\ListCommittees;
+use App\Filament\Resources\GovernanceContents\Pages\ListGovernanceContents;
 use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
 use App\Filament\Resources\Pages\Pages\ListPages;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
+use App\Models\Committee;
+use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
+use App\Models\Page;
+use App\Models\Person;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use App\Models\User;
 use App\Support\Publishing\PublicationService;
+use App\Support\Revisions\ContentRevisionRecorder;
+use App\Support\Revisions\ContentSnapshotFactory;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -193,6 +203,152 @@ class PublicationActionsTest extends TestCase
 
         Livewire::test(CreateProject::class)
             ->assertDontSee('Saved state');
+    }
+
+    /**
+     * A published project whose pending revision holds an edited short
+     * description — the same shape a save of a live record produces.
+     */
+    private function makeChangedProject(User $actor, ?string $pendingShortDescription): Project
+    {
+        $project = $this->createProject([
+            'short_description' => 'Live short description.',
+            'publication_status' => PublicationStatus::Published,
+            'published_at' => now()->subDay(),
+        ]);
+
+        $snapshot = ContentSnapshotFactory::forRecord($project);
+        $snapshot['fields']['short_description'] = $pendingShortDescription;
+
+        app(ContentRevisionRecorder::class)->recordSnapshot(
+            $project,
+            $actor,
+            $snapshot,
+            'Edits saved, awaiting publication.',
+        );
+
+        $project->forceFill(['publication_status' => PublicationStatus::Changed])->save();
+
+        return $project->refresh();
+    }
+
+    public function test_publish_changes_row_action_publishes_the_pending_revision(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $project = $this->makeChangedProject($manager, 'Edited short description.');
+        $publishedAt = $project->published_at;
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListProjects::class)
+            ->callTableAction('publish_changes', $project)
+            ->assertHasNoTableActionErrors()
+            ->assertSee('Published');
+
+        $project->refresh();
+
+        $this->assertSame(PublicationStatus::Published, $project->publication_status);
+        $this->assertSame('Edited short description.', $project->short_description);
+        // Publish changes keeps the original publication date.
+        $this->assertTrue($publishedAt->equalTo($project->published_at));
+    }
+
+    public function test_publish_changes_row_action_is_blocked_when_the_pending_edits_are_not_ready(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        // A pending revision with no short description must not go live.
+        $project = $this->makeChangedProject($manager, null);
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListProjects::class)
+            ->callTableAction('publish_changes', $project)
+            ->assertHasNoTableActionErrors();
+
+        $project->refresh();
+
+        $this->assertSame(PublicationStatus::Changed, $project->publication_status);
+        $this->assertSame('Live short description.', $project->short_description);
+    }
+
+    public function test_publish_changes_row_action_is_visible_on_every_publishable_list(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::SUPER_ADMIN));
+
+        $page = Page::factory()->create(['status' => PageStatus::Changed, 'published_at' => now()->subDay()]);
+        $project = $this->createProject(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
+        $person = Person::factory()->create(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
+        $committee = Committee::factory()->create(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
+        $document = InvestorDocument::factory()->create(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
+        $content = GovernanceContent::factory()->create(['page' => GovernanceContentPage::CodeOfConduct, 'publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
+
+        Livewire::test(ListPages::class)
+            ->assertTableActionVisible('publish_changes', $page)
+            ->assertTableActionHasLabel('publish_changes', 'Publish changes');
+        Livewire::test(ListProjects::class)
+            ->assertTableActionVisible('publish_changes', $project);
+        Livewire::test(ListPeople::class)
+            ->assertTableActionVisible('publish_changes', $person);
+        Livewire::test(ListCommittees::class)
+            ->assertTableActionVisible('publish_changes', $committee);
+        Livewire::test(ListInvestorDocuments::class)
+            ->assertTableActionVisible('publish_changes', $document);
+        Livewire::test(ListGovernanceContents::class)
+            ->assertTableActionVisible('publish_changes', $content);
+
+        // A record with nothing pending offers no Publish changes action.
+        $publishedProject = $this->createProject(['publication_status' => PublicationStatus::Published, 'published_at' => now()->subDay()]);
+
+        Livewire::test(ListProjects::class)
+            ->assertTableActionHidden('publish_changes', $publishedProject);
+    }
+
+    public function test_edit_page_publish_changes_header_action_publishes_the_pending_revision(): void
+    {
+        // The publish policy used to allow Draft/Scheduled only, which
+        // hid this header action and blocked the service for Changed
+        // records — Publish changes could never run anywhere.
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $project = $this->makeChangedProject($manager, 'Edited short description.');
+        $publishedAt = $project->published_at;
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->callAction('publish_changes')
+            ->assertHasNoErrors();
+
+        $project->refresh();
+
+        $this->assertSame(PublicationStatus::Published, $project->publication_status);
+        $this->assertSame('Edited short description.', $project->short_description);
+        $this->assertTrue($publishedAt->equalTo($project->published_at));
+    }
+
+    public function test_edit_page_panel_shows_pending_readiness_for_a_changed_project(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $project = $this->makeChangedProject($manager, 'Edited short description.');
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->assertOk()
+            ->assertSee('Pending edits')
+            ->assertSee('Unpublished edits are waiting — ready to publish.');
+    }
+
+    public function test_edit_page_panel_shows_pending_blocker_for_a_changed_project(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $project = $this->makeChangedProject($manager, null);
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->assertOk()
+            ->assertSee('Pending edits')
+            ->assertSee('Unpublished edits are waiting — blocked: Add a short description before publishing.');
     }
 
     public function test_unpublish_action_is_labelled_unpublish_on_every_list(): void

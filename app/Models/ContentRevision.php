@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
- * Immutable snapshot of a Page, Project or Person at a point in time.
+ * Immutable snapshot of a Page, Project, Person, Committee,
+ * InvestorDocument or GovernanceContent at a point in time.
  *
  * Rows are append-only: the application never updates or deletes them.
  * `fingerprint` is a SHA-256 of the canonical snapshot and is used to
@@ -24,6 +25,13 @@ class ContentRevision extends Model
     public const ORIGIN_RESTORE = 'restore';
 
     public const ORIGIN_REVIEW_SUBMISSION = 'review_submission';
+
+    /**
+     * Edits saved against a live record, held back from the public site
+     * until "Publish changes" applies them. The latest pending revision
+     * of a Changed record is its current draft of changes.
+     */
+    public const ORIGIN_PENDING = 'pending';
 
     protected $fillable = [
         'revisionable_type',

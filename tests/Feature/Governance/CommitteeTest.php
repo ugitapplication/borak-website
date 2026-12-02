@@ -632,7 +632,10 @@ class CommitteeTest extends TestCase
         $approver = User::factory()->create();
 
         Committee::factory()->create(['slug' => 'badge-committee']);
-        Committee::factory()->create(['slug' => 'badge-committee-approved', 'approved_by' => $approver->getKey()]);
+        // A real approval stamps both fields (see isApproved()): an
+        // approved_by without an approved_at is not approved, so it
+        // still counts as awaiting.
+        Committee::factory()->create(['slug' => 'badge-committee-approved', 'approved_by' => $approver->getKey(), 'approved_at' => now()]);
 
         $this->assertSame('1', CommitteeResource::getNavigationBadge());
         $this->assertSame('1 committee awaiting approval', CommitteeResource::getNavigationBadgeTooltip());

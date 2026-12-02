@@ -159,7 +159,10 @@ class OfficeManagementTest extends TestCase
         Livewire::test(ListOffices::class)
             ->callTableAction('delete', $office);
 
-        $this->assertDatabaseMissing('offices', ['id' => $office->getKey()]);
+        // Deleting soft-deletes: the row stays (restorable from the
+        // list) but disappears from every normal query.
+        $this->assertSoftDeleted('offices', ['id' => $office->getKey()]);
+        $this->assertNull(Office::query()->find($office->getKey()));
     }
 
     public function test_user_without_permission_cannot_access_offices(): void

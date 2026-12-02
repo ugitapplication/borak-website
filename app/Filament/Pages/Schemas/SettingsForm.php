@@ -3,11 +3,13 @@
 namespace App\Filament\Pages\Schemas;
 
 use App\Models\Media;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rules\Exists;
@@ -53,7 +55,20 @@ class SettingsForm
                         TextInput::make('primary_email')
                             ->label('Primary email')
                             ->email()
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->live(debounce: 500)
+                            ->helperText('Shown on the site as the public contact email. Website enquiries go here too, unless a separate “Enquiries go to” address is set below.'),
+                        TextInput::make('enquiry_email')
+                            ->label('Enquiries go to')
+                            ->email()
+                            ->maxLength(255)
+                            ->live(debounce: 500)
+                            ->helperText(fn (Get $get): string => self::enquiryEmailHelperText($get('enquiry_email'), $get('primary_email'))),
+                        Placeholder::make('enquiry_email_warning')
+                            ->hiddenLabel()
+                            ->content('No enquiry email is configured — website enquiries are stored in the Enquiries inbox, but no email is sent. Set an “Enquiries go to” address above.')
+                            ->visible(fn (Get $get): bool => blank($get('enquiry_email')) && blank($get('primary_email')))
+                            ->columnSpanFull(),
                         TagsInput::make('additional_phones')
                             ->label('Additional phones')
                             ->placeholder('Add a phone number')
@@ -109,6 +124,26 @@ class SettingsForm
                     ])
                     ->columns(2),
             ]);
+    }
+
+    /**
+     * Plain-language statement of where website enquiries currently go,
+     * so the effective recipient is visible while editing either address.
+     */
+    private static function enquiryEmailHelperText(mixed $enquiryEmail, mixed $primaryEmail): string
+    {
+        $enquiryEmail = is_string($enquiryEmail) ? trim($enquiryEmail) : '';
+        $primaryEmail = is_string($primaryEmail) ? trim($primaryEmail) : '';
+
+        if ($enquiryEmail !== '') {
+            return "Website enquiries are emailed to {$enquiryEmail}. Changing the Primary email does not change this.";
+        }
+
+        if ($primaryEmail !== '') {
+            return "Leave empty to keep sending enquiries to the Primary email ({$primaryEmail}).";
+        }
+
+        return 'No enquiry email is set — enquiries are stored in the Enquiries inbox, but no email is sent until an address is set here or as the Primary email.';
     }
 
     private static function mediaSelect(string $name, string $label, ?string $helperText = null): Select

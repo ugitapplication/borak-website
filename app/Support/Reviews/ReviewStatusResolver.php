@@ -8,8 +8,7 @@ use App\Models\ContentReview;
 use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
-use App\Support\Revisions\ContentFingerprint;
-use App\Support\Revisions\ContentSnapshotFactory;
+use App\Support\Revisions\PendingChanges;
 
 /**
  * Derives the current review status of a record from its immutable review
@@ -86,8 +85,13 @@ final class ReviewStatusResolver
         ];
     }
 
+    /**
+     * The fingerprint that counts: the pending edits while the record is
+     * Changed, otherwise the live content — so the panel reports whether
+     * the content the editor is looking at matches the latest review.
+     */
     private static function fingerprint(Page|Project|Person|CompanyProfile $record): string
     {
-        return ContentFingerprint::of(ContentSnapshotFactory::forRecord($record));
+        return PendingChanges::effectiveFingerprint($record);
     }
 }

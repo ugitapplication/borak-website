@@ -2,12 +2,16 @@
 
 namespace App\Filament\Resources\GovernanceContents\Pages;
 
+use App\Enums\PublicationStatus;
+use App\Filament\Concerns\HandlesPendingEdits;
 use App\Filament\Resources\GovernanceContents\Concerns\PreparesGovernanceContentData;
 use App\Filament\Resources\GovernanceContents\GovernanceContentResource;
 use App\Models\GovernanceContent;
 use App\Models\User;
 use App\Support\Publishing\PublicationRecorder;
+use App\Support\Publishing\PublicationSchedule;
 use App\Support\Publishing\PublicationService;
+use App\Support\Revisions\PendingChanges;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
@@ -22,6 +26,7 @@ use Illuminate\Validation\ValidationException;
 
 class EditGovernanceContent extends EditRecord
 {
+    use HandlesPendingEdits;
     use PreparesGovernanceContentData;
 
     protected static string $resource = GovernanceContentResource::class;
@@ -31,6 +36,7 @@ class EditGovernanceContent extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->publishChangesAction(),
             Action::make('publish')
                 ->label('Publish')
                 ->icon(Heroicon::OutlinedRocketLaunch)
@@ -92,6 +98,27 @@ class EditGovernanceContent extends EditRecord
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data = parent::mutateFormDataBeforeFill($data);
+
+        if ($this->record instanceof GovernanceContent && $this->record->publication_status === PublicationStatus::Scheduled) {
+            $data['scheduled_for'] = PublicationSchedule::toLocalString($this->record->published_at);
+        }
+
+        // A Changed record reopens with its pending edits, not the live
+        // content, so the editor keeps working on what they last saved.
+        if ($this->record instanceof GovernanceContent) {
+            $data = PendingChanges::formDataFor($this->record, $data);
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $actor = Auth::user();
@@ -111,6 +138,12 @@ class EditGovernanceContent extends EditRecord
         $beforePublishedAt = $record->published_at;
 
         return DB::transaction(function () use ($record, $data, $actor, $beforeStatus, $beforePublishedAt): GovernanceContent {
+            // A live record keeps its public content: the edits are held
+            // as pending changes and the live row is never touched.
+            if ($record instanceof GovernanceContent && $this->isPendingSave($record, $data)) {
+                return $this->savePendingEdits($record, $data, $actor, $beforeStatus, $beforePublishedAt);
+            }
+
             /** @var GovernanceContent $record */
             $record = parent::handleRecordUpdate($record, $data);
 

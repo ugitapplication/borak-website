@@ -25,4 +25,4 @@ Artisan::command('inspire', function () {
 Schedule::command('publishing:publish-due')
     ->everyMinute()
     ->withoutOverlapping(10)
-    ->description('Publish scheduled pages and projects.');
+    ->description('Publish scheduled content.');

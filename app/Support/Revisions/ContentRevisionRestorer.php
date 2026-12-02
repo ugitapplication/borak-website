@@ -5,8 +5,11 @@ namespace App\Support\Revisions;
 use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Amenity;
+use App\Models\Committee;
 use App\Models\CompanyProfile;
 use App\Models\ContentRevision;
+use App\Models\GovernanceContent;
+use App\Models\InvestorDocument;
 use App\Models\LeadershipGroup;
 use App\Models\Media;
 use App\Models\Page;
@@ -19,7 +22,10 @@ use App\Support\Blocks\Block;
 use App\Support\Blocks\BlockRegistry;
 use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Pages\PageMediaReferenceExtractor;
+use App\Support\Reviews\MakerCheckerGate;
 use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Revisions\ContentFingerprint;
+use App\Support\Revisions\ContentSnapshotFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -40,16 +46,23 @@ final class ContentRevisionRestorer
         private readonly MediaReferenceSynchronizer $media,
     ) {}
 
-    public function restore(ContentRevision $revision, User $actor): Page|Project|Person|CompanyProfile
+    /**
+     * @param  bool  $assertPublishable  False when the caller already gated publication itself (Publish changes).
+     * @param  string|null  $summary  Summary recorded on the restore revision; defaults to the standard restore text.
+     */
+    public function restore(ContentRevision $revision, User $actor, bool $assertPublishable = true, ?string $summary = null): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent
     {
-        return DB::transaction(function () use ($revision, $actor): Page|Project|Person|CompanyProfile {
-            /** @var Page|Project|Person|CompanyProfile|null $record */
+        return DB::transaction(function () use ($revision, $actor, $assertPublishable, $summary): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent {
+            /** @var Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|null $record */
             $record = $this->loadRevisionable($revision);
 
             if (! $record instanceof Page
                 && ! $record instanceof Project
                 && ! $record instanceof Person
-                && ! $record instanceof CompanyProfile) {
+                && ! $record instanceof CompanyProfile
+                && ! $record instanceof Committee
+                && ! $record instanceof InvestorDocument
+                && ! $record instanceof GovernanceContent) {
                 throw new RuntimeException('The content for this revision could not be found.');
             }
 
@@ -63,6 +76,8 @@ final class ContentRevisionRestorer
                 throw new RuntimeException('This revision snapshot is invalid.');
             }
 
+            $liveFingerprintBefore = ContentFingerprint::of(ContentSnapshotFactory::forRecord($record));
+
             if (($snapshot['kind'] ?? null) === 'page' && $record instanceof Page) {
                 $this->restorePage($record, $snapshot, $actor);
             } elseif (($snapshot['kind'] ?? null) === 'project' && $record instanceof Project) {
@@ -71,6 +86,12 @@ final class ContentRevisionRestorer
                 $this->restorePerson($record, $snapshot, $actor);
             } elseif (($snapshot['kind'] ?? null) === 'company_profile' && $record instanceof CompanyProfile) {
                 $this->restoreCompanyProfile($record, $snapshot, $actor);
+            } elseif (($snapshot['kind'] ?? null) === 'committee' && $record instanceof Committee) {
+                $this->restoreCommittee($record, $snapshot, $actor);
+            } elseif (($snapshot['kind'] ?? null) === 'investor_document' && $record instanceof InvestorDocument) {
+                $this->restoreInvestorDocument($record, $snapshot, $actor);
+            } elseif (($snapshot['kind'] ?? null) === 'governance_content' && $record instanceof GovernanceContent) {
+                $this->restoreGovernanceContent($record, $snapshot, $actor);
             } else {
                 throw new RuntimeException('This revision does not belong to a compatible record.');
             }
@@ -80,16 +101,22 @@ final class ContentRevisionRestorer
             $this->recorder->record(
                 $record,
                 $actor,
-                'Restored from revision #'.$revision->revision_number.'.',
+                $summary ?? 'Restored from revision #'.$revision->revision_number.'.',
                 ContentRevision::ORIGIN_RESTORE,
             );
 
+            if (! $assertPublishable) {
+                return $record;
+            }
+
             // A restore of an already-published/scheduled record must not
             // leave unapproved live content. Roll everything back if the
-            // restored content is not currently approved.
+            // restored content is not currently approved. The check reads
+            // the LIVE row: pending edits are not what was just restored.
             if ($record instanceof Page) {
                 $exposed = $record->status === PageStatus::Published
-                    || $record->status === PageStatus::Scheduled;
+                    || $record->status === PageStatus::Scheduled
+                    || $record->status === PageStatus::Changed;
                 $key = $record->content_type === Page::CONTENT_TYPE_BLOCKS
                     ? Block::VALIDATION_KEY
                     : 'data.content';
@@ -99,21 +126,29 @@ final class ContentRevisionRestorer
             } elseif ($record instanceof CompanyProfile) {
                 $exposed = $record->isPublished() || $record->isScheduled();
                 $key = 'data.publication_status';
+            } elseif ($record instanceof Committee || $record instanceof InvestorDocument || $record instanceof GovernanceContent) {
+                $exposed = $record->isPublished() || $record->isScheduled();
+                $key = 'data.publication_status';
             } else {
                 $exposed = $record->publication_status === PublicationStatus::Published
-                    || $record->publication_status === PublicationStatus::Scheduled;
+                    || $record->publication_status === PublicationStatus::Scheduled
+                    || $record->publication_status === PublicationStatus::Changed;
                 $key = 'data.content';
             }
 
             if ($exposed) {
-                app(ReviewIntegrity::class)->assertPublishable($record, $key);
+                if ($record instanceof Committee || $record instanceof InvestorDocument || $record instanceof GovernanceContent) {
+                    $this->assertFlagTypeRestorable($record, $actor, $liveFingerprintBefore, $key);
+                } else {
+                    app(ReviewIntegrity::class)->assertLivePublishable($record, $key);
+                }
             }
 
             return $record;
         });
     }
 
-    private function loadRevisionable(ContentRevision $revision): Page|Project|Person|CompanyProfile|null
+    private function loadRevisionable(ContentRevision $revision): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|null
     {
         $query = $revision->revisionable();
 
@@ -280,6 +315,18 @@ final class ContentRevisionRestorer
             $photoId = null;
         }
 
+        $messageDocumentId = data_get($snapshot, 'media.message_document.0');
+        $messageDocumentId = is_numeric($messageDocumentId) ? (int) $messageDocumentId : null;
+
+        if ($messageDocumentId !== null && ! Media::query()
+            ->whereKey($messageDocumentId)
+            ->where('category', Media::CATEGORY_DOCUMENT)
+            ->where('visibility', Media::VISIBILITY_PUBLIC)
+            ->where('extension', 'pdf')
+            ->exists()) {
+            $messageDocumentId = null;
+        }
+
         $groupSlug = $fields['leadership_type'] ?? null;
         $groupId = is_string($groupSlug)
             ? LeadershipGroup::query()->where('slug', $groupSlug)->value('id')
@@ -288,23 +335,35 @@ final class ContentRevisionRestorer
         $person->forceFill([
             'name' => $fields['name'] ?? $person->name,
             'position_title' => $fields['position_title'] ?? $person->position_title,
-            // representing and credentials are tracked only when set (see
-            // ContentSnapshotFactory::forPerson): an absent key means the
-            // value was empty at snapshot time, so restore it to null.
+            // representing, credentials, message and other appointments are
+            // tracked only when set (see ContentSnapshotFactory::forPerson):
+            // an absent key means the value was empty at snapshot time, so
+            // restore it to null.
             'representing' => array_key_exists('representing', $fields) ? $fields['representing'] : null,
             'credentials' => array_key_exists('credentials', $fields) ? $fields['credentials'] : null,
             'bio' => $fields['bio'] ?? null,
+            'message' => array_key_exists('message', $fields) ? $fields['message'] : null,
+            'appointed_on' => $fields['appointed_on'] ?? null,
+            'other_appointments' => array_key_exists('other_appointments', $fields) ? $fields['other_appointments'] : null,
             'display_order' => (int) ($fields['display_order'] ?? $person->display_order),
             'photo_media_id' => $photoId,
+            'message_document_media_id' => $messageDocumentId,
             'updated_by' => $actor->getKey(),
         ])->save();
 
-        // The snapshot carries only the PRIMARY team (under its old
-        // leadership_type key). Restoring makes that team the primary
-        // membership and clears the flag on the others; an unresolvable
-        // slug leaves the current memberships untouched. An existing
-        // membership keeps its designation — the snapshot never stored
-        // one, so restoring must not erase it.
+        // When the snapshot carries the full memberships key, sync it
+        // exactly (teams, designations, order, primary). Older revisions
+        // carry only the PRIMARY team (under leadership_type): restoring
+        // makes that team the primary membership and clears the flag on
+        // the others; an unresolvable slug leaves the current memberships
+        // untouched. An existing membership keeps its designation — the
+        // old snapshot never stored one, so restoring must not erase it.
+        if (isset($snapshot['memberships']) && is_array($snapshot['memberships'])) {
+            $person->syncMemberships($snapshot['memberships']);
+
+            return;
+        }
+
         if ($groupId !== null) {
             if (! $person->groups()->where('leadership_groups.id', $groupId)->exists()) {
                 $person->groups()->attach($groupId, [
@@ -323,6 +382,136 @@ final class ContentRevisionRestorer
                 ->update(['is_primary' => true]);
             $person->unsetRelation('groups');
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private function restoreCommittee(Committee $committee, array $snapshot, User $actor): void
+    {
+        $fields = is_array($snapshot['fields'] ?? null) ? $snapshot['fields'] : [];
+
+        $typeId = $fields['committee_type_id'] ?? null;
+        $typeId = is_numeric($typeId) ? (int) $typeId : null;
+
+        if ($typeId !== null && ! \App\Models\CommitteeType::query()->whereKey($typeId)->exists()) {
+            $typeId = null;
+        }
+
+        $chairId = $fields['chair_person_id'] ?? null;
+        $chairId = is_numeric($chairId) ? (int) $chairId : null;
+
+        if ($chairId !== null && ! Person::query()->whereKey($chairId)->exists()) {
+            $chairId = null;
+        }
+
+        $committee->forceFill([
+            'name' => $fields['name'] ?? $committee->name,
+            'slug' => $fields['slug'] ?? $committee->slug,
+            'committee_type_id' => $typeId,
+            'charter' => $fields['charter'] ?? null,
+            'members_heading' => $fields['members_heading'] ?? null,
+            'chair_heading' => $fields['chair_heading'] ?? null,
+            'display_order' => (int) ($fields['display_order'] ?? $committee->display_order),
+            'chair_person_id' => $chairId,
+            'updated_by' => $actor->getKey(),
+        ])->save();
+
+        if (is_array($snapshot['members'] ?? null)) {
+            $committee->syncMembers($snapshot['members']);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private function restoreInvestorDocument(InvestorDocument $document, array $snapshot, User $actor): void
+    {
+        $fields = is_array($snapshot['fields'] ?? null) ? $snapshot['fields'] : [];
+
+        $mediaId = $fields['media_id'] ?? null;
+        $mediaId = is_numeric($mediaId) ? (int) $mediaId : null;
+
+        if ($mediaId !== null && ! Media::query()->whereKey($mediaId)->exists()) {
+            $mediaId = null;
+        }
+
+        $category = $fields['category'] ?? null;
+
+        if (is_string($category)) {
+            $category = \App\Enums\InvestorDocumentCategory::tryFrom($category)?->value ?? $document->category;
+        }
+
+        $document->forceFill([
+            'title' => $fields['title'] ?? $document->title,
+            'category' => $category,
+            'year' => isset($fields['year']) && is_numeric($fields['year']) ? (int) $fields['year'] : null,
+            'period_label' => $fields['period_label'] ?? null,
+            'summary' => $fields['summary'] ?? null,
+            'media_id' => $mediaId,
+            'is_gated' => (bool) ($fields['is_gated'] ?? false),
+            'updated_by' => $actor->getKey(),
+        ])->save();
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private function restoreGovernanceContent(GovernanceContent $content, array $snapshot, User $actor): void
+    {
+        $fields = is_array($snapshot['fields'] ?? null) ? $snapshot['fields'] : [];
+
+        $documentId = $fields['document_id'] ?? null;
+        $documentId = is_numeric($documentId) ? (int) $documentId : null;
+
+        if ($documentId !== null && ! InvestorDocument::query()->whereKey($documentId)->exists()) {
+            $documentId = null;
+        }
+
+        $page = $fields['page'] ?? null;
+
+        if (is_string($page)) {
+            $page = \App\Enums\GovernanceContentPage::tryFrom($page) ?? $content->page;
+        }
+
+        $content->forceFill([
+            'page' => $page,
+            'statement' => $fields['statement'] ?? null,
+            'topics' => GovernanceContent::normalizeTopics($fields['topics'] ?? []),
+            'framework_text' => $fields['framework_text'] ?? null,
+            'document_id' => $documentId,
+            'updated_by' => $actor->getKey(),
+        ])->save();
+    }
+
+    /**
+     * The flag-type equivalent of the review integrity assertion.
+     *
+     * A restore that changes the live content voids the stamped
+     * approval (the flag was for the old content), so the restorer
+     * must hold approval permission — restoring the content is their
+     * approval of it — and the flag is stamped to them. Restoring
+     * identical content leaves the flag alone.
+     */
+    private function assertFlagTypeRestorable(Committee|InvestorDocument|GovernanceContent $record, User $actor, string $liveFingerprintBefore, string $key): void
+    {
+        $liveFingerprintAfter = ContentFingerprint::of(ContentSnapshotFactory::forRecord($record));
+
+        if ($liveFingerprintAfter === $liveFingerprintBefore) {
+            return;
+        }
+
+        $record->forceFill([
+            'approved_by' => null,
+            'approved_at' => null,
+        ])->save();
+
+        app(MakerCheckerGate::class)->assertPublishable($record, $actor, false, $key);
+
+        $record->forceFill([
+            'approved_by' => $actor->getKey(),
+            'approved_at' => now(),
+        ])->save();
     }
 
     /**

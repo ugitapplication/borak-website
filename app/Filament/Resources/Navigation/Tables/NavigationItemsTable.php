@@ -8,12 +8,14 @@ use App\Support\Permissions;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -67,6 +69,7 @@ class NavigationItemsTable
                     ->options(NavigationItem::locations()),
                 TernaryFilter::make('is_active')
                     ->label('Active'),
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 EditAction::make()
@@ -89,6 +92,9 @@ class NavigationItemsTable
                             ->title($record->is_active ? 'Menu item enabled' : 'Menu item disabled')
                             ->send();
                     }),
+                RestoreAction::make()
+                    ->authorize('restore')
+                    ->visible(fn (NavigationItem $record): bool => $record->trashed()),
                 DeleteAction::make()
                     ->authorize('delete')
                     ->before(static function (DeleteAction $action, NavigationItem $record): void {

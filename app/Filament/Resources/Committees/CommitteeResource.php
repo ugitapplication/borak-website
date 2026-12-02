@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Committees;
 
-use App\Enums\PublicationStatus;
 use App\Filament\Resources\Committees\Pages\CreateCommittee;
 use App\Filament\Resources\Committees\Pages\EditCommittee;
 use App\Filament\Resources\Committees\Pages\ListCommittees;
@@ -10,6 +9,7 @@ use App\Filament\Resources\Committees\Pages\ViewCommittee;
 use App\Filament\Resources\Committees\Schemas\CommitteeForm;
 use App\Filament\Resources\Committees\Schemas\CommitteeInfolist;
 use App\Filament\Resources\Committees\Tables\CommitteesTable;
+use App\Filament\Widgets\WorkQueueStatsWidget;
 use App\Models\Committee;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -61,10 +61,9 @@ class CommitteeResource extends Resource
 
     private static function awaitingApprovalCount(): int
     {
-        return Committee::query()
-            ->where('publication_status', PublicationStatus::Draft)
-            ->whereNull('approved_by')
-            ->count();
+        // One shared definition with the dashboard widget (audit §6.2):
+        // Draft or Changed with no approval stamped.
+        return WorkQueueStatsWidget::awaitingApprovalCount(Committee::class, 'publication_status');
     }
 
     public static function form(Schema $schema): Schema

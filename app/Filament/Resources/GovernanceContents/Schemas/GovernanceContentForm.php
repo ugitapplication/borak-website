@@ -9,7 +9,10 @@ use App\Filament\Schemas\PublicationPanel;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\User;
+use App\Support\Media\MediaUrlResolver;
 use App\Support\Permissions;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -19,6 +22,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
 
 class GovernanceContentForm
 {
@@ -80,24 +84,66 @@ class GovernanceContentForm
                         Select::make('document_id')
                             ->label('Document to download')
                             ->options(fn (Get $get, ?GovernanceContent $record): array => self::documentOptions($get, $record))
-                            ->getOptionLabelFromRecordUsing(fn (InvestorDocument $document): string => $document->title.' — '.$document->category->label())
+                            ->getOptionLabelFromRecordUsing(fn (InvestorDocument $document): string => self::documentOptionLabel($document))
                             ->searchable()
                             ->native(false)
                             ->nullable()
                             ->helperText('The document visitors download from this page. Only published documents are listed — upload one under Investors & Governance → Investor Documents first.'),
+                        Placeholder::make('selected_document_file')
+                            ->label('Selected document file')
+                            ->content(function (Get $get): HtmlString|string {
+                                $documentId = $get('document_id');
+
+                                if (blank($documentId)) {
+                                    return 'No document selected yet.';
+                                }
+
+                                $document = InvestorDocument::query()->with('file')->find((int) $documentId);
+
+                                if ($document === null) {
+                                    return 'The selected document could not be found.';
+                                }
+
+                                $file = $document->file;
+
+                                if ($file === null) {
+                                    return e($document->title).' — no file attached to this document yet.';
+                                }
+
+                                $url = app(MediaUrlResolver::class)->absoluteUrl($file);
+                                $name = e($file->original_name ?: $file->title);
+                                $meta = e(strtoupper((string) $file->extension).' · '.$file->formattedSize().' · Uploaded '.$file->created_at->format('d M Y'));
+
+                                return new HtmlString(
+                                    $name.'<br><span>'.$meta.'</span><br>'
+                                    .'<a href="'.e($url).'" target="_blank" rel="noopener">Preview</a>'
+                                    .' · <a href="'.e($url).'" target="_blank" rel="noopener" download>Download</a>',
+                                );
+                            })
+                            ->columnSpanFull(),
                     ]),
                 Section::make('Publication')
                     ->description('Drafts and unpublished pages never appear on the public site. A page needs approval by a user with approval permission before it can be published.')
                     ->schema([
                         Select::make('publication_status')
                             ->label('Publication status')
-                            ->options(fn (): array => self::publishOptions())
+                            ->options(fn (?GovernanceContent $record): array => self::publishOptions($record))
+                            ->disableOptionWhen(fn (string $value, ?GovernanceContent $record): bool => ! in_array($value, self::allowedStatuses($record), true))
                             ->default(PublicationStatus::Draft->value)
                             ->required()
                             ->native(false)
+                            ->live()
                             ->helperText(fn (): string => self::canPublish()
-                                ? 'Publishing this page records your approval.'
-                                : 'You can save drafts. A user with publish permission must publish the page after approval.'),
+                                ? 'Saving never publishes. Schedule it for later here, or use the Publish button at the top when the page is ready — publishing records your approval.'
+                                : 'You can save drafts. A user with publish permission must publish or schedule the page after approval.'),
+                        DateTimePicker::make('scheduled_for')
+                            ->label('Publish at')
+                            ->seconds(false)
+                            ->native(false)
+                            ->displayFormat('d M Y, H:i')
+                            ->required(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
+                            ->visible(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
+                            ->helperText('Entered in '.config('publishing.timezone').' and must be in the future.'),
                     ]),
             ]);
     }
@@ -107,6 +153,28 @@ class GovernanceContentForm
         $value = $get('page') ?? $record?->page?->value;
 
         return $value === $page->value;
+    }
+
+    /**
+     * What the document picker shows for one published document: the
+     * title and category an editor recognises, plus the file facts that
+     * tell it apart from another document with a similar title — type,
+     * size and upload date. A document with no file yet says so plainly.
+     */
+    public static function documentOptionLabel(InvestorDocument $document): string
+    {
+        $label = $document->title.' — '.$document->category->label();
+
+        $file = $document->file;
+
+        if ($file === null) {
+            return $label.' · No file attached';
+        }
+
+        return $label
+            .' · '.strtoupper((string) $file->extension)
+            .' · '.$file->formattedSize()
+            .' · '.$file->created_at->format('d M Y');
     }
 
     /**
@@ -120,32 +188,67 @@ class GovernanceContentForm
     {
         $value = $get('page') ?? $record?->page?->value;
 
-        $query = InvestorDocument::query()->published()->ordered();
+        $query = InvestorDocument::query()->published()->ordered()->with('file');
 
         if ($value === GovernanceContentPage::CodeOfConduct->value) {
             $query->forCategory(InvestorDocumentCategory::CodeOfConduct);
         }
 
         return $query->get()->mapWithKeys(fn (InvestorDocument $document): array => [
-            $document->getKey() => $document->title.' — '.$document->category->label(),
+            $document->getKey() => self::documentOptionLabel($document),
         ])->all();
     }
 
     /**
      * @return array<string, string>
      */
-    private static function publishOptions(): array
+    /**
+     * Saving never publishes: Draft and Scheduled are the only choosable
+     * statuses, and publishing happens through the Publish action in the
+     * header. The current status is always shown (disabled when it cannot
+     * be chosen), so the field never renders with nothing selected.
+     *
+     * @return array<string, string>
+     */
+    private static function publishOptions(?GovernanceContent $record = null): array
     {
-        if (self::canPublish()) {
-            return [
-                PublicationStatus::Draft->value => PublicationStatus::Draft->label(),
-                PublicationStatus::Published->value => PublicationStatus::Published->label(),
-            ];
+        $options = [
+            PublicationStatus::Draft->value => PublicationStatus::Draft->label(),
+            PublicationStatus::Scheduled->value => PublicationStatus::Scheduled->label(),
+        ];
+
+        if (! self::canPublish()) {
+            $options = [PublicationStatus::Draft->value => PublicationStatus::Draft->label()];
         }
 
-        return [
-            PublicationStatus::Draft->value => PublicationStatus::Draft->label(),
-        ];
+        if ($record !== null && ! array_key_exists($record->publication_status->value, $options)) {
+            $options = [$record->publication_status->value => $record->publication_status->label()] + $options;
+        }
+
+        return $options;
+    }
+
+    /**
+     * The statuses the editor is actually allowed to pick. The current
+     * status is always allowed: Filament rejects a form whose saved value
+     * is a disabled option, so a live record must be able to save while
+     * its status still reads Published or Changed.
+     *
+     * @return array<int, string>
+     */
+    private static function allowedStatuses(?GovernanceContent $record = null): array
+    {
+        if (self::canPublish()) {
+            $allowed = [PublicationStatus::Draft->value, PublicationStatus::Scheduled->value];
+        } else {
+            $allowed = [PublicationStatus::Draft->value];
+        }
+
+        if ($record !== null && ! in_array($record->publication_status->value, $allowed, true)) {
+            $allowed[] = $record->publication_status->value;
+        }
+
+        return $allowed;
     }
 
     private static function canPublish(): bool

@@ -11,6 +11,7 @@ use App\Models\ContentRevision;
 use App\Models\Page;
 use App\Models\User;
 use App\Support\Permissions;
+use App\Support\Publishing\PublicationService;
 use App\Support\Publishing\ScheduledPublisher;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewService;
@@ -18,6 +19,7 @@ use App\Support\Reviews\ReviewStatusResolver;
 use App\Support\Reviews\ReviewWorkflowException;
 use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Revisions\ContentRevisionRestorer;
+use App\Support\Revisions\PendingChanges;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -180,17 +182,8 @@ class ReviewWorkflowTest extends TestCase
 
         $this->actingAs($manager);
 
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'Legacy',
-                'slug' => 'legacy-pub',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Body</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        // Saving never publishes: publication goes through the service.
+        app(PublicationService::class)->publish($page, $manager);
 
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
@@ -209,17 +202,12 @@ class ReviewWorkflowTest extends TestCase
 
         $this->actingAs($manager);
 
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'Gate',
-                'slug' => 'gate-pub',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Body</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasFormErrors(['content']);
+        try {
+            app(PublicationService::class)->publish($page, $manager);
+            $this->fail('Publishing reviewed content without a matching approval should have been blocked.');
+        } catch (ValidationException $exception) {
+            $this->assertNotEmpty($exception->errors());
+        }
 
         $this->assertSame(PageStatus::Draft, $page->fresh()->status);
     }
@@ -235,17 +223,8 @@ class ReviewWorkflowTest extends TestCase
 
         $this->actingAs($manager);
 
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'OK',
-                'slug' => 'ok-pub',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Body</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        // Saving never publishes: publication goes through the service.
+        app(PublicationService::class)->publish($page, $manager);
 
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
@@ -308,17 +287,13 @@ class ReviewWorkflowTest extends TestCase
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
 
         $this->actingAs($manager);
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'X',
-                'slug' => 'x-pending',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Body</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasFormErrors(['content']);
+
+        try {
+            app(PublicationService::class)->publish($page, $manager);
+            $this->fail('Publishing with only a superseded approval should have been blocked.');
+        } catch (ValidationException $exception) {
+            $this->assertNotEmpty($exception->errors());
+        }
 
         $this->assertSame(PageStatus::Draft, $page->fresh()->status);
     }
@@ -339,17 +314,13 @@ class ReviewWorkflowTest extends TestCase
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
 
         $this->actingAs($manager);
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'X2',
-                'slug' => 'x2-changes',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Body</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasFormErrors(['content']);
+
+        try {
+            app(PublicationService::class)->publish($page, $manager);
+            $this->fail('Publishing after changes were requested should have been blocked.');
+        } catch (ValidationException $exception) {
+            $this->assertNotEmpty($exception->errors());
+        }
 
         $this->assertSame(PageStatus::Draft, $page->fresh()->status);
     }
@@ -375,17 +346,7 @@ class ReviewWorkflowTest extends TestCase
 
         // Publish succeeds.
         $this->actingAs($manager);
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'Z',
-                'slug' => 'z-resubmit',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Fixed</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        app(PublicationService::class)->publish($page, $manager);
 
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
@@ -431,14 +392,7 @@ class ReviewWorkflowTest extends TestCase
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
     }
 
-    /**
-     * An edit to a published page that was approved saves normally: the
-     * approval sticks to the exact content it was given on, so the edit
-     * records a new revision and the approval turns stale until the page
-     * is approved again. The gate only blocks a page going public, never
-     * an editor saving their work on a page that is already live.
-     */
-    public function test_published_reviewed_record_edit_saves_but_invalidates_the_approval(): void
+    public function test_published_reviewed_record_edit_blocked_when_unapproved(): void
     {
         $author = $this->userWithRole(Roles::EDITOR);
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
@@ -448,24 +402,18 @@ class ReviewWorkflowTest extends TestCase
         app(ReviewService::class)->approve($page, $manager);
 
         $this->actingAs($manager);
-        // Publish it first.
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'Y',
-                'slug' => 'y-pub-edit',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Original</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        // Publish it first. Saving never publishes, so publication goes
+        // through the service.
+        app(PublicationService::class)->publish($page, $manager);
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
         $beforeCount = $page->revisions()->count();
         $beforePubEvents = $page->publicationEvents()->count();
 
-        // Now edit content while staying Published: the save succeeds.
+        // Now edit content while staying Published: the save must
+        // succeed, holding the edits as pending — the record goes
+        // Changed, the live content stays untouched, and the public
+        // site keeps showing the old content until Publish changes.
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
             ->fillForm([
                 'title' => 'Y',
@@ -479,11 +427,25 @@ class ReviewWorkflowTest extends TestCase
             ->assertHasNoFormErrors();
 
         $page->refresh();
-        $this->assertSame(PageStatus::Published, $page->status);
-        $this->assertSame('<p>Changed live content</p>', $page->content);
+        $this->assertSame(PageStatus::Changed, $page->status);
+        $this->assertSame('<p>Original</p>', $page->content);
+        $this->assertTrue(PendingChanges::hasPendingChanges($page));
+        $this->assertSame(
+            '<p>Changed live content</p>',
+            PendingChanges::effectiveSnapshot($page)['content'] ?? null,
+        );
         $this->assertSame($beforeCount + 1, $page->revisions()->count());
-        $this->assertSame($beforePubEvents, $page->publicationEvents()->count());
+        $this->assertSame($beforePubEvents + 1, $page->publicationEvents()->count());
+        $this->assertSame(
+            PublicationEventType::Changed,
+            $page->publicationEvents()->latest('id')->firstOrFail()->event,
+        );
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page));
+
+        $this->get('/y-pub-edit')
+            ->assertOk()
+            ->assertSee('Original')
+            ->assertDontSee('Changed live content');
     }
 
     public function test_draft_reviewed_record_edit_allowed(): void
@@ -523,18 +485,9 @@ class ReviewWorkflowTest extends TestCase
         app(ReviewService::class)->approve($page, $manager);
 
         $this->actingAs($manager);
-        // Publish first.
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'P',
-                'slug' => 'p-cycle',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Orig</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        // Publish first. Saving never publishes, so publication goes
+        // through the service.
+        app(PublicationService::class)->publish($page, $manager);
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
 
@@ -551,28 +504,14 @@ class ReviewWorkflowTest extends TestCase
 
         // Republish.
         $this->actingAs($manager);
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'P',
-                'slug' => 'p-cycle',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Updated</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        app(PublicationService::class)->publish($page, $manager);
 
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
         $this->assertSame('<p>Updated</p>', $page->content);
     }
 
-    /**
-     * Editing the published homepage saves normally (see the record test
-     * above): the approval turns stale, and the homepage stays published.
-     */
-    public function test_published_homepage_edit_saves_but_invalidates_the_approval(): void
+    public function test_published_homepage_edit_cannot_bypass_approval(): void
     {
         $author = $this->userWithRole(Roles::EDITOR);
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
@@ -589,23 +528,18 @@ class ReviewWorkflowTest extends TestCase
 
         $this->actingAs($manager);
 
-        Livewire::test(EditPage::class, ['record' => $home->getRouteKey()])
-            ->fillForm([
-                'title' => 'Homepage Review',
-                'slug' => 'home',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Original homepage</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        // Publish it first. Saving never publishes, so publication goes
+        // through the service.
+        app(PublicationService::class)->publish($home, $manager);
 
         $home->refresh();
         $this->assertSame(PageStatus::Published, $home->status);
         $beforeRevisions = $home->revisions()->count();
         $beforeEvents = $home->publicationEvents()->count();
 
+        // Editing the live homepage must succeed as pending edits — the
+        // record goes Changed, the live homepage stays untouched, and
+        // nothing unapproved reaches the public site.
         Livewire::test(EditPage::class, ['record' => $home->getRouteKey()])
             ->fillForm([
                 'title' => 'Homepage Review',
@@ -619,10 +553,15 @@ class ReviewWorkflowTest extends TestCase
             ->assertHasNoFormErrors();
 
         $home->refresh();
-        $this->assertSame('<p>Changed live homepage</p>', $home->content);
-        $this->assertSame(PageStatus::Published, $home->status);
+        $this->assertSame('<p>Original homepage</p>', $home->content);
+        $this->assertSame(PageStatus::Changed, $home->status);
+        $this->assertTrue(PendingChanges::hasPendingChanges($home));
         $this->assertSame($beforeRevisions + 1, $home->revisions()->count());
-        $this->assertSame($beforeEvents, $home->publicationEvents()->count());
+        $this->assertSame($beforeEvents + 1, $home->publicationEvents()->count());
+        $this->assertSame(
+            PublicationEventType::Changed,
+            $home->publicationEvents()->latest('id')->firstOrFail()->event,
+        );
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($home));
     }
 

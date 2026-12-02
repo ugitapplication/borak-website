@@ -46,7 +46,7 @@ class CommitteePolicy
     public function publish(User $actor, Committee $committee): bool
     {
         return $actor->can(Permissions::COMMITTEES_PUBLISH)
-            && ($committee->isDraft() || $committee->isScheduled());
+            && ($committee->isDraft() || $committee->isScheduled() || $committee->isChanged());
     }
 
     public function schedule(User $actor, Committee $committee): bool

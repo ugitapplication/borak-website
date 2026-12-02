@@ -3,7 +3,6 @@
     $icons = $field->icons();
     $selected = $field->selectedIcon();
     $custom = $field->customIconCard();
-    $catalog = $field->catalog();
 @endphp
 
 <div class="amicon" x-data="{
@@ -138,7 +137,7 @@
                     <input class="amicon-search" type="search" placeholder="Search icons…" x-model="iconQuery" x-on:input="filterIcons($event.target.value)" aria-label="Search icons">
                     <div class="amicon-icon-grid" x-ref="iconGrid">
                         @foreach ($icons as $icon)
-                            <button type="button" class="amicon-icon-card @if ($selected && $selected->value === $icon['value']) amicon-icon-card-selected @endif" data-icon-search="{{ $icon['search'] }}" x-on:click="pickIcon({{ \Illuminate\Support\Js::from($icon['value']) }})" title="{{ $icon['label'] }}">
+                            <button type="button" class="amicon-icon-card @if ($selected && $selected->value === $icon['value']) amicon-icon-card-selected @endif" data-icon-search="{{ $icon['label'] }}" x-on:click="pickIcon({{ \Illuminate\Support\Js::from($icon['value']) }})" title="{{ $icon['label'] }}">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icon['svg'] !!}</svg>
                                 <span>{{ $icon['label'] }}</span>
                                 @if ($selected && $selected->value === $icon['value'])
@@ -148,7 +147,7 @@
                         @endforeach
                     </div>
                     <div class="amicon-dialog-footer">
-                        <span class="amicon-page-info"><span x-ref="iconCount">{{ count($icons) }}</span> of {{ $catalog['count'] }} {{ $catalog['source'] }} icons ({{ $catalog['license'] }} licence) — safe to render on the public site.</span>
+                        <span class="amicon-page-info"><span x-ref="iconCount">{{ count($icons) }}</span> curated icons — safe to render on the public site.</span>
                         <button type="button" class="amicon-btn amicon-btn-secondary" x-on:click="pickIcon(null)">No icon</button>
                     </div>
                 </div>
