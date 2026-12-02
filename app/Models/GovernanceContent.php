@@ -109,7 +109,7 @@ class GovernanceContent extends Model
             ->where('published_at', '<=', now());
     }
 
-    public function scopeForPage(Builder $query, GovernanceContentPage $page): Builder
+    public function scopeOfPage(Builder $query, GovernanceContentPage $page): Builder
     {
         return $query->where('page', $page->value);
     }

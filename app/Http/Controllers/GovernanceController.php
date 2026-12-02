@@ -199,7 +199,7 @@ class GovernanceController extends Controller
     {
         $content = GovernanceContent::query()
             ->published()
-            ->forPage(GovernanceContentPage::CodeOfConduct)
+            ->ofPage(GovernanceContentPage::CodeOfConduct)
             ->with('document.file')
             ->first();
 
@@ -227,7 +227,7 @@ class GovernanceController extends Controller
     {
         $content = GovernanceContent::query()
             ->published()
-            ->forPage(GovernanceContentPage::Compliance)
+            ->ofPage(GovernanceContentPage::Compliance)
             ->with('document.file')
             ->first();
 

@@ -8,6 +8,7 @@ use App\Enums\PublicationStatus;
 use App\Filament\Resources\GovernanceContents\GovernanceContentResource;
 use App\Filament\Resources\GovernanceContents\Pages\CreateGovernanceContent;
 use App\Filament\Resources\GovernanceContents\Pages\EditGovernanceContent;
+use App\Filament\Resources\GovernanceContents\Pages\ListGovernanceContents;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Media;
@@ -157,7 +158,7 @@ class GovernanceContentTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $content = GovernanceContent::query()->forPage(GovernanceContentPage::CodeOfConduct)->sole();
+        $content = GovernanceContent::query()->ofPage(GovernanceContentPage::CodeOfConduct)->sole();
 
         $this->assertStringContainsString('We do business with integrity.', $content->statement);
         $this->assertSame('Conflict of Interest', $content->topicsList()[0]['title']);
@@ -255,6 +256,22 @@ class GovernanceContentTest extends TestCase
 
         $this->assertSame('1', GovernanceContentResource::getNavigationBadge());
         $this->assertSame('1 governance page awaiting approval', GovernanceContentResource::getNavigationBadgeTooltip());
+    }
+
+    public function test_governance_pages_list_renders_both_records(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::ADMINISTRATOR));
+
+        GovernanceContent::factory()->create(['page' => GovernanceContentPage::CodeOfConduct]);
+        GovernanceContent::factory()->create(['page' => GovernanceContentPage::Compliance]);
+
+        // Rendering the table paginates the query. A scope named
+        // forPage would shadow the query builder's pagination method
+        // and fatal here, so this test pins the scope name.
+        Livewire::test(ListGovernanceContents::class)
+            ->assertOk()
+            ->assertSee('Code of Conduct')
+            ->assertSee('Compliance');
     }
 
     /**
