@@ -105,6 +105,15 @@
     display: block;
     height: 4.5rem;
     width: auto;
+    /*
+     * The tower is white and sits directly on the photograph, so on a
+     * bright photo it washes out entirely. The shadow follows the
+     * tower's own shape and keeps it readable on any photo, dark or
+     * bright — never rely on the photo behind it being dark.
+     */
+    filter:
+        drop-shadow(0 2px 3px rgb(0 0 0 / 0.6))
+        drop-shadow(0 8px 24px rgb(0 0 0 / 0.35));
 }
 
 .hero-tower path {
