@@ -81,10 +81,6 @@
     <div data-hero-content class="hero-viewport-inner relative mx-auto flex min-h-[100svh] max-w-[1440px] flex-col justify-end px-5 pb-20 pt-28 md:px-10 md:pb-24 xl:px-14 {{ $centered ? 'items-center text-center' : '' }}">
         <div class="grid w-full gap-10 {{ $centered ? 'lg:grid-cols-1 lg:justify-items-center' : 'lg:grid-cols-12 lg:items-end' }}">
             <div class="{{ $centered ? 'flex max-w-3xl flex-col items-center' : 'lg:col-span-8' }}">
-                <div class="hero-tower-mark mb-6 text-on-dark" aria-hidden="true">
-                    @include('pages.blocks.partials.hero-tower')
-                </div>
-
                 @if (filled($config['eyebrow'] ?? null))
                     <p class="animate-rise text-[10.5px] font-semibold uppercase tracking-[0.28em] [animation-delay:200ms] text-on-dark/70">{{ $config['eyebrow'] }}</p>
                 @endif

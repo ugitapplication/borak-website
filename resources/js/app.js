@@ -526,57 +526,13 @@ if (!prefersReducedMotion && window.matchMedia('(pointer: fine)').matches) {
 }
 
 /*
- * Homepage hero (Direction B): tower build intro, decode-gated living
- * photograph and the scroll handover to the search section. All three
- * are enhancements only — without JS the tower is present, the photo
- * is static and the headline still rises from its masks (the
- * data-word-reveal observer above); under reduced motion none of them
- * run at all.
+ * Homepage hero (Direction B): decode-gated living photograph and the
+ * scroll handover to the search section. Both are enhancements only —
+ * without JS the photo is static and the headline still rises from its
+ * masks (the data-word-reveal observer above); under reduced motion
+ * none of them run at all.
  */
 if (!prefersReducedMotion) {
-    /*
-     * Tower build: the logo tower assembles block by block, bottom-up,
-     * like a building going up. Paths are sorted by their own bounding
-     * box (the SVG's own geometry, not document order) and staggered
-     * in bands of ~60ms, so the last block lands inside ~1.2s. The
-     * headline is a separate animation and never waits on this.
-     * Potrace coordinates are y-up, so the smallest raw centerY is the
-     * tower base — sorting ascending assembles bottom-up.
-     */
-    const tower = document.querySelector('.hero-tower');
-
-    if (tower) {
-        const paths = Array.from(tower.querySelectorAll('path'));
-
-        if (paths.length > 0 && typeof paths[0].getBBox === 'function') {
-            const withBoxes = paths
-                .map((path) => {
-                    const box = path.getBBox();
-
-                    return { path, centerY: box.y + box.height / 2 };
-                })
-                .sort((a, b) => a.centerY - b.centerY);
-
-            const bandHeight = (withBoxes[withBoxes.length - 1].centerY - withBoxes[0].centerY) / 9 || 1;
-
-            withBoxes.forEach(({ path, centerY }) => {
-                const band = Math.min(
-                    9,
-                    Math.floor((centerY - withBoxes[0].centerY) / bandHeight),
-                );
-
-                path.style.setProperty('--tower-delay', `${band * 60}ms`);
-            });
-        }
-
-        tower.classList.add('hero-tower--build');
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                tower.classList.add('is-built');
-            });
-        });
-    }
-
     /*
      * Living photograph: the slow zoom-out + pan only starts once the
      * image has decoded, so the motion never plays over an empty frame.

@@ -94,53 +94,6 @@
 }
 
 /*
- * Hero tower build: the logo tower assembles block by block on load.
- * app.js sorts the paths bottom-up and staggers them in bands
- * (--tower-delay), so the tower rises like a building going up; the
- * last band lands inside ~1.2s and the headline (its own animation)
- * is never gated on it. Without JS the tower is simply present: the
- * hidden state only exists under html.js + .hero-tower--build.
- */
-.hero-tower {
-    display: block;
-    height: 4.5rem;
-    width: auto;
-    /*
-     * The tower is white and sits directly on the photograph, so on a
-     * bright photo it washes out entirely. The shadow follows the
-     * tower's own shape and keeps it readable on any photo, dark or
-     * bright — never rely on the photo behind it being dark.
-     */
-    filter:
-        drop-shadow(0 2px 3px rgb(0 0 0 / 0.6))
-        drop-shadow(0 8px 24px rgb(0 0 0 / 0.35));
-}
-
-.hero-tower path {
-    fill: currentColor;
-}
-
-@media (min-width: 768px) {
-    .hero-tower {
-        height: 5rem;
-    }
-}
-
-html.js .hero-tower--build path {
-    opacity: 0;
-    transform: translateY(10px);
-    transition:
-        opacity 0.6s var(--ease-emphasized),
-        transform 0.6s var(--ease-emphasized);
-    transition-delay: var(--tower-delay, 0ms);
-}
-
-html.js .hero-tower--build.is-built path {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-/*
  * Hero scroll cue: a small drawing line beside the word "Scroll",
  * sitting in the content flow above the search bar it hands over to.
  * It is motion, not content, so reduced-motion hides it entirely.
@@ -816,8 +769,7 @@ html.js [data-reveal].is-visible .timeline-dot {
     html.js [data-clip-reveal] .media-frame img,
     html.js [data-clip-reveal] .media-caption,
     html.js [data-timeline] .timeline-track__fill,
-    html.js [data-reveal] .timeline-dot,
-    html.js .hero-tower--build path {
+    html.js [data-reveal] .timeline-dot {
         opacity: 1;
         transform: none;
         transition: none;
