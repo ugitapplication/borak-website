@@ -44,11 +44,11 @@
 
 @keyframes kenburns {
     from {
-        transform: scale(1.12);
+        transform: scale(1.12) translateX(1.5%);
     }
 
     to {
-        transform: scale(1);
+        transform: scale(1) translateX(0);
     }
 }
 
@@ -78,12 +78,66 @@
     animation: rise 1.2s var(--ease-emphasized) both;
 }
 
-.hero-kenburns {
+/*
+ * Hero photograph entrance (Direction B): the slow zoom-out + pan only
+ * starts once the image has decoded — app.js adds .hero-photo--ready
+ * after decode (2.5s backstop). Before that the photograph sits still
+ * on its blurred placeholder, so the motion never plays over an empty
+ * frame and the image never pops in mid-zoom.
+ */
+.hero-photo--ready {
     animation: kenburns 8s var(--ease-emphasized) both;
 }
 
 .animate-scrollhint {
     animation: scrollhint 2.4s ease-in-out infinite;
+}
+
+/*
+ * Hero tower build: the logo tower assembles block by block on load.
+ * app.js sorts the paths bottom-up and staggers them in bands
+ * (--tower-delay), so the tower rises like a building going up; the
+ * last band lands inside ~1.2s and the headline (its own animation)
+ * is never gated on it. Without JS the tower is simply present: the
+ * hidden state only exists under html.js + .hero-tower--build.
+ */
+.hero-tower {
+    display: block;
+    height: 4.5rem;
+    width: auto;
+}
+
+.hero-tower path {
+    fill: currentColor;
+}
+
+@media (min-width: 768px) {
+    .hero-tower {
+        height: 5rem;
+    }
+}
+
+html.js .hero-tower--build path {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+        opacity 0.6s var(--ease-emphasized),
+        transform 0.6s var(--ease-emphasized);
+    transition-delay: var(--tower-delay, 0ms);
+}
+
+html.js .hero-tower--build.is-built path {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/*
+ * Hero scroll cue: a small drawing line beside the word "Scroll",
+ * sitting in the content flow above the search bar it hands over to.
+ * It is motion, not content, so reduced-motion hides it entirely.
+ */
+.hero-scroll-cue__line {
+    transform-origin: top;
 }
 
 /*
@@ -753,10 +807,16 @@ html.js [data-reveal].is-visible .timeline-dot {
     html.js [data-clip-reveal] .media-frame img,
     html.js [data-clip-reveal] .media-caption,
     html.js [data-timeline] .timeline-track__fill,
-    html.js [data-reveal] .timeline-dot {
+    html.js [data-reveal] .timeline-dot,
+    html.js .hero-tower--build path {
         opacity: 1;
         transform: none;
         transition: none;
+    }
+
+    /* The hero scroll cue is motion, not content: hide it outright. */
+    .hero-scroll-cue {
+        display: none;
     }
 
     /* The intro entrance hides the image until it is visible, and moves
