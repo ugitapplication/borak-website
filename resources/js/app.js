@@ -4,6 +4,9 @@
  * reference design's Header / MenuOverlay components.
  */
 
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+
 const header = document.querySelector('[data-site-header]');
 const isOverlayHeader = header?.classList.contains('site-header--overlay') ?? false;
 
@@ -19,6 +22,84 @@ let openMegaKey = null;
  * Reduced motion keeps the full-size header.
  */
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/*
+ * Lenis smooth scrolling (approved 2026-12-03): the wheel/trackpad
+ * glide is inertial — the page keeps moving after the wheel stops and
+ * settles — with lerp 0.11, matching the design-plan prototype. One
+ * instance for the whole page, driven by its own rAF loop (autoRaf);
+ * it still emits native scroll events, so the IntersectionObserver
+ * reveals, the rAF-throttled parallax, the header condense and the
+ * scroll-away header below keep working untouched. Reduced motion gets
+ * no Lenis at all: native scrolling stays, and the CSS smooth rule is
+ * scoped to html:not(.lenis) so it never double-animates under Lenis.
+ * Exposed as window.__lenis so the menu overlay can stop()/start() it
+ * and inline page scripts can scroll through it.
+ */
+let lenis = null;
+
+if (!prefersReducedMotion) {
+    lenis = new Lenis({
+        lerp: 0.11,
+        autoRaf: true,
+    });
+}
+
+window.__lenis = lenis;
+
+/*
+ * In-page anchors glide through Lenis when it is active instead of
+ * snapping. Lenis already subtracts the target's scroll-margin-top
+ * (leadership and governance anchors use 8.5rem to clear the sticky
+ * sub-nav), so the handler only adds the -80 header clearance when the
+ * target has no margin of its own. The built-in Lenis `anchors` option
+ * is deliberately off — it applies one flat offset and would hide those
+ * sections under the sticky nav. The skip link is excluded: keyboard
+ * users get the instant jump. Overlay links close the overlay first
+ * (the overlay's own handler runs before this document-level one), so
+ * Lenis is restarted before the scroll begins.
+ */
+if (lenis !== null) {
+    document.addEventListener('click', (event) => {
+        const element = event.target instanceof Element ? event.target : null;
+        const link = element?.closest('a[href^="#"]');
+
+        if (!link || link.classList.contains('skip-link')) {
+            return;
+        }
+
+        const hash = link.getAttribute('href');
+
+        if (!hash || hash.length < 2) {
+            return;
+        }
+
+        let anchor = null;
+
+        try {
+            anchor = document.querySelector(hash);
+        } catch {
+            return;
+        }
+
+        if (!(anchor instanceof HTMLElement)) {
+            return;
+        }
+
+        event.preventDefault();
+
+        // Lenis already subtracts the target's scroll-margin-top
+        // (leadership/governance anchors use 8.5rem to clear the sticky
+        // sub-nav), so the handler only adds the -80 header clearance
+        // when the target has none of its own — adding it on top would
+        // double the margin. The desktop bar is 80px uncondensed and
+        // 60px condensed; mobile 64px to 56px.
+        const margin = Number.parseFloat(getComputedStyle(anchor).scrollMarginTop) || 0;
+        const offset = margin > 0 ? 0 : -80;
+
+        lenis.scrollTo(anchor, { offset, duration: 1.4 });
+    });
+}
 
 const refreshHeaderSolid = () => {
     if (!header) {
@@ -239,10 +320,18 @@ if (overlay && menuOpenButton) {
 
         if (open) {
             closeMegaMenus();
+            // Lenis keeps its own scroll target: stop it while the overlay
+            // is open so a wheel event cannot drift the page underneath.
+            // The body's overflow lock stays as the second lock.
+            lenis?.stop();
             lastFocusedElement = document.activeElement;
             overlay.querySelector(focusableSelector)?.focus();
-        } else if (lastFocusedElement instanceof HTMLElement) {
-            lastFocusedElement.focus();
+        } else {
+            lenis?.start();
+
+            if (lastFocusedElement instanceof HTMLElement) {
+                lastFocusedElement.focus();
+            }
         }
     };
 

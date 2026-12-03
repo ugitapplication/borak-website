@@ -347,7 +347,14 @@
                 load(link.href, true);
                 syncForm(link.href);
                 if (link.closest('#project-results')) {
-                    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    // Scroll through Lenis when it is active so the native
+                    // smooth scroll does not fight its scroll loop. Offset
+                    // 0 preserves today's geometry exactly.
+                    if (window.__lenis) {
+                        window.__lenis.scrollTo(results, { offset: 0, duration: 1.2 });
+                    } else {
+                        results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
                 }
             });
 
