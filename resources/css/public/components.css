@@ -765,7 +765,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    html {
+    /* Scoped off when Lenis is active: Lenis owns anchor scrolling and
+       the native smooth rule would double-animate underneath it. */
+    html:not(.lenis) {
         scroll-behavior: smooth;
     }
 

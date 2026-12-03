@@ -305,7 +305,15 @@
                 }
                 var target = document.getElementById('enquire');
                 if (target) {
-                    target.scrollIntoView({ behavior: 'smooth' });
+                    // Scroll through Lenis when it is active so the native
+                    // smooth scroll does not fight its scroll loop; the
+                    // -80 offset clears the header (today the form lands
+                    // under it). Native smooth scroll is the fallback.
+                    if (window.__lenis) {
+                        window.__lenis.scrollTo(target, { offset: -80, duration: 1.2 });
+                    } else {
+                        target.scrollIntoView({ behavior: 'smooth' });
+                    }
                 }
             });
         });

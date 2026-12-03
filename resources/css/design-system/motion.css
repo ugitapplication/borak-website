@@ -721,7 +721,11 @@ html.js [data-reveal].is-visible .timeline-dot {
 }
 
 @layer base {
-    html {
+    /* Lenis owns anchor scrolling while it is active (it adds the
+       .lenis class to <html>); the native smooth rule must not
+       double-animate underneath it. Without Lenis — reduced motion
+       sets auto below, and no-JS keeps the smooth jump — this stays. */
+    html:not(.lenis) {
         scroll-behavior: smooth;
     }
 
