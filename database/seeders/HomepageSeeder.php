@@ -111,6 +111,13 @@ class HomepageSeeder extends Seeder
                 ],
             ],
             [
+                'block_type' => 'doors',
+                'label' => 'Three doors',
+                'config' => [
+                    'note' => null,
+                ],
+            ],
+            [
                 'block_type' => 'feature_list',
                 'label' => 'What the company does',
                 'config' => [

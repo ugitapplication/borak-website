@@ -11,6 +11,7 @@ use App\Support\Blocks\Types\ColumnsBlock;
 use App\Support\Blocks\Types\CompanyIntroBlock;
 use App\Support\Blocks\Types\CtaBlock;
 use App\Support\Blocks\Types\DividerBlock;
+use App\Support\Blocks\Types\DoorsBlock;
 use App\Support\Blocks\Types\EditorialBlock;
 use App\Support\Blocks\Types\EnquiryFormBlock;
 use App\Support\Blocks\Types\FaqBlock;
@@ -80,6 +81,7 @@ class BlockRegistryTest extends TestCase
             'faq' => FaqBlock::class,
             'timeline' => TimelineBlock::class,
             'project_map' => ProjectMapBlock::class,
+            'doors' => DoorsBlock::class,
         ];
 
         $this->assertSame(array_keys($expected), array_keys($registry->all()));

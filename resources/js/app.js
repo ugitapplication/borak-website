@@ -482,10 +482,12 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
 
         // Sections that compose their own entrance (the intro's
         // decode-gated figures, an editorial's clip-revealing image
-        // column and word-masked heading) are skipped like the search:
-        // a section-level rise on top would double the travel.
+        // column and word-masked heading, the doors' staggered panels)
+        // are skipped like the search: a section-level rise on top
+        // would double the travel.
         if (
             section.classList.contains('intro-section') ||
+            section.classList.contains('doors') ||
             section.querySelector('[data-clip-reveal], [data-word-reveal]') !== null
         ) {
             return;
@@ -514,6 +516,46 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
     // reveal once, when they enter the viewport.
     document.querySelectorAll('main [data-word-reveal], main [data-clip-reveal], main [data-timeline]').forEach((element) => {
         revealObserver.observe(element);
+    });
+}
+
+/*
+ * Three doors: the flex-grow accordion. Hovering (or keyboard-focusing)
+ * a panel grows it 1 → 2.1 while its siblings shrink to 0.82, over
+ * 0.85s on the shared expo curve (motion.css). Leaving the row — mouse
+ * or focus — returns every panel to equal width. Reduced motion skips
+ * the toggle entirely, so the panels never change size; without JS
+ * there is no toggle at all and every panel stays equal width, fully
+ * readable.
+ */
+if (!prefersReducedMotion) {
+    document.querySelectorAll('[data-doors]').forEach((row) => {
+        const panels = Array.from(row.querySelectorAll('.doors__panel'));
+
+        const setActive = (activePanel) => {
+            panels.forEach((panel) => {
+                panel.classList.toggle('door--active', panel === activePanel);
+                panel.classList.toggle('door--dimmed', panel !== activePanel);
+            });
+        };
+
+        const clearActive = () => {
+            panels.forEach((panel) => {
+                panel.classList.remove('door--active', 'door--dimmed');
+            });
+        };
+
+        panels.forEach((panel) => {
+            panel.addEventListener('mouseenter', () => setActive(panel));
+            panel.querySelector('a')?.addEventListener('focus', () => setActive(panel));
+        });
+
+        row.addEventListener('mouseleave', clearActive);
+        row.addEventListener('focusout', (event) => {
+            if (!row.contains(event.relatedTarget)) {
+                clearActive();
+            }
+        });
     });
 }
 

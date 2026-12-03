@@ -180,6 +180,99 @@ html.js [data-reveal='blur'].is-visible {
 }
 
 /*
+ * Three doors (homepage): the flex-grow accordion.
+ *
+ * Panels grow 1 → 2.1 on hover/focus while siblings shrink to 0.82,
+ * over 0.85s on the shared expo curve; the class toggle lives in
+ * app.js and is skipped entirely under reduced motion. The transition
+ * list repeats the shared reveal's opacity/transform entries (with the
+ * same per-panel --reveal-delay stagger) because the shared
+ * `html.js [data-reveal]` rule would otherwise own `transition` and
+ * the grow would snap: this selector outranks it, and the flex-grow
+ * entry carries a 0ms delay of its own so hovering never waits for
+ * the entrance stagger. The doors rise 44px like the prototype, not
+ * the shared 34px.
+ *
+ * flex-basis is 0 only on desktop, where the row is: that is what
+ * makes the grow distribute the row's width. On mobile the row stacks
+ * and each panel keeps its 50vh height (basis auto); the prototype
+ * sets basis 0 unconditionally, which would collapse the mobile
+ * panels to their 360px minimum instead.
+ *
+ * Reduced motion needs no rules here: the global block at the end of
+ * this file already neutralises every transition and never hides
+ * revealed content, and app.js never adds the grow classes at all.
+ */
+.doors__panel,
+html.js .doors__panel[data-reveal] {
+    transition:
+        flex-grow 0.85s var(--ease-out-expo) 0ms,
+        opacity 1.15s var(--ease-out-expo) var(--reveal-delay, 0ms),
+        transform 1.15s var(--ease-out-expo) var(--reveal-delay, 0ms);
+}
+
+@media (min-width: 1024px) {
+    .doors__panel {
+        /* Resting grow 1: the accordion's equal thirds. Without this
+           the basis-0 panels collapse to zero width (flex-grow
+           defaults to 0) — the active/dimmed rules below only
+           override the resting value. */
+        flex-grow: 1;
+        flex-basis: 0;
+    }
+}
+
+.doors__panel.door--active {
+    flex-grow: 2.1;
+}
+
+.doors__panel.door--dimmed {
+    flex-grow: 0.82;
+}
+
+html.js .doors__panel[data-reveal] {
+    transform: translateY(44px);
+}
+
+html.js .doors__panel[data-reveal].is-visible {
+    transform: none;
+}
+
+/* Photograph: slow hover zoom, arrow: small nudge. */
+.doors__img {
+    transition: transform 1.8s var(--ease-out-expo);
+}
+
+.doors__link:hover .doors__img,
+.doors__link:focus-visible .doors__img {
+    transform: scale(1.06);
+}
+
+.doors__arrow {
+    transition: transform 0.5s var(--ease-out-expo);
+}
+
+.doors__link:hover .doors__arrow,
+.doors__link:focus-visible .doors__arrow {
+    transform: translateX(1.5px);
+}
+
+/* Mono panel label (system ui-monospace stack — Borak has no mono
+   font) and the serif headline, both at the prototype's scale. */
+.doors__eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.65625rem;
+    letter-spacing: 0.16em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.doors__title {
+    font-size: clamp(2.2rem, 3.6vw, 3.9rem);
+    line-height: 0.95;
+}
+
+/*
  * Line-masked headline reveal (hero): each display line rises from
  * behind its own mask on page load — the masked-line pattern of the
  * reference designs. The padding keeps descenders inside the mask once
