@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\InvestorDocumentCategory;
 use App\Models\InvestorDocument;
+use App\Models\Media;
+use App\Models\Project;
 use App\Support\Seo\SeoService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -212,9 +215,16 @@ class InvestorController extends Controller
             ],
         )->toArray();
 
+        $isLibrary = $category->usesDocumentLibrary();
+        $heroImage = $isLibrary ? $this->heroImage() : null;
+
         return view('investors.category', [
             'category' => $category,
             'documents' => $documents,
+            'documentLibrary' => $isLibrary,
+            'yearGroups' => $isLibrary ? $this->groupDocumentsByYear($documents) : [],
+            'heroImage' => $heroImage,
+            'heroOverlay' => $heroImage !== null,
             'title' => $title,
             'intro' => $intro,
             'notice' => $notice,
@@ -222,5 +232,78 @@ class InvestorController extends Controller
             'emptyText' => $emptyText,
             'seo' => $seo,
         ]);
+    }
+
+    /**
+     * Group published documents for the Template A library: fiscal years
+     * most-recent-first (the query already orders year desc), each year
+     * split into its periods in published order. A document without a year
+     * lands in a trailing "Undated" group; a document without a period
+     * lists directly under its year, with no bundle heading.
+     *
+     * @param  Collection<int, InvestorDocument>  $documents
+     * @return array<int, array{year: int|null, label: string, anchor: string, count: int, periods: array<int, array{label: string|null, documents: Collection<int, InvestorDocument>}>}>
+     */
+    private function groupDocumentsByYear(Collection $documents): array
+    {
+        $groups = [];
+
+        foreach ($documents as $document) {
+            $year = $document->year;
+            $key = $year ?? 0;
+
+            if (! isset($groups[$key])) {
+                $groups[$key] = [
+                    'year' => $year,
+                    'label' => $year !== null ? (string) $year : 'Undated',
+                    'anchor' => $year !== null ? 'year-'.$year : 'year-undated',
+                    'count' => 0,
+                    'periods' => [],
+                ];
+            }
+
+            $groups[$key]['count']++;
+
+            $period = $document->period_label;
+            $periodKey = $period ?? '';
+
+            if (! isset($groups[$key]['periods'][$periodKey])) {
+                $groups[$key]['periods'][$periodKey] = [
+                    'label' => $period,
+                    'documents' => collect(),
+                ];
+            }
+
+            $groups[$key]['periods'][$periodKey]['documents']->push($document);
+        }
+
+        foreach ($groups as &$group) {
+            $group['periods'] = array_values($group['periods']);
+        }
+
+        return array_values($groups);
+    }
+
+    /**
+     * The hero photograph: the cover of the first featured published
+     * project (or the first published one with a cover). Mirrors
+     * GovernanceController::heroImage — null when no published
+     * project carries a public cover, and the page falls back to the
+     * dark navy hero.
+     */
+    private function heroImage(): ?Media
+    {
+        $project = Project::query()
+            ->published()
+            ->with('coverReference.media')
+            ->orderByDesc('is_featured')
+            ->orderBy('display_order')
+            ->limit(12)
+            ->get()
+            ->first(fn (Project $candidate): bool => $candidate->coverReference?->media instanceof Media
+                && $candidate->coverReference->media->isPublic()
+                && $candidate->coverReference->media->isImage());
+
+        return $project?->coverReference?->media;
     }
 }

@@ -873,3 +873,188 @@ a.person-card:focus-visible {
     line-height: 1.6;
     margin: 0;
 }
+
+/* --------------------------------------------------------------------------
+   Document library (Template A — investor categories)
+   -------------------------------------------------------------------------- */
+
+/*
+ * Fiscal-year sidebar on desktop, a horizontal year selector on phones.
+ * The library is a two-column grid from 64rem; below that the sidebar
+ * hides and the year chips take its place. No JavaScript: the year links
+ * are plain anchors, and the year sections carry the same scroll margin
+ * as the leadership anchors so a jump never hides under the header.
+ */
+
+.doc-library {
+    display: grid;
+    gap: 2rem;
+}
+
+@media (min-width: 64rem) {
+    .doc-library {
+        grid-template-columns: 15rem minmax(0, 1fr);
+        gap: 3rem;
+        align-items: start;
+    }
+}
+
+.doc-library__sidebar-title {
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    margin: 0 0 0.75rem;
+    text-transform: uppercase;
+}
+
+.doc-library__years {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--color-line);
+}
+
+.doc-library__years a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-ink-soft);
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding-block: 0.625rem;
+    text-decoration: none;
+}
+
+.doc-library__years a:hover {
+    color: var(--color-brand-700);
+}
+
+.doc-library__years a:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+}
+
+.doc-library__count {
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+}
+
+.doc-library__mobile-years {
+    display: flex;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    overflow-x: auto;
+    padding: 0;
+    scrollbar-width: none;
+}
+
+.doc-library__mobile-years::-webkit-scrollbar {
+    display: none;
+}
+
+.doc-library__mobile-years a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 1rem 0.75rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.doc-library__mobile-years a:hover {
+    color: var(--color-ink);
+}
+
+.doc-library__mobile-years a:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: -2px;
+}
+
+.doc-library__year {
+    scroll-margin-top: 8.5rem;
+}
+
+.doc-library__year + .doc-library__year {
+    margin-top: 3rem;
+}
+
+.doc-library__year-title {
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    font-weight: 400;
+    line-height: 1.1;
+    margin: 0;
+}
+
+.doc-library__year-count {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    margin: 0.375rem 0 0;
+}
+
+.period-bundle {
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background-color: var(--color-surface);
+    margin-top: 1.5rem;
+    padding: 1.25rem 1.25rem 1rem;
+}
+
+.period-bundle__title {
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.2;
+    margin: 0 0 0.75rem;
+}
+
+/*
+ * Inside a bundle the card edge is the divider: the list loses its top
+ * border and the last row its bottom border, so no line doubles.
+ */
+.period-bundle .document-list {
+    border-top: 0;
+}
+
+.period-bundle .document-row:last-child {
+    border-bottom: 0;
+}
+
+.period-bundle .document-row:last-child .document-row__summary {
+    margin-bottom: 0;
+}
+
+.document-row__download {
+    align-items: center;
+    color: var(--color-brand-700);
+    display: inline-flex;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    gap: 0.375rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.document-row__download:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.document-row__download:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+}
+
+.document-row__download-icon {
+    flex: none;
+}

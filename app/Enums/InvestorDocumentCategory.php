@@ -32,6 +32,16 @@ enum InvestorDocumentCategory: string
     }
 
     /**
+     * Categories rendered with the Template A document library (fiscal-year
+     * sidebar, grouped by year then period). AGM, dividends and shareholding
+     * keep their own templates.
+     */
+    public function usesDocumentLibrary(): bool
+    {
+        return in_array($this, [self::Financials, self::AnnualReport, self::Disclosure, self::Notice, self::Ipo], true);
+    }
+
+    /**
      * The public hub page that lists documents of this category.
      */
     public function hubRoute(): string
