@@ -92,16 +92,19 @@ class CorporateBlocksTest extends TestCase
 
         $response = $this->get('/')->assertOk();
 
-        // The hero headline is split across two lines in the markup, so
-        // its text is asserted as rendered text while the block order is
-        // asserted on the raw response.
+        // The hero headline is word-masked (one span per word), so its
+        // text is asserted as rendered text, and block order is asserted
+        // on the stripped text, where the words read as one statement.
         $response->assertSeeText('Homepage hero marker');
-        $response->assertSeeInOrder([
-            'hero marker',
-            'Editorial block marker',
-            'Feature list marker',
-            'Leadership block marker',
-        ]);
+
+        $text = strip_tags((string) $response->getContent());
+        $markers = ['Homepage hero marker', 'Editorial block marker', 'Feature list marker', 'Leadership block marker'];
+        $positions = array_map(fn (string $marker): int|false => strpos($text, $marker), $markers);
+        $this->assertNotContains(false, $positions);
+
+        $sorted = $positions;
+        sort($sorted);
+        $this->assertSame($sorted, $positions);
 
         $response->assertSee('Safe editorial body.');
         $response->assertDontSee('alert(1)');

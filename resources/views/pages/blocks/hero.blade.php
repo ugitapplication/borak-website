@@ -20,20 +20,20 @@
     $onImage = $background !== null;
 
     /*
-     * The headline is set on two lines like the reference design: the first
-     * word on its own line, the rest on the second, with the word "for"
-     * in light italic. Any headline degrades gracefully to this shape.
+     * Direction B — "One statement, one photograph": the hero is always
+     * a full-viewport dark stage. A photograph makes it photographic;
+     * without one the tower mark and the statement carry it, so the hero
+     * never collapses to a flat light text band.
+     *
+     * The headline keeps the reference shape — the first word on its own
+     * line, the rest on the second, with the word "for" in light italic —
+     * but every word now rises from behind its own mask (the shared
+     * data-word-reveal system), staggered 70ms apart.
      */
     $heading = trim((string) ($config['heading'] ?? ''));
     $headingWords = preg_split('/\s+/', $heading, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $headingFirst = $headingWords[0] ?? '';
     $headingRest = array_slice($headingWords, 1);
-    $headingRestHtml = implode(' ', array_map(
-        static fn (string $word): string => mb_strtolower($word) === 'for'
-            ? '<em class="font-light italic '.($onImage ? 'text-on-dark/85' : 'text-brand-600').'">'.e($word).'</em>'
-            : e($word),
-        $headingRest,
-    ));
 
     /*
      * The now-selling card is data-driven: it only renders for a project
@@ -61,52 +61,60 @@
     $hasSecondaryCta = filled($config['secondary_cta_label'] ?? null) && filled($config['secondary_cta_url'] ?? null);
 @endphp
 
-<section class="hero-viewport grain relative {{ $onImage ? 'min-h-[100svh] overflow-hidden bg-surface-dark text-on-dark' : 'border-b border-line bg-surface-subtle text-ink' }}" data-block-uuid="{{ $block->uuid }}">
+<section class="hero-viewport grain relative min-h-[100svh] overflow-hidden bg-surface-dark text-on-dark" data-hero data-block-uuid="{{ $block->uuid }}">
     @if ($onImage)
-        <x-ui.image
-            :media="$background"
-            alt=""
-            loading="eager"
-            fetchpriority="high"
-            sizes="100vw"
-            class="hero-kenburns absolute inset-0 h-full w-full object-cover object-[60%_50%]"
-        />
+        <div data-parallax="0.08" class="absolute inset-0 overflow-hidden" aria-hidden="true">
+            <x-ui.image
+                :media="$background"
+                alt=""
+                loading="eager"
+                fetchpriority="high"
+                sizes="100vw"
+                data-hero-photo
+                class="hero-photo absolute inset-0 h-full w-full object-cover object-[60%_50%]"
+            />
+        </div>
         <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-surface-dark via-surface-dark/35 to-surface-dark/25"></div>
         <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-surface-dark/50 via-transparent to-transparent"></div>
     @endif
 
-    <div class="hero-viewport-inner relative mx-auto flex {{ $onImage ? 'min-h-[100svh] max-w-[1440px] flex-col justify-end px-5 pb-20 pt-28 md:px-10 md:pb-24 xl:px-14' : 'site-container flex-col gap-6 py-20 md:py-28' }} {{ $centered ? 'items-center text-center' : '' }}">
+    <div data-hero-content class="hero-viewport-inner relative mx-auto flex min-h-[100svh] max-w-[1440px] flex-col justify-end px-5 pb-20 pt-28 md:px-10 md:pb-24 xl:px-14 {{ $centered ? 'items-center text-center' : '' }}">
         <div class="grid w-full gap-10 {{ $centered ? 'lg:grid-cols-1 lg:justify-items-center' : 'lg:grid-cols-12 lg:items-end' }}">
             <div class="{{ $centered ? 'flex max-w-3xl flex-col items-center' : 'lg:col-span-8' }}">
                 @if (filled($config['eyebrow'] ?? null))
-                    <p class="animate-rise text-[10.5px] font-semibold uppercase tracking-[0.28em] [animation-delay:200ms] {{ $onImage ? 'text-on-dark/70' : 'text-muted' }}">{{ $config['eyebrow'] }}</p>
+                    <p class="animate-rise text-[10.5px] font-semibold uppercase tracking-[0.28em] [animation-delay:200ms] text-on-dark/70">{{ $config['eyebrow'] }}</p>
                 @endif
 
-                <h1 class="mt-5 font-serif text-[clamp(3.75rem,9vw,8rem)] leading-[0.95] tracking-[-0.015em]"><span class="line-mask"><span class="line-mask__inner" style="animation-delay: 340ms">{{ $headingFirst }}</span></span> @if ($headingRestHtml !== '')<span class="line-mask"><span class="line-mask__inner" style="animation-delay: 480ms">{!! $headingRestHtml !!}</span></span>@endif</h1>
+                <h1 class="mt-5 font-serif text-[clamp(3.75rem,9vw,8rem)] leading-[0.95] tracking-[-0.015em]" data-word-reveal><span class="block">@foreach ([$headingFirst] as $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: 340ms">{{ $word }}</span></span>@endforeach</span> @if ($headingRest !== [])<span class="block">@foreach ($headingRest as $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ 410 + $loop->index * 70 }}ms">@if (mb_strtolower($word) === 'for')<em class="font-light italic text-brand-300">{{ $word }}</em>@else{{ $word }}@endif</span></span>{{ $loop->last ? '' : ' ' }}@endforeach</span>@endif</h1>
 
                 @if (filled($config['description'] ?? null))
-                    <p class="mt-6 max-w-md animate-rise text-[15px] leading-relaxed [animation-delay:600ms] md:text-base {{ $onImage ? 'text-on-dark/70' : 'text-muted' }}">
+                    <p class="mt-6 max-w-md animate-rise text-[15px] leading-relaxed [animation-delay:700ms] md:text-base text-on-dark/70">
                         {{ $config['description'] }}
                     </p>
                 @endif
 
                 @if ($hasPrimaryCta || $hasSecondaryCta)
-                    <div class="mt-8 flex animate-rise flex-wrap items-center gap-x-8 gap-y-4 [animation-delay:720ms] {{ $centered ? 'justify-center' : '' }}">
+                    <div class="mt-8 flex animate-rise flex-wrap items-center gap-x-8 gap-y-4 [animation-delay:850ms] {{ $centered ? 'justify-center' : '' }}">
                         @if ($hasPrimaryCta)
-                            <x-ui.button :href="$config['cta_url']" :variant="$onImage ? 'light' : 'primary'" size="lg">
+                            <x-ui.button :href="$config['cta_url']" variant="light" size="lg">
                                 {{ $config['cta_label'] }}
                             </x-ui.button>
                         @endif
 
                         @if ($hasSecondaryCta)
-                            <a href="{{ $config['secondary_cta_url'] }}" class="link-line text-[15px] font-medium {{ $onImage ? 'text-on-dark' : 'text-ink' }}">{{ $config['secondary_cta_label'] }}</a>
+                            <a href="{{ $config['secondary_cta_url'] }}" class="link-line text-[15px] font-medium text-on-dark">{{ $config['secondary_cta_label'] }}</a>
                         @endif
                     </div>
                 @endif
+
+                <p class="hero-scroll-cue mt-10 flex animate-rise items-center gap-3 text-[10.5px] font-semibold uppercase tracking-[0.28em] text-on-dark/60 [animation-delay:1100ms] {{ $centered ? 'justify-center' : '' }}" aria-hidden="true">
+                    <span class="hero-scroll-cue__line animate-scrollhint block h-8 w-px bg-on-dark/60"></span>
+                    Scroll
+                </p>
             </div>
 
             @if ($spotlight !== null)
-                <div class="animate-rise [animation-delay:900ms] {{ $centered ? 'flex justify-center' : 'lg:col-span-4 lg:flex lg:justify-end' }}">
+                <div class="animate-rise [animation-delay:1000ms] {{ $centered ? 'flex justify-center' : 'lg:col-span-4 lg:flex lg:justify-end' }}">
                     <a
                         href="{{ route('projects.show', ['slug' => $spotlight->slug]) }}"
                         class="group flex w-full max-w-sm items-center gap-4 rounded-2xl bg-white/10 p-3 pr-5 ring-1 ring-white/15 backdrop-blur-xl transition-colors duration-300 hover:bg-white/15"

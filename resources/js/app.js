@@ -524,3 +524,76 @@ if (!prefersReducedMotion && window.matchMedia('(pointer: fine)').matches) {
         updateParallax();
     }
 }
+
+/*
+ * Homepage hero (Direction B): decode-gated living photograph and the
+ * scroll handover to the search section. Both are enhancements only —
+ * without JS the photo is static and the headline still rises from its
+ * masks (the data-word-reveal observer above); under reduced motion
+ * none of them run at all.
+ */
+if (!prefersReducedMotion) {
+    /*
+     * Living photograph: the slow zoom-out + pan only starts once the
+     * image has decoded, so the motion never plays over an empty frame.
+     * Same 2.5s backstop as the decode-gated reveals above.
+     */
+    const heroPhoto = document.querySelector('[data-hero-photo]');
+
+    if (heroPhoto) {
+        let photoReady = false;
+
+        const markPhotoReady = () => {
+            if (!photoReady) {
+                photoReady = true;
+                heroPhoto.classList.add('hero-photo--ready');
+            }
+        };
+
+        if (heroPhoto.complete && heroPhoto.naturalWidth > 0) {
+            markPhotoReady();
+        } else {
+            heroPhoto.addEventListener('load', markPhotoReady, { once: true });
+            heroPhoto.addEventListener('error', markPhotoReady, { once: true });
+
+            if (typeof heroPhoto.decode === 'function') {
+                heroPhoto.decode().then(markPhotoReady).catch(() => {});
+            }
+
+            window.setTimeout(markPhotoReady, 2500);
+        }
+    }
+
+    /*
+     * Scroll handover: as the hero leaves the viewport its content
+     * drifts up and fades a little, handing the eye to the search bar
+     * below (the photograph itself drifts via [data-parallax]). One
+     * rAF-throttled listener; the effect reverses on scroll-up.
+     */
+    const heroSection = document.querySelector('[data-hero]');
+    const heroContent = heroSection?.querySelector('[data-hero-content]');
+
+    if (heroSection && heroContent) {
+        let heroTicking = false;
+
+        const updateHeroHandover = () => {
+            heroTicking = false;
+
+            const height = heroSection.offsetHeight || window.innerHeight;
+            const progress = Math.min(Math.max(window.scrollY / height, 0), 1);
+
+            heroContent.style.transform = `translateY(${(progress * 48).toFixed(1)}px)`;
+            heroContent.style.opacity = (1 - progress * 0.55).toFixed(3);
+        };
+
+        const scheduleHeroHandover = () => {
+            if (!heroTicking) {
+                heroTicking = true;
+                requestAnimationFrame(updateHeroHandover);
+            }
+        };
+
+        window.addEventListener('scroll', scheduleHeroHandover, { passive: true });
+        updateHeroHandover();
+    }
+}
