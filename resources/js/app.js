@@ -524,3 +524,120 @@ if (!prefersReducedMotion && window.matchMedia('(pointer: fine)').matches) {
         updateParallax();
     }
 }
+
+/*
+ * Homepage hero (Direction B): tower build intro, decode-gated living
+ * photograph and the scroll handover to the search section. All three
+ * are enhancements only — without JS the tower is present, the photo
+ * is static and the headline still rises from its masks (the
+ * data-word-reveal observer above); under reduced motion none of them
+ * run at all.
+ */
+if (!prefersReducedMotion) {
+    /*
+     * Tower build: the logo tower assembles block by block, bottom-up,
+     * like a building going up. Paths are sorted by their own bounding
+     * box (the SVG's own geometry, not document order) and staggered
+     * in bands of ~60ms, so the last block lands inside ~1.2s. The
+     * headline is a separate animation and never waits on this.
+     * Potrace coordinates are y-up, so the smallest raw centerY is the
+     * tower base — sorting ascending assembles bottom-up.
+     */
+    const tower = document.querySelector('.hero-tower');
+
+    if (tower) {
+        const paths = Array.from(tower.querySelectorAll('path'));
+
+        if (paths.length > 0 && typeof paths[0].getBBox === 'function') {
+            const withBoxes = paths
+                .map((path) => {
+                    const box = path.getBBox();
+
+                    return { path, centerY: box.y + box.height / 2 };
+                })
+                .sort((a, b) => a.centerY - b.centerY);
+
+            const bandHeight = (withBoxes[withBoxes.length - 1].centerY - withBoxes[0].centerY) / 9 || 1;
+
+            withBoxes.forEach(({ path, centerY }) => {
+                const band = Math.min(
+                    9,
+                    Math.floor((centerY - withBoxes[0].centerY) / bandHeight),
+                );
+
+                path.style.setProperty('--tower-delay', `${band * 60}ms`);
+            });
+        }
+
+        tower.classList.add('hero-tower--build');
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                tower.classList.add('is-built');
+            });
+        });
+    }
+
+    /*
+     * Living photograph: the slow zoom-out + pan only starts once the
+     * image has decoded, so the motion never plays over an empty frame.
+     * Same 2.5s backstop as the decode-gated reveals above.
+     */
+    const heroPhoto = document.querySelector('[data-hero-photo]');
+
+    if (heroPhoto) {
+        let photoReady = false;
+
+        const markPhotoReady = () => {
+            if (!photoReady) {
+                photoReady = true;
+                heroPhoto.classList.add('hero-photo--ready');
+            }
+        };
+
+        if (heroPhoto.complete && heroPhoto.naturalWidth > 0) {
+            markPhotoReady();
+        } else {
+            heroPhoto.addEventListener('load', markPhotoReady, { once: true });
+            heroPhoto.addEventListener('error', markPhotoReady, { once: true });
+
+            if (typeof heroPhoto.decode === 'function') {
+                heroPhoto.decode().then(markPhotoReady).catch(() => {});
+            }
+
+            window.setTimeout(markPhotoReady, 2500);
+        }
+    }
+
+    /*
+     * Scroll handover: as the hero leaves the viewport its content
+     * drifts up and fades a little, handing the eye to the search bar
+     * below (the photograph itself drifts via [data-parallax]). One
+     * rAF-throttled listener; the effect reverses on scroll-up.
+     */
+    const heroSection = document.querySelector('[data-hero]');
+    const heroContent = heroSection?.querySelector('[data-hero-content]');
+
+    if (heroSection && heroContent) {
+        let heroTicking = false;
+
+        const updateHeroHandover = () => {
+            heroTicking = false;
+
+            const height = heroSection.offsetHeight || window.innerHeight;
+            const progress = Math.min(Math.max(window.scrollY / height, 0), 1);
+
+            heroContent.style.transform = `translateY(${(progress * 48).toFixed(1)}px)`;
+            heroContent.style.opacity = (1 - progress * 0.55).toFixed(3);
+        };
+
+        const scheduleHeroHandover = () => {
+            if (!heroTicking) {
+                heroTicking = true;
+                requestAnimationFrame(updateHeroHandover);
+            }
+        };
+
+        window.addEventListener('scroll', scheduleHeroHandover, { passive: true });
+        updateHeroHandover();
+    }
+}
