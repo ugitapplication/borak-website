@@ -39,6 +39,7 @@ use App\Support\Blocks\Types\ColumnsBlock;
 use App\Support\Blocks\Types\CompanyIntroBlock;
 use App\Support\Blocks\Types\CtaBlock;
 use App\Support\Blocks\Types\DividerBlock;
+use App\Support\Blocks\Types\DoorsBlock;
 use App\Support\Blocks\Types\EditorialBlock;
 use App\Support\Blocks\Types\EnquiryFormBlock;
 use App\Support\Blocks\Types\FaqBlock;
@@ -115,6 +116,7 @@ class AppServiceProvider extends ServiceProvider
             new FaqBlock,
             new TimelineBlock,
             new ProjectMapBlock,
+            new DoorsBlock,
         ]));
     }
 
