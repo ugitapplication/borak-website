@@ -57,7 +57,7 @@ class HomepageDoorsTest extends TestCase
         $response->assertSee('01 — Landowners');
         $response->assertSee('I own land.');
         $response->assertSee('Partner with us');
-        $response->assertSee(route('contact', ['purpose' => 'landowner']), false);
+        $response->assertSee(route('landowners.index'), false);
         $response->assertSee('02 — Buyers');
         $response->assertSee('I need an address.');
         $response->assertSee('Find your address');
