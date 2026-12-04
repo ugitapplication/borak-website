@@ -13,9 +13,10 @@
     Buyers panel falls back to the first published project's cover;
     with no published project it renders as a dark panel with no photo.
 
-    Links: Landowners goes to the Landowners page. Buyers goes to the
-    projects listing and Careers to the contact page TEMPORARILY — until
-    the Buyers and Careers pages land, when each becomes a one-line swap.
+    Links: all three doors are TEMPORARY until their pages land —
+    Landowners goes to the contact form (purpose=landowner), Buyers to
+    the projects listing, Careers to the contact page; each becomes a
+    one-line swap when its page lands.
 --}}
 @php
     use App\Enums\PublicationStatus;
@@ -42,7 +43,10 @@
             'label' => 'Landowners',
             'headline' => 'I own land.',
             'cta' => 'Partner with us',
-            'url' => route('landowners.index'),
+            // Temporary: the Landowners page does not exist yet — the
+            // door goes to the contact form with the landowner purpose
+            // preselected. Swap to the Landowners page route when it lands.
+            'url' => route('contact', ['purpose' => 'landowner']),
             'media' => $doorMedia('Doors — Landowners'),
             'fallback' => ['src' => asset('images/landowners-hero.jpg'), 'width' => 2400, 'height' => 1350],
         ],
