@@ -20,6 +20,7 @@ use App\Support\Blocks\Types\GalleryBlock;
 use App\Support\Blocks\Types\GroupBlock;
 use App\Support\Blocks\Types\HeadingBlock;
 use App\Support\Blocks\Types\HeroBlock;
+use App\Support\Blocks\Types\HeroEraBlock;
 use App\Support\Blocks\Types\IconBlock;
 use App\Support\Blocks\Types\ImageBlock;
 use App\Support\Blocks\Types\LeaderMessageBlock;
@@ -49,6 +50,7 @@ class BlockRegistryTest extends TestCase
 
         $expected = [
             'hero' => HeroBlock::class,
+            'hero-era' => HeroEraBlock::class,
             'rich_text' => RichTextBlock::class,
             'project_grid' => ProjectGridBlock::class,
             'statistics' => StatisticsBlock::class,
