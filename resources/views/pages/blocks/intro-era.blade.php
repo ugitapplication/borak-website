@@ -3,7 +3,7 @@
 
     The same company introduction as the legacy `company_intro` block —
     same admin fields, same verified copy — rendered in the ERA design
-    language: a cream band that rises with the arch dome straight after
+    language: a sky band that rises with the arch dome straight after
     the search strip, the tall main image with an optional smaller
     overlapping second image beside an eyebrow, a serif word-masked
     headline and two link calls to action.
@@ -63,7 +63,8 @@
     $truncateBody = (bool) ($config['truncate_body'] ?? false);
 @endphp
 
-<section class="intro-era bg-era-cream text-ink" data-arch data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
+<section id="intro-era-{{ $block->uuid }}" class="intro-era bg-era-sky text-ink" data-arch data-pinned-progress data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
+    <div class="intro-era__sticky">
     @if (filled($config['eyebrow'] ?? null))
         {{--
             Dome title (ERA, 2026-12-05): the CMS eyebrow, curved along
@@ -83,7 +84,7 @@
             <text><textPath href="#intro-dome-title-path-{{ $block->uuid }}" startOffset="50%" text-anchor="middle">{{ $config['eyebrow'] }}</textPath></text>
         </svg>
     @endif
-    <div class="site-container pt-36 pb-16 md:pb-24">
+    <div class="site-container pt-36 pb-40 md:pb-48">
         @if ($mainImage !== null)
             <div class="grid items-center gap-10 lg:grid-cols-[44%_48%] lg:justify-between">
                 <div>
@@ -112,7 +113,7 @@
 
                         @if ($hasSecondary)
                             <figure
-                                class="intro-media__overlap absolute -bottom-0 right-3 w-[40%] max-w-44 border-4 border-era-cream shadow-xl lg:-right-4 lg:w-[180px] lg:max-w-none"
+                                class="intro-media__overlap absolute -bottom-0 right-3 w-[40%] max-w-44 border-4 border-era-sky shadow-xl lg:-right-4 lg:w-[180px] lg:max-w-none"
                                 data-clip-reveal
                                 style="--clip-delay: 200ms; --enter-x: 32px; --enter-y: 18px"
                             >
@@ -160,16 +161,16 @@
                     @endif
 
                     @if ($hasPrimaryCta || $hasSecondaryCta)
-                        <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4" data-reveal style="--reveal-delay: 240ms">
+                        <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-4 md:gap-x-8" data-reveal style="--reveal-delay: 240ms">
                             @if ($hasPrimaryCta)
-                                <a href="{{ $config['primary_cta_url'] }}" class="link-line cta-arrow text-[15px] font-medium text-ink">
+                                <a href="{{ $config['primary_cta_url'] }}" class="link-line cta-arrow text-sm md:text-[15px] font-medium text-ink">
                                     {{ $config['primary_cta_label'] }}
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
                                 </a>
                             @endif
 
                             @if ($hasSecondaryCta)
-                                <a href="{{ $config['secondary_cta_url'] }}" class="link-line cta-arrow text-[15px] font-medium text-ink">
+                                <a href="{{ $config['secondary_cta_url'] }}" class="link-line cta-arrow text-sm md:text-[15px] font-medium text-ink">
                                     {{ $config['secondary_cta_label'] }}
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
                                 </a>
@@ -204,16 +205,16 @@
                 @endif
 
                 @if ($hasPrimaryCta || $hasSecondaryCta)
-                    <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4" data-reveal style="--reveal-delay: 240ms">
+                    <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-4 md:gap-x-8" data-reveal style="--reveal-delay: 240ms">
                         @if ($hasPrimaryCta)
-                            <a href="{{ $config['primary_cta_url'] }}" class="link-line cta-arrow text-[15px] font-medium text-ink">
+                            <a href="{{ $config['primary_cta_url'] }}" class="link-line cta-arrow text-sm md:text-[15px] font-medium text-ink">
                                 {{ $config['primary_cta_label'] }}
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
                             </a>
                         @endif
 
                         @if ($hasSecondaryCta)
-                            <a href="{{ $config['secondary_cta_url'] }}" class="link-line cta-arrow text-[15px] font-medium text-ink">
+                            <a href="{{ $config['secondary_cta_url'] }}" class="link-line cta-arrow text-sm md:text-[15px] font-medium text-ink">
                                 {{ $config['secondary_cta_label'] }}
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
                             </a>
@@ -223,4 +224,33 @@
             </div>
         @endif
     </div>
+    </div>
+
+    {{--
+        Pin spacer (ERA, 2026-12-05): the pin length. The section's
+        height is the sticky stage (the content) + this spacer, so the
+        pin driver in app.js travels 80vh while the stage is stuck.
+        Height 0 unless .intro-era--js engages (desktop, JS, motion
+        allowed) — without it there is no extra space at all.
+    --}}
+    <div class="intro-era__spacer" aria-hidden="true"></div>
+
+    <script>
+        (function () {
+            var section = document.getElementById('intro-era-{{ $block->uuid }}');
+            if (!section) { return; }
+
+            var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var desktop = window.matchMedia('(min-width: 1024px)').matches;
+
+            // Mobile and reduced motion: the intro stays a plain
+            // entry-driven section — the dome flattens as it arrives,
+            // the title fades, everything readable.
+            if (reducedMotion || !desktop) { return; }
+
+            // The pinned layout only applies with JS running: without
+            // it the intro stays stacked and readable.
+            section.classList.add('intro-era--js');
+        })();
+    </script>
 </section>

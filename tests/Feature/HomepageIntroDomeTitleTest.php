@@ -73,6 +73,23 @@ class HomepageIntroDomeTitleTest extends TestCase
         $this->assertStringContainsString('role="search"', $html);
     }
 
+    public function test_homepage_renders_the_pin_stage_and_spacer(): void
+    {
+        $this->createHomepageWithIntro('Curved dome eyebrow');
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        // The sticky stage wraps the dome title + copy; the spacer is
+        // the pin length (80vh once .intro-era--js engages on desktop).
+        // The --js class itself is added by the blade's script at
+        // runtime, so it is not in the server HTML. The pin driver
+        // must be on the intro section itself, not just somewhere on
+        // the page (the hero already carries it).
+        $this->assertStringContainsString('intro-era__sticky', $html);
+        $this->assertStringContainsString('intro-era__spacer', $html);
+        $this->assertMatchesRegularExpression('/<section[^>]*intro-era[^>]*data-pinned-progress/', $html);
+    }
+
     public function test_dome_title_blade_css_and_js_markers(): void
     {
         $blade = (string) file_get_contents(base_path('resources/views/pages/blocks/intro-era.blade.php'));
@@ -80,6 +97,18 @@ class HomepageIntroDomeTitleTest extends TestCase
         $this->assertStringContainsString('data-dome-title', $blade);
         $this->assertStringContainsString('textPath', $blade);
         $this->assertStringContainsString("config['eyebrow']", $blade);
+
+        // Pin (ERA cover, 2026-12-05): the section carries the pin
+        // driver, the content sits in a sticky stage, the spacer is
+        // the pin length, and the --js class is gated to desktop
+        // with motion allowed — mobile and reduced motion stay
+        // entry-driven.
+        $this->assertStringContainsString('data-pinned-progress', $blade);
+        $this->assertStringContainsString('intro-era__sticky', $blade);
+        $this->assertStringContainsString('intro-era__spacer', $blade);
+        $this->assertStringContainsString('intro-era--js', $blade);
+        $this->assertStringContainsString('(min-width: 1024px)', $blade);
+        $this->assertStringContainsString('prefers-reduced-motion', $blade);
 
         $searchBlade = (string) file_get_contents(base_path('resources/views/pages/blocks/property-search.blade.php'));
 
@@ -91,10 +120,39 @@ class HomepageIntroDomeTitleTest extends TestCase
         $this->assertStringContainsString('.intro-dome-title', $css);
         $this->assertStringNotContainsString('.hero-era-arch', $css);
 
+        // Mobile title since 2026-12-05: the curved title shows on
+        // mobile too, at a smaller size so its arc stays shallow
+        // enough to clear the content (never display: none again).
+        $this->assertStringContainsString('clamp(1.75rem, 7vw, 2.5rem)', $css);
+        $this->assertStringNotContainsString('.intro-dome-title {'."\n        display: none;", $css);
+
+        // Later exit on mobile since 2026-12-05: the title holds full
+        // opacity until the dome is nearly flat (arch 0.15), then
+        // fades quickly, instead of starting to fade halfway up.
+        $this->assertStringContainsString('--dome-o: clamp(0, calc(var(--arch, 0) / 0.15), 1);', $css);
+
+        // Title exit: full opacity until the dome is mostly flat
+        // (arch 0.35), then a quick fade with a small rise.
+        $this->assertStringContainsString('--dome-o', $css);
+        $this->assertStringContainsString('/ 0.35', $css);
+
+        // Pin rules: sticky stage + 80vh spacer, desktop only.
+        $this->assertStringContainsString('.intro-era--js', $css);
+        $this->assertStringContainsString('.intro-era__sticky', $css);
+        $this->assertStringContainsString('height: 80vh', $css);
+
         $js = (string) file_get_contents(base_path('resources/js/app.js'));
 
         $this->assertStringContainsString('updateDomeTitle', $js);
         $this->assertStringContainsString('data-dome-title', $js);
+
+        // Arch driver engagement (mobile dome-freeze fix, 2026-12-05):
+        // the pin driver applies only when the pin layout is engaged
+        // (a `--js` class); without it the section must use the entry
+        // driver, or the dome stays frozen full through the whole
+        // entry on mobile.
+        $this->assertStringContainsString("endsWith('--js')", $js);
+        $this->assertStringContainsString('pinEngaged', $js);
     }
 
     private function createHomepageWithIntro(?string $eyebrow): Page

@@ -860,47 +860,6 @@ html.js [data-reveal].is-visible .timeline-dot {
 }
 
 /*
- * Intro dome title (ERA, 2026-12-05): the CMS eyebrow curved along
- * the intro dome's top edge — the live ERA site's "THREE REASONS TO
- * CHOOSE ERA" on its Benefits dome. The SVG sits over the dome zone
- * (top 0, height set by JS to the dome depth + text offset); the arc
- * path is drawn by JS (app.js arch updater) from the same --arch
- * that flattens the dome, so the title rides the dome while it
- * arrives. Opacity follows --arch: full while the dome is curved,
- * fading to 0 as the dome flattens. The title never straightens —
- * verified on the ERA recording, the curved title stays curved and
- * hands over to the section content; here the plain eyebrow in the
- * copy takes over. Without JS --arch is 0, so the title is hidden
- * and only the plain eyebrow shows. Hidden on mobile: the 120px
- * dome is too shallow for a readable curved title — the plain
- * eyebrow carries it there.
- */
-.page--home .intro-dome-title {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 0;
-    overflow: visible;
-    pointer-events: none;
-    opacity: var(--arch, 0);
-}
-
-.page--home .intro-dome-title text {
-    font-family: var(--font-serif);
-    font-size: clamp(2.5rem, 5vw, 4.75rem);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    fill: currentColor;
-}
-
-@media (max-width: 768px) {
-    .page--home .intro-dome-title {
-        display: none;
-    }
-}
-
-/*
  * Reduced motion lives OUTSIDE any cascade layer, at the end of the
  * file: unlayered rules beat layered ones, so an override nested in
  * @layer base would lose to the unlayered reveal rules above and
@@ -1173,6 +1132,89 @@ html.js [data-reveal].is-visible .timeline-dot {
     .page--home [data-arch] {
         border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
         border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
+    }
+}
+
+/*
+ * Intro dome title (ERA, 2026-12-05): the CMS eyebrow curved along
+ * the intro dome's top edge — the live ERA site's "THREE REASONS TO
+ * CHOOSE ERA" on its Benefits dome. The SVG sits over the dome zone
+ * (top 0, height set by JS to the dome depth + text offset); the arc
+ * path is drawn by JS (app.js arch updater) from the same --arch
+ * that flattens the dome, so the title rides the dome while it
+ * arrives. The exit is a handoff, not a dissolve: full opacity until
+ * the dome is mostly flat (arch 0.35), then a quick fade with a
+ * small rise, while the plain eyebrow in the copy takes over. The
+ * title never straightens — verified on the ERA recording, the curved
+ * title stays curved and hands over to the section content. Without
+ * JS --arch is 0, so the title is hidden and only the plain eyebrow
+ * shows. Shown on mobile since 2026-12-05 at a smaller size (the
+ * clamp below) so the arc stays shallow enough to clear the content
+ * — the 40px desktop floor would droop ~120px into it.
+ */
+.page--home .intro-dome-title {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+    --dome-o: clamp(0, calc(var(--arch, 0) / 0.35), 1);
+    opacity: var(--dome-o);
+    transform: translateY(calc((1 - var(--dome-o)) * -20px));
+    will-change: transform, opacity;
+}
+
+.page--home .intro-dome-title text {
+    font-family: var(--font-serif);
+    font-size: clamp(2.5rem, 5vw, 4.75rem);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    fill: currentColor;
+}
+
+@media (max-width: 768px) {
+    /* Later exit on mobile (2026-12-05): the title holds full
+     * opacity until the dome is nearly flat (arch 0.15, not 0.35),
+     * then fades quickly — it stays through most of the arrival
+     * instead of vanishing halfway up. It still cannot outlive the
+     * dome: its curve follows the dome's radius, so a later exit
+     * than this would show it straightening. */
+    .page--home .intro-dome-title {
+        --dome-o: clamp(0, calc(var(--arch, 0) / 0.15), 1);
+    }
+
+    .page--home .intro-dome-title text {
+        font-size: clamp(1.75rem, 7vw, 2.5rem);
+    }
+}
+
+/*
+ * Intro pin (ERA, 2026-12-05): the cover ERA's Benefits dome does —
+ * the intro sticks at the top while you scroll, so its dome rises
+ * and COVERS the search strip and the hero's tail instead of merely
+ * following them, the curved title riding at full opacity through
+ * the cover; then the dome flattens over the first 30% of the pin
+ * (the app.js pinned driver) and the title exits. The pinned layout
+ * only applies on desktop (min-width: 1024px) WITH JS (a --js class
+ * the blade's script adds), following the Reasons pattern. Without
+ * JS, on mobile/tablet, or under reduced motion, the intro stays a
+ * plain entry-driven section — the dome flattens as it arrives, the
+ * title fades, everything readable. Pin length 80vh: the section's
+ * height is the sticky stage (the content) + the spacer, so the pin
+ * driver travels 80vh while the stage is stuck — long enough for a
+ * slow flatten, short enough that the dwell after it reads as a
+ * pause to read the intro, not dead scroll.
+ */
+@media (min-width: 1024px) {
+    .intro-era--js .intro-era__sticky {
+        position: sticky;
+        top: 0;
+    }
+
+    .intro-era--js .intro-era__spacer {
+        height: 80vh;
     }
 }
 

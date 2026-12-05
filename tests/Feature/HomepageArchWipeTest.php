@@ -67,11 +67,13 @@ class HomepageArchWipeTest extends TestCase
         $this->assertStringNotContainsString('era-arch', $architecture);
 
         // Doors keeps its kicker clear of the deeper dome; the search
-        // strip keeps bottom room so Featured's overlap never covers
-        // the form.
+        // strip keeps bottom room so the intro dome's overlap never
+        // covers the form — pb-40 since 2026-12-05 (160px minus the
+        // 120px overlap = 40px of navy below the pill, matching the
+        // 40px above it).
         $doors = (string) file_get_contents(base_path('resources/views/pages/blocks/doors.blade.php'));
         $this->assertStringContainsString('pt-36', $doors);
         $search = (string) file_get_contents(base_path('resources/views/pages/blocks/property-search.blade.php'));
-        $this->assertStringContainsString('pb-32', $search);
+        $this->assertStringContainsString('pb-40', $search);
     }
 }
