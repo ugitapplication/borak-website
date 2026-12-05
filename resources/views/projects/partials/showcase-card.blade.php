@@ -1,13 +1,21 @@
 {{--
-    Showcase card — the homepage featured-projects card.
+    Showcase card — the homepage featured-projects card (reference
+    grid, 2026-12-05).
 
-    Portrait, photograph-led, in the manner of the benchmark developers
-    (Concord, Navana): the image fills the card, the category rides on a
-    small glass tag at the image's top-right corner, and the name,
-    location and status sit below it — the status always visible, since
-    touch screens have no hover. On hover-capable screens a panel rises
-    over the foot of the photograph with the remaining facts (land,
-    units, handover); touch users tap through to the project page.
+    Exactly the template's project grid card (ProjectsPage.tsx +
+    index.css, read 2026-12-05): a big landscape photograph at
+    aspect 4/3, then below it the editorial line — the address in
+    small caps on the left (11px, regular, 0.6 opacity), the
+    construction status as an outlined pill on the right (9px bold,
+    28px high) — then the uppercase serif name at
+    clamp(28px, 2.4vw, 40px) in the display font, a 13px
+    description, and a visible "View project" link (11px bold).
+    Availability (For sale / For rent) is a second, blue-outlined
+    pill next to the status — static and quiet, never an animated
+    banner on the photograph. No category tag on the image, no
+    hover panel: the reference card is a statement, not a tool.
+    A description that only repeats the project name is hidden —
+    it reads as a mistake, not a description.
 --}}
 @php
     $coverMedia = $project->coverReference?->media;
@@ -18,26 +26,25 @@
     $showExcerpt = $showExcerpt ?? false;
     $summary = $showExcerpt && filled($project->short_description) ? \Illuminate\Support\Str::limit(trim(strip_tags($project->short_description)), 110) : null;
 
-    $facts = array_filter([
-        $project->land_area_value !== null && $project->land_area_unit !== null
-            ? trim((string) $project->land_area_value).' '.$project->land_area_unit->label()
-            : null,
-        $project->total_units !== null ? $project->total_units.' units' : null,
-        $project->expected_completion_at ? 'Handover '.$project->expected_completion_at->format('M Y') : null,
-    ], fn ($value) => filled($value));
+    if ($summary !== null) {
+        $normalised = fn (string $value): string => \Illuminate\Support\Str::lower((string) preg_replace('/[^a-z0-9]+/i', '', $value));
+        $summary = $normalised($summary) === $normalised($project->name) ? null : $summary;
+    }
 
-    $statusDot = match ($project->project_status) {
-        \App\Enums\ProjectStatus::Ongoing => 'bg-brand-500',
-        \App\Enums\ProjectStatus::Upcoming => 'bg-amber-500',
-        \App\Enums\ProjectStatus::Completed => 'bg-emerald-600',
-        default => 'bg-muted',
+    // Availability is two independent toggles (a project can be for
+    // sale and for rent at once); both on renders one combined pill.
+    $availabilityLabel = match (true) {
+        $project->is_for_sale && $project->is_for_rent => 'For sale & rent',
+        $project->is_for_sale => 'For sale',
+        $project->is_for_rent => 'For rent',
+        default => null,
     };
 @endphp
 
 <article class="group relative">
     <a
         href="{{ $project->publicUrl() }}"
-        class="relative block aspect-[3/4] overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+        class="relative block aspect-[4/3] overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
         tabindex="-1"
         aria-hidden="true"
     >
@@ -45,43 +52,29 @@
             <x-ui.image
                 :media="$coverMedia"
                 alt=""
-                sizes="(max-width: 640px) 78vw, (max-width: 1024px) 46vw, 32vw"
-                class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                sizes="(max-width: 768px) 100vw, 50vw"
+                class="h-full w-full object-cover transition-transform duration-[1600ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
             />
         @else
             <span class="flex h-full items-center justify-center px-6 text-center text-sm font-semibold tracking-[0.22em] text-muted uppercase">
                 {{ app(\App\Support\Settings\SettingsService::class)->companyName() }}
             </span>
         @endif
-
-        @if ($project->category)
-            {{-- Category tag: the company-intro label treatment (white chip,
-                 ink letterspaced type, blue rule) turned vertical and hung
-                 from the top-right of the photograph. --}}
-            <span class="absolute top-0 right-0 z-[2] border-b-2 border-brand-500 bg-surface/70 px-1.5 py-2.5 shadow-sm backdrop-blur-md" aria-hidden="true">
-                <span class="block text-[10px] font-semibold tracking-[0.25em] text-ink uppercase [writing-mode:vertical-rl]">
-                    {{ $project->category->name }}
-                </span>
-            </span>
-        @endif
-
-        <span class="absolute inset-x-0 bottom-0 hidden translate-y-full bg-surface-dark/90 text-on-dark backdrop-blur-sm transition-transform duration-500 ease-out group-hover:translate-y-0 md:block">
-            <span class="block px-5 py-4">
-                @if ($facts !== [])
-                    <span class="block text-[13px] leading-relaxed text-on-dark-muted">{{ implode(' · ', $facts) }}</span>
-                @endif
-                @if ($summary)
-                    <span class="mt-1.5 block text-[13px] leading-relaxed text-on-dark-muted">{{ $summary }}</span>
-                @endif
-                <span class="mt-2.5 flex items-center gap-2 text-[13px] font-semibold text-brand-300">
-                    View project
-                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15m0 0-6-6m6 6-6 6"/></svg>
-                </span>
-            </span>
-        </span>
     </a>
 
-    <h3 class="mt-4 font-serif text-[1.45rem] leading-snug text-ink">
+    <div class="mt-5 mb-2 flex items-start justify-between gap-4">
+        @if ($location !== '')
+            <p class="text-[11px] leading-[1.455] font-normal tracking-[0.048em] text-ink uppercase opacity-60">{{ $location }}</p>
+        @endif
+        <p class="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+            <span class="inline-flex h-7 items-center rounded-full border border-line px-3.5 text-[9px] font-bold tracking-[0.16em] text-ink uppercase">{{ $project->project_status->label() }}</span>
+            @if ($availabilityLabel !== null)
+                <span class="inline-flex h-7 items-center rounded-full border border-brand-500 px-3.5 text-[9px] font-bold tracking-[0.16em] text-brand-600 uppercase">{{ $availabilityLabel }}</span>
+            @endif
+        </p>
+    </div>
+
+    <h3 class="mt-[6px] mb-2 font-display text-[clamp(28px,2.4vw,40px)] leading-none tracking-[-0.02em] text-ink uppercase">
         <a
             href="{{ $project->publicUrl() }}"
             class="transition-colors after:absolute after:inset-0 group-hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
@@ -90,15 +83,12 @@
         </a>
     </h3>
 
-    @if ($location !== '')
-        <p class="mt-1 flex items-center gap-1.5 text-sm text-muted">
-            <svg class="h-4 w-4 shrink-0 text-brand-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/></svg>
-            {{ $location }}
-        </p>
+    @if ($summary)
+        <p class="text-[13px] leading-[1.6] tracking-[-0.024em] text-ink opacity-[0.72]">{{ $summary }}</p>
     @endif
 
-    <p class="mt-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.18em] text-ink-soft uppercase">
-        <span class="h-1.5 w-1.5 rounded-full {{ $statusDot }}" aria-hidden="true"></span>
-        {{ $project->project_status->label() }}
-    </p>
+    <a href="{{ $project->publicUrl() }}" class="mt-[18px] inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.048em] text-accent uppercase opacity-70 transition-opacity duration-[400ms] group-hover:opacity-100">
+        View project
+        <svg class="h-3.5 w-3.5 transition-transform duration-[600ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15m0 0-6-6m6 6-6 6"/></svg>
+    </a>
 </article>

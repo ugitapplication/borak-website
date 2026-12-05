@@ -107,7 +107,7 @@ class ProjectGridFeaturedTest extends TestCase
             ->assertDontSeeText('Signature developments');
     }
 
-    public function test_featured_section_renders_a_single_row_showcase_slider(): void
+    public function test_featured_section_renders_a_two_column_reference_grid(): void
     {
         Project::factory()->published()->create([
             'name' => 'Benchmark Tower',
@@ -126,21 +126,27 @@ class ProjectGridFeaturedTest extends TestCase
 
         $response = $this->get(route('pages.show', $page->slug))->assertOk();
 
-        // Single-row carousel of portrait showcase cards — a clipped
-        // viewport with a sliding track, not a scrollable strip, no grid,
-        // no dark mosaic. The hover panel carries the basic facts.
-        $response->assertSee('featured-viewport', false);
-        $response->assertSee('transition-transform', false);
-        $response->assertDontSee('snap-mandatory', false);
-        $response->assertDontSee('overflow-x-auto', false);
-        $response->assertSee('aspect-[3/4]', false);
-        $response->assertDontSee('lg:grid-cols-3', false);
-        $response->assertDontSee('col-span-7', false);
+        // The reference grid (2026-12-05): big landscape cards in a
+        // two-column grid — no carousel viewport, no sliding track,
+        // no arrows, no vertical category tag, no hover panel. The
+        // facts live on the project page, not on the card. The card
+        // measures are the template's own: image 4/3, name
+        // clamp(28px, 2.4vw, 40px), status pill 9px bold.
+        $response->assertSee('md:grid-cols-2', false);
+        $response->assertSee('aspect-[4/3]', false);
+        $response->assertDontSee('aspect-[3/2]', false);
+        $response->assertDontSee('featured-viewport', false);
+        $response->assertDontSee('featured-track', false);
+        $response->assertDontSee('data-showcase-prev', false);
+        $response->assertDontSee('data-showcase-next', false);
+        $response->assertDontSee('aspect-[3/4]', false);
+        $response->assertDontSee('[writing-mode:vertical-rl]', false);
+        $response->assertDontSee('bg-surface-dark/90', false);
+        $response->assertDontSeeText('12.50 Katha');
+        $response->assertDontSeeText('24 units');
+        $response->assertDontSeeText('Handover Dec 2027');
         $response->assertSeeText('Benchmark Tower');
         $response->assertSeeText('Ongoing');
-        $response->assertSeeText('12.50 Katha');
-        $response->assertSeeText('24 units');
-        $response->assertSeeText('Handover Dec 2027');
     }
 
     public function test_featured_source_does_not_require_project_ids(): void

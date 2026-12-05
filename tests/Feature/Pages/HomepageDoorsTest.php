@@ -41,7 +41,10 @@ class HomepageDoorsTest extends TestCase
 
         $content = (string) $this->get('/')->assertOk()->getContent();
 
-        $featured = strpos($content, 'Signature developments');
+        // The Featured heading renders one word per line since the
+        // ERA restyle (2026-12-05), so the contiguous heading never
+        // appears in the markup — the first word is the marker.
+        $featured = strpos($content, 'Signature');
         $architecture = strpos($content, 'ARCHITECTURE');
         $doors = strpos($content, 'id="doors"');
         $notice = strpos($content, 'Doors placement notice marker.');

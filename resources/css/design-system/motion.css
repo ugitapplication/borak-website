@@ -1191,6 +1191,83 @@ html.js [data-reveal].is-visible .timeline-dot {
 }
 
 /*
+ * Featured — ERA restyle (2026-12-05): the template's "Landmarks of
+ * Dhaka" header. The title is a huge stacked serif, one word per
+ * line; the "View all projects" pill carries the template's fill —
+ * a dome-shaped layer rises from below on hover (and keyboard
+ * focus), flattens as it floods the pill, while the label flips to
+ * the cream and rolls to its second line. Under reduced motion the
+ * global rule above makes the fill snap instead of gliding.
+ */
+.page--home .featured-era__title {
+    font-family: var(--font-display);
+    font-size: clamp(3.25rem, 8.5vw, 8rem);
+    font-weight: 400;
+    line-height: 0.95;
+    text-transform: uppercase;
+}
+
+.page--home .featured-era__view-all {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid var(--color-ink);
+    overflow: hidden;
+    color: var(--color-ink);
+    text-decoration: none;
+}
+
+.page--home .featured-era__view-all-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-ink);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.page--home .featured-era__view-all:hover .featured-era__view-all-fill,
+.page--home .featured-era__view-all:focus-visible .featured-era__view-all-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.page--home .featured-era__view-all-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.page--home .featured-era__view-all-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.page--home .featured-era__view-all:hover .featured-era__view-all-label,
+.page--home .featured-era__view-all:focus-visible .featured-era__view-all-label {
+    color: var(--color-era-cream);
+}
+
+.page--home .featured-era__view-all:hover .featured-era__view-all-label > span,
+.page--home .featured-era__view-all:focus-visible .featured-era__view-all-label > span {
+    transform: translateY(-100%);
+}
+
+/*
  * Intro pin (ERA, 2026-12-05): the cover ERA's Benefits dome does —
  * the intro sticks at the top while you scroll, so its dome rises
  * and COVERS the search strip and the hero's tail instead of merely

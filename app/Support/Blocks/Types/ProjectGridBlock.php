@@ -13,11 +13,14 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Project Grid — the Featured Projects section. Renders published projects
- * as a dark mosaic gallery with status filtering. Project data itself is
- * never copied into the block; the block stores only display options and,
- * in manual source mode, the chosen project IDs. Unpublished or deleted
- * projects drop out at query time.
+ * Project Grid — the Featured Projects section (ERA restyle,
+ * 2026-12-05: the template's "Landmarks of Dhaka" header — a huge
+ * stacked serif title, a "View all projects" pill with a rising
+ * fill on hover — over portrait, photograph-led cards in a
+ * carousel). Project data itself is never copied into the block;
+ * the block stores only display options and, in manual source
+ * mode, the chosen project IDs. Unpublished or deleted projects
+ * drop out at query time.
  *
  * Source modes:
  *   - manual: the author hand-picks projects (project_ids, config order).
@@ -31,15 +34,6 @@ final class ProjectGridBlock extends Block
     public const SOURCE_MANUAL = 'manual';
 
     public const SOURCE_FEATURED = 'featured';
-
-    /**
-     * The category filter chips on the homepage Featured section (ERA
-     * port, Phase 3). The three slugs are the plan's scope decision;
-     * the chip labels and slugs themselves always resolve from the
-     * ProjectCategory rows in the CMS — a category that does not
-     * exist renders no chip. Never hard-code a category name here.
-     */
-    public const FILTER_CATEGORY_SLUGS = ['residential', 'commercial', 'hospitality'];
 
     public function type(): string
     {
