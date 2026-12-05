@@ -46,6 +46,16 @@ use Illuminate\Support\Collection;
  * quote intro is a short pointer while the intro is the full company
  * introduction. Retiring them is a Phase 5 call, once the full
  * section map lands.
+ *
+ * ERA port (Phase 4, 2026-12-05): the Dream sections land in plan
+ * order — location, master plan, amenities, interior, architecture —
+ * directly after the quote. The Project Map is merged into Location:
+ * the location section renders the published projects that carry
+ * coordinates as its final panel, and a standalone `project_map`
+ * block is now only a fallback — it renders the map alone as the
+ * Location section when no `location` block exists, and stays
+ * dormant otherwise (it is still a section type, so it never
+ * renders as an appendage).
  */
 final class HomepageSections
 {
@@ -59,11 +69,15 @@ final class HomepageSections
         ['key' => 'reasons', 'type' => 'reasons', 'label' => 'Three reasons'],
         ['key' => 'trust', 'type' => 'trust', 'label' => 'Trust & leadership'],
         ['key' => 'quote', 'type' => 'quote-era', 'label' => 'Quote & Who We Are'],
+        ['key' => 'location', 'type' => 'location', 'types' => ['location', 'project_map'], 'label' => 'Location'],
+        ['key' => 'masterplan', 'type' => 'masterplan', 'label' => 'Master Plan'],
+        ['key' => 'amenities', 'type' => 'amenities', 'label' => 'Amenities'],
+        ['key' => 'interior', 'type' => 'interior', 'label' => 'Interior'],
+        ['key' => 'architecture', 'type' => 'architecture', 'label' => 'Architecture'],
         ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
         ['key' => 'intro', 'type' => 'company_intro', 'types' => ['company_intro', 'editorial'], 'label' => 'Company introduction'],
         ['key' => 'history', 'type' => 'timeline', 'label' => 'Company history'],
         ['key' => 'what_we_do', 'type' => 'feature_list', 'label' => 'What the company does'],
-        ['key' => 'project_map', 'type' => 'project_map', 'label' => 'Project locations'],
         ['key' => 'doors', 'type' => 'doors', 'label' => 'Three doors'],
         ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
         ['key' => 'contact', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Contact'],

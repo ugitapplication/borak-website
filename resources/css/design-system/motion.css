@@ -1683,3 +1683,861 @@ html.js [data-reveal].is-visible .timeline-dot {
         transition: none;
     }
 }
+
+/*
+ * ERA Dream sections (Phase 4): Location, Master Plan, Amenities,
+ * Interior, Architecture.
+ *
+ * Shared rule, following the Reasons pattern: the pinned/scrolling
+ * layouts only engage on desktop (min-width: 1024px) WITH JS
+ * running (a `--js` class the section's own script adds). The
+ * default layout is stacked and fully readable; reduced motion
+ * never sees a pin at all. All motion is transform/opacity.
+ */
+
+/* ---------- Location: horizontal scroll ---------- */
+
+.location-era__area {
+    position: relative;
+}
+
+.location-era__sticky {
+    position: static;
+}
+
+.location-era__track {
+    display: flex;
+    flex-direction: column;
+    will-change: transform;
+}
+
+.location-era__panel {
+    width: 100%;
+    padding: 5rem clamp(1.25rem, 4vw, 4rem);
+}
+
+.location-era__panel--concept {
+    text-align: center;
+}
+
+.location-era__lead {
+    max-width: 880px;
+    margin: 0 auto;
+}
+
+.location-era__panel--intro {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 20px;
+    align-items: center;
+}
+
+.location-era__intro-cap,
+.location-era__intro-title,
+.location-era__intro-img,
+.location-era__intro-desc {
+    grid-column: 1 / -1;
+}
+
+.location-era__intro-title h2 {
+    font-size: clamp(3rem, 8vw, 7rem);
+    line-height: 0.86;
+}
+
+.location-era__intro-img {
+    aspect-ratio: 16 / 10;
+    max-height: 30vh;
+}
+
+.location-era__intro-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Stacked layout: the wide SVG becomes a numbered list — the
+   drawing is desktop-only, but the places stay readable. */
+.location-era__path {
+    display: none;
+}
+
+.location-era__path-list {
+    list-style: none;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0;
+}
+
+.location-era__path-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.location-era__path-num {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--color-era-navy);
+}
+
+.location-era__path-name {
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    color: var(--color-era-navy);
+}
+
+.location-era__path-sub {
+    font-size: 0.75rem;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    color: rgba(23, 35, 59, 0.6);
+}
+
+.location-era__panel--projects ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+@media (min-width: 1024px) {
+    .location-era--js .location-era__area {
+        height: 420vh;
+    }
+
+    .location-era--js .location-era__sticky {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+        overflow: hidden;
+    }
+
+    .location-era--js .location-era__track {
+        flex-direction: row;
+        height: 100%;
+        width: max-content;
+    }
+
+    .location-era--js .location-era__panel {
+        flex: none;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        padding: 96px clamp(1.25rem, 4vw, 4rem) 56px;
+    }
+
+    .location-era--js .location-era__panel--concept {
+        width: 100vw;
+        justify-content: center;
+    }
+
+    .location-era--js .location-era__panel--intro {
+        width: 150vw;
+        display: grid;
+        align-items: center;
+    }
+
+    .location-era--js .location-era__intro-cap {
+        grid-column: 1 / span 2;
+        align-self: start;
+        padding-top: 12px;
+    }
+
+    .location-era--js .location-era__intro-title {
+        grid-column: 3 / span 5;
+    }
+
+    .location-era--js .location-era__intro-img {
+        grid-column: 8 / span 5;
+        aspect-ratio: 4 / 5;
+        max-height: 68vh;
+    }
+
+    .location-era--js .location-era__intro-desc {
+        grid-column: 3 / span 4;
+        align-self: end;
+    }
+
+    .location-era--js .location-era__panel--path {
+        width: 230vw;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+    }
+
+    .location-era--js .location-era__path {
+        display: block;
+        width: 100%;
+        height: 62vh;
+        margin-top: 24px;
+    }
+
+    .location-era--js .location-era__path svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .location-era--js .location-era__path-list {
+        display: none;
+    }
+
+    .location-era--js .location-era__panel--projects {
+        width: 100vw;
+    }
+
+    .location-era--js .location-era__panel--projects > div {
+        width: 100%;
+        max-width: 880px;
+    }
+}
+
+.location-era__path-label {
+    font-family: var(--font-era-sans);
+    font-weight: 700;
+    font-stretch: 125%;
+    font-size: 11px;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    fill: var(--color-era-navy);
+}
+
+.location-era__path-label.is-muted {
+    font-weight: 400;
+    fill: rgba(23, 35, 59, 0.6);
+}
+
+.location-era__path-num {
+    font-family: var(--font-display);
+    font-size: 15px;
+    fill: var(--color-era-navy);
+}
+
+/* ---------- Master Plan: draggable aerial ---------- */
+
+.masterplan-era {
+    position: relative;
+}
+
+.masterplan-era__clouds {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 62%;
+    pointer-events: none;
+    z-index: 2;
+    overflow: hidden;
+}
+
+.masterplan-era__marquee {
+    position: absolute;
+    left: 0;
+    display: flex;
+    width: max-content;
+    animation: masterplan-marquee 90s linear infinite;
+}
+
+.masterplan-era__marquee--2 {
+    top: 22%;
+    animation-duration: 130s;
+    animation-direction: reverse;
+}
+
+.masterplan-era__marquee--3 {
+    top: 44%;
+    animation-duration: 170s;
+}
+
+.masterplan-era__marquee-list {
+    display: flex;
+    flex: none;
+}
+
+.masterplan-era__marquee-list svg {
+    display: block;
+    width: 100vw;
+    height: 34vh;
+}
+
+.masterplan-era__marquee--2 .masterplan-era__marquee-list svg {
+    height: 28vh;
+}
+
+.masterplan-era__marquee--3 .masterplan-era__marquee-list svg {
+    height: 22vh;
+}
+
+@keyframes masterplan-marquee {
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+.masterplan-era__desc {
+    position: relative;
+    z-index: 3;
+    padding-top: 200px;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+    pointer-events: none;
+}
+
+.masterplan-era__desc-c {
+    grid-column: 1 / span 3;
+    display: flex;
+    gap: 20px;
+    height: 190px;
+}
+
+.masterplan-era__drag {
+    position: relative;
+    z-index: 1;
+    margin-top: -120px;
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
+}
+
+.masterplan-era__drag.is-dragging {
+    cursor: grabbing;
+}
+
+.masterplan-era__drag img {
+    width: 170vw;
+    max-width: none;
+    height: 86vh;
+    object-fit: cover;
+    will-change: transform;
+}
+
+.masterplan-era__hint {
+    position: absolute;
+    left: clamp(1.25rem, 4vw, 4rem);
+    bottom: 40px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+@media (max-width: 1023px) {
+    .masterplan-era__desc {
+        padding-top: 132px;
+    }
+
+    .masterplan-era__desc-c {
+        grid-column: 1 / -1;
+        height: 150px;
+    }
+
+    .masterplan-era__drag img {
+        width: 260vw;
+        height: 78vh;
+    }
+}
+
+/* ---------- Amenities: pinned tabs ---------- */
+
+/* Default: five stacked cards, fully visible. The tabs, the
+   highlight bar, the scrim and the book link are desktop-pin
+   chrome — hidden until the --js pinned layout engages. */
+.amenities-era__sticky {
+    position: static;
+}
+
+.amenities-era__card {
+    display: block;
+}
+
+.amenities-era__card-media {
+    height: 40vh;
+}
+
+.amenities-era__card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.amenities-era__text {
+    padding: 1.5rem clamp(1.25rem, 4vw, 4rem) 3rem;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 12px;
+}
+
+.amenities-era__title {
+    grid-column: 1 / -1;
+}
+
+.amenities-era__desc {
+    grid-column: 1 / -1;
+    position: relative;
+    padding-left: 28px;
+    line-height: 1.6;
+    color: var(--color-on-dark-muted);
+}
+
+.amenities-era__desc::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 2px;
+    height: 64px;
+    background: var(--color-era-sky);
+}
+
+.amenities-era__scrim,
+.amenities-era__chrome {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .amenities-era--js .amenities-era__area {
+        height: calc((var(--amenities-count, 5) + 1) * 100vh);
+    }
+
+    .amenities-era--js .amenities-era__sticky {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+        overflow: hidden;
+    }
+
+    .amenities-era--js .amenities-era__card {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+            opacity 1s var(--ease-era),
+            visibility 1s var(--ease-era);
+    }
+
+    .amenities-era--js .amenities-era__card.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .amenities-era--js .amenities-era__card-media {
+        position: absolute;
+        inset: 0;
+        height: auto;
+    }
+
+    .amenities-era--js .amenities-era__card-media img {
+        transform: scale(1.08);
+        transition: transform 1.8s var(--ease-era);
+    }
+
+    .amenities-era--js .amenities-era__card.is-active .amenities-era__card-media img {
+        transform: scale(1);
+    }
+
+    .amenities-era--js .amenities-era__text {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 170px;
+        z-index: 2;
+        padding: 0 clamp(1.25rem, 4vw, 4rem);
+        align-items: end;
+        min-height: 150px;
+    }
+
+    .amenities-era--js .amenities-era__title {
+        grid-column: 1 / span 3;
+    }
+
+    .amenities-era--js .amenities-era__desc {
+        grid-column: 5 / span 6;
+        color: #fff;
+    }
+
+    .amenities-era--js .amenities-era__scrim {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(
+            to bottom,
+            rgba(23, 35, 59, 0.25),
+            transparent 30%,
+            transparent 55%,
+            rgba(23, 35, 59, 0.55)
+        );
+        pointer-events: none;
+    }
+
+    .amenities-era--js .amenities-era__chrome {
+        display: flex;
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 56px;
+        z-index: 3;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+        padding: 0 clamp(1.25rem, 4vw, 4rem);
+    }
+
+    .amenities-era__tabs {
+        position: relative;
+        display: flex;
+        gap: 48px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .amenities-era__tab {
+        position: relative;
+        color: #fff;
+        opacity: 0.45;
+        transition: opacity 0.5s var(--ease-era);
+        text-align: left;
+        font-family: var(--font-display);
+        font-size: 1.125rem;
+        line-height: 1.3;
+        cursor: pointer;
+        background: none;
+        border: 0;
+        padding: 0;
+    }
+
+    .amenities-era__tab.is-active {
+        opacity: 1;
+    }
+
+    .amenities-era__hilight {
+        position: absolute;
+        top: -1px;
+        left: 0;
+        height: 2px;
+        background: #fff;
+        transition:
+            transform 0.8s var(--ease-era),
+            width 0.8s var(--ease-era);
+    }
+}
+
+.amenities-era__book,
+.architecture-era__book {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0.875rem 1.5rem;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        background-color 0.3s var(--ease-era),
+        color 0.3s var(--ease-era),
+        border-color 0.3s var(--ease-era);
+}
+
+.amenities-era__book:hover,
+.architecture-era__book:hover {
+    background: #fff;
+    border-color: #fff;
+    color: var(--color-era-navy);
+}
+
+/* ---------- Interior: parallax pair + drag gallery ---------- */
+
+.interior-era {
+    padding-top: 272px;
+    padding-bottom: 160px;
+}
+
+.interior-era__title {
+    text-align: center;
+}
+
+.interior-era__title h2 {
+    font-size: clamp(3.5rem, 10vw, 10rem);
+    line-height: 0.86;
+}
+
+.interior-era__accent {
+    margin-top: -0.08em;
+    font-size: clamp(3rem, 8vw, 6rem);
+    line-height: 1;
+}
+
+.interior-era__imgs {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+    margin-top: 160px;
+    align-items: start;
+}
+
+.interior-era__l {
+    grid-column: 1 / span 5;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+}
+
+.interior-era__r {
+    grid-column: 7 / span 6;
+    margin-top: 240px;
+}
+
+.interior-era__r-img {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+}
+
+.interior-era__l img,
+.interior-era__r-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    will-change: transform;
+}
+
+.interior-era__r p {
+    max-width: 400px;
+    margin-top: 40px;
+}
+
+.interior-era__gallery {
+    margin-top: 160px;
+    overflow: hidden;
+}
+
+.interior-era__track {
+    display: flex;
+    gap: 16px;
+    cursor: grab;
+    user-select: none;
+    will-change: transform;
+}
+
+.interior-era__track.is-dragging {
+    cursor: grabbing;
+}
+
+.interior-era__item {
+    flex: none;
+    height: 58vh;
+}
+
+.interior-era__item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.interior-era__pager {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.interior-era__pager-btns {
+    display: flex;
+    gap: 12px;
+}
+
+.interior-era__pager-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 1px solid rgba(23, 35, 59, 0.25);
+    background: transparent;
+    color: var(--color-era-navy);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 0.3s var(--ease-era);
+}
+
+.interior-era__pager-btn:hover {
+    border-color: var(--color-brand-500);
+}
+
+@media (max-width: 1023px) {
+    .interior-era {
+        padding-top: 160px;
+        padding-bottom: 96px;
+    }
+
+    .interior-era__imgs {
+        margin-top: 64px;
+    }
+
+    .interior-era__l,
+    .interior-era__r {
+        grid-column: 1 / -1;
+        margin-top: 0;
+    }
+
+    .interior-era__r {
+        margin-top: 32px;
+    }
+
+    .interior-era__gallery {
+        margin-top: 64px;
+    }
+
+    .interior-era__item {
+        height: 52vh;
+    }
+}
+
+/* ---------- Architecture: pinned big type ---------- */
+
+.architecture-era__area {
+    position: relative;
+}
+
+.architecture-era__bg {
+    position: relative;
+    height: 60vh;
+    overflow: hidden;
+}
+
+.architecture-era__bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    will-change: transform;
+}
+
+/* The Biz Centre photograph is bright sky and glass across the
+   middle band, exactly where the eyebrow and quote sit — a soft
+   top-and-bottom scrim keeps the white type readable without
+   changing the layout (same fix as the Doors eyebrow scrim). */
+.architecture-era__scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(23, 35, 59, 0.55) 0%,
+        rgba(23, 35, 59, 0.45) 25%,
+        rgba(23, 35, 59, 0) 48%,
+        rgba(23, 35, 59, 0) 55%,
+        rgba(23, 35, 59, 0.55) 100%
+    );
+}
+
+.architecture-era__content {
+    position: relative;
+    z-index: 2;
+    padding-top: 64px;
+    padding-bottom: 96px;
+    color: #fff;
+}
+
+.architecture-era__title {
+    font-size: 13.1vw;
+    line-height: 0.86;
+    white-space: nowrap;
+    text-align: center;
+    letter-spacing: -0.03em;
+}
+
+.architecture-era__quote {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+    margin-top: 48px;
+    align-items: end;
+    row-gap: 32px;
+}
+
+.architecture-era__quote-c {
+    grid-column: 1 / -1;
+}
+
+.architecture-era__btn {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-end;
+}
+
+@media (min-width: 1024px) {
+    .architecture-era__area {
+        height: 230vh;
+    }
+
+    .architecture-era__bg {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+    }
+
+    .architecture-era__content {
+        margin-top: -100vh;
+        padding-top: 160px;
+        padding-bottom: 200px;
+    }
+
+    .architecture-era__quote {
+        margin-top: 28vh;
+    }
+
+    .architecture-era__quote-c {
+        grid-column: 1 / span 6;
+    }
+
+    .architecture-era__btn {
+        grid-column: 9 / span 4;
+        justify-content: flex-end;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .amenities-era__card,
+    .amenities-era__card-media img,
+    .amenities-era__tab,
+    .amenities-era__hilight,
+    .interior-era__track,
+    .masterplan-era__marquee {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    /* No pinning at all under reduced motion: the architecture
+       section reads as a static photograph band + content. */
+    .architecture-era__area {
+        height: auto;
+    }
+
+    .architecture-era__bg {
+        position: static;
+        height: 60vh;
+    }
+
+    .architecture-era__content {
+        margin-top: 0;
+    }
+}

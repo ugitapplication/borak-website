@@ -1,0 +1,66 @@
+{{--
+    Architecture — ERA pinned big type (Phase 4).
+
+    A 230vh pinned section: the word ARCHITECTURE at 13vw over a
+    parallax photograph, then a quote and a "Book a call" button.
+    Copy is the reference template's, adapted to Borak —
+    "Contemporary lines, enduring materials" and the quote about
+    clean contemporary lines, warmth, texture and structural
+    strength — and is a PLACEHOLDER until HASAN approves Borak's
+    own wording. The attribution ("Panel of World-Renowned &
+    National Architects") is template wording and is flagged for
+    review: it must not be read as a verified Borak claim.
+
+    Photograph: Media Library image titled "Architecture — Photo",
+    else the bundled Borak Biz Centre photograph.
+
+    Motion: pure CSS sticky — the area is 230vh, the background
+    stays sticky for the first 100vh of travel while the content
+    scrolls over it, and the photograph parallaxes via the global
+    [data-parallax] handler (desktop fine pointers only, off under
+    prefers-reduced-motion). On mobile (≤1023px) and under
+    prefers-reduced-motion the pin is off: the photograph is a
+    static 60vh band and the content stacks beneath it. No JS is
+    needed for this section to read. "Book a call" links to the contact page.
+--}}
+@php
+    use App\Models\Media;
+
+    $photoMedia = Media::query()
+        ->where('title', 'Architecture — Photo')
+        ->where('category', Media::CATEGORY_IMAGE)
+        ->where('visibility', Media::VISIBILITY_PUBLIC)
+        ->first();
+@endphp
+
+<section id="architecture-{{ $block->uuid }}" class="architecture-era era-arch bg-era-navy text-on-dark" data-architecture data-header-theme="dark" data-block-uuid="{{ $block->uuid }}">
+    <div class="architecture-era__area">
+        <div class="architecture-era__bg overflow-hidden">
+            @if ($photoMedia !== null)
+                <x-ui.image :media="$photoMedia" alt="Borak Biz Centre — architecture" loading="lazy" decoding="async" sizes="100vw" data-parallax="0.08" />
+            @else
+                <img src="{{ asset('images/architecture-biz-centre.jpg') }}" width="1067" height="713" alt="Borak Biz Centre — architecture" loading="lazy" decoding="async" class="h-full w-full object-cover" data-parallax="0.08">
+            @endif
+            <div class="architecture-era__scrim" aria-hidden="true"></div>
+        </div>
+        <div class="site-container architecture-era__content">
+            <h2 class="architecture-era__title font-serif font-normal text-on-dark" data-word-reveal aria-label="Architecture">
+                <span class="word-mask"><span class="word-mask__inner" style="--word-delay: 0ms">ARCHITECTURE</span></span>
+            </h2>
+            <p class="u-eyebrow u-eyebrow--on-dark mt-8 text-center" data-reveal>Contemporary lines, enduring materials</p>
+            <div class="architecture-era__quote">
+                <div class="architecture-era__quote-c">
+                    <span class="block h-0.5 w-16 bg-era-sky" aria-hidden="true"></span>
+                    <p class="mt-7 font-serif text-2xl leading-snug text-on-dark md:text-3xl" data-reveal>The architecture of Borak Real Estate balances clean contemporary lines with warmth, texture and super structural strength.</p>
+                    <div class="mt-12" data-reveal>
+                        <p class="u-eyebrow u-eyebrow--on-dark">Panel of World-Renowned</p>
+                        <p class="u-eyebrow u-eyebrow--on-dark mt-1">&amp; National Architects</p>
+                    </div>
+                </div>
+                <div class="architecture-era__btn">
+                    <a href="{{ route('contact') }}" class="architecture-era__book" data-reveal>Book a call now</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

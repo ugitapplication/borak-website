@@ -125,6 +125,41 @@ class HomepageSeeder extends Seeder
                 ],
             ],
             [
+                'block_type' => 'location',
+                'label' => 'Location',
+                'config' => [
+                    'note' => null,
+                ],
+            ],
+            [
+                'block_type' => 'masterplan',
+                'label' => 'Master Plan',
+                'config' => [
+                    'note' => null,
+                ],
+            ],
+            [
+                'block_type' => 'amenities',
+                'label' => 'Amenities',
+                'config' => [
+                    'note' => null,
+                ],
+            ],
+            [
+                'block_type' => 'interior',
+                'label' => 'Interior',
+                'config' => [
+                    'note' => null,
+                ],
+            ],
+            [
+                'block_type' => 'architecture',
+                'label' => 'Architecture',
+                'config' => [
+                    'note' => null,
+                ],
+            ],
+            [
                 'block_type' => 'doors',
                 'label' => 'Three doors',
                 'config' => [
