@@ -270,6 +270,208 @@ if (overlay && menuOpenButton) {
 }
 
 /*
+ * Book-a-call modal (ERA, Phase 5): every [data-book-call-open] link
+ * opens it instead of navigating (without JS the links still go to
+ * /contact — the href is the fallback). The form posts to the shared
+ * enquiries endpoint with purpose=call and shows its own success state
+ * on the JSON answer, no page reload — never the reference template's
+ * fake submit. Escape and the backdrop close it; focus is trapped
+ * while open and returned to the trigger on close; Lenis stops while
+ * the modal is open, like the menu overlay above. Reduced motion
+ * keeps every behaviour and drops only the tilt (CSS).
+ */
+const bookCallModal = document.querySelector('[data-book-call-modal]');
+
+if (bookCallModal) {
+    const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const formWrap = bookCallModal.querySelector('[data-book-call-form-wrap]');
+    const successWrap = bookCallModal.querySelector('[data-book-call-success]');
+    const form = bookCallModal.querySelector('[data-book-call-form]');
+    const errorBox = bookCallModal.querySelector('[data-book-call-errors]');
+    const submitButton = bookCallModal.querySelector('[data-book-call-submit]');
+
+    let lastFocusedElement = null;
+
+    const isOpen = () => bookCallModal.dataset.open === 'true';
+
+    const setOpen = (open) => {
+        bookCallModal.dataset.open = String(open);
+        bookCallModal.setAttribute('aria-hidden', String(!open));
+        bookCallModal.hidden = !open;
+        document.body.dataset.bookCallOpen = String(open);
+
+        if (open) {
+            lenis?.stop();
+            lastFocusedElement = document.activeElement;
+            form?.querySelector('input[name="name"]')?.focus();
+        } else {
+            lenis?.start();
+
+            if (lastFocusedElement instanceof HTMLElement) {
+                lastFocusedElement.focus();
+            }
+        }
+    };
+
+    const trapFocus = (event) => {
+        if (event.key !== 'Tab' || !isOpen()) {
+            return;
+        }
+
+        const focusables = Array.from(bookCallModal.querySelectorAll(focusableSelector))
+            .filter((element) => element.offsetParent !== null);
+
+        if (focusables.length === 0) {
+            return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    };
+
+    document.querySelectorAll('[data-book-call-open]').forEach((trigger) => {
+        trigger.addEventListener('click', (event) => {
+            event.preventDefault();
+
+            // A fresh open always shows the form, never a stale success.
+            formWrap?.removeAttribute('hidden');
+            successWrap?.setAttribute('hidden', '');
+            errorBox?.setAttribute('hidden', '');
+
+            setOpen(true);
+        });
+    });
+
+    bookCallModal.querySelectorAll('[data-book-call-close]').forEach((button) => {
+        button.addEventListener('click', () => setOpen(false));
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && isOpen()) {
+            setOpen(false);
+        }
+    });
+
+    bookCallModal.addEventListener('keydown', trapFocus);
+
+    form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+
+        errorBox?.setAttribute('hidden', '');
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form),
+            });
+
+            const payload = await response.json().catch(() => null);
+
+            if (!response.ok) {
+                const errors = payload?.errors ?? {};
+                const firstError = Object.values(errors).flat().find((message) => typeof message === 'string')
+                    ?? payload?.message
+                    ?? 'Your request could not be sent. Please try again.';
+
+                if (errorBox) {
+                    errorBox.textContent = firstError;
+                    errorBox.removeAttribute('hidden');
+                }
+
+                return;
+            }
+
+            form.reset();
+            formWrap?.setAttribute('hidden', '');
+            successWrap?.removeAttribute('hidden');
+            successWrap?.querySelector('button')?.focus();
+        } catch {
+            if (errorBox) {
+                errorBox.textContent = 'Your request could not be sent. Please check your connection and try again.';
+                errorBox.removeAttribute('hidden');
+            }
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
+        }
+    });
+}
+
+/*
+ * Cookie banner (ERA, Phase 5): plain text, Accept and Decline both
+ * dismiss it and record the choice in localStorage, so the banner
+ * does not return on the next page. Shown only when no choice is
+ * stored yet. Never the reference template's opaque .decor overlay.
+ */
+const cookieBanner = document.querySelector('[data-cookie-banner]');
+
+if (cookieBanner) {
+    const storageKey = 'borak-cookie-consent';
+    let storedChoice = null;
+
+    try {
+        storedChoice = window.localStorage.getItem(storageKey);
+    } catch {
+        storedChoice = null;
+    }
+
+    // The docked hero tip (≤767px) sits at the viewport bottom,
+    // exactly where this banner lands. While the banner is shown,
+    // lift the tip above it: measure the banner's height (its
+    // bottom offset is 1rem on small screens) and expose the
+    // clearance on <html> for the tip rule to use.
+    const liftDockedTips = () => {
+        document.documentElement.style.setProperty(
+            '--cookie-banner-clearance',
+            `${cookieBanner.offsetHeight + 28}px`,
+        );
+        document.documentElement.dataset.cookieBannerVisible = 'shown';
+    };
+
+    if (storedChoice === null) {
+        cookieBanner.hidden = false;
+
+        liftDockedTips();
+        window.addEventListener('resize', liftDockedTips);
+
+        // A frame later, so the no-preference entrance transition plays.
+        window.requestAnimationFrame(() => {
+            cookieBanner.dataset.shown = 'true';
+        });
+    }
+
+    const recordChoice = (choice) => {
+        try {
+            window.localStorage.setItem(storageKey, choice);
+        } catch {
+            // Private mode without storage: the banner simply returns
+            // next visit; the choice is still honoured this visit.
+        }
+
+        cookieBanner.hidden = true;
+        delete document.documentElement.dataset.cookieBannerVisible;
+        window.removeEventListener('resize', liftDockedTips);
+    };
+
+    cookieBanner.querySelector('[data-cookie-accept]')?.addEventListener('click', () => recordChoice('accepted'));
+    cookieBanner.querySelector('[data-cookie-decline]')?.addEventListener('click', () => recordChoice('declined'));
+}
+
+/*
  * Scroll reveal: block sections below the fold fade and rise into view as
  * they enter the viewport (the reference design's Reveal). Every block
  * section gets data-reveal except the first on the page, which is above
@@ -378,6 +580,37 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
 
     document.querySelectorAll('main [data-reveal]:not([data-block-uuid])').forEach((element) => {
         revealObserver.observe(element);
+    });
+
+    /*
+     * Clip-path reveal: an element whose hidden state is a clip-path
+     * (the Final CTA panel) can never intersect its own observer — the
+     * clip makes its visible area zero, so the reveal that would remove
+     * the clip never fires. Observe the section instead and reveal the
+     * panel when the section enters the viewport.
+     */
+    document.querySelectorAll('main [data-block-uuid]').forEach((section) => {
+        const clip = section.querySelector('.cta-era__clip');
+
+        if (clip === null) {
+            return;
+        }
+
+        const clipObserver = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) {
+                        return;
+                    }
+
+                    clipObserver.disconnect();
+                    clip.classList.add('is-visible');
+                });
+            },
+            { threshold: 0.1, rootMargin: '0px 0px -8% 0px' },
+        );
+
+        clipObserver.observe(section);
     });
 
     // The premium motion utilities share the same observer: masked

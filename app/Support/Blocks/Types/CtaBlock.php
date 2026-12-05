@@ -52,12 +52,21 @@ final class CtaBlock extends Block
         return [
             'style' => 'panel',
             'eyebrow' => null,
-            'heading' => 'Add a heading here.',
+            // PLACEHOLDER (ERA port, Phase 5) — the reference template's
+            // closing line, adapted for Borak. HASAN's wording approval
+            // is still open (plan §5 Q2): an editor should replace this
+            // with Borak's own words before go-live. Never presented as
+            // a verified fact — it is a headline, not a claim.
+            'heading' => 'A short conversation is enough to understand which home fits you.',
             'heading_accent' => null,
             'description' => null,
             'background_media_id' => null,
-            'button_label' => 'Learn more',
+            'button_label' => 'Book a call',
             'button_url' => '/contact',
+            // 'link' opens button_url; 'book_a_call' opens the
+            // book-a-call modal instead (ERA port, Phase 5) and the
+            // URL is then only the no-JS fallback.
+            'button_action' => 'link',
             'secondary_button_label' => null,
             'secondary_button_url' => null,
         ];
@@ -74,6 +83,7 @@ final class CtaBlock extends Block
             'background_media_id' => ['nullable', 'integer'],
             'button_label' => ['required', 'string', 'max:60'],
             'button_url' => ['required', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
+            'button_action' => ['nullable', 'string', Rule::in(['link', 'book_a_call'])],
             'secondary_button_label' => ['nullable', 'string', 'max:60'],
             'secondary_button_url' => ['nullable', 'string', 'max:255', 'regex:'.self::publicUrlRegex()],
         ];
@@ -131,6 +141,16 @@ final class CtaBlock extends Block
                 ->required()
                 ->maxLength(255)
                 ->helperText('http(s), mailto, tel, or a root-relative path.')
+                ->columnSpanFull(),
+            Select::make('button_action')
+                ->label('Button action')
+                ->options([
+                    'link' => 'Open the button URL',
+                    'book_a_call' => 'Open the book-a-call modal',
+                ])
+                ->default('link')
+                ->native(false)
+                ->helperText('Book a call opens the call-request form (a real enquiry in the inbox); the URL stays as the fallback when JavaScript is off.')
                 ->columnSpanFull(),
             TextInput::make('secondary_button_label')
                 ->label('Second button label')

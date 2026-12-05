@@ -21,7 +21,9 @@
     prefers-reduced-motion). On mobile (≤1023px) and under
     prefers-reduced-motion the pin is off: the photograph is a
     static 60vh band and the content stacks beneath it. No JS is
-    needed for this section to read. "Book a call" links to the contact page.
+    needed for this section to read. "Book a call" opens the
+    book-a-call modal (Phase 5); its href stays as the no-JS
+    fallback to the contact page.
 --}}
 @php
     use App\Models\Media;
@@ -58,7 +60,7 @@
                     </div>
                 </div>
                 <div class="architecture-era__btn">
-                    <a href="{{ route('contact') }}" class="architecture-era__book" data-reveal>Book a call now</a>
+                    <a href="{{ route('contact') }}" class="architecture-era__book" data-book-call-open data-reveal>Book a call now</a>
                 </div>
             </div>
         </div>
