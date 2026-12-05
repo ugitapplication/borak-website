@@ -110,9 +110,9 @@ class HomepageEraFoundationTest extends TestCase
     {
         $keys = collect(HomepageSections::SECTIONS)->map(fn (array $section): string => $section['key'])->all();
 
-        // ERA Phase 4: the Dream sections (location, master plan,
-        // amenities, interior, architecture) land after the quote; the
-        // standalone project map is merged into Location.
+        // ERA Phase 5: the interim sections (leadership, intro, history,
+        // what_we_do) retired and the closing section renamed contact →
+        // cta — the plan's 12 sections + 2 slim strips, nothing else.
         $this->assertSame([
             'hero',
             'search',
@@ -125,13 +125,9 @@ class HomepageEraFoundationTest extends TestCase
             'amenities',
             'interior',
             'architecture',
-            'leadership',
-            'intro',
-            'history',
-            'what_we_do',
             'doors',
             'notice',
-            'contact',
+            'cta',
         ], $keys);
     }
 

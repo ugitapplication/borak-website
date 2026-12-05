@@ -143,5 +143,9 @@
     </main>
 
     <x-site.footer />
+
+    <x-site.book-call-modal />
+
+    <x-site.cookie-banner />
 </body>
 </html>

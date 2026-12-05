@@ -273,6 +273,35 @@ html.js .doors__panel[data-reveal].is-visible {
 }
 
 /*
+ * ERA restyle (Phase 5): the panels run full-bleed to the viewport
+ * edges — no container, no borders — with the kicker aligned to the
+ * site grid. No arch dome here, deliberately: the percentage dome
+ * (.era-arch, 50% / 100%) belongs on a short element like the search
+ * strip; on a 68vh section its vertical radius would clip the kicker
+ * and the panels' edges, and the body's surface background behind
+ * the section would make the dome invisible anyway. The arch wipe
+ * already lives at the hero → search boundary.
+ */
+
+/*
+ * Final CTA clip-path reveal (ERA, Phase 5): the closing panel
+ * uncurtains from the bottom as it enters the viewport. The shared
+ * [data-reveal] rise/opacity is neutralised for this element so only
+ * the clip plays; the reduced-motion block at the end of this file
+ * removes the clip outright, so the panel is simply present.
+ */
+html.js [data-reveal].cta-era__clip {
+    transform: none;
+    opacity: 1;
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path 1.1s var(--ease-out-expo);
+}
+
+html.js [data-reveal].cta-era__clip.is-visible {
+    clip-path: inset(0 0 0% 0);
+}
+
+/*
  * Line-masked headline reveal (hero): each display line rises from
  * behind its own mask on page load — the masked-line pattern of the
  * reference designs. The padding keeps descenders inside the mask once
@@ -867,6 +896,7 @@ html.js [data-reveal].is-visible .timeline-dot {
     html.js [data-clip-reveal] .media-caption,
     html.js [data-timeline] .timeline-track__fill,
     html.js [data-reveal] .timeline-dot,
+    html.js [data-reveal].cta-era__clip {
         opacity: 1;
         transform: none;
         transition: none;
@@ -2540,4 +2570,166 @@ html.js [data-reveal].is-visible .timeline-dot {
     .architecture-era__content {
         margin-top: 0;
     }
+}
+
+/*
+ * Book-a-call modal + cookie banner (ERA, Phase 5).
+ *
+ * The modal is a fixed overlay with a tilted panel entry (-2deg
+ * settling to 0), like the reference — the tilt is scoped to
+ * no-preference, so reduced-motion visitors get the panel simply
+ * present. The panel is a plain cream card; the cookie banner is a
+ * plain cream bar with visible text — never the reference template's
+ * opaque .decor overlay that painted over its own copy (template
+ * bug #2). Both stay hidden until JS removes the `hidden` attribute,
+ * so no-JS visitors never see a dead modal or banner. The modal's
+ * [hidden] is honoured by the browser default; the .book-call host
+ * only paints when JS opens it (aria-hidden=false).
+ */
+.book-call[hidden],
+.cookie-banner[hidden] {
+    display: none;
+}
+
+.book-call {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.book-call__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(23 35 59 / 0.72);
+}
+
+.book-call__panel {
+    position: relative;
+    width: min(100%, 30rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    background: var(--color-era-cream, #f3f3ec);
+    color: var(--color-ink);
+    padding: 1.75rem 1.5rem;
+    box-shadow: 0 24px 64px rgb(23 35 59 / 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .book-call__panel {
+        transform: rotate(-2deg) translateY(12px);
+        transition: transform 0.45s var(--ease-out-expo);
+    }
+
+    .book-call[data-open='true'] .book-call__panel {
+        transform: rotate(0deg) translateY(0);
+    }
+}
+
+.book-call__close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid rgb(23 35 59 / 0.25);
+    border-radius: 9999px;
+    font-size: 1.35rem;
+    line-height: 1;
+    color: var(--color-ink);
+    background: transparent;
+    cursor: pointer;
+}
+
+.book-call__close:hover {
+    background: rgb(23 35 59 / 0.08);
+}
+
+.book-call__label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.book-call__input {
+    display: block;
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid rgb(23 35 59 / 0.3);
+    border-radius: 2px;
+    background: #fff;
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.book-call__input:focus {
+    outline: 2px solid var(--color-brand, #0f298f);
+    outline-offset: 1px;
+}
+
+.book-call__consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-ink);
+    cursor: pointer;
+}
+
+.book-call__consent input {
+    margin-top: 0.15rem;
+    accent-color: var(--color-brand, #0f298f);
+}
+
+.book-call__error {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #b3261e;
+}
+
+.cookie-banner {
+    position: fixed;
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    background: var(--color-era-cream, #f3f3ec);
+    color: var(--color-ink);
+    border: 1px solid rgb(23 35 59 / 0.2);
+    box-shadow: 0 12px 32px rgb(23 35 59 / 0.25);
+}
+
+@media (min-width: 768px) {
+    .cookie-banner {
+        left: auto;
+        right: 1.5rem;
+        bottom: 1.5rem;
+        flex-direction: row;
+        align-items: center;
+        max-width: 32rem;
+    }
+}
+
+.cookie-banner__text {
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+.cookie-banner__actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
 }

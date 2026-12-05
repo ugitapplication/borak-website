@@ -145,7 +145,7 @@
                     @endforeach
                     <span class="amenities-era__hilight" data-amenities-hilight aria-hidden="true"></span>
                 </div>
-                <a href="{{ route('contact') }}" class="amenities-era__book">Book a call now</a>
+                <a href="{{ route('contact') }}" class="amenities-era__book" data-book-call-open>Book a call now</a>
             </div>
         </div>
     </div>

@@ -22,13 +22,13 @@ class HomepageDoorsTest extends TestCase
         $this->seedAccessControl();
     }
 
-    public function test_doors_section_renders_after_what_we_do_and_before_notice(): void
+    public function test_doors_section_renders_after_architecture_and_before_notice(): void
     {
         Project::factory()->published()->create(['is_featured' => true]);
 
         $this->makeHomepage([
             ['project_grid', $this->projectGridConfig()],
-            ['feature_list', $this->featureListConfig()],
+            ['architecture', ['note' => null]],
             ['doors', ['note' => null]],
             ['notice', [
                 'eyebrow' => 'Investor relations',
@@ -42,18 +42,19 @@ class HomepageDoorsTest extends TestCase
         $content = (string) $this->get('/')->assertOk()->getContent();
 
         $featured = strpos($content, 'Signature developments');
-        $whatWeDo = strpos($content, 'Development and building materials');
+        $architecture = strpos($content, 'ARCHITECTURE');
         $doors = strpos($content, 'id="doors"');
         $notice = strpos($content, 'Doors placement notice marker.');
 
         $this->assertNotFalse($featured);
-        $this->assertNotFalse($whatWeDo);
+        $this->assertNotFalse($architecture);
         $this->assertNotFalse($doors);
         $this->assertNotFalse($notice);
-        // ERA Phase 1 user-first order: featured, then what we do, then
-        // doors, then the investor notice.
-        $this->assertLessThan($whatWeDo, $featured);
-        $this->assertLessThan($doors, $whatWeDo);
+        // ERA Phase 5 user-first order: featured, then architecture,
+        // then doors, then the investor notice — the retired "what we
+        // do" section no longer renders on the homepage at all.
+        $this->assertLessThan($architecture, $featured);
+        $this->assertLessThan($doors, $architecture);
         $this->assertLessThan($notice, $doors);
     }
 
@@ -229,28 +230,6 @@ class HomepageDoorsTest extends TestCase
             'show_view_all' => true,
             'view_all_label' => 'View all projects',
             'view_all_url' => '/projects',
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function featureListConfig(): array
-    {
-        return [
-            'eyebrow' => 'What we do',
-            'heading' => 'Development and building materials',
-            'intro' => 'The company’s public activities combine real estate development with ready-mix concrete operations.',
-            'items' => [
-                [
-                    'title' => 'Real estate development',
-                    'description' => 'BORAK develops real estate in Bangladesh.',
-                    'image_media_id' => null,
-                    'link_label' => 'Explore projects',
-                    'link_url' => '/projects',
-                ],
-            ],
-            'columns' => 2,
         ];
     }
 }

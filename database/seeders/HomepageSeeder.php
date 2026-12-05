@@ -166,80 +166,38 @@ class HomepageSeeder extends Seeder
                     'note' => null,
                 ],
             ],
-            [
-                'block_type' => 'feature_list',
-                'label' => 'What the company does',
-                'config' => [
-                    'eyebrow' => 'What we do',
-                    'heading' => 'Development and building materials',
-                    'intro' => 'The company’s public activities combine real estate development with ready-mix concrete operations.',
-                    'items' => [
-                        [
-                            'title' => 'Real estate development',
-                            'description' => 'BORAK develops real estate in Bangladesh.',
-                            'image_media_id' => null,
-                            'link_label' => 'Explore projects',
-                            'link_url' => '/projects',
-                        ],
-                        [
-                            'title' => 'Ready-mix concrete',
-                            'description' => 'Production units operate at Patira-Khilkhet in Dhaka and Nilnagar-Konabari in Gazipur.',
-                            'image_media_id' => null,
-                            'link_label' => null,
-                            'link_url' => null,
-                        ],
-                    ],
-                    'columns' => 2,
-                ],
-            ],
-            [
-                'block_type' => 'timeline',
-                'label' => 'Company history',
-                'config' => [
-                    'eyebrow' => 'Our history',
-                    'heading' => 'Milestones in our history',
-                    'intro' => 'Verified milestones in the company’s history.',
-                    'items' => [],
-                ],
-            ],
-            [
-                'block_type' => 'leadership_grid',
-                'label' => 'Leadership',
-                'config' => [
-                    'eyebrow' => 'Leadership',
-                    'heading' => 'The people steering the company',
-                    'intro' => 'Board and executive records appear here once they are verified and published.',
-                    'type' => 'all',
-                    'limit' => 2,
-                    'show_link' => true,
-                ],
-            ],
             // No investor notice is seeded on the homepage: investor
             // content lives behind the Investors menu, and a standing
             // status line does not earn a homepage section. The notice
             // block stays available in the CMS (e.g. on the investors
             // pages, or as a temporary homepage notice for real news).
+            //
+            // ERA port, Phase 5: the homepage closes with the Final CTA
+            // (Book a call opens the call-request modal); the enquiry
+            // form lives on the contact page. The interim sections —
+            // what we do, history, leadership, project map — are retired
+            // from the homepage registry and are not seeded here either;
+            // their content lives on /about and inside the Location
+            // section (the map) instead.
             [
-                'block_type' => 'enquiry_form',
-                'label' => 'Enquiry form',
+                'block_type' => 'cta',
+                'label' => 'Final call to action',
                 'config' => [
+                    'style' => 'panel',
                     'eyebrow' => 'Contact',
-                    'heading' => "Let's connect",
-                    'description' => 'Share your details, and one of our team will be in touch shortly.',
+                    // PLACEHOLDER (ERA port, Phase 5) — the reference
+                    // template's closing line, adapted for Borak.
+                    // HASAN's wording approval is still open (plan
+                    // §5 Q2): replace with Borak's own words.
+                    'heading' => 'A short conversation is enough to understand which home fits you.',
+                    'heading_accent' => null,
+                    'description' => 'Share your details, and one of our team will call you back.',
                     'background_media_id' => null,
-                    'submit_label' => 'Send enquiry',
-                ],
-            ],
-            // The map closes the homepage, directly before the footer —
-            // the fixed section order lives in HomepageSections; the
-            // seed order simply mirrors it for editors.
-            [
-                'block_type' => 'project_map',
-                'label' => 'Project locations',
-                'config' => [
-                    'eyebrow' => 'Locations',
-                    'heading' => 'Where our projects stand',
-                    'intro' => null,
+                    'button_label' => 'Book a call',
+                    'button_url' => '/contact',
+                    'button_action' => 'book_a_call',
+                    'secondary_button_label' => null,
+                    'secondary_button_url' => null,
                 ],
             ],
         ];

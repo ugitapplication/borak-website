@@ -10,6 +10,10 @@
     $address = $contact['address'] ?? null;
     $hasDirectChannels = filled($phone) || filled($email);
 
+    // ERA port, Phase 5: when the editor picks the book-a-call action,
+    // the primary button opens the call-request modal instead of
+    // navigating — the href stays as the no-JS fallback either way.
+    $isBookCall = ($config['button_action'] ?? 'link') === 'book_a_call';
     $isBand = ($config['style'] ?? 'panel') === 'band';
     $background = $isBand && filled($config['background_media_id'] ?? null)
         ? Media::query()
@@ -42,7 +46,11 @@
         @endif
 
         <div class="site-container relative">
-            <div class="max-w-2xl py-12 md:py-20 lg:py-24" data-reveal>
+            {{-- Clip-path reveal (ERA, Phase 5): the closing statement
+                 uncurtains from the bottom as it enters the viewport;
+                 the shared [data-reveal] rise is neutralised for this
+                 element in motion.css so only the clip plays. --}}
+            <div class="cta-era__clip max-w-2xl py-12 md:py-20 lg:py-24" data-reveal>
                 @if (filled($config['eyebrow'] ?? null))
                     <p class="u-eyebrow u-eyebrow--on-dark">{{ $config['eyebrow'] }}</p>
                 @endif
@@ -58,9 +66,15 @@
                 @endif
 
                 <div class="mt-7 flex flex-wrap items-center gap-3 md:mt-9">
-                    <x-ui.button :href="$config['button_url']" variant="light" size="lg">
-                        {{ $config['button_label'] }}
-                    </x-ui.button>
+                    @if ($isBookCall)
+                        <x-ui.button :href="$config['button_url']" variant="light" size="lg" data-book-call-open>
+                            {{ $config['button_label'] }}
+                        </x-ui.button>
+                    @else
+                        <x-ui.button :href="$config['button_url']" variant="light" size="lg">
+                            {{ $config['button_label'] }}
+                        </x-ui.button>
+                    @endif
 
                     @if ($hasSecondaryButton)
                         <x-ui.button :href="$config['secondary_button_url']" variant="outline-light" size="lg">
@@ -76,7 +90,7 @@
         {{-- The homepage's closing chapter: a contained navy panel. A full
              band would merge into the navy footer directly below; the
              light gap keeps the panel a deliberate final statement. --}}
-        <div class="bg-surface-dark text-on-dark" data-reveal>
+        <div class="cta-era__clip bg-surface-dark text-on-dark" data-reveal>
             <div class="px-6 py-12 md:px-12 md:py-16">
                 <div class="grid gap-10 lg:grid-cols-12 lg:gap-12">
                     <div class="lg:col-span-7">
@@ -97,9 +111,15 @@
 
                     <div class="flex flex-col items-start gap-7 lg:col-span-5 lg:items-end lg:justify-end lg:text-right">
                         <div class="flex flex-wrap gap-3 lg:justify-end">
-                            <x-ui.button :href="$config['button_url']" variant="light" size="lg">
-                                {{ $config['button_label'] }}
-                            </x-ui.button>
+                            @if ($isBookCall)
+                                <x-ui.button :href="$config['button_url']" variant="light" size="lg" data-book-call-open>
+                                    {{ $config['button_label'] }}
+                                </x-ui.button>
+                            @else
+                                <x-ui.button :href="$config['button_url']" variant="light" size="lg">
+                                    {{ $config['button_label'] }}
+                                </x-ui.button>
+                            @endif
 
                             @if ($hasSecondaryButton)
                                 <x-ui.button :href="$config['secondary_button_url']" variant="outline-light" size="lg">

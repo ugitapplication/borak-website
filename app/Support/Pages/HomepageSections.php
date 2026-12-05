@@ -56,9 +56,39 @@ use Illuminate\Support\Collection;
  * Location section when no `location` block exists, and stays
  * dormant otherwise (it is still a section type, so it never
  * renders as an appendage).
+ *
+ * ERA port (Phase 5, 2026-12-05): the interim placeholders retire —
+ * leadership, intro, history and what_we_do leave the registry, so
+ * the homepage is the plan's 12 sections + 2 slim strips and nothing
+ * else. Their types are listed in RETIRED_TYPES: a retired block must
+ * NOT resurface as an appended one-off (the resolve() fallback
+ * appends any enabled block whose type is not a section type, and a
+ * retired type would otherwise come straight back). DB rows stay —
+ * unregistering only, never deleting data. The closing section is
+ * renamed contact → cta: the Final CTA block, with the enquiry form
+ * still as its fallback if an editor adds one. Retiring the
+ * leadership_grid section also retires its contradictory empty state
+ * ("Board and executive records appear here once they are verified
+ * and published") while the trust strip above already shows the
+ * board — and retiring the intro removes the last homepage carrier
+ * of the unverified "Do good" quote.
  */
 final class HomepageSections
 {
+    /**
+     * Block types that used to be homepage sections and must never
+     * render on the homepage again — not as a section and not as an
+     * appended one-off. Their rows stay in the database (and the
+     * types stay usable on other pages, e.g. editorial on About).
+     */
+    public const RETIRED_TYPES = [
+        'leadership_grid',
+        'company_intro',
+        'editorial',
+        'timeline',
+        'feature_list',
+    ];
+
     /**
      * @var array<int, array{key: string, type: string, types?: array<int, string>, label: string}>
      */
@@ -74,13 +104,9 @@ final class HomepageSections
         ['key' => 'amenities', 'type' => 'amenities', 'label' => 'Amenities'],
         ['key' => 'interior', 'type' => 'interior', 'label' => 'Interior'],
         ['key' => 'architecture', 'type' => 'architecture', 'label' => 'Architecture'],
-        ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
-        ['key' => 'intro', 'type' => 'company_intro', 'types' => ['company_intro', 'editorial'], 'label' => 'Company introduction'],
-        ['key' => 'history', 'type' => 'timeline', 'label' => 'Company history'],
-        ['key' => 'what_we_do', 'type' => 'feature_list', 'label' => 'What the company does'],
         ['key' => 'doors', 'type' => 'doors', 'label' => 'Three doors'],
         ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
-        ['key' => 'contact', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Contact'],
+        ['key' => 'cta', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Final CTA'],
     ];
 
     /**
@@ -95,7 +121,8 @@ final class HomepageSections
      * adding content. A block whose type belongs to a section but was not
      * picked (the legacy hero once a hero-era block exists) is a dormant
      * section candidate, not a one-off: it never renders as an appendage.
-     *     *
+     * A RETIRED_TYPES block renders nowhere on the homepage at all.
+     *
      * @param  Collection<int, PageBlock>|null  $blocks  Explicit block set
      *                                                   (e.g. an unsaved preview snapshot). When null the
      *                                                   page's enabled blocks are used.
@@ -159,7 +186,8 @@ final class HomepageSections
 
         foreach ($enabled as $block) {
             if (! isset($pickedUuids[$block->uuid])
-                && ! in_array($block->block_type, $sectionTypes, true)) {
+                && ! in_array($block->block_type, $sectionTypes, true)
+                && ! in_array($block->block_type, self::RETIRED_TYPES, true)) {
                 $picked->push($block);
             }
         }

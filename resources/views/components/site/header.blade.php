@@ -86,7 +86,7 @@
                 </nav>
             @endif
 
-            <a href="{{ route('contact') }}" class="site-header__book link-line hidden sm:inline-flex" data-magnetic>
+            <a href="{{ route('contact') }}" class="site-header__book link-line hidden sm:inline-flex" data-book-call-open data-magnetic>
                 <span>Book a call</span>
             </a>
 
