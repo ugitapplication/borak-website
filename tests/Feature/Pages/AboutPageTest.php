@@ -48,7 +48,7 @@ class AboutPageTest extends TestCase
 
         $response->assertSeeInOrder([
             'Shaping',
-            'new standards of lifestyle in Real Estate',
+            'Setting trends and shaping new standards of lifestyle in real estate development',
             'Who We Are',
             'THE WESTIN DHAKA',
             'blueprint is our passion',
@@ -74,17 +74,22 @@ class AboutPageTest extends TestCase
             'This is what you can trust us for',
             'Message from the Chairperson',
             'Mrs Salina Ali',
-            'DO GOOD AND DO WELL',
             'Message from the Managing Director',
             'Mr Mohd Noor Ali',
             'enhancing lives and creating lasting value',
         ]);
 
+        // The unverified "Do good and do well" line is omitted from the
+        // About render (the stored People record is untouched; the data
+        // fix itself is the company's call).
+        $response->assertDontSee('Do good');
+        $response->assertDontSee('DO GOOD');
+
         // The motion and magazine treatments are in the markup: the hero
-        // headline rises from line masks, the page carries the
+        // headline rises from word masks, the page carries the
         // blocks-template scope, and Who We Are opens with a drop cap.
         // (The image-column reveals need media, which this seed omits.)
-        $response->assertSee('line-mask__inner', false);
+        $response->assertSee('word-mask__inner', false);
         $response->assertSee('blocks-template', false);
         $response->assertSee('prose--dropcap', false);
 
@@ -111,11 +116,11 @@ class AboutPageTest extends TestCase
         $blocks = $page->blocks()->orderBy('sort_order')->get();
 
         $this->assertSame(
-            ['hero', 'editorial', 'editorial', 'editorial', 'feature_list', 'feature_list', 'editorial', 'editorial', 'timeline', 'editorial', 'leader_message', 'leader_message', 'cta'],
+            ['hero', 'about-editorial', 'about-editorial', 'about-editorial', 'about-feature-list', 'about-feature-list', 'about-editorial', 'about-editorial', 'about-timeline', 'about-editorial', 'about-leader-message', 'about-leader-message', 'cta'],
             $blocks->pluck('block_type')->all(),
         );
 
-        $journey = $blocks->firstWhere('block_type', 'timeline');
+        $journey = $blocks->firstWhere('block_type', 'about-timeline');
 
         $this->assertSame(
             ['1982', '1991', '1996', '2010'],
@@ -225,7 +230,7 @@ class AboutPageTest extends TestCase
         // Foundation, Who We Are without its magazine treatment, an
         // empty hero background — plus one heading an editor changed,
         // which the sync must never overwrite.
-        $page->blocks()->where('block_type', 'timeline')->delete();
+        $page->blocks()->where('block_type', 'about-timeline')->delete();
 
         PageBlock::query()->create([
             'page_id' => $page->getKey(),
@@ -274,7 +279,7 @@ class AboutPageTest extends TestCase
         $blocks = $page->blocks()->orderBy('sort_order')->get();
 
         $this->assertSame(13, $blocks->count());
-        $this->assertSame('timeline', $blocks->get(8)->block_type);
+        $this->assertSame('about-timeline', $blocks->get(8)->block_type);
         $this->assertSame('Our Journey', $blocks->get(8)->label);
         $this->assertFalse($blocks->contains('block_type', 'statistics'));
 
@@ -331,7 +336,7 @@ class AboutPageTest extends TestCase
 
         $converted = $page->blocks()->where('label', 'Vision and Mission')->sole();
 
-        $this->assertSame('feature_list', $converted->block_type);
+        $this->assertSame('about-feature-list', $converted->block_type);
         $this->assertSame('panels', $converted->config['presentation']);
         $this->assertSame(['Vision', 'Mission'], collect($converted->config['items'])->pluck('title')->all());
         $this->assertSame($visionImage->getKey(), $converted->config['items'][0]['image_media_id']);

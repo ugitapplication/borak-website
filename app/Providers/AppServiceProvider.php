@@ -32,6 +32,10 @@ use App\Policies\ProjectPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingsPolicy;
 use App\Support\Blocks\BlockRegistry;
+use App\Support\Blocks\Types\AboutEditorialBlock;
+use App\Support\Blocks\Types\AboutFeatureListBlock;
+use App\Support\Blocks\Types\AboutLeaderMessageBlock;
+use App\Support\Blocks\Types\AboutTimelineBlock;
 use App\Support\Blocks\Types\AmenitiesBlock;
 use App\Support\Blocks\Types\ArchitectureBlock;
 use App\Support\Blocks\Types\ButtonBlock;
@@ -102,6 +106,10 @@ class AppServiceProvider extends ServiceProvider
             new AmenitiesBlock,
             new InteriorBlock,
             new ArchitectureBlock,
+            new AboutEditorialBlock,
+            new AboutFeatureListBlock,
+            new AboutTimelineBlock,
+            new AboutLeaderMessageBlock,
             new RichTextBlock,
             new ProjectGridBlock,
             new StatisticsBlock,

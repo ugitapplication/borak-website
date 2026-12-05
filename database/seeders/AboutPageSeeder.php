@@ -299,7 +299,7 @@ TEXT,
                 ],
             ],
             [
-                'block_type' => 'editorial',
+                'block_type' => 'about-editorial',
                 'label' => 'Who We Are',
                 'config' => [
                     'eyebrow' => 'Who We Are',
@@ -326,7 +326,7 @@ HTML,
                 ],
             ],
             [
-                'block_type' => 'editorial',
+                'block_type' => 'about-editorial',
                 'label' => 'We Belong',
                 'config' => [
                     'eyebrow' => 'We Belong',
@@ -346,7 +346,7 @@ HTML,
                 ],
             ],
             [
-                'block_type' => 'editorial',
+                'block_type' => 'about-editorial',
                 'label' => 'Foundation of Passion',
                 'config' => [
                     'eyebrow' => 'Foundation of Passion',
@@ -366,7 +366,7 @@ HTML,
                 ],
             ],
             [
-                'block_type' => 'feature_list',
+                'block_type' => 'about-feature-list',
                 'label' => 'Our Values',
                 'config' => [
                     'eyebrow' => 'Our Values',
@@ -383,12 +383,13 @@ HTML,
                     ],
                     'columns' => 3,
                     'presentation' => 'panels',
+                    'tone' => 'dark',
                     'anchor_id' => 'core-values',
                 ],
             ],
             $this->visionMissionBlock(),
             [
-                'block_type' => 'editorial',
+                'block_type' => 'about-editorial',
                 'label' => 'Our Logo and Statement',
                 'config' => [
                     'eyebrow' => 'Our Logo and Statement',
@@ -410,7 +411,7 @@ HTML,
                 ],
             ],
             [
-                'block_type' => 'editorial',
+                'block_type' => 'about-editorial',
                 'label' => 'Company Profile',
                 'config' => [
                     'eyebrow' => 'Company Profile',
@@ -429,7 +430,7 @@ HTML,
             ],
             $this->journeyBlock(),
             [
-                'block_type' => 'editorial',
+                'block_type' => 'about-editorial',
                 'label' => 'Company Charter',
                 'config' => [
                     'eyebrow' => 'Company Charter',
@@ -464,7 +465,7 @@ HTML,
                 ],
             ],
             [
-                'block_type' => 'leader_message',
+                'block_type' => 'about-leader-message',
                 'label' => 'Message from the Chairperson',
                 'config' => [
                     'person_id' => $people['chairperson']->getKey(),
@@ -473,7 +474,7 @@ HTML,
                 ],
             ],
             [
-                'block_type' => 'leader_message',
+                'block_type' => 'about-leader-message',
                 'label' => 'Message from the MD',
                 'config' => [
                     'person_id' => $people['md']->getKey(),
@@ -530,7 +531,7 @@ HTML,
     private function visionMissionBlock(mixed $visionImageId = null, mixed $missionImageId = null): array
     {
         return [
-            'block_type' => 'feature_list',
+            'block_type' => 'about-feature-list',
             'label' => 'Vision and Mission',
             'config' => [
                 'eyebrow' => 'Vision and Mission',
@@ -542,6 +543,7 @@ HTML,
                 ],
                 'columns' => 2,
                 'presentation' => 'panels',
+                'tone' => 'default',
                 'anchor_id' => 'vision-mission',
             ],
         ];
@@ -558,7 +560,7 @@ HTML,
     private function journeyBlock(): array
     {
         return [
-            'block_type' => 'timeline',
+            'block_type' => 'about-timeline',
             'label' => 'Our Journey',
             'config' => [
                 'eyebrow' => 'Our Journey',
@@ -628,7 +630,7 @@ HTML,
                 $fill('background_media_id', $media['hero']);
             }
 
-            if ($block->block_type === 'editorial') {
+            if (in_array($block->block_type, ['editorial', 'about-editorial'], true)) {
                 match ($block->label) {
                     'Who We Are' => $this->syncWhoWeAre($config, $media, $changed),
                     'We Belong' => $fill('media_id', $media['we_belong']),
@@ -691,7 +693,7 @@ HTML,
             }
         }
 
-        if (! $blocks->contains('block_type', 'timeline')) {
+        if (! $blocks->contains('label', 'Our Journey')) {
             $journey = $this->journeyBlock();
 
             PageBlock::query()->create([
@@ -738,6 +740,49 @@ HTML,
             $closingCta->forceFill([
                 'config' => $this->closingCtaBlock($media['who_we_are']?->getKey())['config'],
             ])->save();
+        }
+
+        // The ERA rebuild (2026-12-05): the About page's sections render
+        // in the calm ERA treatment. Convert the generic blocks to the
+        // about-* types by (type, label) — type change only, config is
+        // never touched, so editor edits survive. Runs after every other
+        // upgrade above, because those still match on the generic types
+        // (the Vision/Mission conversion, the journey sort order).
+        // The feature lists also gain their tone here when the editor
+        // has not chosen one: the Values band is dark, Vision and
+        // Mission are light panels.
+        foreach ($page->blocks()->orderBy('sort_order')->get() as $block) {
+            $config = (array) ($block->config ?? []);
+            $changed = false;
+
+            $target = match ([$block->block_type, $block->label]) {
+                ['editorial', 'Who We Are'],
+                ['editorial', 'We Belong'],
+                ['editorial', 'Foundation of Passion'],
+                ['editorial', 'Our Logo and Statement'],
+                ['editorial', 'Company Profile'],
+                ['editorial', 'Company Charter'] => 'about-editorial',
+                ['feature_list', 'Our Values'],
+                ['feature_list', 'Vision and Mission'] => 'about-feature-list',
+                ['timeline', 'Our Journey'] => 'about-timeline',
+                ['leader_message', 'Message from the Chairperson'],
+                ['leader_message', 'Message from the MD'] => 'about-leader-message',
+                default => null,
+            };
+
+            if ($target !== null && $block->block_type !== $target) {
+                $block->forceFill(['block_type' => $target]);
+                $changed = true;
+            }
+
+            if ($target === 'about-feature-list' && empty($config['tone'])) {
+                $config['tone'] = $block->label === 'Our Values' ? 'dark' : 'default';
+                $changed = true;
+            }
+
+            if ($changed) {
+                $block->forceFill(['config' => $config])->save();
+            }
         }
 
         if ($structureChanged) {
@@ -832,7 +877,7 @@ HTML,
     private function journeySortOrder(Page $page): int
     {
         $profile = $page->blocks()
-            ->where('block_type', 'editorial')
+            ->whereIn('block_type', ['editorial', 'about-editorial'])
             ->where('label', 'Company Profile')
             ->first();
 

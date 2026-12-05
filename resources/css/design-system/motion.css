@@ -2733,3 +2733,57 @@ html.js [data-reveal].is-visible .timeline-dot {
     flex-shrink: 0;
     gap: 0.5rem;
 }
+
+/* ---------- About — ERA: Journey scroll-linked progress line ---------- */
+
+/*
+ * Our Journey (about-timeline): the progress line is scroll-linked,
+ * not pinned. JavaScript writes --journey-p (0→1) as the list travels
+ * through the viewport; the fill grows with it. Without JS the line
+ * is fully drawn (the var defaults to 1); under reduced motion the
+ * handler never runs, so the line is fully drawn there too. The year
+ * markers reveal one by one on the shared data-reveal observer.
+ */
+.journey-track {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    background: var(--color-line);
+}
+
+.journey-track__fill {
+    display: block;
+    height: 100%;
+    background: var(--color-brand-500);
+    transform: scaleY(var(--journey-p, 1));
+    transform-origin: top;
+}
+
+/*
+ * The year dots pop in sequence with their markers on the shared
+ * data-reveal observer (the generic [data-reveal] .timeline-dot rules
+ * already cover them, including the reduced-motion neutralisation).
+ */
+
+@media (prefers-reduced-motion: reduce) {
+    .journey-track__fill {
+        transform: scaleY(1);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cookie-banner {
+        transform: translateY(12px);
+        opacity: 0;
+        transition:
+            transform 0.5s var(--ease-out-expo),
+            opacity 0.5s var(--ease-out-expo);
+    }
+
+    .cookie-banner[data-shown='true'] {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
