@@ -975,13 +975,20 @@ const updateDomeTitle = (section, svg) => {
  * Arch wipe (ERA, homepage): elements with [data-arch] get --arch
  * (1..0) — 1 = full dome as the section enters, 0 = flat once it
  * arrives. Two drivers. Pinned sections (Reasons, Location,
- * Amenities — they also carry [data-pinned-progress]) keep the full
- * dome while they rise, then flatten over the first 30% of the pin —
- * the clone's Benefits curve (archR = (1 - p / 0.3) * 50rem), so the
- * dome lingers while the section is stuck at the top. Plain sections
- * flatten as their top travels from the viewport bottom to the top.
- * CSS consumes --arch (motion.css .page--home [data-arch]). One
- * rAF-throttled scroll listener. Skipped under reduced motion:
+ * Amenities, Intro — they also carry [data-pinned-progress]) keep the
+ * full dome while they rise, then flatten over the first 30% of the
+ * pin — the clone's Benefits curve (archR = (1 - p / 0.3) * 50rem),
+ * so the dome lingers while the section is stuck at the top. Plain
+ * sections flatten as their top travels from the viewport bottom to
+ * the top. The pin driver applies ONLY when the pin layout is
+ * actually engaged — the blade's script adds a `--js` class on
+ * desktop with motion allowed. On mobile, tablet, or reduced motion
+ * the pin is off, so a pinned section must use the entry driver
+ * instead: otherwise the dome stays frozen full through the whole
+ * entry and flattens in one abrupt burst after the top passes the
+ * viewport (seen on mobile 2026-12-05 — the intro dome looked
+ * stuck). CSS consumes --arch (motion.css .page--home [data-arch]).
+ * One rAF-throttled scroll listener. Skipped under reduced motion:
  * --arch stays 0 (flat), sections fully visible. Without JS the var
  * defaults to 0, so sections render flat.
  */
@@ -1000,7 +1007,15 @@ if (!prefersReducedMotion) {
                 const rect = element.getBoundingClientRect();
                 let arch;
 
-                if (element.hasAttribute('data-pinned-progress')) {
+                // Pin driver only when the pin layout is engaged (a
+                // `--js` class the section's own script adds on
+                // desktop with motion allowed). Without it — mobile,
+                // tablet, reduced motion — the section is a plain
+                // scrolling section and must use the entry driver.
+                const pinEngaged = element.hasAttribute('data-pinned-progress')
+                    && Array.from(element.classList).some((c) => c.endsWith('--js'));
+
+                if (pinEngaged) {
                     const total = rect.height - viewportHeight;
                     const p = total > 0
                         ? Math.min(1, Math.max(0, -rect.top / total))

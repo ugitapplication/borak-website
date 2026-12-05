@@ -133,6 +133,23 @@ class HomepageHeroEraTest extends TestCase
         // carries the ERA arch alone.
         $this->assertStringNotContainsString('hero-era-arch', $html);
         $this->assertStringContainsString('role="search"', $html);
+
+        // Navy field since 2026-12-05 (the reference template: the
+        // dome rises over a navy --brand field). The strip is
+        // full-width navy; the white pill sits inside a centred
+        // container within it.
+        $searchBlade = (string) file_get_contents(base_path('resources/views/pages/blocks/property-search.blade.php'));
+
+        $this->assertStringContainsString('bg-brand', $searchBlade);
+        $this->assertStringContainsString('<div class="site-container">', $searchBlade);
+        $this->assertMatchesRegularExpression('/<section[^>]*bg-brand[^>]*>/', $html);
+
+        // Spacing since 2026-12-05: pb-40 balances the navy above
+        // (40px, pt-10) and below (160px minus the intro's 120px
+        // overlap) the pill; the -mt-16 overlap is desktop-only, so
+        // the strip never covers the hero's EXPLORE button on mobile.
+        $this->assertStringContainsString('pb-40', $searchBlade);
+        $this->assertStringContainsString('lg:-mt-16', $searchBlade);
     }
 
     public function test_night_photograph_crossfades_when_a_dusk_media_exists(): void

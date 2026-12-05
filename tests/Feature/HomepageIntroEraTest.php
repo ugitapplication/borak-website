@@ -17,7 +17,7 @@ use Tests\TestCase;
  *
  * The intro returns as a fixed homepage section directly after Search:
  * the same verified introduction as the legacy `company_intro` block,
- * rendered in the ERA design (cream band, arch dome, word-masked serif
+ * rendered in the ERA design (sky band, arch dome, word-masked serif
  * headline). The legacy block, its blade and its database row are NOT
  * deleted — they stay registered and usable on other pages; only the
  * new `intro-era` type renders on the homepage.
@@ -99,10 +99,10 @@ class HomepageIntroEraTest extends TestCase
         $blade = (string) file_get_contents(base_path('resources/views/pages/blocks/intro-era.blade.php'));
 
         $this->assertStringContainsString('data-arch', $blade);
-        $this->assertStringContainsString('bg-era-cream', $blade);
+        $this->assertStringContainsString('bg-era-sky', $blade);
         $this->assertStringContainsString('pt-36', $blade);
         $this->assertStringContainsString('data-word-reveal', $blade);
-        $this->assertStringContainsString('border-era-cream', $blade);
+        $this->assertStringContainsString('border-era-sky', $blade);
     }
 
     public function test_old_design_is_still_registered_and_its_blade_still_exists(): void
