@@ -41,7 +41,10 @@ class HomepagePhase3FindTrustTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        $this->assertStringContainsString('hero-era-arch', $html);
+        // Flat-topped since 2026-12-05: the arched panel read as a
+        // fixed white dome, so the arch went — the intro dome below
+        // carries the ERA arch alone.
+        $this->assertStringNotContainsString('hero-era-arch', $html);
         $this->assertStringContainsString('role="search"', $html);
         $this->assertStringContainsString('action="'.route('projects.index').'"', $html);
         $this->assertStringContainsString('name="search"', $html);

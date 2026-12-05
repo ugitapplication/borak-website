@@ -4,13 +4,15 @@
     The bar is a single keyword input that sends visitors to the
     projects listing; every other filter (type, location, size,
     status) lives on that page. It sits directly under the hero, so
-    it keeps the arch wipe (hero-era-arch) and the -mt-16 overlap —
-    but it is a slim strip now, not dark glass inside the hero:
-    the arch panel's light surface, one bordered pill row, dark text.
-    Behaviour is unchanged: a GET to the projects listing with the
-    `search` field that ProjectFilterService reads.
+    it keeps the -mt-16 overlap — but it is a slim strip now, not dark
+    glass inside the hero: a light surface, one bordered pill row,
+    dark text. Flat-topped since 2026-12-05: the arched panel read as
+    a fixed white dome, so the arch went — the intro dome below
+    carries the ERA arch. Behaviour is unchanged: a GET to the
+    projects listing with the `search` field that ProjectFilterService
+    reads.
 --}}
-<section class="hero-era-arch site-container relative z-10 -mt-16 pb-32 text-ink" data-block-uuid="{{ $block->uuid }}">
+<section class="site-container relative z-10 -mt-16 pb-32 pt-10 text-ink" data-block-uuid="{{ $block->uuid }}">
     <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Search projects" class="flex items-center gap-2 rounded-full border border-line bg-surface px-2 py-2 shadow-[0_2px_16px_rgba(23,35,59,0.06)]">
         <label for="search-{{ $block->uuid }}" class="sr-only">Search projects</label>
         <span class="hidden shrink-0 items-center gap-2 px-3 text-sm font-semibold tracking-[0.08em] text-ink uppercase sm:flex">

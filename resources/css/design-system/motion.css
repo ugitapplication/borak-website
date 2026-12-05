@@ -860,6 +860,47 @@ html.js [data-reveal].is-visible .timeline-dot {
 }
 
 /*
+ * Intro dome title (ERA, 2026-12-05): the CMS eyebrow curved along
+ * the intro dome's top edge — the live ERA site's "THREE REASONS TO
+ * CHOOSE ERA" on its Benefits dome. The SVG sits over the dome zone
+ * (top 0, height set by JS to the dome depth + text offset); the arc
+ * path is drawn by JS (app.js arch updater) from the same --arch
+ * that flattens the dome, so the title rides the dome while it
+ * arrives. Opacity follows --arch: full while the dome is curved,
+ * fading to 0 as the dome flattens. The title never straightens —
+ * verified on the ERA recording, the curved title stays curved and
+ * hands over to the section content; here the plain eyebrow in the
+ * copy takes over. Without JS --arch is 0, so the title is hidden
+ * and only the plain eyebrow shows. Hidden on mobile: the 120px
+ * dome is too shallow for a readable curved title — the plain
+ * eyebrow carries it there.
+ */
+.page--home .intro-dome-title {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+    opacity: var(--arch, 0);
+}
+
+.page--home .intro-dome-title text {
+    font-family: var(--font-serif);
+    font-size: clamp(2.5rem, 5vw, 4.75rem);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    fill: currentColor;
+}
+
+@media (max-width: 768px) {
+    .page--home .intro-dome-title {
+        display: none;
+    }
+}
+
+/*
  * Reduced motion lives OUTSIDE any cascade layer, at the end of the
  * file: unlayered rules beat layered ones, so an override nested in
  * @layer base would lose to the unlayered reveal rules above and

@@ -914,6 +914,64 @@ if (!prefersReducedMotion) {
 }
 
 /*
+ * Intro dome title (ERA, 2026-12-05): draw the eyebrow's arc from the
+ * section's own dome. The arc's vertical depth is the dome's ry (read
+ * back from computed style, so CSS stays the single source of truth),
+ * offset down by 1.0em so the glyphs sit inside the cream instead of
+ * poking above the dome edge (Instrument Serif's tall ascender needs
+ * the full em). The arc is TIGHTER than the dome edge
+ * (rx 0.30 × width, not 0.50 ×): the dome is a wide shallow ellipse,
+ * so a short centred title on its exact edge reads nearly flat — the
+ * tighter arc is what makes the curve visible, ERA-style. The arc
+ * spans exactly 2 × rx, so the radii never need SVG's auto-scaling
+ * (which silently re-shaped the arc when rx was read as 35px from a
+ * computed "35.23%" — see the % handling below). As --arch → 0 the
+ * arc flattens and CSS fades the title out (opacity: var(--arch)) —
+ * the title never straightens, it hands over to the plain eyebrow.
+ * The SVG height tracks the arc so the text is never clipped. Runs
+ * even when the title is hidden (mobile, display:none); the update is
+ * cheap, so there is no special-casing beyond the width guard.
+ */
+const DOME_TITLE_RX_FACTOR = 0.30;
+
+const updateDomeTitle = (section, svg) => {
+    const rect = section.getBoundingClientRect();
+    const width = rect.width;
+
+    if (width <= 0) {
+        return;
+    }
+
+    const path = svg.querySelector('path');
+    const text = svg.querySelector('text');
+
+    if (path === null || text === null) {
+        return;
+    }
+
+    /*
+     * Computed border-radius keeps the horizontal radius as a
+     * percentage (35.23% at --arch 0.7046) — parseFloat alone would
+     * read it as 35px and flatten the arc. Resolve % against the
+     * section's own width (horizontal) / height (vertical).
+     */
+    const toPx = (value, reference) => value.trim().endsWith('%')
+        ? (parseFloat(value) / 100) * reference
+        : parseFloat(value) || 0;
+    const radii = window.getComputedStyle(section).borderTopLeftRadius.split(' ');
+    const ry = toPx(radii[1] ?? radii[0] ?? '', rect.height);
+    const fontSize = parseFloat(window.getComputedStyle(text).fontSize) || 0;
+    const offset = fontSize * 1.0;
+
+    const textRx = width * DOME_TITLE_RX_FACTOR;
+    const x0 = (width - textRx * 2) / 2;
+    const x1 = x0 + textRx * 2;
+
+    path.setAttribute('d', `M ${x0} ${ry + offset} A ${textRx} ${ry} 0 0 1 ${x1} ${ry + offset}`);
+    svg.style.height = `${ry + offset}px`;
+};
+
+/*
  * Arch wipe (ERA, homepage): elements with [data-arch] get --arch
  * (1..0) — 1 = full dome as the section enters, 0 = flat once it
  * arrives. Two drivers. Pinned sections (Reasons, Location,
@@ -957,6 +1015,12 @@ if (!prefersReducedMotion) {
                 }
 
                 element.style.setProperty('--arch', arch.toFixed(4));
+
+                const domeTitle = element.querySelector('[data-dome-title]');
+
+                if (domeTitle !== null) {
+                    updateDomeTitle(element, domeTitle);
+                }
             });
         };
 
