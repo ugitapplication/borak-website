@@ -1227,3 +1227,383 @@ document.querySelectorAll('[data-hero-era]').forEach((hero) => {
         }
     });
 });
+
+/*
+ * Buyers page (ERA roadmap): project explorer filter, payment
+ * calculator and site-visit day/slot picker. All client-side; the
+ * calculator is input-driven because the CMS holds no prices — the
+ * visitor enters the price per sq ft the sales team quoted them, and
+ * the maths is the prototype's (total, down, monthly instalment,
+ * standard amortisation EMI) with the invented parking tiers left
+ * out. No-JS fallback: the calculator shows dashes with its hint,
+ * and the visit form still submits (day/slot are nullable server-side).
+ */
+const buyersExplorer = document.querySelector('[data-buyers-grid]');
+
+if (buyersExplorer) {
+    const filterButtons = document.querySelectorAll('[data-buyers-filter]');
+    const cards = buyersExplorer.querySelectorAll('[data-buyers-card]');
+    const empty = document.querySelector('[data-buyers-empty]');
+    const emptyName = document.querySelector('[data-buyers-empty-name]');
+
+    const paintFilter = (button) => {
+        filterButtons.forEach((candidate) => {
+            const active = candidate === button;
+            candidate.setAttribute('aria-pressed', active ? 'true' : 'false');
+            candidate.classList.toggle('border-ink', active);
+            candidate.classList.toggle('bg-ink', active);
+            candidate.classList.toggle('text-surface', active);
+            candidate.classList.toggle('border-line', !active);
+            candidate.classList.toggle('bg-surface', !active);
+            candidate.classList.toggle('text-ink', !active);
+        });
+    };
+
+    filterButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            const slug = button.dataset.buyersFilter;
+            let visible = 0;
+
+            cards.forEach((card) => {
+                const show = slug === 'all' || card.dataset.category === slug;
+                card.style.display = show ? '' : 'none';
+                if (show) {
+                    visible += 1;
+                }
+            });
+
+            if (empty) {
+                empty.classList.toggle('hidden', visible > 0);
+            }
+
+            if (emptyName) {
+                emptyName.textContent = slug === 'all'
+                    ? 'projects'
+                    : (button.dataset.buyersFilterName ?? 'projects');
+            }
+
+            paintFilter(button);
+        });
+    });
+}
+
+const buyersCalculator = document.querySelector('[data-buyers-calculator]');
+
+if (buyersCalculator) {
+    const money = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+    const taka = (value) => `৳${money.format(Math.round(value))}`;
+
+    const sizeInput = buyersCalculator.querySelector('[data-buyers-calc-size]');
+    const sizeValue = buyersCalculator.querySelector('[data-buyers-calc-size-value]');
+    const priceInput = buyersCalculator.querySelector('[data-buyers-calc-price]');
+    const downInput = buyersCalculator.querySelector('[data-buyers-calc-down]');
+    const downValue = buyersCalculator.querySelector('[data-buyers-calc-down-value]');
+    const monthsInput = buyersCalculator.querySelector('[data-buyers-calc-months]');
+    const monthsValue = buyersCalculator.querySelector('[data-buyers-calc-months-value]');
+    const interestInput = buyersCalculator.querySelector('[data-buyers-calc-interest]');
+    const interestValue = buyersCalculator.querySelector('[data-buyers-calc-interest-value]');
+    const tenureInput = buyersCalculator.querySelector('[data-buyers-calc-tenure]');
+    const tenureValue = buyersCalculator.querySelector('[data-buyers-calc-tenure-value]');
+    const instalmentsBox = buyersCalculator.querySelector('[data-buyers-calc-instalments]');
+    const loanBox = buyersCalculator.querySelector('[data-buyers-calc-loan]');
+    const totalOut = buyersCalculator.querySelector('[data-buyers-calc-total]');
+    const downOut = buyersCalculator.querySelector('[data-buyers-calc-down-amount]');
+    const monthlyOut = buyersCalculator.querySelector('[data-buyers-calc-monthly]');
+    const monthlyLabel = buyersCalculator.querySelector('[data-buyers-calc-monthly-label]');
+    const hint = buyersCalculator.querySelector('[data-buyers-calc-hint]');
+    const projectNote = buyersCalculator.querySelector('[data-buyers-calc-project-note]');
+    const projectButtons = buyersCalculator.querySelectorAll('[data-buyers-calc-project]');
+    const modeButtons = buyersCalculator.querySelectorAll('[data-buyers-calc-mode-btn]');
+
+    let mode = 'instalments';
+
+    const recalculate = () => {
+        const size = Number(sizeInput?.value ?? 0);
+        const price = Number(priceInput?.value ?? 0);
+        const downPct = Number(downInput?.value ?? 20);
+
+        if (sizeValue) {
+            sizeValue.textContent = `${money.format(size)} sq ft`;
+        }
+
+        if (downValue) {
+            downValue.textContent = `${downPct}%`;
+        }
+
+        if (monthsValue && monthsInput) {
+            monthsValue.textContent = `${monthsInput.value} months`;
+        }
+
+        if (interestValue && interestInput) {
+            interestValue.textContent = `${Number(interestInput.value).toString()}%`;
+        }
+
+        if (tenureValue && tenureInput) {
+            tenureValue.textContent = `${tenureInput.value} years`;
+        }
+
+        if (!price || price <= 0) {
+            totalOut.textContent = '—';
+            downOut.textContent = '—';
+            monthlyOut.textContent = '—';
+
+            if (hint) {
+                hint.textContent = 'Enter the price per square foot the sales team quoted you, and the figures appear here.';
+            }
+
+            return;
+        }
+
+        const total = size * price;
+        const down = (total * downPct) / 100;
+        const balance = total - down;
+
+        totalOut.textContent = taka(total);
+        downOut.textContent = taka(down);
+
+        if (mode === 'loan') {
+            const annual = Number(interestInput?.value ?? 11);
+            const years = Number(tenureInput?.value ?? 20);
+            const r = annual / 100 / 12;
+            const n = years * 12;
+            const emi = (balance * r * ((1 + r) ** n)) / (((1 + r) ** n) - 1);
+
+            monthlyOut.textContent = taka(emi);
+
+            if (monthlyLabel) {
+                monthlyLabel.textContent = 'Monthly EMI';
+            }
+
+            if (hint) {
+                hint.textContent = `On a home loan of ${taka(balance)} at ${annual}% over ${years} years.`;
+            }
+        } else {
+            const months = Number(monthsInput?.value ?? 24);
+
+            monthlyOut.textContent = taka(balance / months);
+
+            if (monthlyLabel) {
+                monthlyLabel.textContent = 'Monthly instalment';
+            }
+
+            if (hint) {
+                hint.textContent = `The balance of ${taka(balance)} spread over ${months} months.`;
+            }
+        }
+    };
+
+    modeButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            mode = button.dataset.buyersCalcModeBtn;
+
+            modeButtons.forEach((candidate) => {
+                const active = candidate === button;
+                candidate.setAttribute('aria-pressed', active ? 'true' : 'false');
+                candidate.classList.toggle('border-white', active);
+                candidate.classList.toggle('bg-white', active);
+                candidate.classList.toggle('text-ink', active);
+                candidate.classList.toggle('border-white/30', !active);
+                candidate.classList.toggle('bg-transparent', !active);
+                candidate.classList.toggle('text-on-dark', !active);
+            });
+
+            if (instalmentsBox) {
+                instalmentsBox.hidden = mode !== 'instalments';
+            }
+
+            if (loanBox) {
+                loanBox.hidden = mode !== 'loan';
+            }
+
+            recalculate();
+        });
+    });
+
+    projectButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            projectButtons.forEach((candidate) => {
+                const active = candidate === button;
+                candidate.setAttribute('aria-pressed', active ? 'true' : 'false');
+                candidate.classList.toggle('border-white', active);
+                candidate.classList.toggle('bg-white', active);
+                candidate.classList.toggle('text-ink', active);
+                candidate.classList.toggle('border-white/30', !active);
+                candidate.classList.toggle('bg-transparent', !active);
+                candidate.classList.toggle('text-on-dark', !active);
+            });
+
+            if (projectNote) {
+                projectNote.textContent = `${button.dataset.buyersCalcProject} — price on request. Enter the price per sq ft the sales team quoted you.`;
+            }
+        });
+    });
+
+    [sizeInput, priceInput, downInput, monthsInput, interestInput, tenureInput].forEach((input) => {
+        input?.addEventListener('input', recalculate);
+    });
+
+    recalculate();
+}
+
+/*
+ * Site-visit picker: the next 14 days from tomorrow, in Asia/Dhaka.
+ * Slots are 10:00 / 11:30 / 13:00 / 15:00 / 16:30; on Fridays only
+ * 15:00 and 16:30 (after Jumu'ah). The chosen day and slot land in
+ * the hidden visit_date / visit_slot fields. The form blocks submit
+ * until both are picked; the server treats them as nullable, so a
+ * no-JS submit still lands in the inbox.
+ */
+const visitForm = document.querySelector('[data-buyers-visit-form]');
+
+if (visitForm) {
+    const daysBox = visitForm.querySelector('[data-visit-days]');
+    const slotsBox = visitForm.querySelector('[data-visit-slots]');
+    const dateInput = visitForm.querySelector('[data-visit-date]');
+    const slotInput = visitForm.querySelector('[data-visit-slot]');
+    const dayError = visitForm.querySelector('[data-visit-day-error]');
+    const slotError = visitForm.querySelector('[data-visit-slot-error]');
+    const slotNote = visitForm.querySelector('[data-visit-slot-note]');
+
+    const ALL_SLOTS = ['10:00', '11:30', '13:00', '15:00', '16:30'];
+    const FRIDAY_SLOTS = ['15:00', '16:30'];
+
+    const dhakaParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Dhaka',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    });
+
+    const dhakaToday = () => {
+        const parts = dhakaParts.formatToParts(new Date());
+        const get = (type) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+
+        return new Date(Date.UTC(get('year'), get('month') - 1, get('day'), 12));
+    };
+
+    const dayLabel = (date) => new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Dhaka',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+    }).format(date);
+
+    const isoDate = (date) => date.toISOString().slice(0, 10);
+
+    const makePick = (label, value) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'buyers-era__pick';
+        button.textContent = label;
+        button.setAttribute('aria-pressed', 'false');
+        button.dataset.value = value;
+
+        return button;
+    };
+
+    const paintPicks = (box, value) => {
+        box?.querySelectorAll('.buyers-era__pick').forEach((button) => {
+            button.setAttribute('aria-pressed', button.dataset.value === value ? 'true' : 'false');
+        });
+    };
+
+    let selectedDate = dateInput?.value ?? '';
+    let selectedSlot = slotInput?.value ?? '';
+
+    const renderSlots = () => {
+        if (!slotsBox) {
+            return;
+        }
+
+        slotsBox.querySelectorAll('.buyers-era__pick').forEach((button) => button.remove());
+
+        if (!selectedDate) {
+            if (slotNote) {
+                slotNote.textContent = 'Pick a day first — the available times appear here.';
+            }
+
+            return;
+        }
+
+        const day = new Date(`${selectedDate}T12:00:00Z`);
+        const isFriday = day.getUTCDay() === 5;
+        const slots = isFriday ? FRIDAY_SLOTS : ALL_SLOTS;
+
+        if (slotNote) {
+            slotNote.textContent = isFriday
+                ? 'Friday: after Jumu\'ah only — 15:00 and 16:30.'
+                : 'Visits run 10:00–16:30.';
+        }
+
+        slots.forEach((slot) => {
+            const button = makePick(slot, slot);
+
+            button.addEventListener('click', () => {
+                selectedSlot = slot;
+                if (slotInput) {
+                    slotInput.value = slot;
+                }
+
+                paintPicks(slotsBox, slot);
+                slotError?.classList.add('hidden');
+            });
+
+            slotsBox.appendChild(button);
+        });
+
+        if (selectedSlot && !slots.includes(selectedSlot)) {
+            selectedSlot = '';
+            if (slotInput) {
+                slotInput.value = '';
+            }
+        }
+
+        paintPicks(slotsBox, selectedSlot);
+    };
+
+    if (daysBox) {
+        const start = dhakaToday();
+        start.setUTCDate(start.getUTCDate() + 1);
+
+        for (let i = 0; i < 14; i += 1) {
+            const date = new Date(start);
+            date.setUTCDate(start.getUTCDate() + i);
+
+            const button = makePick(dayLabel(date), isoDate(date));
+
+            button.addEventListener('click', () => {
+                selectedDate = isoDate(date);
+                if (dateInput) {
+                    dateInput.value = selectedDate;
+                }
+
+                paintPicks(daysBox, selectedDate);
+                dayError?.classList.add('hidden');
+                renderSlots();
+            });
+
+            daysBox.appendChild(button);
+        }
+
+        paintPicks(daysBox, selectedDate);
+        renderSlots();
+    }
+
+    visitForm.addEventListener('submit', (event) => {
+        let blocked = false;
+
+        if (!selectedDate) {
+            dayError?.classList.remove('hidden');
+            blocked = true;
+        }
+
+        if (!selectedSlot) {
+            slotError?.classList.remove('hidden');
+            blocked = true;
+        }
+
+        if (blocked) {
+            event.preventDefault();
+        }
+    });
+}
