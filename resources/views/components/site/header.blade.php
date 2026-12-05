@@ -1,3 +1,16 @@
+{{--
+    ERA-style site header (Phase 1): rotating circular Borak logo left;
+    PROJECTS / ABOUT / BOOK A CALL / MENU right. The full IA lives in
+    the MENU overlay — the desktop inline mega menus are gone by design
+    (plan §2), so Investors / Governance / Landowners / Buyers / Careers
+    / Contact are one MENU tap away, grouped like the old mega menu.
+
+    The two inline links resolve from the CMS header menu by label, never
+    from hard-coded URLs: an admin who renames or removes the Projects or
+    About Us menu item changes this header with it. BOOK A CALL opens the
+    book-a-call modal (Phase 5, real form → enquiries inbox); its href
+    stays as the no-JS fallback to the contact page.
+--}}
 @props(['overlay' => false])
 
 @php
@@ -6,10 +19,16 @@
 
     $settings = app(\App\Support\Settings\SettingsService::class);
     $siteName = $settings->companyName();
-    $darkLogo = $settings->logoUrl() ?? asset('images/borak-logo.svg');
-    $lightLogo = $settings->logoLightUrl() ?? asset('images/borak-logo-light.svg');
     $navigation = app(NavigationMenu::class)->forLocation(NavigationItem::LOCATION_HEADER);
     $hasNavigation = $navigation->isNotEmpty();
+
+    $projectsItem = $navigation->first(
+        fn ($item): bool => mb_strtolower((string) $item->label) === 'projects'
+    );
+    $aboutItem = $navigation->first(
+        fn ($item): bool => str_contains(mb_strtolower((string) $item->label), 'about')
+    );
+    $hasPrimaryLinks = $projectsItem !== null || $aboutItem !== null;
 
     $phone = $settings->primaryPhone();
     $email = $settings->primaryEmail();
@@ -19,106 +38,57 @@
     class="site-header {{ $overlay ? 'site-header--overlay' : 'site-header--sticky' }}"
     data-site-header
     data-solid="{{ $overlay ? 'false' : 'true' }}"
+    data-theme="light"
 >
     <div class="site-header__bar mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-5 md:px-10 xl:px-14">
         <a href="{{ url('/') }}" class="site-header__brand" aria-label="{{ $siteName }} — home">
-            <img src="{{ $darkLogo }}" alt="{{ $siteName }}" class="site-header__logo site-header__logo--dark" width="146" height="97">
-            <img src="{{ $lightLogo }}" alt="" aria-hidden="true" class="site-header__logo site-header__logo--light" width="146" height="97">
+            <x-site.circular-logo />
         </a>
 
-        @if ($hasNavigation)
-            <nav aria-label="Primary" class="hidden flex-1 items-center justify-center gap-7 xl:flex" data-primary-nav>
-                <ul class="flex items-center gap-7">
-                    @foreach ($navigation as $item)
-                        @php
-                            $hasChildren = $item->children->isNotEmpty();
-                            $key = (string) $item->getKey();
-                        @endphp
+        <div class="flex shrink-0 items-center gap-5 sm:gap-7">
+            @if ($hasPrimaryLinks)
+                <nav aria-label="Primary" class="site-header__primary hidden xl:block">
+                    <ul class="flex items-center gap-7">
+                        @if ($projectsItem !== null)
+                            <li>
+                                <a
+                                    href="{{ $projectsItem->resolvedUrl() }}"
+                                    @if ($projectsItem->isCurrent()) aria-current="page" @endif
+                                    @if ($projectsItem->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
+                                    class="header-nav__link link-line"
+                                >
+                                    <span>{{ $projectsItem->label }}</span>
 
-                        <li @if ($hasChildren) data-mega-item="{{ $key }}" @endif>
-                            <a
-                                href="{{ $item->resolvedUrl() }}"
-                                @if ($item->isCurrent()) aria-current="page" @endif
-                                @if ($item->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
-                                @if ($hasChildren) aria-haspopup="true" aria-expanded="false" data-mega-trigger="{{ $key }}" @endif
-                                class="header-nav__link link-line"
-                            >
-                                <span>{{ $item->label }}</span>
+                                    @if ($projectsItem->opensInNewTab())
+                                        <span class="sr-only"> (opens in a new tab)</span>
+                                    @endif
+                                </a>
+                            </li>
+                        @endif
 
-                                @if ($hasChildren)
-                                    <svg class="header-nav__chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                                        <path d="m6 9 6 6 6-6" />
-                                    </svg>
-                                @endif
+                        @if ($aboutItem !== null)
+                            <li>
+                                <a
+                                    href="{{ $aboutItem->resolvedUrl() }}"
+                                    @if ($aboutItem->isCurrent()) aria-current="page" @endif
+                                    @if ($aboutItem->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
+                                    class="header-nav__link link-line"
+                                >
+                                    <span>{{ $aboutItem->label }}</span>
 
-                                @if ($item->opensInNewTab())
-                                    <span class="sr-only"> (opens in a new tab)</span>
-                                @endif
-                            </a>
+                                    @if ($aboutItem->opensInNewTab())
+                                        <span class="sr-only"> (opens in a new tab)</span>
+                                    @endif
+                                </a>
+                            </li>
+                        @endif
+                    </ul>
+                </nav>
+            @endif
 
-                            @if ($hasChildren)
-                                <div class="mega-panel" data-mega-panel="{{ $key }}" aria-hidden="true">
-                                    <div class="grain" aria-hidden="true"></div>
-
-                                    @php
-                                        // The rail shows the section's own
-                                        // description from its linked page —
-                                        // CMS copy, never a hard-coded blurb.
-                                        // Menus without a linked page simply
-                                        // have no rail.
-                                        $railDescription = $item->page?->seoDescription();
-
-                                        // seoDescription() cuts at a fixed
-                                        // length, which can split a word
-                                        // ("our values, o..."). Drop the
-                                        // partial word so the rail ends
-                                        // cleanly on a whole word.
-                                        if ($railDescription !== null && str_ends_with($railDescription, '...')) {
-                                            $railDescription = (string) preg_replace('/\s*\S+\.\.\.$/', '…', $railDescription);
-                                        }
-                                    @endphp
-
-                                    <div class="mega-panel__inner mx-auto max-w-[1440px] px-5 py-10 md:px-10 xl:px-14">
-                                        <div class="mega-panel__head">
-                                            <p class="mega-panel__eyebrow">{{ $item->label }}</p>
-                                            <a href="{{ $item->resolvedUrl() }}" class="mega-panel__overview link-line">
-                                                <span>{{ $item->label }} overview</span>
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                                                    <path d="M7 17 17 7M8 7h9v9" />
-                                                </svg>
-                                            </a>
-                                        </div>
-
-                                        <div class="mega-panel__body {{ $railDescription ? '' : 'mega-panel__body--no-rail' }}">
-                                            <x-site.navigation-tree :items="$item->children" variant="mega" />
-
-                                            @if ($railDescription)
-                                                <aside class="mega-panel__rail" style="--d: 300ms">
-                                                    <p class="mega-panel__rail-eyebrow">Overview</p>
-                                                    <p class="mega-panel__rail-title">{{ $item->label }}</p>
-                                                    <p class="mega-panel__rail-text">{{ $railDescription }}</p>
-                                                    <a href="{{ $item->resolvedUrl() }}" class="mega-panel__rail-link">
-                                                        <span>Explore {{ $item->label }}</span>
-                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                                                            <path d="M7 17 17 7M8 7h9v9" />
-                                                        </svg>
-                                                    </a>
-                                                </aside>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
-            </nav>
-        @endif
-
-        <div class="flex shrink-0 items-center gap-1 sm:gap-3">
-            <x-ui.button :href="route('contact')" variant="outline-light" size="sm" class="site-header__enquire hidden md:inline-flex">
-                Enquire
-            </x-ui.button>
+            <a href="{{ route('contact') }}" class="site-header__book link-line hidden sm:inline-flex" data-magnetic>
+                <span>Book a call</span>
+            </a>
 
             @if ($hasNavigation)
                 <button
@@ -127,6 +97,7 @@
                     aria-label="Open menu"
                     aria-expanded="false"
                     data-menu-open
+                    data-magnetic
                 >
                     <span class="site-header__menu-label">Menu</span>
                     <span class="site-header__menu-icon" aria-hidden="true"><span></span></span>

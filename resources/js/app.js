@@ -1,7 +1,7 @@
 /*
- * Public site header: scrolled state, mega menus and the full-screen
- * menu overlay. Vanilla JS, no framework — the same behaviour as the
- * reference design's Header / MenuOverlay components.
+ * Public site header: scrolled state, section-driven theme and the
+ * full-screen menu overlay. Vanilla JS, no framework — the same
+ * behaviour as the reference design's Header / MenuOverlay components.
  */
 
 import Lenis from 'lenis';
@@ -10,11 +10,12 @@ import 'lenis/dist/lenis.css';
 const header = document.querySelector('[data-site-header]');
 const isOverlayHeader = header?.classList.contains('site-header--overlay') ?? false;
 
-let openMegaKey = null;
-
 /*
- * The header goes solid once scrolled past 32px (overlay pages only) or
- * while a mega menu is open. Inner pages are solid from the start.
+ * The header goes solid once scrolled past 32px (overlay pages only).
+ * Inner pages are solid from the start. The section theme observer
+ * below owns data-solid on overlay pages instead (dark section under
+ * the header → transparent; light section → solid); this scroll rule
+ * is the fallback when a page has no themed sections at all.
  *
  * The condense is scroll-linked, not a binary flip: --condense grows from
  * 0 to 1 over the first 120px of scrolling, so the bar and logo shrink
@@ -114,7 +115,7 @@ const refreshHeaderSolid = () => {
         return;
     }
 
-    header.dataset.solid = String(window.scrollY > 32 || openMegaKey !== null);
+    header.dataset.solid = String(window.scrollY > 32);
 };
 
 window.addEventListener('scroll', refreshHeaderSolid, { passive: true });
@@ -124,7 +125,7 @@ refreshHeaderSolid();
  * Scroll-away header: past 200px, scrolling down slides the bar
  * away and scrolling up brings it back, so reading gets the full
  * screen without losing the way back to the navigation. It never
- * hides while a mega menu or the menu overlay is open, and
+ * hides while the menu overlay is open, and
  * keyboard focus inside the header brings it back immediately.
  * Reduced motion keeps the header permanently in place.
  */
@@ -145,7 +146,7 @@ const refreshHeaderHidden = () => {
     }
 
     const y = window.scrollY;
-    const blocked = openMegaKey !== null || document.body.dataset.menuOpen === 'true';
+    const blocked = document.body.dataset.menuOpen === 'true';
     let hidden = header.dataset.hidden === 'true';
 
     if (blocked || y <= 200) {
@@ -165,137 +166,6 @@ window.addEventListener('scroll', refreshHeaderHidden, { passive: true });
 header?.addEventListener('focusin', () => {
     setHeaderHidden(false);
 });
-
-/*
- * Desktop mega menus: hover intent (60ms to open, 140ms to close),
- * keyboard-operable triggers, Escape closes and returns focus.
- */
-const primaryNav = document.querySelector('[data-primary-nav]');
-
-let closeMegaMenus = () => {};
-
-if (primaryNav && header) {
-    const items = Array.from(primaryNav.querySelectorAll('[data-mega-item]'));
-    let showTimer = null;
-    let hideTimer = null;
-
-    const clearTimers = () => {
-        window.clearTimeout(showTimer);
-        window.clearTimeout(hideTimer);
-    };
-
-    const closeAll = () => {
-        openMegaKey = null;
-
-        items.forEach((item) => {
-            const key = item.getAttribute('data-mega-item');
-            const panel = primaryNav.querySelector(`[data-mega-panel="${key}"]`);
-            const trigger = item.querySelector('[data-mega-trigger]');
-
-            item.removeAttribute('data-open');
-            panel?.setAttribute('data-active', 'false');
-            panel?.setAttribute('aria-hidden', 'true');
-            trigger?.setAttribute('aria-expanded', 'false');
-        });
-
-        refreshHeaderSolid();
-    };
-
-    closeMegaMenus = closeAll;
-
-    const open = (key) => {
-        closeAll();
-        openMegaKey = key;
-
-        const item = primaryNav.querySelector(`[data-mega-item="${key}"]`);
-        const panel = primaryNav.querySelector(`[data-mega-panel="${key}"]`);
-        const trigger = item?.querySelector('[data-mega-trigger]');
-
-        item?.setAttribute('data-open', 'true');
-        panel?.setAttribute('data-active', 'true');
-        panel?.setAttribute('aria-hidden', 'false');
-        trigger?.setAttribute('aria-expanded', 'true');
-
-        refreshHeaderSolid();
-    };
-
-    items.forEach((item) => {
-        const key = item.getAttribute('data-mega-item');
-        const trigger = item.querySelector('[data-mega-trigger]');
-        const panel = primaryNav.querySelector(`[data-mega-panel="${key}"]`);
-
-        if (!trigger || !panel) {
-            return;
-        }
-
-        const scheduleOpen = () => {
-            clearTimers();
-            showTimer = window.setTimeout(() => open(key), 60);
-        };
-
-        const scheduleClose = () => {
-            clearTimers();
-            hideTimer = window.setTimeout(() => {
-                if (openMegaKey === key) {
-                    closeAll();
-                }
-            }, 140);
-        };
-
-        item.addEventListener('mouseenter', scheduleOpen);
-        item.addEventListener('mouseleave', scheduleClose);
-        panel.addEventListener('mouseenter', clearTimers);
-        panel.addEventListener('mouseleave', scheduleClose);
-
-        trigger.addEventListener('focus', scheduleOpen);
-
-        trigger.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && openMegaKey === key) {
-                event.preventDefault();
-                closeAll();
-                trigger.focus();
-            }
-
-            if (event.key === 'ArrowDown' && openMegaKey !== key) {
-                event.preventDefault();
-                open(key);
-                panel.querySelector('a')?.focus();
-            }
-        });
-
-        panel.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                closeAll();
-                trigger.focus();
-
-                return;
-            }
-
-            const links = Array.from(panel.querySelectorAll('a'));
-
-            if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                links[links.indexOf(document.activeElement) + 1]?.focus();
-            }
-
-            if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                const index = links.indexOf(document.activeElement);
-                links[index - 1]?.focus();
-            }
-        });
-
-        item.addEventListener('focusout', () => {
-            // Defer so focus moving to a panel link does not close early.
-            requestAnimationFrame(() => {
-                if (!item.contains(document.activeElement)) {
-                    scheduleClose();
-                }
-            });
-        });
-    });
-}
 
 /*
  * Menu overlay: full-screen menu with focus trap, Escape to close,
@@ -319,7 +189,6 @@ if (overlay && menuOpenButton) {
         document.body.dataset.menuOpen = String(open);
 
         if (open) {
-            closeMegaMenus();
             // Lenis keeps its own scroll target: stop it while the overlay
             // is open so a wheel event cannot drift the page underneath.
             // The body's overflow lock stays as the second lock.
@@ -727,4 +596,182 @@ if (!prefersReducedMotion) {
         window.addEventListener('scroll', scheduleHeroHandover, { passive: true });
         updateHeroHandover();
     }
+}
+
+/*
+ * Header theme (ERA, Phase 1): sections declare their theme with
+ * data-header-theme="dark"|"light" (the hero is dark). The themed
+ * section currently spanning the 70px line owns the header: dark →
+ * transparent with light text (data-solid false), light → solid ivory
+ * with dark text (data-solid true). data-theme mirrors the decision
+ * for later phases. No themed section under the header means light
+ * (solid) — so the header is always readable. Pages with no themed
+ * sections at all keep the scroll fallback in refreshHeaderSolid.
+ * Reduced motion keeps the same logic: the flip is a colour change,
+ * not motion.
+ */
+const refreshHeaderTheme = () => {
+    if (!header || !isOverlayHeader) {
+        return;
+    }
+
+    const themed = document.querySelectorAll('[data-header-theme]');
+
+    if (themed.length === 0) {
+        return;
+    }
+
+    let theme = 'light';
+
+    themed.forEach((section) => {
+        const rect = section.getBoundingClientRect();
+
+        if (rect.top <= 70 && rect.bottom >= 70) {
+            theme = section.dataset.headerTheme || theme;
+        }
+    });
+
+    header.dataset.theme = theme;
+    header.dataset.solid = String(theme === 'light');
+};
+
+window.addEventListener('scroll', refreshHeaderTheme, { passive: true });
+window.addEventListener('resize', refreshHeaderTheme);
+refreshHeaderTheme();
+
+/*
+ * Pinned progress (ERA, Phase 1): elements with [data-pinned-progress]
+ * get --p (0..1) as a tall section travels through the viewport —
+ * 0 when its top reaches the viewport, 1 when its bottom does. CSS
+ * consumes --p (motion.css .era-pin-*). One rAF-throttled scroll
+ * listener for all of them. Skipped under reduced motion: the CSS
+ * falls back to --p: 0, fully visible.
+ */
+if (!prefersReducedMotion) {
+    const pinnedElements = Array.from(document.querySelectorAll('[data-pinned-progress]'));
+
+    if (pinnedElements.length > 0) {
+        let pinnedTicking = false;
+
+        const updatePinnedProgress = () => {
+            pinnedTicking = false;
+
+            pinnedElements.forEach((element) => {
+                const rect = element.getBoundingClientRect();
+                const total = rect.height - window.innerHeight;
+                const progress = total > 0
+                    ? Math.min(1, Math.max(0, -rect.top / total))
+                    : 0;
+
+                element.style.setProperty('--p', progress.toFixed(4));
+            });
+        };
+
+        const schedulePinnedProgress = () => {
+            if (!pinnedTicking) {
+                pinnedTicking = true;
+                requestAnimationFrame(updatePinnedProgress);
+            }
+        };
+
+        window.addEventListener('scroll', schedulePinnedProgress, { passive: true });
+        window.addEventListener('resize', schedulePinnedProgress);
+        updatePinnedProgress();
+    }
+}
+
+/*
+ * Magnetic hover (ERA, Phase 1): [data-magnetic] elements drift toward
+ * the cursor (strength 0.32) and spring back on leave. Fine pointers
+ * only; reduced motion skips it entirely (motion.css falls back to no
+ * transform).
+ */
+if (!prefersReducedMotion && window.matchMedia('(pointer: fine)').matches) {
+    document.querySelectorAll('[data-magnetic]').forEach((element) => {
+        element.addEventListener('mousemove', (event) => {
+            const rect = element.getBoundingClientRect();
+            const x = (event.clientX - (rect.left + rect.width / 2)) * 0.32;
+            const y = (event.clientY - (rect.top + rect.height / 2)) * 0.32;
+
+            element.style.setProperty('--mx', `${x.toFixed(1)}px`);
+            element.style.setProperty('--my', `${y.toFixed(1)}px`);
+        });
+
+        element.addEventListener('mouseleave', () => {
+            element.style.setProperty('--mx', '0px');
+            element.style.setProperty('--my', '0px');
+        });
+    });
+}
+
+/*
+ * Scroll rail (ERA, Phase 1): the fixed left rail shows scroll progress
+ * 00→100 with a fill track. When the footer enters the viewport the
+ * label flips to TO TOP and the rail becomes the back-to-top control.
+ * Clicking scrolls to the top through Lenis, or instantly under reduced
+ * motion / without Lenis.
+ */
+const rail = document.querySelector('[data-scroll-rail]');
+
+if (rail) {
+    const railCount = rail.querySelector('[data-scroll-rail-count]');
+    const railFill = rail.querySelector('[data-scroll-rail-fill]');
+    const railLabel = rail.querySelector('[data-scroll-rail-label]');
+
+    const updateRail = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        const value = Math.round(progress * 100);
+
+        if (railCount) {
+            railCount.textContent = String(value).padStart(2, '0');
+        }
+
+        if (railFill) {
+            railFill.style.height = `${(progress * 100).toFixed(1)}%`;
+        }
+    };
+
+    let railTicking = false;
+
+    const scheduleRail = () => {
+        if (!railTicking) {
+            railTicking = true;
+            requestAnimationFrame(() => {
+                railTicking = false;
+                updateRail();
+            });
+        }
+    };
+
+    window.addEventListener('scroll', scheduleRail, { passive: true });
+    window.addEventListener('resize', scheduleRail);
+    updateRail();
+
+    const footer = document.querySelector('footer');
+
+    if (footer && 'IntersectionObserver' in window) {
+        const footerObserver = new IntersectionObserver(
+            (entries) => {
+                const nearFooter = entries.some((entry) => entry.isIntersecting);
+
+                rail.classList.toggle('is-at-footer', nearFooter);
+
+                if (railLabel) {
+                    railLabel.textContent = nearFooter ? 'To top' : 'Scroll';
+                }
+            },
+            { rootMargin: '0px 0px -10% 0px' },
+        );
+
+        footerObserver.observe(footer);
+    }
+
+    rail.addEventListener('click', () => {
+        if (lenis !== null) {
+            lenis.scrollTo(0, { duration: 1.4 });
+        } else {
+            window.scrollTo({ top: 0 });
+        }
+    });
 }

@@ -17,21 +17,21 @@ use Illuminate\Support\Collection;
  * renders nothing. Turning a section off is the block's "Visible on the
  * page" toggle.
  *
- * The intro prefers the company_intro block and falls back to the legacy
- * editorial block, so existing homepages keep rendering until an editor
- * adds a company_intro block. History sits directly after the intro so
- * the dates read as part of the introduction — and disabling the timeline
- * block turns the dates off while the intro stands alone.
- *
- * Blocks of a type that is not a section (an editor's one-off, e.g. a
- * rich-text note) still render, appended after the fixed sections in
- * their editor order, so the fixed spine never locks an editor out of
- * adding content. A block whose type belongs to a section but was not
- * picked (the legacy editorial intro once a company_intro block exists)
- * is a dormant section candidate, not a one-off: it never renders as an
- * appendage. A future section is one registry line plus its block
- * type — a landowners section, for example, needs a block type first;
- * the hero's "For landowners" button covers it until then.
+ * ERA port (Phase 1, 2026-12-05): the order is the user-first order
+ * from the port plan — find (hero, search, featured) → trust
+ * (leadership, intro) → explore (history, what we do, project map) →
+ * doors → notice → contact. Only block types that exist are wired:
+ * the Phase 3–4 sections (reasons, trust accordion, quote, location,
+ * master plan, amenities, interior, architecture) get their registry
+ * lines when their block types land, and the interim placeholders
+ * retire with them — leadership stands in for the Trust slot, the
+ * intro for the Quote/Who We Are slot, the project map for the
+ * Location slot. The intro prefers the company_intro block and falls
+ * back to the legacy editorial block, so existing homepages keep
+ * rendering until an editor adds a company_intro block. History sits
+ * directly after the intro so the dates read as part of the
+ * introduction — and disabling the timeline block turns the dates off
+ * while the intro stands alone.
  */
 final class HomepageSections
 {
@@ -41,15 +41,15 @@ final class HomepageSections
     public const SECTIONS = [
         ['key' => 'hero', 'type' => 'hero', 'label' => 'Hero'],
         ['key' => 'search', 'type' => 'property_search', 'label' => 'Search'],
+        ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
+        ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
         ['key' => 'intro', 'type' => 'company_intro', 'types' => ['company_intro', 'editorial'], 'label' => 'Company introduction'],
         ['key' => 'history', 'type' => 'timeline', 'label' => 'Company history'],
-        ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
-        ['key' => 'doors', 'type' => 'doors', 'label' => 'Three doors'],
         ['key' => 'what_we_do', 'type' => 'feature_list', 'label' => 'What the company does'],
-        ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
+        ['key' => 'project_map', 'type' => 'project_map', 'label' => 'Project locations'],
+        ['key' => 'doors', 'type' => 'doors', 'label' => 'Three doors'],
         ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
         ['key' => 'contact', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Contact'],
-        ['key' => 'project_map', 'type' => 'project_map', 'label' => 'Project locations'],
     ];
 
     /**
@@ -120,7 +120,8 @@ final class HomepageSections
         }
 
         foreach ($enabled as $block) {
-            if (! isset($pickedUuids[$block->uuid]) && ! in_array($block->block_type, $sectionTypes, true)) {
+            if (! isset($pickedUuids[$block->uuid])
+                && ! in_array($block->block_type, $sectionTypes, true)) {
                 $picked->push($block);
             }
         }

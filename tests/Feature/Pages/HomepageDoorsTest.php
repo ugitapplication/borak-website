@@ -22,27 +22,39 @@ class HomepageDoorsTest extends TestCase
         $this->seedAccessControl();
     }
 
-    public function test_doors_section_renders_between_featured_and_what_we_do(): void
+    public function test_doors_section_renders_after_what_we_do_and_before_notice(): void
     {
         Project::factory()->published()->create(['is_featured' => true]);
 
         $this->makeHomepage([
             ['project_grid', $this->projectGridConfig()],
-            ['doors', ['note' => null]],
             ['feature_list', $this->featureListConfig()],
+            ['doors', ['note' => null]],
+            ['notice', [
+                'eyebrow' => 'Investor relations',
+                'body' => 'Doors placement notice marker.',
+                'tone' => 'brand',
+                'cta_label' => 'Contact us',
+                'cta_url' => '/contact',
+            ]],
         ]);
 
         $content = (string) $this->get('/')->assertOk()->getContent();
 
         $featured = strpos($content, 'Signature developments');
-        $doors = strpos($content, 'id="doors"');
         $whatWeDo = strpos($content, 'Development and building materials');
+        $doors = strpos($content, 'id="doors"');
+        $notice = strpos($content, 'Doors placement notice marker.');
 
         $this->assertNotFalse($featured);
-        $this->assertNotFalse($doors);
         $this->assertNotFalse($whatWeDo);
-        $this->assertLessThan($doors, $featured);
-        $this->assertLessThan($whatWeDo, $doors);
+        $this->assertNotFalse($doors);
+        $this->assertNotFalse($notice);
+        // ERA Phase 1 user-first order: featured, then what we do, then
+        // doors, then the investor notice.
+        $this->assertLessThan($whatWeDo, $featured);
+        $this->assertLessThan($doors, $whatWeDo);
+        $this->assertLessThan($notice, $doors);
     }
 
     public function test_doors_section_shows_three_doors_with_their_links(): void

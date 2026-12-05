@@ -8,7 +8,6 @@
     $items = collect($items);
     $settings = app(\App\Support\Settings\SettingsService::class);
     $siteName = $settings->companyName();
-    $lightLogo = $settings->logoLightUrl() ?? asset('images/borak-logo-light.svg');
     $address = $settings->registeredAddress();
     $phones = collect([$phone])->merge($settings->additionalPhones())->filter()->values();
     $socials = collect($settings->socialLinks())->filter(fn (mixed $link): bool => is_array($link) && filled($link['url'] ?? null));
@@ -29,8 +28,8 @@
 
         <div class="relative mx-auto flex min-h-full max-w-[1440px] flex-col px-5 md:px-10 xl:px-14">
             <div class="flex h-16 shrink-0 items-center justify-between md:h-20">
-                <a href="{{ url('/') }}" aria-label="{{ $siteName }} — home" data-menu-close-link>
-                    <img src="{{ $lightLogo }}" alt="{{ $siteName }}" class="site-header__logo" width="146" height="97">
+                <a href="{{ url('/') }}" class="site-header__brand" aria-label="{{ $siteName }} — home" data-menu-close-link>
+                    <x-site.circular-logo />
                 </a>
 
                 <button type="button" class="menu-overlay__close" aria-label="Close menu" data-menu-close>
@@ -60,11 +59,21 @@
                                 <div class="flex items-center gap-4 sm:gap-6">
                                     <span class="w-5 text-[10px] tracking-[0.3em] text-on-dark/35">0{{ $index + 1 }}</span>
 
-                                    <a href="{{ $item->resolvedUrl() }}" class="group flex min-w-0 flex-1 items-center gap-4 py-1.5" data-menu-close-link>
+                                    <a
+                                        href="{{ $item->resolvedUrl() }}"
+                                        @if ($item->isCurrent()) aria-current="page" @endif
+                                        @if ($item->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
+                                        class="group flex min-w-0 flex-1 items-center gap-4 py-1.5"
+                                        data-menu-close-link
+                                    >
                                         <span class="font-serif text-[2.5rem] leading-[0.95] tracking-[-0.01em] transition-colors duration-300 group-hover:text-brand-300 sm:text-[3.4rem] lg:text-[4rem]">{{ $item->label }}</span>
                                         <svg class="hidden shrink-0 translate-y-1 opacity-0 transition-all duration-500 ease-out-expo group-hover:translate-y-0 group-hover:opacity-100 sm:block" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                             <path d="M7 17 17 7M8 7h9v9" />
                                         </svg>
+
+                                        @if ($item->opensInNewTab())
+                                            <span class="sr-only"> (opens in a new tab)</span>
+                                        @endif
                                     </a>
 
                                     @if ($hasChildren)

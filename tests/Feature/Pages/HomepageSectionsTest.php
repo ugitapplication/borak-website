@@ -90,11 +90,14 @@ class HomepageSectionsTest extends TestCase
             // "for life."), so the eyebrow is the contiguous hero marker.
             'Dhaka · Est. 1991 · A concern of Unique Group',
             'Search by name, area or location',
+            // ERA port (Phase 1): Featured sits third and Leadership
+            // fourth — the user-first order is find, then trust. The
+            // intro still comes before history and "What we do".
+            'The people steering the company',
             'A company with a long history',
-            // History sits directly after the intro, before Featured.
+            // History sits directly after the intro.
             'Milestones in our history',
             'Development and building materials',
-            'The people steering the company',
             'IPO application/preparation is in progress.',
             'Speak with the company',
         ] as $marker) {
@@ -237,7 +240,9 @@ class HomepageSectionsTest extends TestCase
     /**
      * The Featured projects slot only ever shows published projects: a
      * grid naming a draft project renders nothing for it, and a published
-     * project appears in its fixed slot, after the company introduction.
+     * project appears in its fixed slot — ERA port (Phase 1): the
+     * user-first order puts Featured before the company introduction,
+     * so a visitor finds projects first.
      */
     public function test_featured_projects_slot_shows_only_published_projects_in_place(): void
     {
@@ -282,7 +287,7 @@ class HomepageSectionsTest extends TestCase
 
         $this->assertNotFalse($intro);
         $this->assertNotFalse($card);
-        $this->assertGreaterThan($intro, $card, 'Featured projects must sit after the company introduction.');
+        $this->assertLessThan($intro, $card, 'Featured projects must sit before the company introduction.');
     }
 
     /**

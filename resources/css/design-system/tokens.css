@@ -108,4 +108,29 @@
     --spacing-section-sm: 3.5rem;
     --spacing-section: 6rem;
     --spacing-section-lg: 8rem;
+
+    /*
+     * ERA port palette (Phase 1): the Era Residence reference tones,
+     * re-based on Borak blue. Plum is deliberately NOT here — the brand
+     * is #0F298F (see --color-brand-500 above). Navy ink is the dark
+     * editorial surface, cream the pale section ground, sky the arch
+     * wipe ground.
+     */
+    --color-era-navy: #17233b;
+    --color-era-cream: #f3f3ec;
+    --color-era-sky: #c8d7e8;
+
+    /*
+     * ERA display type (Phase 1): free Google Fonts, loaded in
+     * layouts/site.blade.php (the CSP already allows the font hosts —
+     * see SecurityHeaders). The body families stay Instrument Sans /
+     * Instrument Serif (FontConsistencyTest pins them); these are
+     * display-only additions for the ERA language.
+     */
+    --font-display: 'Gloock', 'Instrument Serif', Georgia, serif;
+    --font-script: 'Great Vibes', 'Instrument Serif', cursive;
+    --font-era-sans: 'Archivo', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+
+    /* ERA motion ease — the shared expo curve (motion.css --ease-emphasized). */
+    --ease-era: cubic-bezier(0.16, 1, 0.3, 1);
 }
