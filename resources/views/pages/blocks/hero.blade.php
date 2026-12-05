@@ -61,7 +61,7 @@
     $hasSecondaryCta = filled($config['secondary_cta_label'] ?? null) && filled($config['secondary_cta_url'] ?? null);
 @endphp
 
-<section class="hero-viewport grain relative min-h-[100svh] overflow-hidden bg-surface-dark text-on-dark" data-hero data-block-uuid="{{ $block->uuid }}">
+<section class="hero-viewport grain relative min-h-[100svh] overflow-hidden bg-surface-dark text-on-dark" data-hero data-header-theme="dark" data-section data-block-uuid="{{ $block->uuid }}">
     @if ($onImage)
         <div data-parallax="0.08" class="absolute inset-0 overflow-hidden" aria-hidden="true">
             <x-ui.image

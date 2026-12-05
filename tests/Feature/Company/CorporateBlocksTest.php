@@ -98,7 +98,10 @@ class CorporateBlocksTest extends TestCase
         $response->assertSeeText('Homepage hero marker');
 
         $text = strip_tags((string) $response->getContent());
-        $markers = ['Homepage hero marker', 'Editorial block marker', 'Feature list marker', 'Leadership block marker'];
+        // ERA Phase 1 user-first registry order: hero, leadership, intro
+        // (editorial), what we do (feature list) — the authored sort_order
+        // above does not decide the render order, the registry does.
+        $markers = ['Homepage hero marker', 'Leadership block marker', 'Editorial block marker', 'Feature list marker'];
         $positions = array_map(fn (string $marker): int|false => strpos($text, $marker), $markers);
         $this->assertNotContains(false, $positions);
 

@@ -866,10 +866,11 @@ html.js [data-reveal].is-visible .timeline-dot {
     html.js [data-clip-reveal] .media-frame img,
     html.js [data-clip-reveal] .media-caption,
     html.js [data-timeline] .timeline-track__fill,
-    html.js [data-reveal] .timeline-dot {
+    html.js [data-reveal] .timeline-dot,
         opacity: 1;
         transform: none;
         transition: none;
+        clip-path: none;
     }
 
     /* The hero scroll cue is motion, not content: hide it outright. */
@@ -1017,5 +1018,57 @@ html.js [data-reveal].is-visible .timeline-dot {
     to {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+
+/*
+ * ERA motion base (Phase 1) — vanilla ports of the template's scroll
+ * hooks (src/lib/scroll.tsx). The JS lives in resources/js/app.js;
+ * this file only owns the CSS side. All motion is transform/opacity.
+ *
+ * - [data-pinned-progress]: JS writes --p (0..1) as a tall pinned
+ *   section travels through the viewport. Consumers below read --p;
+ *   visibility NEVER depends on it — at --p: 0 everything is fully
+ *   visible, so a section is readable even if JS never runs.
+ * - [data-magnetic]: JS writes --mx/--my (px) as the cursor moves
+ *   over the element; the element drifts toward the cursor.
+ * - .era-arch: the section-top arch wipe shape (border-radius only).
+ */
+
+[data-pinned-progress] {
+    --p: 0;
+}
+
+.era-pin-media {
+    transform: scale(calc(1.04 + var(--p, 0) * 0.1));
+    will-change: transform;
+}
+
+.era-pin-fade {
+    opacity: calc(1 - var(--p, 0) * 0.8);
+    transform: translateY(calc(var(--p, 0) * -48px));
+    will-change: transform, opacity;
+}
+
+[data-magnetic] {
+    transform: translate(var(--mx, 0px), var(--my, 0px));
+    transition: transform 0.35s var(--ease-era);
+    will-change: transform;
+}
+
+.era-arch {
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .era-pin-media,
+    .era-pin-fade {
+        transform: none;
+        opacity: 1;
+    }
+
+    [data-magnetic] {
+        transform: none;
+        transition: none;
     }
 }

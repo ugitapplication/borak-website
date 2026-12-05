@@ -1,11 +1,14 @@
 /*
  * First-visit brand loader (see components/site/loader.blade.php).
  *
- * The tower is the repo SVG reused through <use>: a pale ghost layer, a
- * brand-blue fill layer clipped bottom-to-top by --loader-p, and a light
- * band that rides the fill line. The wordmark wipes in left-to-right.
- * The overlay fades (and is removed) once the page has loaded; a 2.5s
- * failsafe in the partial guarantees it never traps the visitor.
+ * ERA port (Phase 1): the stage is Borak blue, the tower fills
+ * bottom-to-top in white while the wordmark wipes in, "Since 1991" and
+ * a progress line sit below the logo, and the exit is an arch wipe —
+ * the stage slides up with an arched bottom edge. It shows only on
+ * the first page load of a tab session (sessionStorage gate) and never
+ * on draft previews. The overlay fades (and is removed) once the page
+ * has loaded; a 2.5s failsafe in the partial guarantees it never traps
+ * the visitor — that failsafe is the hard cap on the preloader.
  */
 
 @property --loader-p {
@@ -15,23 +18,32 @@
 }
 
 #bre-loader {
-    --loader-blue: #0F298F;
-    --loader-ghost: #EEF2F9;
-    --loader-glow: #9FA9D2;
-    --loader-ink: #231F20;
+    --loader-blue: #ffffff;
+    --loader-ghost: rgb(255 255 255 / 0.14);
+    --loader-glow: rgb(255 255 255 / 0.55);
+    --loader-ink: #ffffff;
     --loader-cycle: 4.8s;
     position: fixed;
     inset: 0;
     z-index: 9999;
-    display: grid;
-    place-items: center;
-    background: #fff;
-    transition: opacity .5s ease, visibility .5s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.75rem;
+    background: #0f298f;
+    transition:
+        opacity 0.5s ease,
+        visibility 0.5s,
+        transform 0.8s var(--ease-emphasized);
 }
 
 #bre-loader.is-hidden {
     opacity: 0;
     visibility: hidden;
+    /* Arch wipe: the stage rises with an arched bottom edge. */
+    transform: translateY(-100%);
+    border-radius: 50% 50% 0 0 / 4rem 4rem 0 0;
 }
 
 .loader-logo {
@@ -111,7 +123,62 @@
     70%, 100%{ clip-path: inset(0 0 0 0); transform: translateY(0); }
 }
 
+/* "Since 1991" + progress line below the logo. The bar fills over
+   2.2s (the template's preloader timing), inside the 2.5s failsafe. */
+.loader-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.875rem;
+    width: min(76vw, 420px);
+}
+
+.loader-since {
+    margin: 0;
+    color: rgb(255 255 255 / 0.75);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+}
+
+.loader-progress {
+    width: 10rem;
+    height: 1px;
+    background-color: rgb(255 255 255 / 0.25);
+    overflow: hidden;
+}
+
+.loader-progress__bar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: #fff;
+    transform-origin: left;
+    animation: loader-progress 2.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes loader-progress {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    #bre-loader.is-hidden {
+        transform: none;
+        border-radius: 0;
+    }
+
+    .loader-progress__bar {
+        animation: none;
+        transform: scaleX(1);
+    }
+
     .loader-logo,
     .loader-word,
     .loader-layer--glow {
