@@ -58,6 +58,7 @@ use App\Support\Blocks\Types\HeroEraBlock;
 use App\Support\Blocks\Types\IconBlock;
 use App\Support\Blocks\Types\ImageBlock;
 use App\Support\Blocks\Types\InteriorBlock;
+use App\Support\Blocks\Types\IntroEraBlock;
 use App\Support\Blocks\Types\LeaderMessageBlock;
 use App\Support\Blocks\Types\LeadershipGridBlock;
 use App\Support\Blocks\Types\ListBlock;
@@ -106,6 +107,7 @@ class AppServiceProvider extends ServiceProvider
             new AmenitiesBlock,
             new InteriorBlock,
             new ArchitectureBlock,
+            new IntroEraBlock,
             new AboutEditorialBlock,
             new AboutFeatureListBlock,
             new AboutTimelineBlock,

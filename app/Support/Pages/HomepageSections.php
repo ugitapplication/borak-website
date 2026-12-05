@@ -72,6 +72,13 @@ use Illuminate\Support\Collection;
  * and published") while the trust strip above already shows the
  * board — and retiring the intro removes the last homepage carrier
  * of the unverified "Do good" quote.
+ *
+ * Clean rebuild (2026-12-05): the company intro returns as a fixed
+ * section — `intro-era`, the ERA rendering of the same verified
+ * introduction — directly after Search, before Featured. The legacy
+ * `company_intro` type stays in RETIRED_TYPES: its blade, block and
+ * database row are untouched and stay usable on other pages until
+ * HASAN deletes them; only the new type renders on the homepage.
  */
 final class HomepageSections
 {
@@ -95,6 +102,7 @@ final class HomepageSections
     public const SECTIONS = [
         ['key' => 'hero', 'type' => 'hero-era', 'types' => ['hero-era', 'hero'], 'label' => 'Hero'],
         ['key' => 'search', 'type' => 'property_search', 'label' => 'Search'],
+        ['key' => 'intro', 'type' => 'intro-era', 'label' => 'Company intro'],
         ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
         ['key' => 'reasons', 'type' => 'reasons', 'label' => 'Three reasons'],
         ['key' => 'trust', 'type' => 'trust', 'label' => 'Trust & leadership'],
