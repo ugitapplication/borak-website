@@ -74,7 +74,7 @@ class HomepageDoorsTest extends TestCase
         $response->assertSee('02 — Buyers');
         $response->assertSee('I need an address.');
         $response->assertSee('Find your address');
-        $response->assertSee(route('projects.index'), false);
+        $response->assertSee(route('buyers.index'), false);
         $response->assertSee('03 — Careers');
         $response->assertSee('I want to build.');
         $response->assertSee('See open roles');

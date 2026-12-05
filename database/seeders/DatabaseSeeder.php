@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
         $this->call(HeroEraBlockSeeder::class);
         $this->call(Phase3BlocksSeeder::class);
         $this->call(AboutPageSeeder::class);
+        $this->call(BuyersPageSeeder::class);
         $this->call(DoorsSectionSeeder::class);
         // Navigation runs after the About page exists: the About Us menu
         // item links to that page, so the mega menu can read its
