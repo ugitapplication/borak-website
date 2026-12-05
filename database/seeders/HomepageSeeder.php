@@ -42,19 +42,11 @@ class HomepageSeeder extends Seeder
 
         $blocks = [
             [
-                'block_type' => 'hero',
+                'block_type' => 'hero-era',
                 'label' => 'Homepage hero',
                 'config' => [
-                    'eyebrow' => 'Dhaka · Est. 1991 · A concern of Unique Group',
-                    'heading' => 'Built for life.',
-                    'description' => null,
                     'background_media_id' => null,
-                    'cta_label' => 'Explore projects',
-                    'cta_url' => '/projects',
-                    'secondary_cta_label' => 'For landowners',
-                    'secondary_cta_url' => '/landowners',
-                    'spotlight_project_id' => null,
-                    'align' => 'left',
+                    'note' => null,
                 ],
             ],
             [

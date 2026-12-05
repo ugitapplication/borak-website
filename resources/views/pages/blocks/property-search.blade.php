@@ -7,7 +7,7 @@
     through — the Emaar pattern. The section has no bottom padding, so
     the next section starts flush against the hero.
 --}}
-<section class="site-container relative z-10 -mt-16 pb-0" data-block-uuid="{{ $block->uuid }}">
+<section class="hero-era-arch site-container relative z-10 -mt-16 pb-0" data-block-uuid="{{ $block->uuid }}">
     <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Search projects" class="search-dark-glass flex items-center gap-2 rounded-2xl p-2">
         <label for="search-{{ $block->uuid }}" class="sr-only">Search projects</label>
         <span class="flex min-w-0 flex-1 items-center gap-3 px-3">

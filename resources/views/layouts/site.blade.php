@@ -40,9 +40,13 @@
                 ? \App\Support\Pages\HomepageSections::heroBlock($page)
                 : $page->blocks->first();
 
+            // The ERA pinned hero always carries a photograph (bundled
+            // Park Valley fallback), so it always overlays; the legacy
+            // Direction B hero overlays only with a background image.
             $heroOverlay = $heroOverlay || ($heroBlock !== null
-                && $heroBlock->block_type === 'hero'
-                && filled($heroBlock->config['background_media_id'] ?? null));
+                && ($heroBlock->block_type === 'hero-era'
+                    || ($heroBlock->block_type === 'hero'
+                        && filled($heroBlock->config['background_media_id'] ?? null))));
         }
     @endphp
 

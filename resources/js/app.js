@@ -775,3 +775,183 @@ if (rail) {
         }
     });
 }
+
+/*
+ * ERA hero (Phase 2): day/night tabs, hotspot pins and decode gating.
+ *
+ * Day/night: the BY DAY / BY NIGHT links in the sub-headline toggle
+ * .is-night on the hero background (dusk filter + tint + glow, or a
+ * real dusk photograph crossfade when one exists). Links, not a switch
+ * — exactly like the live ERA site.
+ *
+ * Hotspots: click (or tap) toggles a card; on hover-capable pointers
+ * hovering a pin opens its card too. One card open at a time; Escape,
+ * the card's close button, or clicking another pin closes. Without JS
+ * the pins are inert links to nothing and the cards stay hidden.
+ *
+ * Decode gating: the day photograph fades in only after decode (2.5s
+ * backstop, same as the Direction B hero), so the zoom never plays
+ * over an empty frame.
+ */
+document.querySelectorAll('[data-hero-era]').forEach((hero) => {
+    const bg = hero.querySelector('[data-hero-era-bg]');
+
+    if (bg) {
+        const images = Array.from(bg.querySelectorAll('[data-hero-era-img]'));
+
+        const markDecoded = () => bg.classList.add('is-decoded');
+
+        let decodedCount = 0;
+
+        images.forEach((img) => {
+            const done = () => {
+                decodedCount += 1;
+
+                if (decodedCount === 1) {
+                    markDecoded();
+                }
+            };
+
+            if (img.complete && img.naturalWidth > 0) {
+                done();
+            } else if (typeof img.decode === 'function') {
+                img.decode().then(done).catch(done);
+            } else {
+                img.addEventListener('load', done, { once: true });
+                img.addEventListener('error', done, { once: true });
+            }
+        });
+
+        if (images.length === 0) {
+            markDecoded();
+        }
+
+        setTimeout(markDecoded, 2500);
+    }
+
+    const tabs = Array.from(hero.querySelectorAll('[data-hero-daynight]'));
+
+    const setNight = (night) => {
+        if (bg) {
+            bg.classList.toggle('is-night', night);
+        }
+
+        tabs.forEach((tab) => {
+            const isNightTab = tab.dataset.heroDaynight === 'night';
+            const active = night === isNightTab;
+
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', String(active));
+        });
+    };
+
+    tabs.forEach((tab) => {
+        tab.addEventListener('click', (event) => {
+            event.preventDefault();
+            setNight(tab.dataset.heroDaynight === 'night');
+        });
+    });
+
+    const pins = Array.from(hero.querySelectorAll('[data-hero-pin]'));
+    const tips = Array.from(hero.querySelectorAll('[data-hero-tip]'));
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const pinned = new Set();
+
+    const closeTip = (id) => {
+        const tip = tips.find((candidate) => candidate.dataset.heroTip === id);
+        const pin = pins.find((candidate) => candidate.dataset.heroPin === id);
+
+        if (tip) {
+            tip.classList.remove('is-open');
+        }
+
+        if (pin) {
+            pin.classList.remove('is-active');
+            pin.setAttribute('aria-expanded', 'false');
+        }
+
+        pinned.delete(id);
+    };
+
+    const closeTips = () => {
+        tips.forEach((tip) => closeTip(tip.dataset.heroTip));
+    };
+
+    const openTip = (id, isPinned) => {
+        const tip = tips.find((candidate) => candidate.dataset.heroTip === id);
+        const pin = pins.find((candidate) => candidate.dataset.heroPin === id);
+
+        if (! tip || ! pin) {
+            return;
+        }
+
+        const wasOpen = tip.classList.contains('is-open');
+        const wasPinned = pinned.has(id);
+
+        closeTips();
+
+        // Clicking an already pinned-open pin toggles it closed; every
+        // other path re-opens it (a click on a hover-opened card pins
+        // it open instead of closing it under the cursor).
+        if (wasOpen && wasPinned && isPinned) {
+            return;
+        }
+
+        tip.classList.add('is-open');
+        pin.classList.add('is-active');
+        pin.setAttribute('aria-expanded', 'true');
+
+        if (isPinned) {
+            pinned.add(id);
+        }
+    };
+
+    pins.forEach((pin) => {
+        const id = pin.dataset.heroPin;
+
+        pin.addEventListener('click', () => openTip(id, true));
+
+        if (canHover) {
+            pin.addEventListener('mouseenter', () => {
+                // A pinned-open card wins over hover previews.
+                if (pinned.size === 0) {
+                    openTip(id, false);
+                }
+            });
+
+            pin.addEventListener('mouseleave', () => {
+                if (pinned.has(id)) {
+                    return;
+                }
+
+                setTimeout(() => {
+                    const tip = tips.find((candidate) => candidate.dataset.heroTip === id);
+
+                    if (tip && ! tip.matches(':hover') && ! pinned.has(id)) {
+                        closeTip(id);
+                    }
+                }, 120);
+            });
+        }
+    });
+
+    tips.forEach((tip) => {
+        const id = tip.dataset.heroTip;
+
+        tip.querySelector('[data-hero-tip-close]')?.addEventListener('click', closeTips);
+
+        if (canHover) {
+            tip.addEventListener('mouseleave', () => {
+                if (! pinned.has(id)) {
+                    closeTip(id);
+                }
+            });
+        }
+    });
+
+    hero.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeTips();
+        }
+    });
+});

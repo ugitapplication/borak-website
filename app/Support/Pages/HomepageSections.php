@@ -32,6 +32,11 @@ use Illuminate\Support\Collection;
  * directly after the intro so the dates read as part of the
  * introduction — and disabling the timeline block turns the dates off
  * while the intro stands alone.
+ *
+ * ERA port (Phase 2, 2026-12-05): the hero section prefers the ERA
+ * pinned hero (`hero-era`) and falls back to the legacy Direction B
+ * `hero`, so homepages that have not added the new block yet keep
+ * rendering their old hero.
  */
 final class HomepageSections
 {
@@ -39,7 +44,7 @@ final class HomepageSections
      * @var array<int, array{key: string, type: string, types?: array<int, string>, label: string}>
      */
     public const SECTIONS = [
-        ['key' => 'hero', 'type' => 'hero', 'label' => 'Hero'],
+        ['key' => 'hero', 'type' => 'hero-era', 'types' => ['hero-era', 'hero'], 'label' => 'Hero'],
         ['key' => 'search', 'type' => 'property_search', 'label' => 'Search'],
         ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
         ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
@@ -58,6 +63,13 @@ final class HomepageSections
      * blocks in editor order. Descendants of a picked section (nested
      * blocks) travel with it, so the renderer can attach them.
      *
+     * Blocks of a type that is not a section (an editor's one-off, e.g. a
+     * rich-text note) still render, appended after the fixed sections in
+     * their editor order, so the fixed spine never locks an editor out of
+     * adding content. A block whose type belongs to a section but was not
+     * picked (the legacy hero once a hero-era block exists) is a dormant
+     * section candidate, not a one-off: it never renders as an appendage.
+     *     *
      * @param  Collection<int, PageBlock>|null  $blocks  Explicit block set
      *                                                   (e.g. an unsaved preview snapshot). When null the
      *                                                   page's enabled blocks are used.
@@ -139,7 +151,9 @@ final class HomepageSections
     {
         $resolved = self::resolve($page, $blocks);
 
-        return $resolved->firstWhere('block_type', 'hero');
+        return $resolved->first(
+            fn (PageBlock $block): bool => in_array($block->block_type, ['hero-era', 'hero'], true)
+        );
     }
 
     /**

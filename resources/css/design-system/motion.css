@@ -1072,3 +1072,528 @@ html.js [data-reveal].is-visible .timeline-dot {
         transition: none;
     }
 }
+
+/*
+ * ERA pinned hero (Phase 2): 170vh pinned, sticky 100vh; --p (from
+ * [data-pinned-progress]) drives the photograph zoom 1.04→1.14 and the
+ * content fade/translate. Day/night is a dusk filter + tint + glow over
+ * the day photograph, unless a real dusk photograph exists (then the
+ * two crossfade and the filter layers stay off). The photograph fades
+ * in only after decode (.is-decoded, 2.5s backstop in app.js) so the
+ * motion never plays over an empty frame. Hotspot tips are plain
+ * cream cards — no .decor overlay (template bug #2). The H1 reuses
+ * the proven Direction B word-mask system (template bug #1).
+ */
+
+.hero-era {
+    position: relative;
+    height: 170vh;
+}
+
+.hero-era__sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+}
+
+.hero-era__bg {
+    position: absolute;
+    inset: 0;
+}
+
+.hero-era__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 42%;
+    opacity: 0;
+    transform: scale(calc(1.04 + var(--p, 0) * 0.1));
+    transition:
+        opacity 0.8s var(--ease-era),
+        filter 1.4s var(--ease-era),
+        transform 0.2s linear;
+    will-change: transform, filter, opacity;
+}
+
+.hero-era__bg.is-decoded .hero-era__img--day {
+    opacity: 1;
+}
+
+.hero-era__bg.is-night .hero-era__img--day {
+    filter: brightness(0.5) saturate(0.72) contrast(1.12);
+}
+
+.hero-era__bg.has-night-image.is-night .hero-era__img--day {
+    filter: none;
+}
+
+.hero-era__img--night {
+    opacity: 0;
+}
+
+.hero-era__bg.is-decoded.is-night .hero-era__img--night {
+    opacity: 1;
+}
+
+.hero-era__night-tint {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(8, 22, 54, 0.72) 0%, rgba(10, 28, 66, 0.35) 45%, rgba(8, 22, 54, 0.8) 100%);
+    opacity: 0;
+    transition: opacity 1.2s var(--ease-era);
+    mix-blend-mode: multiply;
+}
+
+.hero-era__bg.is-night .hero-era__night-tint {
+    opacity: 1;
+}
+
+.hero-era__night-glow {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(38% 22% at 30% 62%, rgba(255, 190, 110, 0.55), transparent 70%),
+        radial-gradient(30% 18% at 64% 58%, rgba(255, 205, 130, 0.5), transparent 70%),
+        radial-gradient(22% 14% at 48% 34%, rgba(255, 214, 150, 0.4), transparent 70%);
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity 1.2s var(--ease-era);
+}
+
+.hero-era__bg.is-night .hero-era__night-glow {
+    opacity: 0.55;
+}
+
+.hero-era__bg.has-night-image .hero-era__night-tint,
+.hero-era__bg.has-night-image .hero-era__night-glow {
+    display: none;
+}
+
+.hero-era__grad-top {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 55%;
+    background: linear-gradient(180deg, rgba(8, 22, 54, 0.72) 0%, rgba(8, 22, 54, 0) 100%);
+    pointer-events: none;
+}
+
+.hero-era__grad-bot {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 50%;
+    background: linear-gradient(0deg, rgba(8, 22, 54, 0.82) 0%, rgba(8, 22, 54, 0) 100%);
+    pointer-events: none;
+}
+
+.hero-era__content {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 132px;
+    padding-bottom: 56px;
+    text-align: center;
+    color: #fff;
+    transform: translate3d(0, calc(var(--p, 0) * -12vh), 0);
+    opacity: calc(1 - var(--p, 0) * 1.6);
+    will-change: transform, opacity;
+}
+
+.hero-era__top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    margin: 0;
+    font-family: var(--font-era-sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.hero-era__top-rule {
+    width: 44px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.hero-era__h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(44px, 10vw, 192px);
+    font-weight: 400;
+    line-height: 0.875;
+    letter-spacing: -0.024em;
+    text-align: center;
+    color: #fff;
+}
+
+.hero-era__script {
+    margin: -0.06em 0 0;
+    font-family: var(--font-script);
+    font-size: clamp(40px, 5.5vw, 88px);
+    line-height: 1;
+    color: var(--color-era-sky);
+}
+
+.hero-era__sub {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.32em;
+    margin: 0;
+    font-family: var(--font-era-sans);
+    font-size: clamp(20px, 1.46vw, 28px);
+    font-weight: 400;
+    color: #fff;
+}
+
+.hero-era__tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 2px;
+}
+
+.hero-era__tab {
+    position: relative;
+    padding: 6px 0;
+    font-family: var(--font-era-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #fff;
+    text-decoration: none;
+    opacity: 0.55;
+    transition: opacity 0.4s var(--ease-era);
+}
+
+.hero-era__tab::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s var(--ease-era);
+}
+
+.hero-era__tab.is-active {
+    opacity: 1;
+}
+
+.hero-era__tab.is-active::after {
+    transform: scaleX(1);
+}
+
+.hero-era__tabs-divider {
+    width: 1px;
+    height: 22px;
+    background: rgba(255, 255, 255, 0.4);
+    transform: rotate(18deg);
+}
+
+.hero-era__circle {
+    position: relative;
+    width: 208px;
+    height: 208px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    text-decoration: none;
+}
+
+.hero-era__circle-bg {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    overflow: hidden;
+}
+
+.hero-era__circle-fill {
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    background: #fff;
+    transform: scale(0);
+    transition: transform 0.8s var(--ease-era);
+}
+
+.hero-era__circle:hover .hero-era__circle-fill,
+.hero-era__circle:focus-visible .hero-era__circle-fill {
+    transform: scale(1.04);
+}
+
+.hero-era__circle-label {
+    position: relative;
+    z-index: 1;
+    max-width: 132px;
+    text-align: center;
+    font-family: var(--font-era-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    line-height: 1.7;
+    text-transform: uppercase;
+    transition: color 0.5s var(--ease-era);
+}
+
+.hero-era__circle:hover .hero-era__circle-label,
+.hero-era__circle:focus-visible .hero-era__circle-label {
+    color: var(--color-era-navy);
+}
+
+.hero-era__pins {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.hero-era__pin {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    color: var(--color-era-navy);
+}
+
+.hero-era__pin-dot {
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.6s var(--ease-era);
+    z-index: 2;
+}
+
+.hero-era__pin:hover .hero-era__pin-dot,
+.hero-era__pin.is-active .hero-era__pin-dot,
+.hero-era__pin:focus-visible .hero-era__pin-dot {
+    transform: scale(1.18);
+}
+
+.hero-era__pin-pulse {
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    animation: hero-era-pulse 2.6s var(--ease-era) infinite;
+}
+
+.hero-era__pin-pulse:nth-child(2) {
+    animation-delay: 1.3s;
+}
+
+@keyframes hero-era-pulse {
+    0% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+
+    100% {
+        transform: scale(1.9);
+        opacity: 0;
+    }
+}
+
+.hero-era__tip {
+    position: absolute;
+    z-index: 20;
+    width: 340px;
+    max-width: calc(100vw - 48px);
+    padding: 28px 28px 30px;
+    background: var(--color-era-cream);
+    color: var(--color-era-navy);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+    transition:
+        opacity 0.5s var(--ease-era),
+        transform 0.7s var(--ease-era),
+        visibility 0s linear 0.5s;
+}
+
+.hero-era__tip.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition:
+        opacity 0.5s var(--ease-era),
+        transform 0.7s var(--ease-era),
+        visibility 0s;
+}
+
+.hero-era__tip-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-era-navy);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.3s;
+}
+
+.hero-era__tip-close:hover {
+    opacity: 1;
+}
+
+.hero-era__tip-title {
+    margin: 0;
+    padding-right: 28px;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.hero-era__tip-text {
+    margin: 16px 0 0;
+    font-family: var(--font-era-sans);
+    font-size: 15px;
+    line-height: 1.6;
+    color: rgba(23, 35, 59, 0.8);
+}
+
+@media (max-width: 1023px) {
+    .hero-era {
+        height: auto;
+    }
+
+    .hero-era__sticky {
+        position: relative;
+        height: 100svh;
+        min-height: 640px;
+    }
+
+    .hero-era__content {
+        padding-top: 120px;
+        padding-bottom: 40px;
+    }
+
+    .hero-era__top {
+        gap: 16px;
+    }
+
+    /* Pin repositioning: at ≤1023px the H1 is smaller, so the
+       sub-headline lands lower and the light pin (60%) covers its
+       words, and the sanctuary pin (78%) crowds the Explore circle.
+       Both move into the clear band between them. */
+    .hero-era__pin[data-hero-pin="light"] {
+        top: 68% !important;
+    }
+
+    .hero-era__pin[data-hero-pin="sanctuary"] {
+        top: 70% !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .hero-era__circle {
+        width: 152px;
+        height: 152px;
+    }
+
+    .hero-era__circle-label {
+        max-width: 100px;
+    }
+
+    .hero-era__pin {
+        width: 40px;
+        height: 40px;
+        margin: -20px 0 0 -20px;
+    }
+
+    /* Tips dock to the bottom on small screens so they never overflow. */
+    .hero-era__tip {
+        left: 16px !important;
+        right: 16px !important;
+        top: auto !important;
+        bottom: 24px;
+        width: auto;
+    }
+
+    /* While the cookie banner is shown it occupies the viewport
+       bottom, so lift the docked tip above it (clearance measured
+       in app.js) instead of letting the two overlap. */
+    html[data-cookie-banner-visible='shown'] .hero-era__tip {
+        bottom: var(--cookie-banner-clearance, 156px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-era {
+        height: auto;
+    }
+
+    .hero-era__sticky {
+        position: relative;
+        height: 100svh;
+    }
+
+    .hero-era__img {
+        transform: none;
+    }
+
+    .hero-era__img--day {
+        opacity: 1;
+    }
+
+    .hero-era__content {
+        transform: none;
+        opacity: 1;
+    }
+
+    .hero-era__pin-pulse {
+        animation: none;
+    }
+}
+
+/*
+ * Arch wipe out of the ERA hero: the search strip is the first section
+ * after the pinned hero, so it carries the arch top and the light
+ * surface — as the hero scrolls away, the arched panel rises over it.
+ * The top padding gives the elliptical arch room to read; the strip
+ * keeps its -mt-16 overlap, so the dome sits against the photograph.
+ */
+.hero-era-arch {
+    background: var(--color-surface);
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    padding-top: 2.5rem;
+}
