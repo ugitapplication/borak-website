@@ -113,9 +113,12 @@ class HomepageEraFoundationTest extends TestCase
         // ERA Phase 5: the interim sections (leadership, intro, history,
         // what_we_do) retired and the closing section renamed contact →
         // cta — the plan's 12 sections + 2 slim strips, nothing else.
+        // Clean rebuild (2026-12-05): the company intro returns as a
+        // fixed section directly after Search, before Featured.
         $this->assertSame([
             'hero',
             'search',
+            'intro',
             'featured',
             'reasons',
             'trust',

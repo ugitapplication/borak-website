@@ -39,9 +39,12 @@ class HomepagePhase5CloseTest extends TestCase
     {
         $keys = collect(HomepageSections::SECTIONS)->map(fn (array $section): string => $section['key'])->all();
 
+        // Clean rebuild (2026-12-05): the company intro returns as a
+        // fixed section directly after Search, before Featured.
         $this->assertSame([
             'hero',
             'search',
+            'intro',
             'featured',
             'reasons',
             'trust',
