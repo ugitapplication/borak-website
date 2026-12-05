@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EnquiryPurpose;
 use App\Http\Requests\StoreEnquiryRequest;
 use App\Models\Enquiry;
 use App\Models\Project;
@@ -27,13 +28,24 @@ class EnquiryController extends Controller
             ? Project::query()->published()->find($data['project_id'])
             : null;
 
+        // A landowner enquiry carries its plot with it. The Enquiry row
+        // has no columns for location and size, so they are folded into
+        // the top of the stored message, where the sales team reads them
+        // first in the inbox.
+        $message = $data['message'];
+
+        if (($data['purpose'] ?? null) === EnquiryPurpose::Landowner->value) {
+            $message = 'Land location: '.($data['land_location'] ?? '—')."\n"
+                .'Plot size: '.($data['plot_size_katha'] ?? '—')." katha\n\n".$message;
+        }
+
         $enquiry = Enquiry::query()->create([
             'name' => $data['name'],
             'phone' => $data['phone'],
             'email' => $data['email'] ?? null,
             'project_id' => $project?->getKey(),
             'purpose' => $data['purpose'],
-            'message' => $data['message'],
+            'message' => $message,
             'source_page' => $data['source_page'] ?? $request->headers->get('referer'),
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),

@@ -52,7 +52,7 @@ class HomepageSeeder extends Seeder
                     'cta_label' => 'Explore projects',
                     'cta_url' => '/projects',
                     'secondary_cta_label' => 'For landowners',
-                    'secondary_cta_url' => '/contact?purpose=landowner',
+                    'secondary_cta_url' => '/landowners',
                     'spotlight_project_id' => null,
                     'align' => 'left',
                 ],
