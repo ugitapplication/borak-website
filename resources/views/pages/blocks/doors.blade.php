@@ -71,7 +71,7 @@
     ];
 @endphp
 
-<section class="doors bg-surface text-ink" id="doors" data-block-uuid="{{ $block->uuid }}">
+<section class="doors bg-surface pt-36 text-ink" id="doors" data-arch data-block-uuid="{{ $block->uuid }}">
         <h2 class="kicker px-5 md:px-10 xl:px-14" data-reveal>Three doors</h2>
 
         <div class="doors__row mt-10 flex flex-col gap-3 lg:h-[68vh] lg:min-h-[520px] lg:flex-row" data-doors>

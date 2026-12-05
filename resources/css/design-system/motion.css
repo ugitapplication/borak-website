@@ -1090,6 +1090,51 @@ html.js [data-reveal].is-visible .timeline-dot {
     border-radius: 50% 50% 0 0 / 100% 100% 0 0;
 }
 
+/*
+ * Arch wipe (ERA, homepage): sections with [data-arch] rise from
+ * below with a shallow dome that flattens as the section arrives —
+ * the ERA signature scroll reveal, at every major section boundary
+ * (not only hero → search). JS writes --arch (1 = full dome as the
+ * section enters, 0 = flat once in view; see app.js). Default 0, so
+ * no-JS and reduced-motion render flat and fully visible. The
+ * -7.5rem overlap lets the dome sit against the previous section
+ * (like .hero-era-arch's -mt-16 over the pinned hero); the previous
+ * section's bottom padding must clear 7.5rem. Scoped to .page--home:
+ * these block blades are shared with other pages, where the wipe
+ * does not apply.
+ *
+ * Two drivers (app.js): pinned sections (Reasons, Location,
+ * Amenities) flatten over the first 30% of their pin — the clone's
+ * Benefits curve, so the dome lingers while the section is stuck;
+ * plain sections flatten as their top travels into view. Depth is
+ * 12.5rem on desktop, 7.5rem on mobile — capped by content
+ * clearance (the Doors kicker at 144px top padding is the tightest
+ * boundary; deeper would bury edge content in the cutaway).
+ *
+ * Stacking: z-index 20, NOT 2. The search strip above the intro is
+ * `relative z-10` with a white surface (.hero-era-arch), and the
+ * intro is pulled up 120px over it — so with z-index 2 the search
+ * painted over the intro's whole dome and the wipe was invisible:
+ * a dead white band, no motion at all. The arch sections must paint
+ * above the search strip; the overlap only covers the search's
+ * empty bottom padding, never the search pill itself.
+ */
+.page--home [data-arch] {
+    --arch: 0;
+    position: relative;
+    z-index: 20;
+    margin-top: -7.5rem;
+    border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 12.5rem);
+    border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 12.5rem);
+}
+
+@media (max-width: 768px) {
+    .page--home [data-arch] {
+        border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
+        border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .era-pin-media,
     .era-pin-fade {
@@ -2414,7 +2459,7 @@ html.js [data-reveal].is-visible .timeline-dot {
 @media (max-width: 1023px) {
     .interior-era {
         padding-top: 160px;
-        padding-bottom: 96px;
+        padding-bottom: 160px;
     }
 
     .interior-era__imgs {
@@ -2481,7 +2526,7 @@ html.js [data-reveal].is-visible .timeline-dot {
     position: relative;
     z-index: 2;
     padding-top: 64px;
-    padding-bottom: 96px;
+    padding-bottom: 192px;
     color: #fff;
 }
 

@@ -35,7 +35,7 @@
         ->first();
 @endphp
 
-<section id="architecture-{{ $block->uuid }}" class="architecture-era era-arch bg-era-navy text-on-dark" data-architecture data-header-theme="dark" data-block-uuid="{{ $block->uuid }}">
+<section id="architecture-{{ $block->uuid }}" class="architecture-era bg-era-navy text-on-dark" data-architecture data-arch data-header-theme="dark" data-block-uuid="{{ $block->uuid }}">
     <div class="architecture-era__area">
         <div class="architecture-era__bg overflow-hidden">
             @if ($photoMedia !== null)

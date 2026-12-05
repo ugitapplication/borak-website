@@ -67,9 +67,9 @@
     }
 @endphp
 
-<section id="reasons-{{ $block->uuid }}" class="reasons-era bg-era-cream text-ink" data-reasons data-pinned-progress data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
+<section id="reasons-{{ $block->uuid }}" class="reasons-era bg-era-cream text-ink" data-reasons data-arch data-pinned-progress data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
     <div class="reasons-era__sticky">
-        <div class="site-container flex h-full flex-col justify-center py-16 md:py-24">
+        <div class="site-container flex h-full flex-col justify-center pt-16 pb-40 md:pt-24 md:pb-48">
             <p class="u-eyebrow" data-reveal>Three reasons to choose Borak</p>
 
             <div class="reasons-era__stage relative mt-8 grow">

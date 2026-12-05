@@ -41,7 +41,7 @@
     ];
 @endphp
 
-<section id="interior-{{ $block->uuid }}" class="interior-era era-arch bg-era-cream text-ink" data-interior data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
+<section id="interior-{{ $block->uuid }}" class="interior-era bg-era-cream text-ink" data-interior data-arch data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
     <div class="site-container">
         <div class="interior-era__title">
             <h2 class="font-serif text-display font-normal leading-[0.86] text-ink" data-word-reveal aria-label="The space to live in">

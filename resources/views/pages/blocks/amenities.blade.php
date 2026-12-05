@@ -111,7 +111,7 @@
     }
 @endphp
 
-<section id="amenities-{{ $block->uuid }}" class="amenities-era bg-era-navy text-on-dark" data-amenities data-pinned-progress data-header-theme="dark" data-block-uuid="{{ $block->uuid }}">
+<section id="amenities-{{ $block->uuid }}" class="amenities-era bg-era-navy pb-48 text-on-dark" data-amenities data-arch data-pinned-progress data-header-theme="dark" data-block-uuid="{{ $block->uuid }}">
     <div class="amenities-era__area" style="--amenities-count: {{ count($items) }}">
         <div class="amenities-era__sticky">
             @foreach ($items as $index => $item)

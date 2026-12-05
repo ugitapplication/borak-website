@@ -49,8 +49,8 @@
         : collect();
 @endphp
 
-<section id="trust-{{ $block->uuid }}" class="border-t border-line bg-surface text-ink" data-trust data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
-    <div class="site-container py-16 md:py-24">
+<section id="trust-{{ $block->uuid }}" class="border-t border-line bg-surface text-ink" data-trust data-arch data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
+    <div class="site-container pt-16 pb-40 md:pt-24 md:pb-48">
         <div class="max-w-2xl" data-reveal>
             <p class="u-eyebrow">Why Borak</p>
             <h2 data-reveal="blur" class="mt-4 font-serif text-display font-normal text-balance text-ink">A name Dhaka trusts</h2>
