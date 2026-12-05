@@ -110,8 +110,9 @@ class HomepageEraFoundationTest extends TestCase
     {
         $keys = collect(HomepageSections::SECTIONS)->map(fn (array $section): string => $section['key'])->all();
 
-        // ERA Phase 3: reasons, trust and quote land after featured;
-        // the interim placeholders (leadership, intro) stay wired for now.
+        // ERA Phase 4: the Dream sections (location, master plan,
+        // amenities, interior, architecture) land after the quote; the
+        // standalone project map is merged into Location.
         $this->assertSame([
             'hero',
             'search',
@@ -119,11 +120,15 @@ class HomepageEraFoundationTest extends TestCase
             'reasons',
             'trust',
             'quote',
+            'location',
+            'masterplan',
+            'amenities',
+            'interior',
+            'architecture',
             'leadership',
             'intro',
             'history',
             'what_we_do',
-            'project_map',
             'doors',
             'notice',
             'contact',

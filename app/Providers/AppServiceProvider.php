@@ -32,6 +32,8 @@ use App\Policies\ProjectPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingsPolicy;
 use App\Support\Blocks\BlockRegistry;
+use App\Support\Blocks\Types\AmenitiesBlock;
+use App\Support\Blocks\Types\ArchitectureBlock;
 use App\Support\Blocks\Types\ButtonBlock;
 use App\Support\Blocks\Types\ButtonGroupBlock;
 use App\Support\Blocks\Types\ColumnBlock;
@@ -51,10 +53,13 @@ use App\Support\Blocks\Types\HeroBlock;
 use App\Support\Blocks\Types\HeroEraBlock;
 use App\Support\Blocks\Types\IconBlock;
 use App\Support\Blocks\Types\ImageBlock;
+use App\Support\Blocks\Types\InteriorBlock;
 use App\Support\Blocks\Types\LeaderMessageBlock;
 use App\Support\Blocks\Types\LeadershipGridBlock;
 use App\Support\Blocks\Types\ListBlock;
+use App\Support\Blocks\Types\LocationBlock;
 use App\Support\Blocks\Types\MapBlock;
+use App\Support\Blocks\Types\MasterPlanBlock;
 use App\Support\Blocks\Types\MortgageCalculatorBlock;
 use App\Support\Blocks\Types\NoticeBlock;
 use App\Support\Blocks\Types\ProjectGridBlock;
@@ -92,6 +97,11 @@ class AppServiceProvider extends ServiceProvider
             new ReasonsBlock,
             new TrustBlock,
             new QuoteEraBlock,
+            new LocationBlock,
+            new MasterPlanBlock,
+            new AmenitiesBlock,
+            new InteriorBlock,
+            new ArchitectureBlock,
             new RichTextBlock,
             new ProjectGridBlock,
             new StatisticsBlock,
