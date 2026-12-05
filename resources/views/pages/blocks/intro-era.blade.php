@@ -64,6 +64,25 @@
 @endphp
 
 <section class="intro-era bg-era-cream text-ink" data-arch data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
+    @if (filled($config['eyebrow'] ?? null))
+        {{--
+            Dome title (ERA, 2026-12-05): the CMS eyebrow, curved along
+            the dome's top edge — the live ERA site's "THREE REASONS TO
+            CHOOSE ERA" on its Benefits dome. The arc is drawn by JS
+            (app.js arch updater) from the same --arch that flattens the
+            dome, so the title rides the dome while it arrives. It never
+            flattens: as --arch → 0 it fades out (motion.css) and the
+            plain eyebrow in the copy below takes over. aria-hidden —
+            the plain eyebrow is the accessible text. Without JS the path
+            stays empty and nothing renders.
+        --}}
+        <svg class="intro-dome-title" data-dome-title aria-hidden="true" focusable="false">
+            <defs>
+                <path id="intro-dome-title-path-{{ $block->uuid }}" d="" />
+            </defs>
+            <text><textPath href="#intro-dome-title-path-{{ $block->uuid }}" startOffset="50%" text-anchor="middle">{{ $config['eyebrow'] }}</textPath></text>
+        </svg>
+    @endif
     <div class="site-container pt-36 pb-16 md:pb-24">
         @if ($mainImage !== null)
             <div class="grid items-center gap-10 lg:grid-cols-[44%_48%] lg:justify-between">

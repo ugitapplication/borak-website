@@ -122,13 +122,17 @@ class HomepageHeroEraTest extends TestCase
         $this->assertStringNotContainsString('Built for life.', $html);
     }
 
-    public function test_search_strip_carries_the_arch_wipe(): void
+    public function test_search_strip_is_flat_topped(): void
     {
         $this->createHomepageWithHeroEra();
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        $this->assertStringContainsString('hero-era-arch', $html);
+        // Flat-topped since 2026-12-05: the arched panel read as a
+        // fixed white dome, so the arch went — the intro dome below
+        // carries the ERA arch alone.
+        $this->assertStringNotContainsString('hero-era-arch', $html);
+        $this->assertStringContainsString('role="search"', $html);
     }
 
     public function test_night_photograph_crossfades_when_a_dusk_media_exists(): void
