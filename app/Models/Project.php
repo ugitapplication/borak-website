@@ -79,6 +79,8 @@ class Project extends Model
         'progress_calculation_mode',
         'manual_progress_percentage',
         'is_featured',
+        'is_for_sale',
+        'is_for_rent',
         'display_order',
         'seo_title',
         'seo_description',
@@ -117,6 +119,8 @@ class Project extends Model
             'progress_calculation_mode' => ProgressCalculationMode::class,
             'manual_progress_percentage' => 'integer',
             'is_featured' => 'boolean',
+            'is_for_sale' => 'boolean',
+            'is_for_rent' => 'boolean',
             'display_order' => 'integer',
         ];
     }

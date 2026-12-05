@@ -31,10 +31,10 @@ class Phase3BlocksSeeder extends Seeder
                 'label' => 'Featured projects',
                 'config' => [
                     'source' => 'featured',
-                    'eyebrow' => 'Featured projects',
-                    'heading' => 'Signature developments',
+                    'eyebrow' => 'Selected Projects',
+                    'heading' => 'Landmarks of Borak',
                     'limit' => 6,
-                    'show_excerpt' => false,
+                    'show_excerpt' => true,
                     'show_view_all' => true,
                     'view_all_label' => 'View all projects',
                     'view_all_url' => '/projects',
@@ -82,6 +82,30 @@ class Phase3BlocksSeeder extends Seeder
                 'label' => $block['label'],
                 'is_enabled' => true,
             ]);
+        }
+
+        // ERA restyle (2026-12-05): the Featured title becomes
+        // "Landmarks of Borak". An existing block that still carries
+        // the old seeded defaults gets the new defaults; a heading
+        // the admin customised is left alone.
+        $existing = $page->blocks()->where('block_type', 'project_grid')->first();
+
+        if ($existing !== null) {
+            $config = $existing->config ?? [];
+
+            if (($config['heading'] ?? null) === 'Signature developments') {
+                $config['heading'] = 'Landmarks of Borak';
+            }
+
+            if (($config['eyebrow'] ?? null) === 'Featured projects') {
+                $config['eyebrow'] = 'Selected Projects';
+            }
+
+            if (($config['show_excerpt'] ?? null) === false) {
+                $config['show_excerpt'] = true;
+            }
+
+            $existing->update(['config' => $config]);
         }
     }
 }

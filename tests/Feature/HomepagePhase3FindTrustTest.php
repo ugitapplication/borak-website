@@ -52,7 +52,7 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringNotContainsString('search-dark-glass', $html);
     }
 
-    public function test_featured_filter_chips_come_from_the_cms_categories(): void
+    public function test_featured_renders_without_filter_chips(): void
     {
         $residential = ProjectCategory::factory()->create(['name' => 'Residential', 'slug' => 'residential']);
         $commercial = ProjectCategory::factory()->create(['name' => 'Commercial', 'slug' => 'commercial']);
@@ -61,6 +61,8 @@ class HomepagePhase3FindTrustTest extends TestCase
         $home = Project::factory()->create([
             'name' => 'Borak Test Residence',
             'category_id' => $residential->getKey(),
+            'area' => 'Baridhara',
+            'city' => 'Dhaka',
             'publication_status' => PublicationStatus::Published,
             'published_at' => now()->subDay(),
             'project_status' => ProjectStatus::Ongoing,
@@ -86,12 +88,12 @@ class HomepagePhase3FindTrustTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        // Chips resolve from the CMS categories — labels and slugs.
-        $this->assertStringContainsString('data-featured-filter="residential"', $html);
-        $this->assertStringContainsString('data-featured-filter="commercial"', $html);
-        $this->assertStringContainsString('data-featured-filter="hospitality"', $html);
-        $this->assertStringContainsString('>Residential<', $html);
-        $this->assertStringContainsString('>Commercial<', $html);
+        // ERA restyle (2026-12-05): filtering belongs to the projects
+        // listing page — the Featured section carries no chips and no
+        // filter empty state.
+        $this->assertStringNotContainsString('data-featured-filter=', $html);
+        $this->assertStringNotContainsString('data-featured-filters', $html);
+        $this->assertStringNotContainsString('data-featured-empty', $html);
 
         // Cards carry their category; only published projects render.
         $this->assertStringContainsString('data-category="residential"', $html);
@@ -100,9 +102,13 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringContainsString('Borak Test Tower', $html);
         $this->assertStringNotContainsString('Borak Draft Residence', $html);
 
-        // The empty state exists (hidden) for a filtered category with
-        // no loaded card; its link points at the projects listing.
-        $this->assertStringContainsString('data-featured-empty', $html);
+        // The card meta reads like the template's editorial line: the
+        // address in small caps, the status as an outlined pill (the
+        // old dot is gone), and a visible View project link.
+        $this->assertStringContainsString('Baridhara, Dhaka', $html);
+        $this->assertStringContainsString('Ongoing', $html);
+        $this->assertStringNotContainsString('h-1.5 w-1.5 rounded-full', $html);
+        $this->assertStringContainsString('View project', $html);
         $this->assertStringContainsString($home->publicUrl(), $html);
     }
 
@@ -224,7 +230,7 @@ class HomepagePhase3FindTrustTest extends TestCase
         $positions = [
             'data-hero-era',
             'role="search"',
-            'Signature developments',
+            'Landmarks',
             'Three reasons to choose Borak',
             'Why Borak',
             'Exceeding today',
@@ -274,10 +280,10 @@ class HomepagePhase3FindTrustTest extends TestCase
             ['block_type' => 'property_search', 'config' => []],
             ['block_type' => 'project_grid', 'config' => [
                 'source' => 'featured',
-                'eyebrow' => 'Featured projects',
-                'heading' => 'Signature developments',
+                'eyebrow' => 'Selected Projects',
+                'heading' => 'Landmarks of Borak',
                 'limit' => 6,
-                'show_excerpt' => false,
+                'show_excerpt' => true,
                 'show_view_all' => true,
                 'view_all_label' => 'View all projects',
                 'view_all_url' => '/projects',

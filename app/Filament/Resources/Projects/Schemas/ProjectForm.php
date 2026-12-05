@@ -492,6 +492,12 @@ class ProjectForm
                                     ->schema([
                                         Toggle::make('is_featured')
                                             ->label('Featured project'),
+                                        Toggle::make('is_for_sale')
+                                            ->label('For sale')
+                                            ->helperText('Show a “For sale” pill on the project card.'),
+                                        Toggle::make('is_for_rent')
+                                            ->label('For rent')
+                                            ->helperText('Show a “For rent” pill on the project card. Both can be on — the card then shows one “For sale & rent” pill.'),
                                         TextInput::make('display_order')
                                             ->label('Display order')
                                             ->numeric()
