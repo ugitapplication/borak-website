@@ -75,7 +75,8 @@ class Committee extends Model
                 return;
             }
 
-            if ($committee->publication_status === PublicationStatus::Scheduled) {
+            if ($committee->publication_status === PublicationStatus::Scheduled
+                || $committee->publication_status === PublicationStatus::Changed) {
                 return;
             }
 
@@ -195,31 +196,28 @@ class Committee extends Model
     }
 
     /**
-     * The chair, for public lists — null when there is no chair or the
-     * chair's leadership record is not published. Same rule as the
-     * committee detail page.
+     * The heading above the members on the public committee page: the
+     * admin-entered heading when set ("NR Committee Members"),
+     * otherwise the committee name followed by "Members"
+     * ("Audit Committee Members").
      */
-    public function publicChair(): ?Person
+    public function membersHeading(): string
     {
-        $chair = $this->chair;
-
-        return $chair !== null && $chair->isPublished() ? $chair : null;
+        return filled($this->members_heading)
+            ? (string) $this->members_heading
+            : $this->name.' Members';
     }
 
     /**
-     * Published members other than the chair, for public lists. Reads
-     * the already-loaded members first to avoid a query per committee.
+     * The heading above the chair on the public committee page: the
+     * admin-entered heading when set ("Chairman of the Committee"),
+     * otherwise the generic "Chair of the committee" label.
      */
-    public function publicMembers(): Collection
+    public function chairHeading(): string
     {
-        $members = $this->relationLoaded('members')
-            ? $this->members
-            : $this->members()->published()->get();
-
-        return $members
-            ->filter(fn (Person $member): bool => $member->isPublished()
-                && $member->getKey() !== $this->chair_person_id)
-            ->values();
+        return filled($this->chair_heading)
+            ? (string) $this->chair_heading
+            : 'Chair of the committee';
     }
 
     /**
@@ -268,7 +266,7 @@ class Committee extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query
-            ->where('publication_status', PublicationStatus::Published->value)
+            ->whereIn('publication_status', [PublicationStatus::Published->value, PublicationStatus::Changed->value])
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now());
     }
@@ -285,9 +283,18 @@ class Committee extends Model
 
     public function isPublished(): bool
     {
-        return $this->publication_status === PublicationStatus::Published
+        return in_array($this->publication_status, [PublicationStatus::Published, PublicationStatus::Changed], true)
             && $this->published_at !== null
             && $this->published_at->lte(now());
+    }
+
+    /**
+     * Live on the public site, but with pending edits that are not live yet.
+     */
+    public function isChanged(): bool
+    {
+        return $this->publication_status === PublicationStatus::Changed
+            && $this->published_at !== null;
     }
 
     public function isDraft(): bool

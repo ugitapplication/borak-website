@@ -4,7 +4,10 @@ namespace App\Support\Revisions;
 
 use App\Enums\LandAreaUnit;
 use App\Enums\ProjectStatus;
+use App\Models\Committee;
 use App\Models\CompanyProfile;
+use App\Models\GovernanceContent;
+use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Person;
@@ -31,12 +34,15 @@ final class ContentSnapshotFactory
 {
     public const FORMAT = 1;
 
-    public static function forRecord(Page|Project|Person|CompanyProfile $record): array
+    public static function forRecord(Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent $record): array
     {
         return match (true) {
             $record instanceof Page => self::forPage($record),
             $record instanceof Project => self::forProject($record),
             $record instanceof CompanyProfile => self::forCompanyProfile($record),
+            $record instanceof Committee => self::forCommittee($record),
+            $record instanceof InvestorDocument => self::forInvestorDocument($record),
+            $record instanceof GovernanceContent => self::forGovernanceContent($record),
             default => self::forPerson($record),
         };
     }
@@ -157,14 +163,207 @@ final class ContentSnapshotFactory
             $fields['credentials'] = $person->credentials;
         }
 
-        return [
+        // The message, appointment date and other appointments are shown
+        // on the public detail page, so they are review-tracked content
+        // too — but only when set, so previously approved people without
+        // them keep their fingerprint (same conditional-key rule as
+        // representing/credentials above). The message PDF is tracked
+        // under media for the same reason.
+        if (filled($person->message)) {
+            $fields['message'] = $person->message;
+        }
+
+        if ($person->appointed_on !== null) {
+            $fields['appointed_on'] = $person->appointed_on->toDateString();
+        }
+
+        if (filled($person->other_appointments)) {
+            $fields['other_appointments'] = $person->other_appointments;
+        }
+
+        $media = [
+            'photo' => $person->photo_media_id !== null ? [(int) $person->photo_media_id] : [],
+        ];
+
+        if ($person->message_document_media_id !== null) {
+            $media['message_document'] = [(int) $person->message_document_media_id];
+        }
+
+        // Memberships beyond the primary-only default are tracked too:
+        // a second team, or a designation on the single team, changes
+        // where the person appears publicly. The key appears only then,
+        // so previously approved single-team people keep their fingerprint
+        // (same conditional-key rule as representing/credentials above).
+        $memberships = self::membershipSnapshotRows(
+            $person->groups->map(static fn ($group): array => [
+                'leadership_group_id' => (int) $group->getKey(),
+                'designation' => $group->pivot->designation ?? null,
+                'display_order' => (int) ($group->pivot->display_order ?? 0),
+                'is_primary' => (bool) ($group->pivot->is_primary ?? false),
+            ])->all(),
+        );
+
+        $snapshot = [
             'revision_format' => self::FORMAT,
             'kind' => 'person',
             'fields' => $fields,
-            'media' => [
-                'photo' => $person->photo_media_id !== null ? [(int) $person->photo_media_id] : [],
+            'media' => $media,
+        ];
+
+        if (count($memberships) > 1 || collect($memberships)->contains(static fn (array $row): bool => filled($row['designation']))) {
+            $snapshot['memberships'] = $memberships;
+        }
+
+        return $snapshot;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function forCommittee(Committee $committee): array
+    {
+        return [
+            'revision_format' => self::FORMAT,
+            'kind' => 'committee',
+            'fields' => [
+                'name' => $committee->name,
+                'slug' => $committee->slug,
+                'committee_type_id' => $committee->committee_type_id !== null ? (int) $committee->committee_type_id : null,
+                'charter' => $committee->charter,
+                'members_heading' => $committee->members_heading,
+                'chair_heading' => $committee->chair_heading,
+                'display_order' => (int) $committee->display_order,
+                'chair_person_id' => $committee->chair_person_id !== null ? (int) $committee->chair_person_id : null,
+            ],
+            'members' => self::committeeMemberSnapshotRows(
+                $committee->members->map(static fn ($member): array => [
+                    'person_id' => (int) $member->getKey(),
+                    'role' => $member->pivot->role ?? null,
+                    'display_order' => (int) ($member->pivot->display_order ?? 0),
+                ])->all(),
+            ),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function forInvestorDocument(InvestorDocument $document): array
+    {
+        return [
+            'revision_format' => self::FORMAT,
+            'kind' => 'investor_document',
+            'fields' => [
+                'title' => $document->title,
+                'category' => $document->category instanceof \App\Enums\InvestorDocumentCategory
+                    ? $document->category->value
+                    : $document->category,
+                'year' => $document->year !== null ? (int) $document->year : null,
+                'period_label' => $document->period_label,
+                'summary' => $document->summary,
+                'media_id' => $document->media_id !== null ? (int) $document->media_id : null,
+                'is_gated' => (bool) $document->is_gated,
             ],
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function forGovernanceContent(GovernanceContent $content): array
+    {
+        return [
+            'revision_format' => self::FORMAT,
+            'kind' => 'governance_content',
+            'fields' => [
+                'page' => $content->page instanceof \App\Enums\GovernanceContentPage
+                    ? $content->page->value
+                    : $content->page,
+                'statement' => $content->statement,
+                'topics' => GovernanceContent::normalizeTopics($content->topics),
+                'framework_text' => $content->framework_text,
+                'document_id' => $content->document_id !== null ? (int) $content->document_id : null,
+            ],
+        ];
+    }
+
+    /**
+     * Normalise membership rows into the canonical snapshot shape shared
+     * by the live snapshot and pending snapshots built from form data:
+     * one row per group (first wins), exactly the stored pivot values,
+     * sorted by display order then group id so the fingerprint is stable
+     * regardless of repeater order.
+     *
+     * @param  array<int, array{leadership_group_id: mixed, designation?: mixed, display_order?: mixed, is_primary?: mixed}>  $rows
+     * @return list<array{leadership_group_id: int, designation: string|null, display_order: int, is_primary: bool}>
+     */
+    public static function membershipSnapshotRows(array $rows): array
+    {
+        $normalized = [];
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $groupId = is_numeric($row['leadership_group_id'] ?? null) ? (int) $row['leadership_group_id'] : null;
+
+            if ($groupId === null || isset($normalized[$groupId])) {
+                continue;
+            }
+
+            $normalized[$groupId] = [
+                'leadership_group_id' => $groupId,
+                'designation' => filled($row['designation'] ?? null) ? mb_substr(trim((string) $row['designation']), 0, 150) : null,
+                'display_order' => max(0, (int) ($row['display_order'] ?? 0)),
+                'is_primary' => (bool) ($row['is_primary'] ?? false),
+            ];
+        }
+
+        $list = array_values($normalized);
+
+        usort($list, static fn (array $a, array $b): int => $a['display_order'] <=> $b['display_order'] ?: $a['leadership_group_id'] <=> $b['leadership_group_id']);
+
+        return $list;
+    }
+
+    /**
+     * Normalise committee member rows into the canonical snapshot shape.
+     * A blank role stores as 'Member' (see Committee::syncMembers), so
+     * the snapshot applies the same rule — otherwise a pending snapshot
+     * built from the form would never match the live snapshot after
+     * publishing, even when nothing actually changed.
+     *
+     * @param  array<int, array{person_id: mixed, role?: mixed, display_order?: mixed}>  $rows
+     * @return list<array{person_id: int, role: string, display_order: int}>
+     */
+    public static function committeeMemberSnapshotRows(array $rows): array
+    {
+        $normalized = [];
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $personId = is_numeric($row['person_id'] ?? null) ? (int) $row['person_id'] : null;
+
+            if ($personId === null || isset($normalized[$personId])) {
+                continue;
+            }
+
+            $normalized[$personId] = [
+                'person_id' => $personId,
+                'role' => filled($row['role'] ?? null) ? mb_substr(trim((string) $row['role']), 0, 32) : 'Member',
+                'display_order' => max(0, (int) ($row['display_order'] ?? 0)),
+            ];
+        }
+
+        $list = array_values($normalized);
+
+        usort($list, static fn (array $a, array $b): int => $a['display_order'] <=> $b['display_order'] ?: $a['person_id'] <=> $b['person_id']);
+
+        return $list;
     }
 
     /**
@@ -311,9 +510,12 @@ final class ContentSnapshotFactory
     }
 
     /**
+     * Public so pending snapshots built from form data can recompute the
+     * media reference set with exactly the same rules as a live snapshot.
+     *
      * @return array<int, int>
      */
-    private static function htmlMediaIds(string $html): array
+    public static function htmlMediaIds(string $html): array
     {
         if (trim($html) === '') {
             return [];
@@ -323,10 +525,13 @@ final class ContentSnapshotFactory
     }
 
     /**
+     * Public so pending snapshots built from form data can recompute the
+     * media reference set with exactly the same rules as a live snapshot.
+     *
      * @param  list<array{block_type: string, config: array<string, mixed>}>  $blocks
      * @return array<int, int>
      */
-    private static function blockMediaIds(array $blocks): array
+    public static function blockMediaIds(array $blocks): array
     {
         $registry = app(BlockRegistry::class);
         $ids = [];

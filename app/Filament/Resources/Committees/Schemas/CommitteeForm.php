@@ -9,11 +9,13 @@ use App\Models\CommitteeType;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -148,13 +150,23 @@ class CommitteeForm
                     ->schema([
                         Select::make('publication_status')
                             ->label('Publication status')
-                            ->options(fn (): array => self::publishOptions())
+                            ->options(fn (?Committee $record): array => self::publishOptions($record))
+                            ->disableOptionWhen(fn (string $value, ?Committee $record): bool => ! in_array($value, self::allowedStatuses($record), true))
                             ->default(PublicationStatus::Draft->value)
                             ->required()
                             ->native(false)
+                            ->live()
                             ->helperText(fn (): string => self::canPublish()
-                                ? 'Publishing this committee records your approval.'
-                                : 'You can save drafts. A user with publish permission must publish the committee after approval.'),
+                                ? 'Saving never publishes. Schedule it for later here, or use the Publish button at the top when the committee is ready — publishing records your approval.'
+                                : 'You can save drafts. A user with publish permission must publish or schedule the committee after approval.'),
+                        DateTimePicker::make('scheduled_for')
+                            ->label('Publish at')
+                            ->seconds(false)
+                            ->native(false)
+                            ->displayFormat('d M Y, H:i')
+                            ->required(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
+                            ->visible(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
+                            ->helperText('Entered in '.config('publishing.timezone').' and must be in the future.'),
                     ]),
             ]);
     }
@@ -228,16 +240,53 @@ class CommitteeForm
     /**
      * @return array<string, string>
      */
-    private static function publishOptions(): array
+    /**
+     * Saving never publishes: Draft and Scheduled are the only choosable
+     * statuses, and publishing happens through the Publish action in the
+     * header. The current status is always shown (disabled when it cannot
+     * be chosen), so the field never renders with nothing selected.
+     *
+     * @return array<string, string>
+     */
+    private static function publishOptions(?Committee $record = null): array
     {
-        if (self::canPublish()) {
-            return [
-                PublicationStatus::Draft->value => PublicationStatus::Draft->label(),
-                PublicationStatus::Published->value => PublicationStatus::Published->label(),
-            ];
+        $options = [
+            PublicationStatus::Draft->value => PublicationStatus::Draft->label(),
+            PublicationStatus::Scheduled->value => PublicationStatus::Scheduled->label(),
+        ];
+
+        if (! self::canPublish()) {
+            $options = [PublicationStatus::Draft->value => PublicationStatus::Draft->label()];
         }
 
-        return [PublicationStatus::Draft->value => PublicationStatus::Draft->label()];
+        if ($record !== null && ! array_key_exists($record->publication_status->value, $options)) {
+            $options = [$record->publication_status->value => $record->publication_status->label()] + $options;
+        }
+
+        return $options;
+    }
+
+    /**
+     * The statuses the editor is actually allowed to pick. The current
+     * status is always allowed: Filament rejects a form whose saved value
+     * is a disabled option, so a live record must be able to save while
+     * its status still reads Published or Changed.
+     *
+     * @return array<int, string>
+     */
+    private static function allowedStatuses(?Committee $record = null): array
+    {
+        if (self::canPublish()) {
+            $allowed = [PublicationStatus::Draft->value, PublicationStatus::Scheduled->value];
+        } else {
+            $allowed = [PublicationStatus::Draft->value];
+        }
+
+        if ($record !== null && ! in_array($record->publication_status->value, $allowed, true)) {
+            $allowed[] = $record->publication_status->value;
+        }
+
+        return $allowed;
     }
 
     private static function canPublish(): bool

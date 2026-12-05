@@ -12,6 +12,7 @@ use App\Models\ContentRevision;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewService;
 use App\Support\Revisions\ContentRevisionRecorder;
@@ -272,17 +273,7 @@ class RevisionHistoryTest extends TestCase
 
         // Publish page, then try restoring unapproved r1 -> blocked.
         $this->actingAs($manager);
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'Unpub',
-                'slug' => 'unpub-restore',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>B</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        app(PublicationService::class)->publish($page, $manager);
 
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
@@ -314,17 +305,7 @@ class RevisionHistoryTest extends TestCase
 
         // Publish approved content.
         $this->actingAs($manager);
-        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm([
-                'title' => 'Rest',
-                'slug' => 'rest-pub',
-                'content_type' => Page::CONTENT_TYPE_HTML,
-                'content' => '<p>Body</p>',
-                'status' => PageStatus::Published->value,
-                'template' => 'default',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        app(PublicationService::class)->publish($page, $manager);
 
         // Change content (unapproved).
         $page->forceFill(['content' => '<p>Changed</p>'])->save();

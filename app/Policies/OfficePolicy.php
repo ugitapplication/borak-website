@@ -32,4 +32,16 @@ class OfficePolicy
     {
         return $actor->can(Permissions::OFFICES_DELETE);
     }
+
+    public function restore(User $actor, Office $office): bool
+    {
+        // Restoring keeps the record as it was, so it follows update
+        // semantics rather than delete ones.
+        return $this->update($actor, $office);
+    }
+
+    public function forceDelete(User $actor, Office $office): bool
+    {
+        return $this->delete($actor, $office);
+    }
 }

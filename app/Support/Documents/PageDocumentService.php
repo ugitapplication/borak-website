@@ -2,17 +2,21 @@
 
 namespace App\Support\Documents;
 
+use App\Enums\PageStatus;
+use App\Enums\PublicationEventType;
 use App\Enums\ReviewDecision;
 use App\Models\ContentReview;
 use App\Models\ContentRevision;
 use App\Models\Page;
 use App\Models\User;
 use App\Support\Permissions;
+use App\Support\Publishing\PublicationRecorder;
 use App\Support\Reviews\ReviewService;
 use App\Support\Reviews\ReviewWorkflowException;
 use App\Support\Revisions\ContentFingerprint;
 use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Revisions\ContentSnapshotFactory;
+use App\Support\Revisions\PendingChanges;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
@@ -107,6 +111,14 @@ final class PageDocumentService
                 }
             }
 
+            // A live page must never be rewritten by a draft save: the
+            // edits are held as a pending revision and the page moves to
+            // Changed, so the public site keeps showing the old content
+            // until Publish changes applies them.
+            if ($locked->isPublished() || $locked->isChanged()) {
+                return $this->savePendingDraft($locked, $actor, $validatedBlocks);
+            }
+
             // Resolve the active branch head for this author on this page.
             $branchHead = $this->resolveActiveBranch($locked, $actor);
 
@@ -159,6 +171,124 @@ final class PageDocumentService
                 'etag' => $revision->fingerprint,
             ];
         });
+    }
+
+    /**
+     * Hold a draft save on a live page as a pending revision.
+     *
+     * The live blocks, content version and published content are never
+     * touched: the edits live only in an `origin='pending'` revision
+     * and the page moves to Changed. Saving edits that match the live
+     * content again leaves nothing pending, so a Changed page whose
+     * edits were reverted goes back to Published.
+     *
+     * @param  list<array<string, mixed>>  $blocks  Validated document blocks.
+     * @return array{revision_id: int, branch_id: string|null, content_version: int, etag: string}
+     */
+    private function savePendingDraft(Page $page, User $actor, array $blocks): array
+    {
+        $beforeStatus = $page->status?->value;
+        $beforePublishedAt = $page->published_at;
+
+        $pending = $this->recorder->recordSnapshot(
+            $page,
+            $actor,
+            $this->pendingSnapshotFor($page, $blocks),
+            'Edits saved, awaiting publication.',
+        );
+
+        if ($pending !== null) {
+            $page->forceFill([
+                'status' => PageStatus::Changed,
+                'updated_by' => $actor->getKey(),
+            ])->save();
+
+            $page->refresh();
+
+            app(PublicationRecorder::class)->recordStatusChange(
+                $page,
+                $beforeStatus,
+                PageStatus::Changed->value,
+                $beforePublishedAt,
+                $page->published_at,
+                $actor,
+            );
+
+            return [
+                'revision_id' => (int) $pending->getKey(),
+                'branch_id' => null,
+                'content_version' => (int) $page->content_version,
+                'etag' => $pending->fingerprint,
+            ];
+        }
+
+        $revision = $page->fresh()->revisions()->latest('revision_number')->firstOrFail();
+
+        if ($beforeStatus === PageStatus::Changed->value) {
+            $page->forceFill([
+                'status' => PageStatus::Published,
+                'updated_by' => $actor->getKey(),
+            ])->save();
+
+            $page->refresh();
+
+            app(PublicationRecorder::class)->record(
+                $page,
+                PublicationEventType::ChangesDiscarded,
+                $actor,
+            );
+        }
+
+        return [
+            'revision_id' => (int) $revision->getKey(),
+            'branch_id' => null,
+            'content_version' => (int) $page->content_version,
+            'etag' => $revision->fingerprint,
+        ];
+    }
+
+    /**
+     * Build the pending snapshot for a Visual Editor save: the live
+     * snapshot with the editor's block tree in place of the live blocks.
+     *
+     * PendingSnapshotBuilder::forPage is deliberately not used here:
+     * its block merge keeps the live design and parentage, which the
+     * Filament form never touches — but the Visual Editor owns both, so
+     * its rows replace the live blocks wholesale.
+     *
+     * @param  list<array<string, mixed>>  $blocks  Validated document blocks.
+     * @return array<string, mixed>
+     */
+    private function pendingSnapshotFor(Page $page, array $blocks): array
+    {
+        $snapshot = ContentSnapshotFactory::forPage($page);
+
+        $normalized = array_map(static fn (array $block): array => [
+            'block_type' => (string) $block['block_type'],
+            'uuid' => (string) $block['uuid'],
+            'parent_uuid' => isset($block['parent_uuid']) && is_string($block['parent_uuid']) && $block['parent_uuid'] !== ''
+                ? $block['parent_uuid']
+                : null,
+            'sort_order' => (int) ($block['sort_order'] ?? 0),
+            'schema_version' => (int) ($block['schema_version'] ?? 1),
+            'config' => is_array($block['config'] ?? null) ? $block['config'] : [],
+            'design' => is_array($block['design'] ?? null) ? $block['design'] : null,
+            'label' => isset($block['label']) && is_string($block['label']) ? $block['label'] : null,
+            'is_enabled' => (bool) ($block['is_enabled'] ?? true),
+        ], $blocks);
+
+        usort($normalized, static fn (array $a, array $b): int => $a['sort_order'] <=> $b['sort_order']);
+
+        $snapshot['blocks'] = $normalized;
+
+        $mediaIds = array_values(array_unique(array_merge(
+            ContentSnapshotFactory::htmlMediaIds((string) ($snapshot['content'] ?? '')),
+            ContentSnapshotFactory::blockMediaIds($normalized),
+        )));
+        sort($mediaIds);
+        $snapshot['media_ids'] = $mediaIds;
+
+        return $snapshot;
     }
 
     /**
@@ -259,6 +389,30 @@ final class PageDocumentService
     public function submitForReview(Page $page, User $actor, ?string $summary = null): array
     {
         abort_unless($actor->can(Permissions::PAGES_SUBMIT_REVIEW, $page), 403);
+
+        // A Changed page is submitted on its pending edits, not on a
+        // draft branch: ReviewService::submit() already resolves the
+        // pending revision for a Changed record when no revision is
+        // given, so the pending revision is what enters review.
+        if ($page->isChanged()) {
+            $pending = PendingChanges::pendingRevisionFor($page);
+
+            if ($pending !== null) {
+                // Completeness gate, read from the pending snapshot — the
+                // same gate the branch path applies to the branch head.
+                if ($page->content_type === Page::CONTENT_TYPE_BLOCKS) {
+                    $snapshotBlocks = $pending->snapshot['blocks'] ?? null;
+
+                    if (! is_array($snapshotBlocks)) {
+                        throw new ReviewWorkflowException('This branch has no blocks to submit.');
+                    }
+
+                    $this->validator->assertBlocksPublishable($snapshotBlocks);
+                }
+
+                return $this->reviews->submit($page, $actor, $summary);
+            }
+        }
 
         $branchHead = $this->resolveActiveBranch($page, $actor);
 

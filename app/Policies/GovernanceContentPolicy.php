@@ -46,7 +46,7 @@ class GovernanceContentPolicy
     public function publish(User $actor, GovernanceContent $content): bool
     {
         return $actor->can(Permissions::GOVERNANCE_CONTENTS_PUBLISH)
-            && ($content->isDraft() || $content->isScheduled());
+            && ($content->isDraft() || $content->isScheduled() || $content->isChanged());
     }
 
     public function schedule(User $actor, GovernanceContent $content): bool

@@ -46,7 +46,7 @@ class InvestorDocumentPolicy
     public function publish(User $actor, InvestorDocument $document): bool
     {
         return $actor->can(Permissions::INVESTOR_DOCUMENTS_PUBLISH)
-            && ($document->isDraft() || $document->isScheduled());
+            && ($document->isDraft() || $document->isScheduled() || $document->isChanged());
     }
 
     public function schedule(User $actor, InvestorDocument $document): bool

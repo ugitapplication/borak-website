@@ -49,13 +49,13 @@ class ProjectPolicy
     public function publish(User $actor, Project $project): bool
     {
         return $actor->can(Permissions::PROJECTS_PUBLISH)
-            && ($project->isDraft() || $project->isScheduled());
+            && ($project->isDraft() || $project->isScheduled() || $project->isChanged());
     }
 
     public function schedule(User $actor, Project $project): bool
     {
         return $actor->can(Permissions::PROJECTS_PUBLISH)
-            && ($project->isDraft() || $project->isScheduled());
+            && ($project->isDraft() || $project->isScheduled() || $project->isChanged());
     }
 
     public function cancelSchedule(User $actor, Project $project): bool

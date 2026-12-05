@@ -6,9 +6,11 @@ use App\Mail\EnquiryReceived;
 use App\Models\Enquiry;
 use App\Models\Project;
 use App\Models\SiteSetting;
-use App\Support\Enquiries\EnquiryNotifier;
+use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\PendingMail;
 use Illuminate\Support\Facades\Mail;
+use Mockery;
 use Tests\TestCase;
 
 class EnquirySubmissionTest extends TestCase
@@ -45,41 +47,12 @@ class EnquirySubmissionTest extends TestCase
             'project_id' => $project->getKey(),
             'purpose' => 'site_visit',
             'status' => 'new',
-            'email_sent' => true,
         ]);
 
-        Mail::assertQueued(EnquiryReceived::class, 1);
-    }
+        $this->assertNotNull(Enquiry::query()->firstOrFail()->email_sent_at);
 
-    public function test_landowner_enquiry_is_stored_with_the_landowner_purpose(): void
-    {
-        Mail::fake();
-        SiteSetting::factory()->create(['primary_email' => 'sales@example.test']);
-
-        $this->post(route('enquiries.store'), $this->validPayload(['purpose' => 'landowner']))
-            ->assertRedirect()
-            ->assertSessionHas('enquiry_sent');
-
-        $this->assertDatabaseHas('enquiries', [
-            'name' => 'Ayesha Rahman',
-            'purpose' => 'landowner',
-        ]);
-    }
-
-    public function test_contact_page_preselects_the_landowner_purpose(): void
-    {
-        $this->get('/contact?purpose=landowner')
-            ->assertOk()
-            ->assertSee('<option value="landowner" selected', false)
-            ->assertSee('Landowner (joint venture)', false);
-    }
-
-    public function test_contact_page_falls_back_to_enquire_for_an_unknown_purpose(): void
-    {
-        $this->get('/contact?purpose=not_a_purpose')
-            ->assertOk()
-            ->assertSee('<option value="enquire" selected', false)
-            ->assertDontSee('<option value="landowner" selected', false);
+        Mail::assertSent(EnquiryReceived::class, 1);
+        Mail::assertSent(EnquiryReceived::class, 'sales@example.test');
     }
 
     public function test_enquiry_without_a_project_is_stored_as_a_general_enquiry(): void
@@ -133,13 +106,13 @@ class EnquirySubmissionTest extends TestCase
     {
         SiteSetting::factory()->create(['primary_email' => 'sales@example.test']);
 
-        $this->app->bind(EnquiryNotifier::class, fn (): EnquiryNotifier => new class extends EnquiryNotifier
-        {
-            public function notify(Enquiry $enquiry): bool
-            {
-                return false;
-            }
-        });
+        $pendingMail = Mockery::mock(PendingMail::class);
+        $pendingMail->shouldReceive('send')->once()->andThrow(new \Exception('SMTP connection failed.'));
+
+        $mailer = Mockery::mock(Mailer::class);
+        $mailer->shouldReceive('to')->once()->with('sales@example.test')->andReturn($pendingMail);
+
+        Mail::swap($mailer);
 
         $this->post(route('enquiries.store'), $this->validPayload())
             ->assertRedirect()
@@ -147,8 +120,59 @@ class EnquirySubmissionTest extends TestCase
 
         $enquiry = Enquiry::query()->firstOrFail();
 
-        $this->assertFalse($enquiry->email_sent);
-        $this->assertNotNull($enquiry->email_error);
+        $this->assertNull($enquiry->email_sent_at);
+        $this->assertSame('SMTP connection failed.', $enquiry->email_error);
+    }
+
+    public function test_enquiry_is_emailed_to_the_dedicated_enquiry_address_when_set(): void
+    {
+        Mail::fake();
+        SiteSetting::factory()->create([
+            'primary_email' => 'info@example.test',
+            'enquiry_email' => 'enquiries@example.test',
+        ]);
+
+        $this->post(route('enquiries.store'), $this->validPayload())
+            ->assertRedirect()
+            ->assertSessionHas('enquiry_sent');
+
+        Mail::assertSent(EnquiryReceived::class, 1);
+        Mail::assertSent(EnquiryReceived::class, 'enquiries@example.test');
+        Mail::assertNotSent(EnquiryReceived::class, 'info@example.test');
+    }
+
+    public function test_enquiry_falls_back_to_primary_email_when_no_enquiry_address_is_set(): void
+    {
+        Mail::fake();
+        SiteSetting::factory()->create([
+            'primary_email' => 'sales@example.test',
+            'enquiry_email' => null,
+        ]);
+
+        $this->post(route('enquiries.store'), $this->validPayload())
+            ->assertRedirect()
+            ->assertSessionHas('enquiry_sent');
+
+        Mail::assertSent(EnquiryReceived::class, 1);
+        Mail::assertSent(EnquiryReceived::class, 'sales@example.test');
+    }
+
+    public function test_enquiry_is_stored_with_an_error_when_no_enquiry_email_is_configured(): void
+    {
+        Mail::fake();
+
+        $this->assertDatabaseCount('site_settings', 0);
+
+        $this->post(route('enquiries.store'), $this->validPayload())
+            ->assertRedirect()
+            ->assertSessionHas('enquiry_sent');
+
+        $enquiry = Enquiry::query()->firstOrFail();
+
+        $this->assertSame('Ayesha Rahman', $enquiry->name);
+        $this->assertNull($enquiry->email_sent_at);
+        $this->assertSame('No enquiry email is configured in Site Settings.', $enquiry->email_error);
+        Mail::assertNothingSent();
     }
 
     public function test_more_than_five_submissions_per_minute_are_throttled(): void

@@ -647,8 +647,8 @@ trait PreparesProjectData
         $willBePublished = $candidate->publication_status === PublicationStatus::Published;
         $willBeScheduled = $candidate->publication_status === PublicationStatus::Scheduled;
 
-        $wasExposed = $wasPublished || $wasScheduled;
-        $willBeExposed = $willBePublished || $willBeScheduled;
+        $wasExposed = $wasPublished || $wasScheduled || $original?->publication_status === PublicationStatus::Changed;
+        $willBeExposed = $willBePublished || $willBeScheduled || $candidate->publication_status === PublicationStatus::Changed;
 
         if ($willBeExposed && ! $wasExposed) {
             abort_unless($actor->can(Permissions::PROJECTS_PUBLISH), 403);

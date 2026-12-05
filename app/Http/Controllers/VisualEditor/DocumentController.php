@@ -12,6 +12,7 @@ use App\Support\Documents\PageDocumentService;
 use App\Support\Pages\PagePreviewSnapshot;
 use App\Support\Permissions;
 use App\Support\Publishing\PublicationRecorder;
+use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewService;
 use App\Support\Reviews\ReviewStatusResolver;
@@ -19,6 +20,7 @@ use App\Support\Reviews\ReviewWorkflowException;
 use App\Support\Revisions\ContentFingerprint;
 use App\Support\Revisions\ContentRevisionRestorer;
 use App\Support\Revisions\ContentSnapshotFactory;
+use App\Support\Revisions\PendingChanges;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,6 +50,9 @@ final class DocumentController extends Controller
 
     /**
      * Load a page's block document as JSON for the React editor canvas.
+     *
+     * A Changed page loads its pending edits, not the stale live blocks,
+     * so the editor reopens exactly what was last saved.
      */
     public function __invoke(Page $page): JsonResponse
     {
@@ -57,19 +62,7 @@ final class DocumentController extends Controller
         // and are loaded with an empty blocks array so they can be opened
         // in the Visual Editor without mutating existing content.
         $blocks = $page->content_type === Page::CONTENT_TYPE_BLOCKS
-            ? $page->blocks()->get()->map(function ($block) {
-                return [
-                    'uuid' => (string) $block->uuid,
-                    'parent_uuid' => $block->parent_uuid,
-                    'block_type' => (string) $block->block_type,
-                    'sort_order' => (int) $block->sort_order,
-                    'schema_version' => (int) $block->schema_version,
-                    'config' => is_array($block->config) ? $block->config : [],
-                    'design' => is_array($block->design) ? $block->design : null,
-                    'label' => $block->label,
-                    'is_enabled' => (bool) $block->is_enabled,
-                ];
-            })->values()->all()
+            ? $this->documentBlocks($page)
             : [];
 
         return response()->json([
@@ -84,6 +77,48 @@ final class DocumentController extends Controller
             ],
             'blocks' => $blocks,
         ]);
+    }
+
+    /**
+     * The blocks the editor opens: the pending edits while the page is
+     * Changed, otherwise the live blocks.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function documentBlocks(Page $page): array
+    {
+        $pending = $page->isChanged() ? PendingChanges::pendingRevisionFor($page) : null;
+        $snapshotBlocks = $pending !== null && is_array($pending->snapshot['blocks'] ?? null)
+            ? $pending->snapshot['blocks']
+            : null;
+
+        if ($snapshotBlocks !== null) {
+            return collect($snapshotBlocks)->map(static fn (array $block): array => [
+                'uuid' => (string) $block['uuid'],
+                'parent_uuid' => $block['parent_uuid'] ?? null,
+                'block_type' => (string) $block['block_type'],
+                'sort_order' => (int) ($block['sort_order'] ?? 0),
+                'schema_version' => (int) ($block['schema_version'] ?? 1),
+                'config' => is_array($block['config'] ?? null) ? $block['config'] : [],
+                'design' => is_array($block['design'] ?? null) ? $block['design'] : null,
+                'label' => $block['label'] ?? null,
+                'is_enabled' => (bool) ($block['is_enabled'] ?? true),
+            ])->values()->all();
+        }
+
+        return $page->blocks()->get()->map(function ($block) {
+            return [
+                'uuid' => (string) $block->uuid,
+                'parent_uuid' => $block->parent_uuid,
+                'block_type' => (string) $block->block_type,
+                'sort_order' => (int) $block->sort_order,
+                'schema_version' => (int) $block->schema_version,
+                'config' => is_array($block->config) ? $block->config : [],
+                'design' => is_array($block->design) ? $block->design : null,
+                'label' => $block->label,
+                'is_enabled' => (bool) $block->is_enabled,
+            ];
+        })->values()->all();
     }
 
     /**
@@ -274,7 +309,8 @@ final class DocumentController extends Controller
     }
 
     /**
-     * Publish the exact approved revision.
+     * Publish the exact approved revision, or the pending edits of a
+     * Changed page.
      *
      * Only authorized publishers (PAGES_PUBLISH) may publish. The content
      * must match an approved revision fingerprint (ReviewIntegrity gate).
@@ -282,15 +318,40 @@ final class DocumentController extends Controller
      * the live record, then sets status to published, all in one
      * transaction with an audit event.
      *
+     * A Changed page publishes through PublicationService::publishChanges():
+     * approval is checked against the pending fingerprint (ReviewIntegrity
+     * reads the effective fingerprint), the pending revision is applied to
+     * the live record, and the original published_at is kept.
+     *
      * Response: { status, published_at, event_id }
      */
     public function publish(Request $request, Page $page): JsonResponse
     {
         abort_unless($request->user()->can(Permissions::PAGES_PUBLISH, $page), 403);
 
+        if ($page->isChanged()) {
+            try {
+                $this->integrity->assertPublishable($page, 'data.content');
+
+                app(PublicationService::class)->publishChanges($page, $request->user());
+            } catch (ValidationException $e) {
+                return response()->json([
+                    'message' => $e->errors(),
+                ], 422);
+            }
+
+            $page->refresh();
+
+            return response()->json([
+                'status' => $page->status,
+                'published_at' => $page->published_at?->toISOString(),
+                'event_id' => $page->publicationEvents()->latest('id')->first()?->getKey(),
+            ]);
+        }
+
         if (! $page->isDraft() && ! $page->isScheduled()) {
             return response()->json([
-                'message' => 'Only draft or scheduled pages can be published.',
+                'message' => 'Only draft, scheduled or changed pages can be published.',
             ], 422);
         }
 

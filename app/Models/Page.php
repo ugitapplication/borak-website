@@ -83,9 +83,10 @@ class Page extends Model
                 return;
             }
 
-            // Scheduled pages keep their planned publication datetime so the
-            // scheduler (and the published scope) can act on it later.
-            if ($page->status === PageStatus::Scheduled) {
+            // Scheduled and Changed pages keep their publication datetime:
+            // Scheduled so the scheduler can act on it later, Changed so
+            // the still-live version keeps its original publication date.
+            if ($page->status === PageStatus::Scheduled || $page->status === PageStatus::Changed) {
                 return;
             }
 
@@ -152,7 +153,7 @@ class Page extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query
-            ->where('status', PageStatus::Published->value)
+            ->whereIn('status', [PageStatus::Published->value, PageStatus::Changed->value])
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now());
     }
@@ -179,9 +180,18 @@ class Page extends Model
 
     public function isPublished(): bool
     {
-        return $this->status === PageStatus::Published
+        return in_array($this->status, [PageStatus::Published, PageStatus::Changed], true)
             && $this->published_at !== null
             && $this->published_at->lte(now());
+    }
+
+    /**
+     * Live on the public site, but with pending edits that are not live yet.
+     */
+    public function isChanged(): bool
+    {
+        return $this->status === PageStatus::Changed
+            && $this->published_at !== null;
     }
 
     public function isScheduled(): bool

@@ -43,7 +43,7 @@ final class SettingsService
 
         // A snapshot cached before a key existed (a newly added setting) must
         // never fatal: fill any missing top-level key with its default.
-        return array_merge(['logo_light_media_id' => null], $snapshot);
+        return array_merge(['logo_light_media_id' => null, 'enquiry_email' => null], $snapshot);
     }
 
     public static function forget(): void
@@ -116,6 +116,36 @@ final class SettingsService
     public function primaryEmail(): ?string
     {
         return $this->snapshot()['primary_email'];
+    }
+
+    /**
+     * The dedicated inbox for website enquiries, or null when no
+     * separate address has been set. Never falls back on its own: use
+     * enquiryRecipient() for the address mail actually goes to.
+     */
+    public function enquiryEmail(): ?string
+    {
+        return $this->snapshot()['enquiry_email'] ?? null;
+    }
+
+    /**
+     * The address website enquiries are emailed to: the dedicated
+     * enquiry inbox when set, otherwise the public Primary email.
+     * Null when neither is configured — enquiries are then stored
+     * only, with no mail attempted.
+     */
+    public function enquiryRecipient(): ?string
+    {
+        return $this->enquiryEmail() ?? $this->primaryEmail();
+    }
+
+    /**
+     * True when enquiries are going to the Primary email because no
+     * dedicated enquiry address has been set.
+     */
+    public function enquiryRecipientIsPrimaryFallback(): bool
+    {
+        return $this->enquiryEmail() === null && $this->primaryEmail() !== null;
     }
 
     /**
@@ -260,6 +290,7 @@ final class SettingsService
             'whatsapp_number' => $this->nullableString($settings?->whatsapp_number),
             'additional_phones' => $this->stringList($settings?->additional_phones),
             'primary_email' => $this->nullableString($settings?->primary_email, data_get(config('site.contact'), 'email')),
+            'enquiry_email' => $this->nullableString($settings?->enquiry_email),
             'additional_emails' => $this->stringList($settings?->additional_emails),
             'registered_address' => $this->nullableString($settings?->registered_address, data_get(config('site.contact'), 'address')),
             'general_contact' => $this->nullableString($settings?->general_contact),

@@ -7,6 +7,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
@@ -14,6 +15,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -58,6 +60,7 @@ class UsersTable
                     ->relationship('roles', 'name')
                     ->multiple()
                     ->preload(),
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -95,6 +98,9 @@ class UsersTable
                                 ->title('User deactivated')
                                 ->send();
                         }),
+                    RestoreAction::make()
+                        ->authorize('restore')
+                        ->visible(fn (User $record): bool => $record->trashed()),
                     DeleteAction::make(),
                 ]),
             ]);

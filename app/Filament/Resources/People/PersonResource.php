@@ -10,12 +10,14 @@ use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\People\Schemas\PersonForm;
 use App\Filament\Resources\People\Schemas\PersonInfolist;
 use App\Filament\Resources\People\Tables\PeopleTable;
+use App\Filament\Widgets\WorkQueueStatsWidget;
 use App\Models\Person;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
@@ -38,6 +40,29 @@ class PersonResource extends Resource
     protected static ?int $navigationSort = 9;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = static::awaitingReviewCount();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): string|Htmlable|null
+    {
+        $count = static::awaitingReviewCount();
+
+        return $count > 0 ? ($count === 1 ? '1 leadership record awaiting review' : "{$count} leadership records awaiting review") : null;
+    }
+
+    private static function awaitingReviewCount(): int
+    {
+        // One shared definition with the dashboard widget (audit §6.2):
+        // Draft with a pending submission, or Draft/Changed with an
+        // approval that no longer matches the content. People had no
+        // badge although the widget counts them.
+        return WorkQueueStatsWidget::awaitingReviewCount(Person::class, 'publication_status');
+    }
 
     public static function form(Schema $schema): Schema
     {

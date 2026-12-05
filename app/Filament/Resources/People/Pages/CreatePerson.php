@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\People\Pages;
 
+use App\Filament\Concerns\HandlesPendingEdits;
 use App\Filament\Resources\People\Concerns\PreparesPersonData;
 use App\Filament\Resources\People\PersonResource;
 use App\Models\ContentRevision;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 class CreatePerson extends CreateRecord
 {
+    use HandlesPendingEdits;
     use PreparesPersonData;
 
     protected static string $resource = PersonResource::class;

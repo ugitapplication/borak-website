@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Pages\Pages;
 
 use App\Enums\PageStatus;
+use App\Filament\Concerns\HandlesPendingEdits;
 use App\Filament\Resources\Pages\Concerns\PreparesPageData;
 use App\Filament\Resources\Pages\PageResource;
 use App\Models\ContentRevision;
@@ -21,6 +22,7 @@ use PDOException;
 
 class CreatePage extends CreateRecord
 {
+    use HandlesPendingEdits;
     use PreparesPageData;
 
     protected static string $resource = PageResource::class;

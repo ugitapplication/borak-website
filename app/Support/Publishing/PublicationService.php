@@ -15,8 +15,11 @@ use App\Support\Documents\PageDocumentValidator;
 use App\Support\Permissions;
 use App\Support\Reviews\MakerCheckerGate;
 use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Revisions\ContentRevisionRestorer;
+use App\Support\Revisions\PendingChanges;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -34,19 +37,49 @@ final class PublicationService
      * Blockers that stop this record from being published, as plain
      * messages. Empty means the record is ready to publish.
      *
+     * For a Changed record the checks read the PENDING content — the
+     * content that would actually go live — not the old live row.
+     *
      * @param  Page|Project|Person|InvestorDocument|Committee  $record
      * @return array<int, string>
      */
     public function readiness(Model $record, User $actor): array
     {
         if ($record instanceof Page) {
-            return $this->pageBlockers($record);
+            // The review gate used to run on the form save that published
+            // a page; saving never publishes any more, so the gate has to
+            // run here, on the publish path itself. A page that entered
+            // review may only go live when the content going live matches
+            // an approval exactly; a page with no review history keeps
+            // the legacy behaviour.
+            return array_merge(
+                $this->validatorBlockers(
+                    fn () => app(ReviewIntegrity::class)->assertPublishable($record, 'data.content'),
+                ),
+                $this->pageBlockers($record),
+            );
         }
 
         if ($record instanceof Project) {
-            return blank($record->short_description)
-                ? ['Add a short description before publishing. The short description is shown in listings.']
-                : [];
+            // The review gate used to run on the form save that published
+            // a project; saving never publishes any more, so the gate has
+            // to run here, on the publish path itself — exactly as it
+            // does for pages. A project that entered review may only go
+            // live when the content going live matches an approval
+            // exactly; a project with no review history keeps the legacy
+            // behaviour.
+            $description = $record->isChanged()
+                ? (PendingChanges::effectiveSnapshot($record)['fields']['short_description'] ?? null)
+                : $record->short_description;
+
+            return array_merge(
+                $this->validatorBlockers(
+                    fn () => app(ReviewIntegrity::class)->assertPublishable($record, 'data.content'),
+                ),
+                blank($description)
+                    ? ['Add a short description before publishing. The short description is shown in listings.']
+                    : [],
+            );
         }
 
         if ($record instanceof Person) {
@@ -76,6 +109,15 @@ final class PublicationService
     {
         Gate::authorize('publish', $record);
 
+        // A Changed record is published through Publish changes, which
+        // applies the pending edits. A plain publish must never silently
+        // discard them or publish the old live content as if it were new.
+        if (method_exists($record, 'isChanged') && $record->isChanged()) {
+            throw ValidationException::withMessages([
+                'publication' => 'This record has unpublished edits. Use Publish changes to make them live.',
+            ]);
+        }
+
         $blockers = $this->readiness($record, $actor);
 
         if ($blockers !== []) {
@@ -95,6 +137,97 @@ final class PublicationService
         }
 
         $this->transition($record, true, $actor);
+    }
+
+    /**
+     * Publish the pending edits of a Changed record: apply the pending
+     * revision to the live row, keep the original publication date, and
+     * return the status to Published. Approval is gated on the pending
+     * content (see readiness): an Editor's unapproved edits stay blocked,
+     * and an approver publishing stamps the approval, exactly as a
+     * first-time publish does.
+     *
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
+     *
+     * @throws ValidationException When there are no pending edits, or a readiness blocker stops publication.
+     */
+    public function publishChanges(Model $record, User $actor): void
+    {
+        Gate::authorize('publish', $record);
+
+        if (! method_exists($record, 'isChanged') || ! PendingChanges::hasPendingChanges($record)) {
+            throw ValidationException::withMessages([
+                'publication' => 'There are no unpublished edits to publish.',
+            ]);
+        }
+
+        $pending = PendingChanges::pendingRevisionFor($record);
+
+        if ($pending === null) {
+            throw ValidationException::withMessages([
+                'publication' => 'There are no unpublished edits to publish.',
+            ]);
+        }
+
+        $blockers = $this->readiness($record, $actor);
+
+        if ($blockers !== []) {
+            throw ValidationException::withMessages(['publication' => $blockers[0]]);
+        }
+
+        // Publishing by an approver IS the approval: record it, so the
+        // published edits are never left unapproved.
+        if (($record instanceof InvestorDocument || $record instanceof Committee || $record instanceof GovernanceContent)
+            && ! $record->isApproved()
+            && $actor->can($this->approvePermission($record))) {
+            $record->forceFill([
+                'approved_by' => $actor->getKey(),
+                'approved_at' => now(),
+            ])->save();
+        }
+
+        $beforeStatus = $this->statusValue($record);
+        $beforePublishedAt = $record->published_at;
+
+        DB::transaction(function () use ($record, $actor, $pending): void {
+            app(ContentRevisionRestorer::class)->restore(
+                $pending,
+                $actor,
+                assertPublishable: false,
+                summary: 'Published pending edits from revision #'.$pending->revision_number.'.',
+            );
+
+            // The status returns to Published; published_at is left alone
+            // so the record keeps its original publication date.
+            if ($record instanceof Page) {
+                $record->update([
+                    'status' => PageStatus::Published,
+                    'updated_by' => $actor->getKey(),
+                ]);
+            } else {
+                $record->update([
+                    'publication_status' => PublicationStatus::Published,
+                    'updated_by' => $actor->getKey(),
+                ]);
+            }
+        });
+
+        $record->refresh();
+
+        app(PublicationRecorder::class)->recordStatusChange(
+            $record,
+            $beforeStatus,
+            $this->statusValue($record),
+            $beforePublishedAt,
+            $record->published_at,
+            $actor,
+        );
+
+        Notification::make()
+            ->success()
+            ->title($this->label($record).' changes published')
+            ->body('The latest edits are now live on the public site.')
+            ->send();
     }
 
     /**
@@ -124,6 +257,28 @@ final class PublicationService
      */
     private function pageBlockers(Page $page): array
     {
+        // For a Changed page the blocks that would go live are the
+        // pending ones, and the pending edit may even have switched the
+        // content type — read both from the effective snapshot.
+        if ($page->isChanged()) {
+            $snapshot = PendingChanges::effectiveSnapshot($page);
+
+            if (($snapshot['content_type'] ?? null) !== Page::CONTENT_TYPE_BLOCKS) {
+                return [];
+            }
+
+            return $this->validatorBlockers(
+                fn () => app(PageDocumentValidator::class)->assertBlocksPublishable(
+                    collect($snapshot['blocks'] ?? [])
+                        ->map(static fn (array $block): array => [
+                            'block_type' => (string) $block['block_type'],
+                            'config' => is_array($block['config'] ?? null) ? $block['config'] : [],
+                            'is_enabled' => (bool) ($block['is_enabled'] ?? true),
+                        ])->all(),
+                ),
+            );
+        }
+
         if ($page->content_type !== Page::CONTENT_TYPE_BLOCKS) {
             return [];
         }
@@ -228,6 +383,7 @@ final class PublicationService
             $record instanceof Person => 'Leadership record',
             $record instanceof InvestorDocument => 'Document',
             $record instanceof Committee => 'Committee',
+            $record instanceof GovernanceContent => 'Governance page',
             default => 'Record',
         };
     }

@@ -8,6 +8,7 @@ use App\Models\InvestorDocument;
 use App\Models\Media;
 use App\Models\User;
 use App\Support\Permissions;
+use App\Support\Publishing\PublicationSchedule;
 use App\Support\Reviews\MakerCheckerGate;
 use Illuminate\Validation\ValidationException;
 
@@ -62,6 +63,7 @@ trait PreparesInvestorDocumentData
         $data['publication_status'] = (PublicationStatus::fromInput($data['publication_status'] ?? null, PublicationStatus::Draft)
             ?? PublicationStatus::Draft)->value;
         $data['updated_by'] = $actor->getKey();
+        $data = PublicationSchedule::normalizeScheduledPublication($data);
 
         $this->assertDocumentFile($data['media_id'] ?? null);
         $this->guardPublicationTransition($actor, $data, $original);
@@ -80,14 +82,32 @@ trait PreparesInvestorDocumentData
      */
     protected function guardPublicationTransition(User $actor, array $data, ?InvestorDocument $original): void
     {
-        $wasPublished = $original?->isPublished() ?? false;
-        $willBePublished = ($data['publication_status'] ?? null) === PublicationStatus::Published->value;
+        // Changed counts as live: a record whose edits are held as pending
+        // changes is still live, so saving it is not a publication change.
+        // Scheduled counts as exposed too: the scheduler will make it
+        // public without any further review.
+        $wasExposed = ($original?->isPublished() ?? false)
+            || ($original?->isScheduled() ?? false);
+        $willBeExposed = in_array($data['publication_status'] ?? null, [
+            PublicationStatus::Published->value,
+            PublicationStatus::Scheduled->value,
+        ], true);
 
-        if ($wasPublished !== $willBePublished) {
+        if ($wasExposed !== $willBeExposed) {
             abort_unless($actor->can(Permissions::INVESTOR_DOCUMENTS_PUBLISH), 403);
         }
 
-        if (! $willBePublished) {
+        // Editing a live record while it stays live never exposes
+        // anything: the edits are held as pending changes, so the
+        // approval gate runs when they are published, not on save. A
+        // scheduled record edited while it stays scheduled is the same:
+        // the approval is voided by the content change, and the
+        // scheduler refuses to publish it until it is approved again.
+        if ($wasExposed && $willBeExposed) {
+            return;
+        }
+
+        if (! $willBeExposed) {
             return;
         }
 
@@ -131,10 +151,11 @@ trait PreparesInvestorDocumentData
     }
 
     /**
-     * Published content cannot be edited in place: return the document to
-     * draft first. Editing an approved draft clears the approval, because
-     * the approval was for the previous content; stampApprovalOnPublish
-     * re-stamps it when the publisher holds the approve permission.
+     * Editing live content no longer refuses: the save holds the edits as
+     * pending changes and the live site is untouched. The approval was
+     * for the previous content, so it is voided — a draft or scheduled
+     * save clears it here, in the payload; a pending save clears it on
+     * the record itself.
      *
      * @param  array<string, mixed>  $data
      */
@@ -144,19 +165,6 @@ trait PreparesInvestorDocumentData
             return;
         }
 
-        // A published document may be edited in the same save that returns
-        // it to draft. Editing while it stays published is refused.
-        $staysExposed = in_array($data['publication_status'] ?? null, [
-            PublicationStatus::Published->value,
-            PublicationStatus::Scheduled->value,
-        ], true);
-
-        if (($original->isPublished() || $original->isScheduled()) && $staysExposed) {
-            throw ValidationException::withMessages([
-                'data.title' => 'This document is published. Return it to draft before editing its content.',
-            ]);
-        }
-
         if ($original->isApproved()) {
             $data['approved_by'] = null;
             $data['approved_at'] = null;
@@ -164,16 +172,19 @@ trait PreparesInvestorDocumentData
     }
 
     /**
-     * When the save publishes the document and the actor holds the approve
-     * permission, the publish IS the approval: record the actor as the
-     * approver, unless an approval for the unchanged content already
-     * stands (then the original approver is kept).
+     * When the save publishes or schedules the document and the actor
+     * holds the approve permission, the publish IS the approval: record
+     * the actor as the approver, unless an approval for the unchanged
+     * content already stands (then the original approver is kept).
      *
      * @param  array<string, mixed>  $data
      */
     protected function stampApprovalOnPublish(User $actor, array &$data, ?InvestorDocument $original): void
     {
-        if (($data['publication_status'] ?? null) !== PublicationStatus::Published->value) {
+        if (! in_array($data['publication_status'] ?? null, [
+            PublicationStatus::Published->value,
+            PublicationStatus::Scheduled->value,
+        ], true)) {
             return;
         }
 

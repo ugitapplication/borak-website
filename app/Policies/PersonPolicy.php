@@ -46,7 +46,7 @@ class PersonPolicy
     public function publish(User $actor, Person $person): bool
     {
         return $actor->can(Permissions::PEOPLE_PUBLISH)
-            && ($person->isDraft() || $person->isScheduled());
+            && ($person->isDraft() || $person->isScheduled() || $person->isChanged());
     }
 
     public function schedule(User $actor, Person $person): bool

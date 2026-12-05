@@ -57,7 +57,9 @@ class PagesTable
                     ->color(fn (PageStatus $state): string => match ($state) {
                         PageStatus::Published => 'success',
                         PageStatus::Scheduled => 'warning',
+                        PageStatus::Changed => 'warning',
                         PageStatus::Draft => 'gray',
+                        default => 'gray',
                     })
                     ->sortable(),
                 TextColumn::make('template')
@@ -78,7 +80,7 @@ class PagesTable
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options(PageStatus::options()),
+                    ->options(PageStatus::filterOptions()),
                 Filter::make('published_at')
                     ->label('Publication date')
                     ->schema([
@@ -140,6 +142,28 @@ class PagesTable
 
                             try {
                                 app(PublicationService::class)->publish($record, $actor);
+                            } catch (ValidationException $exception) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Publication blocked')
+                                    ->body(collect($exception->errors())->flatten()->first())
+                                    ->send();
+                            }
+                        }),
+                    Action::make('publish_changes')
+                        ->label('Publish changes')
+                        ->icon(Heroicon::OutlinedRocketLaunch)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalDescription('The pending edits will replace the live content immediately. The previous version stays in History.')
+                        ->visible(fn (Page $record): bool => $record->isChanged())
+                        ->authorize('publish')
+                        ->action(function (Page $record): void {
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
+
+                            try {
+                                app(PublicationService::class)->publishChanges($record, $actor);
                             } catch (ValidationException $exception) {
                                 Notification::make()
                                     ->danger()

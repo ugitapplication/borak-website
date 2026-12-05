@@ -5,7 +5,10 @@ namespace App\Support\Publishing;
 use App\Enums\PageStatus;
 use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
+use App\Models\Committee;
 use App\Models\CompanyProfile;
+use App\Models\GovernanceContent;
+use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
@@ -29,7 +32,9 @@ use Throwable;
  * unless their current content matches an explicitly approved revision;
  * otherwise they stay scheduled and the skip is logged for attention. The
  * company profile always requires that exact approval, even before its first
- * submission.
+ * submission. Flag-type records (committees, investor documents,
+ * governance pages) follow the same rule through their maker-checker
+ * approval: a scheduled record publishes only when it is approved.
  */
 final class ScheduledPublisher
 {
@@ -40,7 +45,7 @@ final class ScheduledPublisher
     ) {}
 
     /**
-     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}, people: array{published: int, failed: int, blocked: int}, company_profiles: array{published: int, failed: int, blocked: int}}
+     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}, people: array{published: int, failed: int, blocked: int}, company_profiles: array{published: int, failed: int, blocked: int}, committees: array{published: int, failed: int, blocked: int}, investor_documents: array{published: int, failed: int, blocked: int}, governance_contents: array{published: int, failed: int, blocked: int}}
      */
     public function run(?DateTimeInterface $now = null): array
     {
@@ -75,11 +80,36 @@ final class ScheduledPublisher
                 PublicationStatus::Published,
                 $now,
             ),
+            'committees' => $this->publishDue(
+                Committee::class,
+                'publication_status',
+                PublicationStatus::Scheduled,
+                PublicationStatus::Published,
+                $now,
+                fn (Committee $record): bool => $record->isApproved(),
+            ),
+            'investor_documents' => $this->publishDue(
+                InvestorDocument::class,
+                'publication_status',
+                PublicationStatus::Scheduled,
+                PublicationStatus::Published,
+                $now,
+                fn (InvestorDocument $record): bool => $record->isApproved(),
+            ),
+            'governance_contents' => $this->publishDue(
+                GovernanceContent::class,
+                'publication_status',
+                PublicationStatus::Scheduled,
+                PublicationStatus::Published,
+                $now,
+                fn (GovernanceContent $record): bool => $record->isApproved(),
+            ),
         ];
     }
 
     /**
-     * @param  class-string<Page|Project|Person|CompanyProfile>  $modelClass
+     * @param  class-string<Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent>  $modelClass
+     * @param  null|callable(Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent): bool  $publicationAllowed  Approval check for the record. When null the review-workflow check applies (ReviewIntegrity); flag types pass their own check — a scheduled flag-type record publishes only when it is approved.
      * @return array{published: int, failed: int, blocked: int}
      */
     private function publishDue(
@@ -88,6 +118,7 @@ final class ScheduledPublisher
         BackedEnum $scheduledStatus,
         BackedEnum $publishedStatus,
         DateTimeInterface $now,
+        ?callable $publicationAllowed = null,
     ): array {
         $published = 0;
         $failed = 0;
@@ -104,6 +135,7 @@ final class ScheduledPublisher
                 $scheduledStatus,
                 $publishedStatus,
                 $now,
+                $publicationAllowed,
                 &$published,
                 &$failed,
                 &$blocked,
@@ -117,8 +149,9 @@ final class ScheduledPublisher
                             $scheduledStatus,
                             $publishedStatus,
                             $now,
+                            $publicationAllowed,
                         ): string {
-                            /** @var Page|Project|Person|CompanyProfile|null $fresh */
+                            /** @var Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|null $fresh */
                             $fresh = $modelClass::query()
                                 ->whereKey($record->getKey())
                                 ->lockForUpdate()
@@ -138,14 +171,30 @@ final class ScheduledPublisher
                                 return 'skipped';
                             }
 
-                            $integrity = app(ReviewIntegrity::class);
+                            // Review types use the review-workflow check; flag
+                            // types pass their own approval check. Either
+                            // way an unapproved scheduled record stays
+                            // scheduled and the skip is logged for attention.
+                            $allowed = $publicationAllowed === null
+                                ? app(ReviewIntegrity::class)->publicationAllowed($fresh)
+                                : $publicationAllowed($fresh);
 
-                            if (! $integrity->publicationAllowed($fresh)) {
-                                Log::warning('Scheduled publication blocked pending review approval.', [
+                            if (! $allowed) {
+                                $context = [
                                     'model' => $modelClass,
                                     'id' => $fresh->getKey(),
-                                    'fingerprint' => $integrity->fingerprintOf($fresh),
-                                ]);
+                                ];
+
+                                if ($publicationAllowed === null) {
+                                    $context['fingerprint'] = app(ReviewIntegrity::class)->fingerprintOf($fresh);
+                                }
+
+                                Log::warning(
+                                    $publicationAllowed === null
+                                        ? 'Scheduled publication blocked pending review approval.'
+                                        : 'Scheduled publication blocked: not approved.',
+                                    $context,
+                                );
 
                                 return 'blocked';
                             }

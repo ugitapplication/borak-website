@@ -25,6 +25,7 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class ProjectsTable
 {
@@ -64,7 +65,9 @@ class ProjectsTable
                     ->color(fn (PublicationStatus $state): string => match ($state) {
                         PublicationStatus::Published => 'success',
                         PublicationStatus::Scheduled => 'warning',
+                        PublicationStatus::Changed => 'warning',
                         PublicationStatus::Draft => 'gray',
+                        default => 'gray',
                     })
                     ->sortable(),
                 IconColumn::make('is_featured')
@@ -79,8 +82,7 @@ class ProjectsTable
                     ->label('Publication time')
                     ->dateTime(timezone: config('publishing.timezone'))
                     ->placeholder('Not published')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->sortable(),
                 TextColumn::make('creator.name')
                     ->label('Created by')
                     ->placeholder('System')
@@ -103,7 +105,7 @@ class ProjectsTable
                     ->options(ProjectStatus::options()),
                 SelectFilter::make('publication_status')
                     ->label('Publication')
-                    ->options(PublicationStatus::options()),
+                    ->options(PublicationStatus::filterOptions()),
                 TernaryFilter::make('is_featured')
                     ->label('Featured'),
                 TrashedFilter::make(),
@@ -145,6 +147,28 @@ class ProjectsTable
 
                             try {
                                 app(PublicationService::class)->publish($record, $actor);
+                            } catch (ValidationException $exception) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Publication blocked')
+                                    ->body(collect($exception->errors())->flatten()->first())
+                                    ->send();
+                            }
+                        }),
+                    Action::make('publish_changes')
+                        ->label('Publish changes')
+                        ->icon(Heroicon::OutlinedRocketLaunch)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalDescription('The pending edits will replace the live content immediately. The previous version stays in History.')
+                        ->visible(fn (Project $record): bool => $record->isChanged())
+                        ->authorize('publish')
+                        ->action(function (Project $record): void {
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
+
+                            try {
+                                app(PublicationService::class)->publishChanges($record, $actor);
                             } catch (ValidationException $exception) {
                                 Notification::make()
                                     ->danger()

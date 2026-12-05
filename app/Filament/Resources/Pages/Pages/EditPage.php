@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Pages\Pages;
 
 use App\Enums\PageStatus;
+use App\Filament\Concerns\HandlesPendingEdits;
 use App\Filament\Resources\Pages\Concerns\PreparesPageData;
 use App\Filament\Resources\Pages\PageResource;
 use App\Models\ContentRevision;
@@ -15,6 +16,7 @@ use App\Support\Publishing\PublicationSchedule;
 use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Revisions\ContentRevisionRecorder;
+use App\Support\Revisions\PendingChanges;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
@@ -30,6 +32,7 @@ use PDOException;
 
 class EditPage extends EditRecord
 {
+    use HandlesPendingEdits;
     use PreparesPageData;
 
     protected static string $resource = PageResource::class;
@@ -80,6 +83,12 @@ class EditPage extends EditRecord
                 ])
                 ->values()
                 ->all();
+        }
+
+        // A Changed page reopens with its pending edits, not the live
+        // content, so the editor keeps working on what they last saved.
+        if ($this->record instanceof Page) {
+            $data = PendingChanges::formDataFor($this->record, $data);
         }
 
         return $data;
@@ -134,6 +143,14 @@ class EditPage extends EditRecord
         $beforePublishedAt = $record instanceof Page ? $record->published_at : null;
 
         return DB::transaction(function () use ($record, $data, $actor, $beforeStatus, $beforePublishedAt): Model {
+            // A live page keeps its public content: the edits are held as
+            // pending changes and the live row is never touched.
+            if ($record instanceof Page && $this->isPendingSave($record, $data)) {
+                return $this->savePendingEdits($record, $data, $actor, $beforeStatus, $beforePublishedAt, [
+                    'blocks' => $this->pendingBlockRows,
+                ]);
+            }
+
             try {
                 $record = parent::handleRecordUpdate($record, $data);
             } catch (PDOException $e) {
@@ -184,6 +201,7 @@ class EditPage extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->publishChangesAction(),
             Action::make('publish')
                 ->label(fn (): string => $this->record instanceof Page && $this->record->isScheduled() ? 'Publish now' : 'Publish')
                 ->icon(Heroicon::OutlinedRocketLaunch)

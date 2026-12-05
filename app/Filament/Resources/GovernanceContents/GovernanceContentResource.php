@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\GovernanceContents;
 
-use App\Enums\PublicationStatus;
 use App\Filament\Resources\GovernanceContents\Pages\CreateGovernanceContent;
 use App\Filament\Resources\GovernanceContents\Pages\EditGovernanceContent;
 use App\Filament\Resources\GovernanceContents\Pages\ListGovernanceContents;
@@ -10,6 +9,7 @@ use App\Filament\Resources\GovernanceContents\Pages\ViewGovernanceContent;
 use App\Filament\Resources\GovernanceContents\Schemas\GovernanceContentForm;
 use App\Filament\Resources\GovernanceContents\Schemas\GovernanceContentInfolist;
 use App\Filament\Resources\GovernanceContents\Tables\GovernanceContentsTable;
+use App\Filament\Widgets\WorkQueueStatsWidget;
 use App\Models\GovernanceContent;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -59,10 +59,9 @@ class GovernanceContentResource extends Resource
 
     private static function awaitingApprovalCount(): int
     {
-        return GovernanceContent::query()
-            ->where('publication_status', PublicationStatus::Draft)
-            ->whereNull('approved_by')
-            ->count();
+        // One shared definition with the dashboard widget (audit §6.2):
+        // Draft or Changed with no approval stamped.
+        return WorkQueueStatsWidget::awaitingApprovalCount(GovernanceContent::class, 'publication_status');
     }
 
     public static function form(Schema $schema): Schema
