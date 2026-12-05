@@ -914,6 +914,45 @@ if (!prefersReducedMotion) {
 }
 
 /*
+ * Journey line (About, ERA): [data-journey] lists get --journey-p
+ * (0..1) as they travel through the viewport — 0 when the list's top
+ * reaches the viewport bottom, 1 when its bottom leaves the viewport
+ * top. The CSS fill grows with it. One rAF-throttled scroll listener.
+ * Skipped under reduced motion: the CSS falls back to a fully drawn
+ * line. Without JS the var defaults to 1, so the line is drawn.
+ */
+if (!prefersReducedMotion) {
+    const journeyLists = Array.from(document.querySelectorAll('[data-journey]'));
+
+    if (journeyLists.length > 0) {
+        let journeyTicking = false;
+
+        const updateJourney = () => {
+            journeyTicking = false;
+
+            journeyLists.forEach((list) => {
+                const rect = list.getBoundingClientRect();
+                const progress = Math.min(1, Math.max(0,
+                    (window.innerHeight - rect.top) / (window.innerHeight + rect.height)));
+
+                list.style.setProperty('--journey-p', progress.toFixed(4));
+            });
+        };
+
+        const scheduleJourney = () => {
+            if (!journeyTicking) {
+                journeyTicking = true;
+                requestAnimationFrame(updateJourney);
+            }
+        };
+
+        window.addEventListener('scroll', scheduleJourney, { passive: true });
+        window.addEventListener('resize', scheduleJourney);
+        updateJourney();
+    }
+}
+
+/*
  * Magnetic hover (ERA, Phase 1): [data-magnetic] elements drift toward
  * the cursor (strength 0.32) and spring back on leave. Fine pointers
  * only; reduced motion skips it entirely (motion.css falls back to no
