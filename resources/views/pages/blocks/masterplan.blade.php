@@ -26,7 +26,7 @@
         ->first();
 @endphp
 
-<section id="masterplan-{{ $block->uuid }}" class="masterplan-era overflow-hidden bg-era-sky text-ink" data-masterplan data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
+<section id="masterplan-{{ $block->uuid }}" class="masterplan-era overflow-hidden bg-era-sky pb-40 text-ink md:pb-48" data-masterplan data-arch data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
     <div class="masterplan-era__clouds" aria-hidden="true">
         @foreach ([3, 11, 27] as $layer => $seed)
             <div class="masterplan-era__marquee masterplan-era__marquee--{{ $layer + 1 }}">

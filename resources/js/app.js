@@ -914,6 +914,66 @@ if (!prefersReducedMotion) {
 }
 
 /*
+ * Arch wipe (ERA, homepage): elements with [data-arch] get --arch
+ * (1..0) — 1 = full dome as the section enters, 0 = flat once it
+ * arrives. Two drivers. Pinned sections (Reasons, Location,
+ * Amenities — they also carry [data-pinned-progress]) keep the full
+ * dome while they rise, then flatten over the first 30% of the pin —
+ * the clone's Benefits curve (archR = (1 - p / 0.3) * 50rem), so the
+ * dome lingers while the section is stuck at the top. Plain sections
+ * flatten as their top travels from the viewport bottom to the top.
+ * CSS consumes --arch (motion.css .page--home [data-arch]). One
+ * rAF-throttled scroll listener. Skipped under reduced motion:
+ * --arch stays 0 (flat), sections fully visible. Without JS the var
+ * defaults to 0, so sections render flat.
+ */
+if (!prefersReducedMotion) {
+    const archElements = Array.from(document.querySelectorAll('.page--home [data-arch]'));
+
+    if (archElements.length > 0) {
+        let archTicking = false;
+
+        const updateArch = () => {
+            archTicking = false;
+
+            const viewportHeight = window.innerHeight;
+
+            archElements.forEach((element) => {
+                const rect = element.getBoundingClientRect();
+                let arch;
+
+                if (element.hasAttribute('data-pinned-progress')) {
+                    const total = rect.height - viewportHeight;
+                    const p = total > 0
+                        ? Math.min(1, Math.max(0, -rect.top / total))
+                        : 0;
+
+                    arch = 1 - Math.min(1, p / 0.3);
+                } else {
+                    const progress = Math.min(1, Math.max(0,
+                        (viewportHeight - rect.top) / (viewportHeight * 0.85)));
+
+                    arch = 1 - progress;
+                }
+
+                element.style.setProperty('--arch', arch.toFixed(4));
+            });
+        };
+
+        const scheduleArch = () => {
+            if (!archTicking) {
+                archTicking = true;
+                requestAnimationFrame(updateArch);
+            }
+        };
+
+        window.addEventListener('scroll', scheduleArch, { passive: true });
+        window.addEventListener('resize', scheduleArch);
+        updateArch();
+    }
+}
+
+/*
  * Journey line (About, ERA): [data-journey] lists get --journey-p
  * (0..1) as they travel through the viewport — 0 when the list's top
  * reaches the viewport bottom, 1 when its bottom leaves the viewport

@@ -32,8 +32,8 @@
         ->first();
 @endphp
 
-<section id="quote-era-{{ $block->uuid }}" class="bg-era-navy text-on-dark" data-quote-era data-header-theme="dark" data-block-uuid="{{ $block->uuid }}">
-    <div class="site-container grid items-center gap-12 py-16 md:py-24 lg:grid-cols-12 lg:gap-16">
+<section id="quote-era-{{ $block->uuid }}" class="bg-era-navy text-on-dark" data-quote-era data-arch data-header-theme="dark" data-block-uuid="{{ $block->uuid }}">
+    <div class="site-container grid items-center gap-12 pt-16 pb-40 md:pt-24 md:pb-48 lg:grid-cols-12 lg:gap-16">
         <div class="lg:col-span-7" data-reveal>
             <p class="u-eyebrow u-eyebrow--on-dark">Who we are</p>
             <blockquote data-reveal="blur" class="mt-6 font-serif text-balance text-on-dark text-[1.9rem] leading-snug md:text-[2.4rem]">

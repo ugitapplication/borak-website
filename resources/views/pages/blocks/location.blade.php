@@ -53,7 +53,7 @@
     $pathD = 'M120 300 C370 300, 370 190, 620 190 C885 190, 885 330, 1150 330 C1415 330, 1415 170, 1680 170 C1940 170, 1940 300, 2200 300';
 @endphp
 
-<section id="location-{{ $block->uuid }}" class="location-era bg-era-cream text-ink" data-location data-pinned-progress data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
+<section id="location-{{ $block->uuid }}" class="location-era bg-era-cream pb-16 text-ink" data-location data-arch data-pinned-progress data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
     <div class="location-era__area">
         <div class="location-era__sticky">
             <div class="location-era__track" data-location-track>

@@ -66,7 +66,7 @@
 @endphp
 
 @if ($projects->isNotEmpty())
-    <section class="border-t border-line bg-surface text-ink" data-block-uuid="{{ $block->uuid }}">
+    <section class="border-t border-line bg-surface text-ink" data-arch data-block-uuid="{{ $block->uuid }}">
         <div class="site-container py-16 md:py-24">
             @if ($eyebrow !== '' || $heading !== '' || $showViewAll || $showArrows)
                 <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-6" data-reveal>
