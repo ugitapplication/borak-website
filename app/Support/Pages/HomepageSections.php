@@ -37,6 +37,15 @@ use Illuminate\Support\Collection;
  * pinned hero (`hero-era`) and falls back to the legacy Direction B
  * `hero`, so homepages that have not added the new block yet keep
  * rendering their old hero.
+ *
+ * ERA port (Phase 3, 2026-12-05): the Find & Trust sections land in
+ * plan order — reasons, trust accordion + leadership strip, quote +
+ * Who We Are — directly after Featured. The interim placeholders
+ * (leadership, intro) stay wired for now: the trust strip shows the
+ * board only while the leadership section shows all groups, and the
+ * quote intro is a short pointer while the intro is the full company
+ * introduction. Retiring them is a Phase 5 call, once the full
+ * section map lands.
  */
 final class HomepageSections
 {
@@ -47,6 +56,9 @@ final class HomepageSections
         ['key' => 'hero', 'type' => 'hero-era', 'types' => ['hero-era', 'hero'], 'label' => 'Hero'],
         ['key' => 'search', 'type' => 'property_search', 'label' => 'Search'],
         ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
+        ['key' => 'reasons', 'type' => 'reasons', 'label' => 'Three reasons'],
+        ['key' => 'trust', 'type' => 'trust', 'label' => 'Trust & leadership'],
+        ['key' => 'quote', 'type' => 'quote-era', 'label' => 'Quote & Who We Are'],
         ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
         ['key' => 'intro', 'type' => 'company_intro', 'types' => ['company_intro', 'editorial'], 'label' => 'Company introduction'],
         ['key' => 'history', 'type' => 'timeline', 'label' => 'Company history'],

@@ -54,6 +54,15 @@
     $showViewAll = (bool) ($config['show_view_all'] ?? true) && filled($config['view_all_url'] ?? null);
     $viewAllLabel = filled($config['view_all_label'] ?? null) ? (string) $config['view_all_label'] : 'View all projects';
     $showArrows = $projects->count() > 1;
+
+    // ERA filter chips (Phase 3): the three plan categories, resolved
+    // from the CMS — a category that does not exist renders no chip.
+    // Filtering is client-side over the loaded set; the empty state
+    // links out to the projects listing filtered by that category.
+    $filterCategories = \App\Models\ProjectCategory::query()
+        ->whereIn('slug', ProjectGridBlock::FILTER_CATEGORY_SLUGS)
+        ->orderBy('name')
+        ->get(['id', 'name', 'slug']);
 @endphp
 
 @if ($projects->isNotEmpty())
@@ -97,6 +106,26 @@
                 </div>
             @endif
 
+            @if ($filterCategories->isNotEmpty())
+                <div class="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter featured projects by category" data-featured-filters>
+                    <button
+                        type="button"
+                        class="rounded-full border border-ink bg-ink px-4 py-2 text-[13px] font-semibold text-surface transition-colors hover:bg-transparent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        aria-pressed="true"
+                        data-featured-filter="all"
+                    >All</button>
+                    @foreach ($filterCategories as $category)
+                        <button
+                            type="button"
+                            class="rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold text-ink transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            aria-pressed="false"
+                            data-featured-filter="{{ $category->slug }}"
+                            data-featured-filter-name="{{ $category->name }}"
+                        >{{ $category->name }}</button>
+                    @endforeach
+                </div>
+            @endif
+
             <div class="mt-10 cursor-grab overflow-hidden select-none [touch-action:pan-y] active:cursor-grabbing" id="featured-viewport-{{ $block->uuid }}">
                 <div
                     id="featured-track-{{ $block->uuid }}"
@@ -105,6 +134,8 @@
                     @foreach ($projects as $project)
                         <div
                             class="w-[78%] flex-none sm:w-[46%] lg:w-[31.8%]"
+                            data-featured-card
+                            data-category="{{ $project->category?->slug ?? '' }}"
                             data-reveal
                             @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif
                         >
@@ -115,6 +146,12 @@
                         </div>
                     @endforeach
                 </div>
+            </div>
+
+            <div id="featured-empty-{{ $block->uuid }}" class="mt-10 hidden border border-line bg-surface-subtle px-6 py-10 text-center" data-featured-empty>
+                <p class="font-serif text-xl text-ink">No <span data-featured-empty-name>featured</span> projects here yet.</p>
+                <p class="mt-2 text-sm text-muted">Browse the full list instead — every project page shows its own details.</p>
+                <a href="{{ route('projects.index') }}" class="link-line mt-4 inline-block text-sm font-medium text-accent" data-featured-empty-link>View all projects</a>
             </div>
         </div>
 
@@ -131,7 +168,12 @@
                 var offset = 0;
 
                 function stepSize() {
-                    var card = track.querySelector(':scope > div');
+                    // The first visible card: filtering hides cards with
+                    // display:none, whose width reads as 0.
+                    var card = null;
+                    for (var i = 0; i < track.children.length; i++) {
+                        if (track.children[i].style.display !== 'none') { card = track.children[i]; break; }
+                    }
                     return card ? card.getBoundingClientRect().width + 20 : viewport.clientWidth;
                 }
 
@@ -167,6 +209,55 @@
                 }
                 window.addEventListener('resize', apply);
                 apply();
+
+                // Category filter (ERA, Phase 3): the chips filter the
+                // loaded cards client-side — no reload, no new query.
+                // The carousel resets to the start; when a category has
+                // no loaded card, the empty state links out to the
+                // projects listing filtered by that category.
+                var filterButtons = Array.prototype.slice.call(document.querySelectorAll('[data-featured-filter]'));
+                var emptyState = document.getElementById('featured-empty-' + uuid);
+
+                if (filterButtons.length > 0) {
+                    var cards = Array.prototype.slice.call(track.querySelectorAll('[data-featured-card]'));
+
+                    function applyFilter(slug, name) {
+                        var visible = 0;
+                        cards.forEach(function (card) {
+                            var match = slug === 'all' || card.getAttribute('data-category') === slug;
+                            card.style.display = match ? '' : 'none';
+                            if (match) { visible += 1; }
+                        });
+                        offset = 0;
+                        apply();
+                        if (emptyState) {
+                            var showEmpty = visible === 0;
+                            emptyState.classList.toggle('hidden', !showEmpty);
+                            if (showEmpty) {
+                                var nameEl = emptyState.querySelector('[data-featured-empty-name]');
+                                if (nameEl) { nameEl.textContent = name || 'featured'; }
+                                var link = emptyState.querySelector('[data-featured-empty-link]');
+                                if (link) { link.setAttribute('href', slug === 'all' ? '/projects' : '/projects?category=' + encodeURIComponent(slug)); }
+                            }
+                        }
+                        filterButtons.forEach(function (button) {
+                            var isActive = button.getAttribute('data-featured-filter') === slug;
+                            button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                            button.classList.toggle('border-ink', isActive);
+                            button.classList.toggle('bg-ink', isActive);
+                            button.classList.toggle('text-surface', isActive);
+                            button.classList.toggle('border-line', !isActive);
+                            button.classList.toggle('bg-surface', !isActive);
+                            button.classList.toggle('text-ink', !isActive);
+                        });
+                    }
+
+                    filterButtons.forEach(function (button) {
+                        button.addEventListener('click', function () {
+                            applyFilter(button.getAttribute('data-featured-filter'), button.getAttribute('data-featured-filter-name'));
+                        });
+                    });
+                }
 
                 // Slow autoplay: advance one card at a time, wrap at the end.
                 // Pauses while the visitor hovers or focuses the section, and

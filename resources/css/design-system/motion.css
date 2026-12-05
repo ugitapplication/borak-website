@@ -1597,3 +1597,89 @@ html.js [data-reveal].is-visible .timeline-dot {
     border-radius: 50% 50% 0 0 / 100% 100% 0 0;
     padding-top: 2.5rem;
 }
+
+/*
+ * Three Reasons pinned slider (ERA, Phase 3): the section is 300vh
+ * with a sticky 100vh stage on desktop; scroll progress swaps the
+ * active slide. The pinned layout only applies once JS adds
+ * .reasons-era--js (desktop, motion allowed) — without JS, on
+ * mobile, or under prefers-reduced-motion the three reasons stack,
+ * fully visible, and the slider nav hides. Visibility never depends
+ * on JS.
+ */
+.reasons-era__slide {
+    margin-bottom: 3rem;
+}
+
+.reasons-era__slide:last-child {
+    margin-bottom: 0;
+}
+
+[data-reasons-nav] {
+    display: none;
+}
+
+.reasons-era__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-ink);
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.3s var(--ease-era);
+}
+
+.reasons-era__dot.is-active {
+    background: var(--color-ink);
+}
+
+@media (min-width: 1024px) {
+    .reasons-era--js {
+        height: 300vh;
+    }
+
+    .reasons-era--js .reasons-era__sticky {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+        overflow: hidden;
+    }
+
+    .reasons-era--js .reasons-era__slide {
+        position: absolute;
+        inset: 0;
+        margin-bottom: 0;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.6s var(--ease-era), visibility 0s linear 0.6s;
+    }
+
+    .reasons-era--js .reasons-era__slide.is-active {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.6s var(--ease-era);
+    }
+
+    .reasons-era--js [data-reasons-nav] {
+        display: flex;
+    }
+}
+
+/*
+ * Trust accordion (ERA, Phase 3): the open item's plus rotates into
+ * a cross. The panel itself is shown/hidden with the hidden
+ * attribute, so an accordion item is never visible-but-unreachable.
+ */
+[data-trust-toggle][aria-expanded="true"] [data-trust-icon] {
+    transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reasons-era__slide,
+    .reasons-era__dot,
+    [data-trust-toggle] [data-trust-icon] {
+        transition: none;
+    }
+}

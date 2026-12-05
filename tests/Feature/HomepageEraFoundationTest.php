@@ -110,13 +110,15 @@ class HomepageEraFoundationTest extends TestCase
     {
         $keys = collect(HomepageSections::SECTIONS)->map(fn (array $section): string => $section['key'])->all();
 
-        // ERA Phase 1: the user-first order — find (hero, search,
-        // featured), trust (leadership, intro), explore (history,
-        // what we do, project map), doors, notice, contact.
+        // ERA Phase 3: reasons, trust and quote land after featured;
+        // the interim placeholders (leadership, intro) stay wired for now.
         $this->assertSame([
             'hero',
             'search',
             'featured',
+            'reasons',
+            'trust',
+            'quote',
             'leadership',
             'intro',
             'history',

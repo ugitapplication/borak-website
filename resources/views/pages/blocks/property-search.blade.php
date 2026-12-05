@@ -1,17 +1,23 @@
 {{--
-    Property Search (Emaar-style dark glass) — one input, fully inside
-    the hero. The bar is a single keyword input that sends visitors to
-    the projects listing; every other filter (type, location, size,
-    status) lives on that page. Dark translucent panel (the hero's own
-    dark, blurred) with a hairline light border, so the photo shows
-    through — the Emaar pattern. The section has no bottom padding, so
-    the next section starts flush against the hero.
+    Property Search — slim ERA strip (restyled Phase 3).
+
+    The bar is a single keyword input that sends visitors to the
+    projects listing; every other filter (type, location, size,
+    status) lives on that page. It sits directly under the hero, so
+    it keeps the arch wipe (hero-era-arch) and the -mt-16 overlap —
+    but it is a slim strip now, not dark glass inside the hero:
+    the arch panel's light surface, one bordered pill row, dark text.
+    Behaviour is unchanged: a GET to the projects listing with the
+    `search` field that ProjectFilterService reads.
 --}}
-<section class="hero-era-arch site-container relative z-10 -mt-16 pb-0" data-block-uuid="{{ $block->uuid }}">
-    <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Search projects" class="search-dark-glass flex items-center gap-2 rounded-2xl p-2">
+<section class="hero-era-arch site-container relative z-10 -mt-16 pb-0 text-ink" data-block-uuid="{{ $block->uuid }}">
+    <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Search projects" class="flex items-center gap-2 rounded-full border border-line bg-surface px-2 py-2 shadow-[0_2px_16px_rgba(23,35,59,0.06)]">
         <label for="search-{{ $block->uuid }}" class="sr-only">Search projects</label>
+        <span class="hidden shrink-0 items-center gap-2 px-3 text-sm font-semibold tracking-[0.08em] text-ink uppercase sm:flex">
+            Find your home
+        </span>
         <span class="flex min-w-0 flex-1 items-center gap-3 px-3">
-            <svg class="h-5 w-5 shrink-0 text-on-dark/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <svg class="h-5 w-5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
             </svg>
@@ -20,12 +26,12 @@
                 name="search"
                 type="search"
                 placeholder="Search by name, area or location"
-                class="min-w-0 flex-1 border-0 bg-transparent px-0 py-2.5 text-sm text-on-dark placeholder:text-on-dark/60 focus:outline-none"
+                class="min-w-0 flex-1 border-0 bg-transparent px-0 py-2 text-sm text-ink placeholder:text-muted focus:outline-none"
             >
         </span>
         <button
             type="submit"
-            class="shrink-0 border border-accent bg-accent px-5 py-2.5 text-sm font-medium text-surface transition-colors hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            class="shrink-0 rounded-full border border-accent bg-accent px-5 py-2.5 text-sm font-medium text-surface transition-colors hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
             Search
         </button>

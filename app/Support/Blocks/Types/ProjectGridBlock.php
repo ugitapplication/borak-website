@@ -32,6 +32,15 @@ final class ProjectGridBlock extends Block
 
     public const SOURCE_FEATURED = 'featured';
 
+    /**
+     * The category filter chips on the homepage Featured section (ERA
+     * port, Phase 3). The three slugs are the plan's scope decision;
+     * the chip labels and slugs themselves always resolve from the
+     * ProjectCategory rows in the CMS — a category that does not
+     * exist renders no chip. Never hard-code a category name here.
+     */
+    public const FILTER_CATEGORY_SLUGS = ['residential', 'commercial', 'hospitality'];
+
     public function type(): string
     {
         return 'project_grid';

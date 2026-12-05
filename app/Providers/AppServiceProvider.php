@@ -61,11 +61,14 @@ use App\Support\Blocks\Types\ProjectGridBlock;
 use App\Support\Blocks\Types\ProjectMapBlock;
 use App\Support\Blocks\Types\PropertySearchBlock;
 use App\Support\Blocks\Types\QuoteBlock;
+use App\Support\Blocks\Types\QuoteEraBlock;
+use App\Support\Blocks\Types\ReasonsBlock;
 use App\Support\Blocks\Types\RichTextBlock;
 use App\Support\Blocks\Types\SectionBlock;
 use App\Support\Blocks\Types\SpacerBlock;
 use App\Support\Blocks\Types\StatisticsBlock;
 use App\Support\Blocks\Types\TimelineBlock;
+use App\Support\Blocks\Types\TrustBlock;
 use App\Support\Blocks\Types\VideoBlock;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
@@ -86,6 +89,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(BlockRegistry::class, fn (): BlockRegistry => new BlockRegistry([
             new HeroBlock,
             new HeroEraBlock,
+            new ReasonsBlock,
+            new TrustBlock,
+            new QuoteEraBlock,
             new RichTextBlock,
             new ProjectGridBlock,
             new StatisticsBlock,

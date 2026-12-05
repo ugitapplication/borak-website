@@ -103,6 +103,28 @@ class HomepageSeeder extends Seeder
                 ],
             ],
             [
+                'block_type' => 'reasons',
+                'label' => 'Three reasons',
+                'config' => [
+                    'note' => null,
+                ],
+            ],
+            [
+                'block_type' => 'trust',
+                'label' => 'Trust & leadership',
+                'config' => [
+                    'note' => null,
+                ],
+            ],
+            [
+                'block_type' => 'quote-era',
+                'label' => 'Quote & Who We Are',
+                'config' => [
+                    'portrait_media_id' => null,
+                    'note' => null,
+                ],
+            ],
+            [
                 'block_type' => 'doors',
                 'label' => 'Three doors',
                 'config' => [
