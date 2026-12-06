@@ -85,6 +85,49 @@ class HomepageEraFoundationTest extends TestCase
         $this->assertStringContainsString('Governance', $header);
     }
 
+    public function test_overlays_opt_out_of_lenis_so_their_own_scroll_works(): void
+    {
+        $this->createHomepageWithHero();
+        $this->createHeaderNavigation();
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        // Stopping Lenis alone cannot make an overlay scrollable:
+        // Lenis's wheel handler preventDefaults every wheel event
+        // while stopped, so a scrollable overlay needs the opt-out —
+        // Lenis checks data-lenis-prevent before its stopped branch
+        // and lets the wheel through to the overlay's native scroll
+        // (menu overlay: overflow-y auto; book-call panel:
+        // overflow-y auto). The attribute must sit on the overlay
+        // root itself, so it is in every wheel event's composed
+        // path. (The leader dialog carries the same attribute; it
+        // is pinned in HomepageTrustCmsTest, which renders it.)
+        $this->assertOverlayCarriesLenisPrevent($html, 'id="site-menu-overlay"');
+        $this->assertOverlayCarriesLenisPrevent($html, 'id="book-call-modal"');
+
+        // The opt-out removes Lenis's preventDefault for wheels over
+        // the modal, so the page needs the second lock — the body
+        // overflow rule app.js already toggles via
+        // data-book-call-open (the menu overlay has had its matching
+        // body[data-menu-open] rule all along). Without it a wheel
+        // over a panel that cannot scroll further would natively
+        // scroll the page behind the modal.
+        $motion = file_get_contents(base_path('resources/css/design-system/motion.css'));
+        $this->assertNotFalse($motion);
+        $this->assertStringContainsString("body[data-book-call-open='true']", $motion);
+        $this->assertStringContainsString('overflow: hidden', $motion);
+    }
+
+    private function assertOverlayCarriesLenisPrevent(string $html, string $marker): void
+    {
+        $at = strpos($html, $marker);
+        $this->assertNotFalse($at, "Expected to find {$marker} in the rendered page.");
+        $preventAt = strpos($html, 'data-lenis-prevent', $at);
+        $endAt = strpos($html, '>', $at);
+        $this->assertNotFalse($preventAt, "Expected data-lenis-prevent on {$marker}.");
+        $this->assertLessThan($endAt, $preventAt);
+    }
+
     public function test_preloader_is_borak_blue_with_since_1991_and_a_progress_line(): void
     {
         $this->createHomepageWithHero();

@@ -7,7 +7,11 @@
     pull-quote, the full message, a sign-off, and a "Close message"
     button. Escape, the backdrop and both Close buttons close it,
     and closing plays the reveal in reverse (see the script below
-    and the .leader-dialog rules in motion.css).
+    and the .leader-dialog rules in motion.css). While the dialog
+    is open Lenis is stopped (window.__lenis?.stop()), exactly like
+    the menu overlay and the book-a-call modal, so a wheel over the
+    letter scrolls the dialog instead of the page underneath; every
+    close path restarts it.
 
     Used by the leadership grid (one dialog per leader with a
     message) and by the Trust leader ("View full message"). The
@@ -29,6 +33,7 @@
 <dialog
     id="{{ $dialogId }}"
     class="leader-dialog"
+    data-lenis-prevent
     aria-labelledby="{{ $titleId }}"
 >
     {{-- The bar sticks while the letter scrolls beneath it: the way
@@ -102,6 +107,12 @@
             button.addEventListener('click', function () {
                 if (typeof dialog.showModal === 'function') {
                     dialog.showModal();
+                    // Lenis smooth-scrolls the page by hijacking wheel
+                    // events: stop it while the dialog is open, or a
+                    // wheel over the letter scrolls the page underneath
+                    // instead of the dialog. window.__lenis is null
+                    // under reduced motion, where there is no Lenis.
+                    window.__lenis?.stop();
                 }
             });
         });
@@ -114,6 +125,7 @@
             if (closing) { return; }
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 dialog.close();
+                window.__lenis?.start();
                 return;
             }
             closing = true;
@@ -125,6 +137,12 @@
                 dialog.classList.remove('is-closing');
                 closing = false;
                 dialog.close();
+                // Restarted exactly when the dialog closes, on every
+                // close path (both Close buttons, Escape, backdrop) —
+                // a stuck-stopped Lenis would freeze the whole page's
+                // scrolling. finish() is guaranteed by the timeout
+                // below, so the restart cannot be skipped.
+                window.__lenis?.start();
             }
             dialog.addEventListener('animationend', function (event) {
                 if (event.target === dialog) { finish(); }

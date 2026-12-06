@@ -2881,6 +2881,20 @@ html.js [data-reveal].is-visible .timeline-dot {
     padding: 1rem;
 }
 
+/*
+ * The modal stops Lenis while open (app.js), but stopping Lenis also
+ * swallows wheel events — so the panel carries data-lenis-prevent
+ * (see the modal markup) to let its own scroll through. That removes
+ * Lenis's preventDefault for wheels over the modal, so the page needs
+ * this second lock, exactly like the menu overlay's
+ * body[data-menu-open='true'] rule: without it a wheel over a panel
+ * that cannot scroll further would natively scroll the page behind
+ * the modal. app.js already sets data-book-call-open on the body.
+ */
+body[data-book-call-open='true'] {
+    overflow: hidden;
+}
+
 .book-call__backdrop {
     position: absolute;
     inset: 0;
