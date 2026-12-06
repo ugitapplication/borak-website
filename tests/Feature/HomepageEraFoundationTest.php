@@ -161,6 +161,9 @@ class HomepageEraFoundationTest extends TestCase
         // Quote retirement (2026-12-06): the standalone Quote section
         // leaves the homepage, its premium design now in the Trust
         // leader.
+        // Location retirement (2026-12-06, HASAN): the Location
+        // section leaves the homepage for now — its information is
+        // already covered by Featured and the /projects area filter.
         $this->assertSame([
             'hero',
             'search',
@@ -168,7 +171,6 @@ class HomepageEraFoundationTest extends TestCase
             'featured',
             'reasons',
             'trust',
-            'location',
             'masterplan',
             'amenities',
             'interior',

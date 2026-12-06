@@ -117,13 +117,6 @@ class HomepageSeeder extends Seeder
                 ],
             ],
             [
-                'block_type' => 'location',
-                'label' => 'Location',
-                'config' => [
-                    'note' => null,
-                ],
-            ],
-            [
                 'block_type' => 'masterplan',
                 'label' => 'Master Plan',
                 'config' => [

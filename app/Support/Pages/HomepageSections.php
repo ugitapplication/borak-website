@@ -89,6 +89,16 @@ use Illuminate\Support\Collection;
  * the registry and joins RETIRED_TYPES, so a quote-era row renders
  * nowhere on the homepage; the block type, blade and database rows
  * stay untouched and usable on other pages.
+ *
+ * Location retirement (2026-12-06, HASAN): the Location section
+ * leaves the homepage for now ("apatoto bad dao") — its information
+ * is already covered by the Featured project cards (each shows its
+ * location) and the /projects page area filter, so it does not earn
+ * its place on the homepage. Both the ERA horizontal-scroll
+ * `location` type and the Google Maps `project_map` fallback leave
+ * the registry and join RETIRED_TYPES, so neither renders on the
+ * homepage; the block types, blades and database rows stay untouched
+ * and usable on other pages.
  */
 final class HomepageSections
 {
@@ -105,6 +115,8 @@ final class HomepageSections
         'timeline',
         'feature_list',
         'quote-era',
+        'location',
+        'project_map',
     ];
 
     /**
@@ -117,7 +129,6 @@ final class HomepageSections
         ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
         ['key' => 'reasons', 'type' => 'reasons', 'label' => 'Three reasons'],
         ['key' => 'trust', 'type' => 'trust', 'label' => 'Trust & leadership'],
-        ['key' => 'location', 'type' => 'location', 'types' => ['location', 'project_map'], 'label' => 'Location'],
         ['key' => 'masterplan', 'type' => 'masterplan', 'label' => 'Master Plan'],
         ['key' => 'amenities', 'type' => 'amenities', 'label' => 'Amenities'],
         ['key' => 'interior', 'type' => 'interior', 'label' => 'Interior'],
