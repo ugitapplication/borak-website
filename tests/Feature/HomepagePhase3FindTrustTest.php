@@ -14,13 +14,16 @@ use Tests\TestCase;
 
 /**
  * ERA port Phase 3 (Find & Trust): the search strip, Featured projects
- * with category filter chips, the Three Reasons pinned slider, the
- * Trust accordion + single leader, and the Quote + Who We Are section
- * — in the plan's user-first order, directly after the hero. Content
- * rules pinned here: the quote renders ONLY the verified company line
- * (never "Do good and do well"), the RAJUK item makes no blanket
- * company claim, and the leader never renders a person's stored
- * quote (see HomepageTrustCmsTest for the leader coverage).
+ * with category filter chips, the Three Reasons pinned slider, and the
+ * Trust accordion + single leader — in the plan's user-first order,
+ * directly after the hero. The standalone Quote section retired
+ * 2026-12-06 (it duplicated the Trust leader); its premium dark-navy
+ * design now lives in the Trust leader, with the quote + description
+ * as CMS-driven fields. Content rules pinned here: the leader quote
+ * renders ONLY the verified company line (never "Do good and do
+ * well"), the RAJUK item makes no blanket company claim, and the
+ * leader never renders a person's stored quote (see
+ * HomepageTrustCmsTest for the leader coverage).
  */
 class HomepagePhase3FindTrustTest extends TestCase
 {
@@ -201,18 +204,20 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringNotContainsString('sales@borakbd.com', $html);
     }
 
-    public function test_quote_renders_only_the_verified_company_line(): void
+    public function test_quote_section_does_not_render_on_homepage(): void
     {
+        // The standalone Quote section retired 2026-12-06 (it
+        // duplicated the Trust leader). The setup still creates a
+        // quote-era block row — it must never render on the homepage.
+        // Its quote + description now live in the Trust leader as
+        // CMS-driven fields, so the verified company line still
+        // appears (there), never "Do good and do well".
         $this->createHomepageWithPhase3();
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-quote-era', $html);
-        $this->assertStringContainsString('Exceeding today&rsquo;s blueprint is our passion.', $html);
-        $this->assertStringContainsString('Mohd. Noor Ali', $html);
-        $this->assertStringContainsString('Setting trends, shaping new standards of lifestyle', $html);
-        $this->assertStringContainsString('More about us', $html);
-        $this->assertStringContainsString('href="/about-us"', $html);
+        $this->assertStringNotContainsString('data-quote-era', $html);
+        $this->assertStringNotContainsString('id="quote-era-', $html);
 
         $this->assertStringNotContainsString('Do good', $html);
     }
@@ -234,7 +239,10 @@ class HomepagePhase3FindTrustTest extends TestCase
             'Landmarks',
             'Three reasons to choose Borak',
             'A place to live',
-            'Exceeding today',
+            // 'Since 1991' also lives in the page loader, so it
+            // cannot anchor section order — the RAJUK item is the
+            // trust accordion's unique tail marker.
+            'RAJUK approved',
         ];
 
         $previous = -1;

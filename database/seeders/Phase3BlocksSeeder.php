@@ -57,15 +57,9 @@ class Phase3BlocksSeeder extends Seeder
                     'eyebrow' => 'A place to live — to return year after year',
                     'items' => TrustBlock::defaultItems(),
                     'leader_person_id' => TrustBlock::founderManagingDirectorId(),
+                    'leader_quote' => TrustBlock::defaultLeaderQuote(),
+                    'leader_description' => TrustBlock::defaultLeaderDescription(),
                     'leader_message' => null,
-                ],
-            ],
-            [
-                'block_type' => 'quote-era',
-                'label' => 'Quote & Who We Are',
-                'config' => [
-                    'portrait_media_id' => null,
-                    'note' => null,
                 ],
             ],
         ];
@@ -141,6 +135,11 @@ class Phase3BlocksSeeder extends Seeder
         // has an 'items' key) is left alone. This also drops the
         // legacy 'note' key from the stored config. No sort-order
         // arithmetic is involved — only the stored config changes.
+        // The leader quote + description are the retired Quote
+        // section's CMS-driven copy (2026-12-06). A configured block
+        // that predates those fields still renders them: the blade
+        // falls back to the defaults, and the admin form shows the
+        // defaults via ->default() until the admin saves.
         $trustBlock = $page->blocks()->where('block_type', 'trust')->first();
 
         if ($trustBlock !== null) {
@@ -152,6 +151,8 @@ class Phase3BlocksSeeder extends Seeder
                         'eyebrow' => 'A place to live — to return year after year',
                         'items' => TrustBlock::defaultItems(),
                         'leader_person_id' => TrustBlock::founderManagingDirectorId(),
+                        'leader_quote' => TrustBlock::defaultLeaderQuote(),
+                        'leader_description' => TrustBlock::defaultLeaderDescription(),
                         'leader_message' => null,
                     ],
                 ]);

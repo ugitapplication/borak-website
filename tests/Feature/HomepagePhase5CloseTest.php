@@ -41,6 +41,9 @@ class HomepagePhase5CloseTest extends TestCase
 
         // Clean rebuild (2026-12-05): the company intro returns as a
         // fixed section directly after Search, before Featured.
+        // Quote retirement (2026-12-06): the standalone Quote section
+        // leaves the homepage, its premium design now in the Trust
+        // leader; 'quote-era' joins RETIRED_TYPES.
         $this->assertSame([
             'hero',
             'search',
@@ -48,7 +51,6 @@ class HomepagePhase5CloseTest extends TestCase
             'featured',
             'reasons',
             'trust',
-            'quote',
             'location',
             'masterplan',
             'amenities',
@@ -65,6 +67,7 @@ class HomepagePhase5CloseTest extends TestCase
             'editorial',
             'timeline',
             'feature_list',
+            'quote-era',
         ], HomepageSections::RETIRED_TYPES);
     }
 
@@ -140,10 +143,13 @@ class HomepagePhase5CloseTest extends TestCase
         $this->assertStringNotContainsString('Do good', $html);
         $this->assertStringNotContainsString('Development and building materials', $html);
         $this->assertStringNotContainsString('Milestones in our history', $html);
+        $this->assertStringNotContainsString('data-quote-era', $html);
 
         // The retired rows are still in the database — unregistering
-        // only, never deleting data.
-        $this->assertSame(4, $page->blocks()->whereIn('block_type', HomepageSections::RETIRED_TYPES)->count());
+        // only, never deleting data. Five, not four: the Phase 5
+        // setup's own quote-era row retired with the section
+        // (2026-12-06) and counts as a retired row too.
+        $this->assertSame(5, $page->blocks()->whereIn('block_type', HomepageSections::RETIRED_TYPES)->count());
     }
 
     public function test_doors_section_renders_after_architecture_and_before_notice(): void

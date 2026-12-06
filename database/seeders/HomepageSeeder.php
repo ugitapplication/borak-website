@@ -117,14 +117,6 @@ class HomepageSeeder extends Seeder
                 ],
             ],
             [
-                'block_type' => 'quote-era',
-                'label' => 'Quote & Who We Are',
-                'config' => [
-                    'portrait_media_id' => null,
-                    'note' => null,
-                ],
-            ],
-            [
                 'block_type' => 'location',
                 'label' => 'Location',
                 'config' => [

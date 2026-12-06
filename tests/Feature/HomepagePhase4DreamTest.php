@@ -16,11 +16,12 @@ use Tests\TestCase;
  * ERA port Phase 4 (Dream): the Location horizontal scroll, the
  * Master Plan draggable aerial, the Amenities pinned tabs, the
  * Interior drag gallery and the Architecture pinned big type — in
- * the plan's user-first order, directly after the quote. Content
- * rules pinned here: the Location path lists NO drive times or
- * distances; the Amenities and Interior copy is the reference
- * template's placeholder wording; the Architecture attribution is
- * template wording, not a verified Borak claim.
+ * the plan's user-first order, directly after Trust (the standalone
+ * Quote section retired 2026-12-06). Content rules pinned here: the
+ * Location path lists NO drive times or distances; the Amenities and
+ * Interior copy is the reference template's placeholder wording; the
+ * Architecture attribution is template wording, not a verified Borak
+ * claim.
  */
 class HomepagePhase4DreamTest extends TestCase
 {
@@ -176,7 +177,7 @@ class HomepagePhase4DreamTest extends TestCase
         $this->assertStringContainsString('href="'.route('contact').'"', $html);
     }
 
-    public function test_dream_sections_follow_the_quote_and_precede_the_doors(): void
+    public function test_dream_sections_follow_trust_and_precede_the_doors(): void
     {
         $page = $this->createHomepageWithPhase4();
 
@@ -191,13 +192,18 @@ class HomepagePhase4DreamTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
+        // The standalone Quote section retired 2026-12-06 — a
+        // quote-era block row in the setup must never render, and the
+        // Dream sections now follow Trust directly.
+        $this->assertStringNotContainsString('data-quote-era', $html);
+
         $positions = [];
-        foreach (['data-quote-era', 'data-location', 'data-masterplan', 'data-amenities', 'data-interior', 'data-architecture'] as $marker) {
+        foreach (['data-trust', 'data-location', 'data-masterplan', 'data-amenities', 'data-interior', 'data-architecture'] as $marker) {
             $positions[$marker] = strpos($html, $marker);
             $this->assertNotFalse($positions[$marker], "Missing section: {$marker}");
         }
 
-        $this->assertLessThan($positions['data-location'], $positions['data-quote-era']);
+        $this->assertLessThan($positions['data-location'], $positions['data-trust']);
         $this->assertLessThan($positions['data-masterplan'], $positions['data-location']);
         $this->assertLessThan($positions['data-amenities'], $positions['data-masterplan']);
         $this->assertLessThan($positions['data-interior'], $positions['data-amenities']);

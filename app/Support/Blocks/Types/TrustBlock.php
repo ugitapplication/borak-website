@@ -23,11 +23,16 @@ use Filament\Support\Icons\Heroicon;
  * CMS-driven: the editor adds, removes and reorders the accordion
  * items in the repeater below, so the section works with 1 to 6
  * items. Below the accordion sits ONE featured leader (the Founder &
- * Managing Director on seeded homepages) — portrait, admin-entered
- * name and position, and an optional admin-entered message. There is
- * NO board grid and NO Chairperson here, and a person's stored quote
- * is never rendered: the Chairperson's stored quote contains the
- * unverified "Do good and do well" line, which must not ship.
+ * Managing Director on seeded homepages) in the Quote section's
+ * premium dark-navy design — a large serif quote, a short
+ * description, and the leader's large photo (the standalone Quote
+ * section retired 2026-12-06 because it duplicated this leader).
+ * The quote and description are CMS-driven fields below; the long
+ * leader message is never rendered inline — only a short excerpt
+ * plus a "View full message" overlay. There is NO board grid and NO
+ * Chairperson here, and a person's stored quote is never rendered:
+ * the Chairperson's stored quote contains the unverified "Do good
+ * and do well" line, which must not ship.
  *
  * The accordion copy is the company's own verified seed copy. The
  * RAJUK item makes no blanket company claim — approval is per
@@ -69,9 +74,31 @@ final class TrustBlock extends Block
             'eyebrow' => 'A place to live — to return year after year',
             'items' => self::defaultItems(),
             'leader_person_id' => null,
+            'leader_quote' => self::defaultLeaderQuote(),
+            'leader_description' => self::defaultLeaderDescription(),
             'leader_message' => null,
             'note' => null,
         ];
+    }
+
+    /**
+     * The leader's large serif quote in the dark-navy leader block
+     * (the retired Quote section's premium design). The verified
+     * company line — CMS-driven, never hardcoded in the blade.
+     */
+    public static function defaultLeaderQuote(): string
+    {
+        return 'Exceeding today’s blueprint is our passion.';
+    }
+
+    /**
+     * The leader's short description under the quote (the retired
+     * Quote section's introduction). CMS-driven, never hardcoded
+     * in the blade.
+     */
+    public static function defaultLeaderDescription(): string
+    {
+        return 'Setting trends, shaping new standards of lifestyle in real estate development in Bangladesh since 1991.';
     }
 
     /**
@@ -140,6 +167,8 @@ final class TrustBlock extends Block
             'items.*.title' => ['required', 'string', 'max:120'],
             'items.*.text' => ['required', 'string', 'max:500'],
             'leader_person_id' => ['nullable', 'integer'],
+            'leader_quote' => ['nullable', 'string', 'max:500'],
+            'leader_description' => ['nullable', 'string', 'max:500'],
             'leader_message' => ['nullable', 'string', 'max:1000'],
             // Legacy key from the pre-CMS shape (the block only carried
             // a note). Existing rows still store it; the renderer merges
@@ -191,9 +220,23 @@ final class TrustBlock extends Block
                 ->placeholder('Choose a leader')
                 ->helperText('One leader shown below the accordion — portrait, name and their admin-entered position. Seeded homepages start with the Founder & Managing Director. Leave empty to hide the leader.')
                 ->columnSpanFull(),
+            Textarea::make('leader_quote')
+                ->label('Leader quote')
+                ->default(self::defaultLeaderQuote())
+                ->helperText('The large serif quote in the dark-navy leader block — the verified company line. Shown in large white serif type.')
+                ->rows(2)
+                ->maxLength(500)
+                ->columnSpanFull(),
+            Textarea::make('leader_description')
+                ->label('Leader description')
+                ->default(self::defaultLeaderDescription())
+                ->helperText('The short introduction under the quote in the dark-navy leader block.')
+                ->rows(2)
+                ->maxLength(500)
+                ->columnSpanFull(),
             Textarea::make('leader_message')
                 ->label('Leader message (optional)')
-                ->helperText('A short message shown under the leader’s name. Leave empty to show no message — a person’s stored quote is never shown here.')
+                ->helperText('The leader’s full message (for example the Managing Director’s letter). It is never shown in full on the homepage — only a short excerpt plus a “View full message” button that opens the whole message. Leave empty to show no message at all.')
                 ->rows(3)
                 ->maxLength(1000)
                 ->columnSpanFull(),
