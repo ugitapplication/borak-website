@@ -128,7 +128,26 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringContainsString('data-reasons-slide="0"', $html);
         $this->assertStringContainsString('data-reasons-slide="1"', $html);
         $this->assertStringContainsString('data-reasons-slide="2"', $html);
-        $this->assertStringContainsString('data-reasons-dot="2"', $html);
+
+        // Template-motion wiring (Reasons deep review 2026-12-05): the
+        // dots pager is replaced by a progress line with prev/next
+        // arrows, the title words carry the shared mask system with
+        // a 90ms stagger, and the rotating circular badge renders.
+        $this->assertStringNotContainsString('data-reasons-dot=', $html);
+        $this->assertStringContainsString('data-reasons-progress', $html);
+        $this->assertStringContainsString('data-reasons-prev', $html);
+        $this->assertStringContainsString('data-reasons-next', $html);
+        $this->assertStringContainsString('reasons-era__badge', $html);
+        $this->assertStringContainsString('reasons-era__media', $html);
+        $this->assertStringContainsString('--word-delay: 90ms', $html);
+
+        // CMS-driven, count-derived (2026-12-06): the pin length,
+        // the pager total and the badge all come from the actual
+        // reason count, never a hard-coded 3.
+        $this->assertStringContainsString('--reasons-n: 3', $html);
+        $this->assertStringContainsString('/ 03', $html);
+        $this->assertStringContainsString('THREE REASONS TO CHOOSE BORAK', $html);
+        $this->assertStringNotContainsString('data-reasons-slide="3"', $html);
 
         // Bundled fallbacks (no Media rows exist in the test database).
         $this->assertStringContainsString('reasons-location.jpg', $html);

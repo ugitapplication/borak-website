@@ -1834,13 +1834,23 @@ html.js [data-reveal].is-visible .timeline-dot {
 }
 
 /*
- * Three Reasons pinned slider (ERA, Phase 3): the section is 300vh
- * with a sticky 100vh stage on desktop; scroll progress swaps the
- * active slide. The pinned layout only applies once JS adds
+ * Three Reasons pinned slider (ERA, Phase 3): the section is
+ * (count x 100vh + 100vh) with a sticky 100vh stage on desktop
+ * (100vh dwell per reason, the template's pin length) — the count
+ * arrives as --reasons-n on the section, so 2, 3 or 4 reasons all
+ * pin for the right length; scroll progress swaps the active
+ * slide. Each swap replays the template's motion: the title rises
+ * word by word behind its mask (1.25s, staggered 90ms), the image
+ * settles from scale 1.14 over 1.8s, and the description + caption
+ * rise and fade with a 0.25s delay — all driven by .is-active, so
+ * the motion replays on every slide change, not just on entry.
+ * The pager is a progress line with prev/next arrows in Borak
+ * blue, plus a slowly rotating circular badge whose text names
+ * the reason count. The pinned layout only applies once JS adds
  * .reasons-era--js (desktop, motion allowed) — without JS, on
- * mobile, or under prefers-reduced-motion the three reasons stack,
- * fully visible, and the slider nav hides. Visibility never depends
- * on JS.
+ * mobile, or under prefers-reduced-motion the reasons stack,
+ * fully visible, and the slider nav hides. Visibility never
+ * depends on JS.
  */
 .reasons-era__slide {
     margin-bottom: 3rem;
@@ -1854,24 +1864,63 @@ html.js [data-reveal].is-visible .timeline-dot {
     display: none;
 }
 
-.reasons-era__dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 9999px;
-    border: 1px solid var(--color-ink);
-    background: transparent;
-    cursor: pointer;
-    padding: 0;
-    transition: background-color 0.3s var(--ease-era);
+.reasons-era__index {
+    color: var(--color-brand-500);
 }
 
-.reasons-era__dot.is-active {
-    background: var(--color-ink);
+.reasons-era__label {
+    color: var(--color-brand-500);
+}
+
+.reasons-era__progress-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: calc(100% / var(--reasons-n, 3));
+    background: var(--color-brand-500);
+    transition: width 0.6s var(--ease-era);
+}
+
+.reasons-era__arrow {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-brand-500);
+    background: transparent;
+    color: var(--color-brand-500);
+    cursor: pointer;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    transition: background-color 0.3s var(--ease-era), color 0.3s var(--ease-era), opacity 0.3s var(--ease-era);
+}
+
+.reasons-era__arrow:hover:not(:disabled) {
+    background: var(--color-brand-500);
+    color: var(--color-era-cream);
+}
+
+.reasons-era__arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.reasons-era__badge-text {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: reasons-badge-spin 24s linear infinite;
+}
+
+@keyframes reasons-badge-spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 @media (min-width: 1024px) {
     .reasons-era--js {
-        height: 300vh;
+        height: calc(var(--reasons-n, 3) * 100vh + 100vh);
     }
 
     .reasons-era--js .reasons-era__sticky {
@@ -1897,25 +1946,63 @@ html.js [data-reveal].is-visible .timeline-dot {
         transition: opacity 0.6s var(--ease-era);
     }
 
+    /* Template slide-change motion, driven by .is-active so it
+     * replays on every swap: title words mask-rise (1.25s, 90ms
+     * stagger via --word-delay), image settles from 1.14 (1.8s),
+     * description + caption rise + fade with a 0.25s delay. */
+    .reasons-era--js .reasons-era__slide .word-mask__inner {
+        transform: translateY(110%);
+        transition: transform 1.25s var(--ease-out-expo);
+        transition-delay: var(--word-delay, 0ms);
+    }
+
+    .reasons-era--js .reasons-era__slide.is-active .word-mask__inner {
+        transform: translateY(0);
+    }
+
+    .reasons-era--js .reasons-era__slide .reasons-era__desc,
+    .reasons-era--js .reasons-era__slide .reasons-era__cap {
+        opacity: 0;
+        transform: translateY(16px);
+        transition:
+            opacity 0.6s var(--ease-era) 0.25s,
+            transform 0.8s var(--ease-era) 0.25s;
+    }
+
+    .reasons-era--js .reasons-era__slide.is-active .reasons-era__desc,
+    .reasons-era--js .reasons-era__slide.is-active .reasons-era__cap {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .reasons-era--js .reasons-era__slide .reasons-era__media img {
+        transform: scale(1.14);
+        transition: transform 1.8s var(--ease-out-expo);
+        will-change: transform;
+    }
+
+    .reasons-era--js .reasons-era__slide.is-active .reasons-era__media img {
+        transform: scale(1);
+    }
+
     .reasons-era--js [data-reasons-nav] {
         display: flex;
     }
 }
 
-/*
- * Trust accordion (ERA, Phase 3): the open item's plus rotates into
- * a cross. The panel itself is shown/hidden with the hidden
- * attribute, so an accordion item is never visible-but-unreachable.
- */
-[data-trust-toggle][aria-expanded="true"] [data-trust-icon] {
-    transform: rotate(45deg);
-}
-
 @media (prefers-reduced-motion: reduce) {
     .reasons-era__slide,
-    .reasons-era__dot,
-    [data-trust-toggle] [data-trust-icon] {
+    .reasons-era__arrow,
+    .reasons-era__progress-fill,
+    .reasons-era__slide .word-mask__inner,
+    .reasons-era__slide .reasons-era__desc,
+    .reasons-era__slide .reasons-era__cap,
+    .reasons-era__slide .reasons-era__media img {
         transition: none;
+    }
+
+    .reasons-era__badge-text {
+        animation: none;
     }
 }
 
