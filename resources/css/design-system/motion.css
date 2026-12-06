@@ -3582,13 +3582,8 @@ body[data-book-call-open='true'] {
  * the map sits in the cream/sky palette instead of shouting in
  * full colour; the pins stay brand blue. No dome on this section:
  * the notice strip above it is too short for a 7.5rem arch overlap.
- * The Locations rows are real buttons — a visible focus ring is
- * part of the design, not an afterthought. */
+ * No list below the map: with 50+ projects a full list would run
+ * the section on for screens. */
 .project-map__canvas .leaflet-tile-pane {
     filter: grayscale(0.55) sepia(0.06) saturate(0.85);
-}
-
-.project-map__flyto:focus-visible {
-    outline: 2px solid var(--color-brand-500);
-    outline-offset: 4px;
 }

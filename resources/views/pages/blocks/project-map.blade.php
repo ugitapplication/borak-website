@@ -2,10 +2,10 @@
     Project locations — every published project with coordinates,
     pinned on a map, in the ERA design language. The section sits
     between the notice strip and the Final CTA: cream background,
-    a big Gloock display heading, the map full width edge to edge,
-    and below it an always-visible interactive Locations list —
-    each row flies the map to its pin and opens the popup, so the
-    map is a showcase, not a lone box. Two engines, one data source:
+    a big Gloock display heading, and the map full width edge to
+    edge. No list below the map: with 50+ projects a full list
+    would run the section on for screens. Two engines, one data
+    source:
 
     - With a Google Maps API key in site settings: the Google Maps
       JavaScript API (cooperative gestures, so it never traps the
@@ -19,7 +19,8 @@
     The engines form a fallback chain: if the Google map cannot run
     (blocked script, rejected key, billing or referrer problem, or a
     slow load), the section quietly switches to the OpenStreetMap
-    engine instead of degrading. Either map loads lazily when the
+    engine instead of degrading, and only if that fails too does it
+    show the location list. Either map loads lazily when the
     section approaches the viewport. Pins are the brand blue; a
     pin's popup carries the project's cover, name, location, status
     and page link. With no located projects the section renders
@@ -83,7 +84,7 @@
             </div>
         </div>
 
-        <div class="mt-10 md:mt-14" data-reveal>
+        <div class="mt-10 pb-24 md:mt-14 md:pb-32" data-reveal>
             <div
                 id="project-map-{{ $block->uuid }}"
                 class="project-map__canvas h-[420px] w-full bg-surface-subtle md:h-[540px]"
@@ -92,33 +93,23 @@
             ></div>
         </div>
 
-        {{-- The Locations list is part of the section, not a fallback:
-             it is always visible, and each row flies the map to its
-             pin. If no map engine can run, the list still stands on
-             its own — the map canvas is simply hidden. --}}
+        {{-- The location list is the last-resort fallback: it is
+             revealed when no map engine can run, and shown outright
+             without JavaScript. --}}
         <div class="site-container">
-            <div class="pb-24 md:pb-32">
-            <ul class="mt-10 divide-y divide-line border-y border-line md:mt-14">
+            <div id="project-map-fallback-{{ $block->uuid }}" hidden class="pb-16 md:pb-24">
+            <ul class="mt-10 divide-y divide-line border-y border-line">
                 @foreach ($markers as $marker)
-                    <li class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 py-6">
+                    <li class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 py-4">
                         <div>
-                            <button type="button" data-map-fly-to="{{ $loop->index }}" class="project-map__flyto group text-left">
-                                <span class="font-serif text-2xl text-ink underline-offset-4 group-hover:underline">{{ $marker['name'] }}</span>
-                                <span aria-hidden="true" class="ml-2 inline-block text-brand-600 transition-transform duration-300 group-hover:translate-x-1">&rarr;</span>
-                            </button>
+                            <a href="{{ $marker['url'] }}" class="font-serif text-xl text-ink underline-offset-4 hover:underline">{{ $marker['name'] }}</a>
                             @if (filled($marker['location']))
-                                <p class="mt-1 text-sm text-muted">{{ $marker['location'] }}</p>
+                                <p class="mt-0.5 text-sm text-muted">{{ $marker['location'] }}</p>
                             @endif
                         </div>
-                        <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-                            @if (filled($marker['status']))
-                                <span class="inline-flex h-7 items-center rounded-full border border-line px-3.5 text-[9px] font-bold uppercase tracking-[0.16em] text-ink">{{ $marker['status'] }}</span>
-                            @endif
-                            <a href="{{ $marker['url'] }}" class="text-sm font-semibold text-brand-600 underline-offset-4 hover:underline">View project</a>
-                            <a href="{{ $marker['mapsUrl'] }}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-brand-600 underline-offset-4 hover:underline">
-                                View on Google Maps <span aria-hidden="true">&rarr;</span>
-                            </a>
-                        </div>
+                        <a href="{{ $marker['mapsUrl'] }}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-brand-600 underline-offset-4 hover:underline">
+                            View on Google Maps <span aria-hidden="true">&rarr;</span>
+                        </a>
                     </li>
                 @endforeach
             </ul>
@@ -128,6 +119,7 @@
         <noscript>
             <style>
                 #project-map-{{ $block->uuid }} { display: none; }
+                #project-map-fallback-{{ $block->uuid }} { display: block; }
             </style>
         </noscript>
 
@@ -137,22 +129,16 @@
             (function () {
                 var canvas = document.getElementById('project-map-{{ $block->uuid }}');
                 var dataEl = document.getElementById('project-map-data-{{ $block->uuid }}');
+                var fallback = document.getElementById('project-map-fallback-{{ $block->uuid }}');
                 if (!canvas || !dataEl) { return; }
 
                 var googleReady = false;
-                var googleStarted = false;
                 var leafletStarted = false;
                 var switchedToLeaflet = false;
-                var leafletMap = null;
-                var leafletMarkers = [];
-                var googleMap = null;
-                var googleInfo = null;
-                var googleMarkers = [];
-                var pendingFlyTo = null;
-                var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
                 function showFallback() {
                     canvas.style.display = 'none';
+                    if (fallback) { fallback.hidden = false; }
                 }
 
                 function escapeHtml(value) {
@@ -202,46 +188,9 @@
                     }
                 }
 
-                // A list row flies the map to its pin and opens the
-                // popup. If the map has not loaded yet (it loads lazily
-                // near the viewport), the engine is started now and the
-                // flight runs once it is ready.
-                function flyToIndex(index) {
-                    var markers = readMarkers();
-                    var item = markers[index];
-                    if (!item) { return; }
-
-                    if (leafletMap) {
-                        if (reduceMotion) {
-                            leafletMap.setView([item.lat, item.lng], 15);
-                        } else {
-                            leafletMap.flyTo([item.lat, item.lng], 15, { duration: 1.2 });
-                        }
-                        if (leafletMarkers[index]) { leafletMarkers[index].openPopup(); }
-                        return;
-                    }
-
-                    if (googleMap && googleInfo) {
-                        var position = { lat: item.lat, lng: item.lng };
-                        if (reduceMotion) {
-                            googleMap.setCenter(position);
-                        } else {
-                            googleMap.panTo(position);
-                        }
-                        googleMap.setZoom(15);
-                        googleInfo.setContent(popupHtml(item));
-                        googleInfo.open(googleMap, googleMarkers[index]);
-                        return;
-                    }
-
-                    pendingFlyTo = index;
-                    ensureMapLoaded();
-                }
-
                 function initLeafletMap() {
                     var markers = readMarkers();
                     var map = L.map(canvas, { scrollWheelZoom: false });
-                    leafletMap = map;
                     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         maxZoom: 19,
                         attribution: '&copy; \u003ca href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap\u003c/a> contributors'
@@ -257,22 +206,15 @@
 
                     markers.forEach(function (item) {
                         points.push([item.lat, item.lng]);
-                        var marker = L.marker([item.lat, item.lng], { icon: pin, title: item.name })
+                        L.marker([item.lat, item.lng], { icon: pin, title: item.name })
                             .addTo(map)
                             .bindPopup(popupHtml(item), { maxWidth: 260 });
-                        leafletMarkers.push(marker);
                     });
 
                     if (points.length === 1) {
                         map.setView(points[0], 15);
                     } else if (points.length > 1) {
                         map.fitBounds(points, { padding: [48, 48] });
-                    }
-
-                    if (pendingFlyTo !== null) {
-                        var pending = pendingFlyTo;
-                        pendingFlyTo = null;
-                        flyToIndex(pending);
                     }
                 }
 
@@ -306,10 +248,6 @@
                 }
 
                 @if (filled($apiKey))
-                    function ensureMapLoaded() {
-                        loadGoogleApi();
-                    }
-
                     function initGoogleMap() {
                         if (googleReady || switchedToLeaflet) { return; }
                         googleReady = true;
@@ -336,9 +274,8 @@
                                 { featureType: 'transit', stylers: [{ visibility: 'off' }] }
                             ]
                         });
-                        googleMap = map;
                         var bounds = new google.maps.LatLngBounds();
-                        googleInfo = new google.maps.InfoWindow();
+                        var info = new google.maps.InfoWindow();
                         var pin = {
                             url: 'data:image/svg+xml;utf8,' + encodeURIComponent('\u003csvg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">\u003cpath d="M18 0C8.06 0 0 8.06 0 18c0 13.5 18 26 18 26s18-12.5 18-26C36 8.06 27.94 0 18 0z" fill="#0F298F"/>\u003ccircle cx="18" cy="18" r="7" fill="#ffffff"/>\u003c/svg>'),
                             scaledSize: new google.maps.Size(36, 44),
@@ -349,10 +286,9 @@
                             var position = { lat: item.lat, lng: item.lng };
                             bounds.extend(position);
                             var marker = new google.maps.Marker({ position: position, map: map, icon: pin, title: item.name });
-                            googleMarkers.push(marker);
                             marker.addListener('click', function () {
-                                googleInfo.setContent(popupHtml(item));
-                                googleInfo.open(map, marker);
+                                info.setContent(popupHtml(item));
+                                info.open(map, marker);
                             });
                         });
 
@@ -362,18 +298,10 @@
                         } else if (markers.length > 1) {
                             map.fitBounds(bounds, 48);
                         }
-
-                        if (pendingFlyTo !== null) {
-                            var pending = pendingFlyTo;
-                            pendingFlyTo = null;
-                            flyToIndex(pending);
-                        }
                     }
 
                     function loadGoogleApi() {
                         if (window.google && window.google.maps) { initGoogleMap(); return; }
-                        if (googleStarted) { return; }
-                        googleStarted = true;
                         // Google calls gm_authFailure when the key is
                         // rejected (bad key, billing off, referrer not
                         // allowed) — fall back instead of leaving
@@ -393,18 +321,8 @@
 
                     whenNearViewport(loadGoogleApi);
                 @else
-                    function ensureMapLoaded() {
-                        loadLeaflet();
-                    }
-
                     whenNearViewport(loadLeaflet);
                 @endif
-
-                Array.prototype.forEach.call(document.querySelectorAll('[data-map-fly-to]'), function (button) {
-                    button.addEventListener('click', function () {
-                        flyToIndex(parseInt(button.getAttribute('data-map-fly-to'), 10));
-                    });
-                });
             })();
         </script>
     </section>
