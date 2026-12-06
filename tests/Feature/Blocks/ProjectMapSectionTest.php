@@ -63,10 +63,10 @@ class ProjectMapSectionTest extends TestCase
         $response->assertSee('vendor/leaflet/leaflet.js', false);
         $response->assertDontSee('Draft Tower');
         $response->assertDontSee('Unlocated Heights');
-        // The Locations list is part of the section: its row flies the
-        // map to the pin.
-        $response->assertSee('data-map-fly-to="0"', false);
+        // ERA restyle: cream section; the location list is a hidden
+        // fallback only, never a visible list of every project.
         $response->assertSee('bg-era-cream', false);
+        $response->assertDontSee('data-map-fly-to');
     }
 
     public function test_without_an_api_key_the_section_uses_the_openstreetmap_engine(): void
@@ -88,42 +88,13 @@ class ProjectMapSectionTest extends TestCase
         $response->assertSee('tile.openstreetmap.org', false);
         $response->assertSee('Borak Mehnur', false);
         $response->assertDontSee('maps.googleapis.com');
-        // The Locations list is always visible now, not a hidden
-        // no-map fallback: every row carries its fly-to index.
+        // The location list stays in the page as the no-map fallback,
+        // hidden until the map engine fails.
+        $response->assertSee('id="project-map-fallback-', false);
+        $response->assertSee('hidden class="pb-16 md:pb-24"', false);
         $response->assertSeeText('View on Google Maps');
         $response->assertSee('https://maps.app.goo.gl/example', false);
-        $response->assertSee('data-map-fly-to="0"', false);
-    }
-
-    public function test_the_location_list_shows_every_located_project_with_its_own_row(): void
-    {
-        SiteSetting::factory()->empty()->create();
-        $page = $this->makeMapPage();
-        Project::factory()->published()->create([
-            'name' => 'Borak Mehnur',
-            'latitude' => 23.7937,
-            'longitude' => 90.4066,
-            'area' => 'Banani',
-            'city' => 'Dhaka',
-        ]);
-        Project::factory()->published()->create([
-            'name' => 'Borak Park Valley',
-            'latitude' => 23.8103,
-            'longitude' => 90.4125,
-            'area' => 'Baridhara',
-            'city' => 'Dhaka',
-        ]);
-
-        $response = $this->get(route('pages.show', $page->slug))->assertOk();
-
-        $response->assertSee('data-map-fly-to="0"', false);
-        $response->assertSee('data-map-fly-to="1"', false);
-        $response->assertSeeText('Borak Mehnur');
-        $response->assertSeeText('Borak Park Valley');
-        $response->assertSeeText('View project');
-        // ERA restyle: cream section, Gloock display heading.
-        $response->assertSee('bg-era-cream', false);
-        $response->assertSee('font-display', false);
+        $response->assertDontSee('data-map-fly-to');
     }
 
     public function test_the_section_renders_nothing_when_no_project_has_coordinates(): void
