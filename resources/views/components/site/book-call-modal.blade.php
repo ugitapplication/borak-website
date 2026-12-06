@@ -17,6 +17,7 @@
 <div
     id="book-call-modal"
     class="book-call"
+    data-lenis-prevent
     data-book-call-modal
     role="dialog"
     aria-modal="true"

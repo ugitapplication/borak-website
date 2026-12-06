@@ -261,6 +261,74 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertSame(1, substr_count($html, $tail));
     }
 
+    public function test_leader_dialog_stops_lenis_while_open_and_restarts_it_on_close(): void
+    {
+        $md = Person::factory()->create([
+            'name' => 'Mr Mohd Noor Ali',
+            'position_title' => 'Founder & Managing Director',
+            'publication_status' => PublicationStatus::Published,
+            'published_at' => now()->subDay(),
+        ]);
+
+        $this->createHomepageWithTrust([
+            'eyebrow' => 'A place to live — to return year after year',
+            'items' => [
+                ['title' => 'Developer', 'text' => 'Borak Real Estate Limited — incorporated in Bangladesh on 18 August 1991.'],
+            ],
+            'leader_person_id' => $md->getKey(),
+            'leader_message' => 'Borak Real Estate began its journey in 1991 with a mission to revolutionize the Real Estate Industry in Bangladesh. Over the years, this journey of excellence has been marked by numerous iconic projects, each a testament to quality.',
+        ]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        // Lenis smooth-scrolls the page by hijacking wheel events:
+        // while the dialog is open it must be stopped, or a wheel
+        // over the letter scrolls the page underneath instead of
+        // the dialog. The wiring travels with the dialog in the
+        // shared partial, so the calls are in the rendered page.
+        // Optional chaining: window.__lenis is null under reduced
+        // motion, where there is no Lenis at all.
+        $this->assertStringContainsString('window.__lenis?.stop()', $html);
+        $this->assertStringContainsString('window.__lenis?.start()', $html);
+
+        // Order pins the calls to the right paths: stop is in the
+        // open handler (right after showModal), start is inside
+        // closeDialog (both the animated finish and the
+        // reduced-motion branch), which every close path — both
+        // Close buttons, Escape, backdrop — funnels through.
+        $showModalAt = strpos($html, 'dialog.showModal()');
+        $stopAt = strpos($html, 'window.__lenis?.stop()');
+        $closeAt = strpos($html, 'function closeDialog()');
+        $startAt = strpos($html, 'window.__lenis?.start()');
+        $this->assertNotFalse($showModalAt);
+        $this->assertNotFalse($stopAt);
+        $this->assertNotFalse($closeAt);
+        $this->assertNotFalse($startAt);
+        $this->assertLessThan($stopAt, $showModalAt);
+        $this->assertLessThan($closeAt, $stopAt);
+        $this->assertLessThan($startAt, $closeAt);
+
+        // Stopping Lenis alone cannot make the dialog scrollable:
+        // Lenis's wheel handler preventDefaults every wheel event
+        // while stopped, so the dialog needs the opt-out — the
+        // <dialog> carries data-lenis-prevent, which Lenis checks
+        // before its stopped branch and lets through to the dialog's
+        // native scroll (overflow-y: auto).
+        $this->assertStringContainsString('<dialog', $html);
+        $dialogAt = strpos($html, '<dialog');
+        $preventAt = strpos($html, 'data-lenis-prevent', $dialogAt);
+        $dialogEndAt = strpos($html, '>', $dialogAt);
+        $this->assertNotFalse($preventAt);
+        $this->assertLessThan($dialogEndAt, $preventAt);
+
+        // The restart must be reachable on the reduced-motion path
+        // too, not only after the close animation: the immediate
+        // dialog.close() in closeDialog is followed by a start.
+        $reducedAt = strpos($html, "if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)");
+        $this->assertNotFalse($reducedAt);
+        $this->assertLessThan($startAt, $reducedAt);
+    }
+
     public function test_trust_leader_no_message_renders_no_excerpt_button_or_overlay(): void
     {
         $md = Person::factory()->create([

@@ -17,6 +17,7 @@
     <div
         id="site-menu-overlay"
         class="menu-overlay"
+        data-lenis-prevent
         role="dialog"
         aria-modal="true"
         aria-label="Site menu"
