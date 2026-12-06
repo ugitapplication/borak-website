@@ -142,10 +142,13 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertStringContainsString($md->publicUrl(), $html);
 
         // A short message renders in full, inline — no excerpt, no
-        // "View full message" button, no overlay.
+        // "View full message" button, no overlay. The actions row
+        // still renders with "More about us".
         $this->assertStringContainsString('We build homes that outlive us.', $html);
         $this->assertStringNotContainsString('View full message', $html);
-        $this->assertStringNotContainsString('data-trust-message-modal', $html);
+        $this->assertStringNotContainsString('leader-dialog', $html);
+        $this->assertStringNotContainsString('data-message-open', $html);
+        $this->assertStringContainsString('data-trust-leader-actions', $html);
 
         // No stored quote, no Chairperson, no board grid.
         $this->assertStringNotContainsString('more than just constructing buildings', $html);
@@ -215,10 +218,43 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertStringContainsString('data-trust-leader', $html);
         $this->assertStringContainsString('Borak Real Estate began its journey in 1991', $html);
         $this->assertStringContainsString('View full message', $html);
-        $this->assertStringContainsString('data-trust-message-open', $html);
-        $this->assertStringContainsString('data-trust-message-modal', $html);
-        $this->assertStringContainsString('role="dialog"', $html);
-        $this->assertStringContainsString('aria-modal="true"', $html);
+        $this->assertStringContainsString('data-message-open="trust-message-', $html);
+        $this->assertStringContainsString('class="leader-dialog"', $html);
+
+        // The overlay is the site's leader-message dialog — the same
+        // full-screen navy overlay the leadership grid has always
+        // used (native <dialog>, clip reveal from the top, portrait
+        // + name + quote + full message), shared through the
+        // leader-message-dialog partial. NOT the book-a-call modal
+        // and NOT a second custom modal.
+        $this->assertStringContainsString('class="leader-dialog"', $html);
+        $this->assertStringContainsString('id="trust-message-', $html);
+        $this->assertStringContainsString('data-message-open="trust-message-', $html);
+        $this->assertStringContainsString('leader-dialog__item', $html);
+        $this->assertStringContainsString('Close message', $html);
+        // (The site's own book-a-call modal is in the layout on every
+        // page, so its .book-call classes are present by design — the
+        // proof the trust dialog is NOT it is the leader-dialog
+        // class + the trust-message id on the <dialog> above.)
+        $this->assertStringNotContainsString('class="trust-message"', $html);
+        $this->assertStringNotContainsString('trust-message__panel', $html);
+        $this->assertStringNotContainsString('data-trust-message-modal', $html);
+        $this->assertStringNotContainsString('data-trust-message-open', $html);
+
+        // The two actions sit in one flex row with a clear gap, never
+        // stuck together on one line: the wrapper opens before
+        // "View full message", which comes before "More about us".
+        $this->assertStringContainsString('data-trust-leader-actions', $html);
+        $this->assertStringContainsString('flex flex-wrap items-center gap-x-8 gap-y-3', $html);
+
+        $actionsAt = strpos($html, 'data-trust-leader-actions');
+        $buttonAt = strpos($html, 'View full message');
+        $linkAt = strpos($html, 'More about us');
+        $this->assertNotFalse($actionsAt);
+        $this->assertNotFalse($buttonAt);
+        $this->assertNotFalse($linkAt);
+        $this->assertLessThan($buttonAt, $actionsAt);
+        $this->assertLessThan($linkAt, $buttonAt);
 
         // The tail appears exactly once in the whole page — inside
         // the hidden overlay, never inline in the leader block.
@@ -247,9 +283,89 @@ class HomepageTrustCmsTest extends TestCase
 
         $this->assertStringContainsString('data-trust-leader', $html);
         $this->assertStringNotContainsString('View full message', $html);
-        $this->assertStringNotContainsString('data-trust-message-open', $html);
-        $this->assertStringNotContainsString('data-trust-message-modal', $html);
+        $this->assertStringNotContainsString('data-message-open', $html);
+        $this->assertStringNotContainsString('leader-dialog', $html);
         $this->assertStringNotContainsString('data-trust-message-excerpt', $html);
+
+        // The actions row still renders with only "More about us" —
+        // no gap left behind by the missing message.
+        $this->assertStringContainsString('data-trust-leader-actions', $html);
+        $this->assertStringContainsString('More about us', $html);
+    }
+
+    public function test_trust_leader_empty_quote_and_description_fall_back_to_verified_defaults_in_order(): void
+    {
+        $md = Person::factory()->create([
+            'name' => 'Mr Mohd Noor Ali',
+            'position_title' => 'Founder & Managing Director',
+            'publication_status' => PublicationStatus::Published,
+            'published_at' => now()->subDay(),
+        ]);
+
+        $this->createHomepageWithTrust([
+            'eyebrow' => 'A place to live — to return year after year',
+            'items' => [
+                ['title' => 'Developer', 'text' => 'Borak Real Estate Limited — incorporated in Bangladesh on 18 August 1991.'],
+            ],
+            'leader_person_id' => $md->getKey(),
+            'leader_quote' => '',
+            'leader_description' => '',
+            'leader_message' => null,
+        ]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        // Empty quote/description fall back to the verified company
+        // line — the same fallback the eyebrow and the items already
+        // use, so the leader block never renders empty or broken.
+        // The quote is the section: without it the dark-navy block
+        // would be an empty premium shell, so "empty" does not mean
+        // "omit" here (unlike the optional leader message).
+        $this->assertStringContainsString('Exceeding today’s blueprint is our passion.', $html);
+        $this->assertStringContainsString('Setting trends, shaping new standards of lifestyle', $html);
+
+        // Rendered order is clean: eyebrow → quote → name/position →
+        // description. The quote comes first with the name as its
+        // attribution below it, as in the retired Quote section.
+        $eyebrowAt = strpos($html, 'Who we are');
+        $quoteAt = strpos($html, 'Exceeding today');
+        $nameAt = strpos($html, 'Mr Mohd Noor Ali');
+        $descriptionAt = strpos($html, 'Setting trends');
+        $this->assertNotFalse($eyebrowAt);
+        $this->assertNotFalse($quoteAt);
+        $this->assertNotFalse($nameAt);
+        $this->assertNotFalse($descriptionAt);
+        $this->assertLessThan($quoteAt, $eyebrowAt);
+        $this->assertLessThan($nameAt, $quoteAt);
+        $this->assertLessThan($descriptionAt, $nameAt);
+    }
+
+    public function test_trust_leader_without_photo_spans_full_width(): void
+    {
+        // Person::factory creates no photo (photo_media_id null),
+        // so the text column must take the whole row instead of
+        // leaving an empty photo column on desktop.
+        $md = Person::factory()->create([
+            'name' => 'Mr Mohd Noor Ali',
+            'position_title' => 'Founder & Managing Director',
+            'publication_status' => PublicationStatus::Published,
+            'published_at' => now()->subDay(),
+        ]);
+
+        $this->createHomepageWithTrust([
+            'eyebrow' => 'A place to live — to return year after year',
+            'items' => [
+                ['title' => 'Developer', 'text' => 'Borak Real Estate Limited — incorporated in Bangladesh on 18 August 1991.'],
+            ],
+            'leader_person_id' => $md->getKey(),
+            'leader_message' => null,
+        ]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-trust-leader', $html);
+        $this->assertStringContainsString('lg:col-span-12 max-w-3xl', $html);
+        $this->assertStringNotContainsString('lg:col-span-7', $html);
     }
 
     public function test_quote_section_never_renders_on_homepage(): void
@@ -280,6 +396,9 @@ class HomepageTrustCmsTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-trust-leader', $html);
+        $this->assertStringNotContainsString('id="trust-leader-', $html);
+        $this->assertStringNotContainsString('leader-dialog', $html);
+        $this->assertStringNotContainsString('bg-era-navy', $html);
         $this->assertStringContainsString('>Developer<', $html);
     }
 

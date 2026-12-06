@@ -36,10 +36,15 @@
     The leader's long message is NEVER rendered inline on the
     homepage — it lives on the About page. When a message is set and
     longer than ~160 characters, only a short excerpt shows, plus a
-    "View full message" button that opens the whole message in an
-    accessible overlay (focus trap, Esc / backdrop / close button).
-    A short message renders inline in full, with no button. An empty
-    message renders nothing.
+    "View full message" button that opens the whole message in the
+    site's leader-message dialog — the same full-screen navy overlay
+    the leadership grid has always used (native <dialog>, clip
+    reveal from the top, portrait + name + quote + full message;
+    see pages.blocks.partials.leader-message-dialog). A short
+    message renders inline in full, with no button. An empty message
+    renders nothing. The two actions ("View full message" and "More
+    about us") sit in one flex row with a clear gap, never stuck
+    together.
 
     NO board grid, NO Chairperson, and NO stored quote is ever
     rendered here: the Chairperson's stored quote contains the
@@ -185,7 +190,7 @@
     @php $leaderPhotoUrl = $leader->photoUrl('medium'); @endphp
     <section id="trust-leader-{{ $block->uuid }}" class="bg-era-navy text-on-dark" data-trust-leader data-arch data-header-theme="dark" data-block-uuid="{{ $block->uuid }}">
         <div class="site-container grid items-center gap-12 pt-16 pb-40 md:pt-24 md:pb-48 lg:grid-cols-12 lg:gap-16">
-            <div class="lg:col-span-7" data-reveal>
+            <div class="{{ $leaderPhotoUrl !== null ? 'lg:col-span-7' : 'lg:col-span-12 max-w-3xl' }}" data-reveal>
                 <p class="u-eyebrow u-eyebrow--on-dark">Who we are</p>
                 <blockquote data-reveal="blur" class="mt-6 font-serif text-balance text-on-dark text-[1.9rem] leading-snug md:text-[2.4rem]">
                     &ldquo;{{ $leaderQuote }}&rdquo;
@@ -194,15 +199,19 @@
                 <p class="mt-8 max-w-xl leading-relaxed text-on-dark/85">{{ $leaderDescription }}</p>
                 @if ($leaderMessageIsLong)
                     <p class="mt-6 max-w-xl leading-relaxed text-on-dark/85" data-trust-message-excerpt>{{ $leaderMessageExcerpt }}</p>
-                    <button
-                        type="button"
-                        class="link-line mt-4 inline-block cursor-pointer text-[15px] font-medium text-on-dark"
-                        data-trust-message-open
-                    >View full message</button>
                 @elseif ($leaderMessagePlain !== '')
                     <p class="mt-6 max-w-xl leading-relaxed text-on-dark/85">{{ $leaderMessagePlain }}</p>
                 @endif
-                <a href="/about-us" class="link-line mt-6 inline-block text-[15px] font-medium text-on-dark">More about us</a>
+                <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3" data-trust-leader-actions>
+                    @if ($leaderMessageIsLong)
+                        <button
+                            type="button"
+                            class="link-line cursor-pointer text-[15px] font-medium text-on-dark"
+                            data-message-open="trust-message-{{ $block->uuid }}"
+                        >View full message</button>
+                    @endif
+                    <a href="/about-us" class="link-line text-[15px] font-medium text-on-dark">More about us</a>
+                </div>
             </div>
 
             @if ($leaderPhotoUrl !== null)
@@ -226,99 +235,16 @@
     </section>
 
     @if ($leaderMessageIsLong)
-        <div
-            id="trust-message-modal-{{ $block->uuid }}"
-            class="trust-message"
-            data-trust-message-modal
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="trust-message-title-{{ $block->uuid }}"
-            aria-hidden="true"
-            hidden
-        >
-            <div class="trust-message__backdrop" data-trust-message-close aria-hidden="true"></div>
-
-            <div class="trust-message__panel" role="document">
-                <button type="button" class="trust-message__close" data-trust-message-close aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-
-                <p class="u-eyebrow">A message from {{ $leader->name }}</p>
-
-                <h2 id="trust-message-title-{{ $block->uuid }}" class="mt-3 font-serif text-3xl leading-tight text-balance md:text-4xl">
-                    {{ $leader->name }}
-                </h2>
-
-                <p class="mt-2 text-sm font-semibold uppercase tracking-[0.14em] text-muted">{{ $leader->position_title }}</p>
-
-                <div class="mt-4 leading-relaxed text-muted">{!! nl2br(e($leaderMessagePlain)) !!}</div>
-            </div>
-        </div>
-
-        <script>
-            (function () {
-                var modal = document.getElementById('trust-message-modal-{{ $block->uuid }}');
-                if (!modal) { return; }
-
-                var leaderSection = document.getElementById('trust-leader-{{ $block->uuid }}');
-                var openButton = leaderSection ? leaderSection.querySelector('[data-trust-message-open]') : null;
-                var focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
-                var lastFocusedElement = null;
-
-                var isOpen = function () {
-                    return modal.dataset.open === 'true';
-                };
-
-                var setOpen = function (open) {
-                    modal.dataset.open = String(open);
-                    modal.setAttribute('aria-hidden', String(!open));
-                    modal.hidden = !open;
-
-                    if (open) {
-                        if (window.__lenis) { window.__lenis.stop(); }
-                        lastFocusedElement = document.activeElement;
-                        var closeButton = modal.querySelector('button[data-trust-message-close]');
-                        if (closeButton) { closeButton.focus(); }
-                    } else {
-                        if (window.__lenis) { window.__lenis.start(); }
-                        if (lastFocusedElement instanceof HTMLElement) { lastFocusedElement.focus(); }
-                    }
-                };
-
-                var trapFocus = function (event) {
-                    if (event.key !== 'Tab' || !isOpen()) { return; }
-
-                    var focusables = Array.prototype.slice.call(modal.querySelectorAll(focusableSelector))
-                        .filter(function (element) { return element.offsetParent !== null; });
-
-                    if (focusables.length === 0) { return; }
-
-                    var first = focusables[0];
-                    var last = focusables[focusables.length - 1];
-
-                    if (event.shiftKey && document.activeElement === first) {
-                        event.preventDefault();
-                        last.focus();
-                    } else if (!event.shiftKey && document.activeElement === last) {
-                        event.preventDefault();
-                        first.focus();
-                    }
-                };
-
-                if (openButton) {
-                    openButton.addEventListener('click', function () { setOpen(true); });
-                }
-
-                modal.querySelectorAll('[data-trust-message-close]').forEach(function (element) {
-                    element.addEventListener('click', function () { setOpen(false); });
-                });
-
-                document.addEventListener('keydown', function (event) {
-                    if (event.key === 'Escape' && isOpen()) { setOpen(false); }
-                });
-
-                modal.addEventListener('keydown', trapFocus);
-            })();
-        </script>
+        @include('pages.blocks.partials.leader-message-dialog', [
+            'dialogId' => 'trust-message-'.$block->uuid,
+            'titleId' => 'trust-message-title-'.$block->uuid,
+            'photoUrl' => $leaderPhotoUrl,
+            'photoAlt' => $leader->photoAltText(),
+            'initials' => $leader->initials(),
+            'name' => $leader->name,
+            'positionTitle' => $leader->position_title,
+            'quote' => $leaderQuote,
+            'messageHtml' => nl2br(e($leaderMessagePlain)),
+        ])
     @endif
 @endif
