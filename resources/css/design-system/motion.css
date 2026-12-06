@@ -1845,8 +1845,7 @@ html.js [data-reveal].is-visible .timeline-dot {
  * rise and fade with a 0.25s delay — all driven by .is-active, so
  * the motion replays on every slide change, not just on entry.
  * The pager is a progress line with prev/next arrows in Borak
- * blue, plus a slowly rotating circular badge whose text names
- * the reason count. The pinned layout only applies once JS adds
+ * blue. The pinned layout only applies once JS adds
  * .reasons-era--js (desktop, motion allowed) — without JS, on
  * mobile, or under prefers-reduced-motion the reasons stack,
  * fully visible, and the slider nav hides. Visibility never
@@ -1904,18 +1903,6 @@ html.js [data-reveal].is-visible .timeline-dot {
 .reasons-era__arrow:disabled {
     opacity: 0.35;
     cursor: default;
-}
-
-.reasons-era__badge-text {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: reasons-badge-spin 24s linear infinite;
-}
-
-@keyframes reasons-badge-spin {
-    to {
-        transform: rotate(360deg);
-    }
 }
 
 @media (min-width: 1024px) {
@@ -2001,9 +1988,6 @@ html.js [data-reveal].is-visible .timeline-dot {
         transition: none;
     }
 
-    .reasons-era__badge-text {
-        animation: none;
-    }
 }
 
 /*

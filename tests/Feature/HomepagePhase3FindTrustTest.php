@@ -131,22 +131,24 @@ class HomepagePhase3FindTrustTest extends TestCase
 
         // Template-motion wiring (Reasons deep review 2026-12-05): the
         // dots pager is replaced by a progress line with prev/next
-        // arrows, the title words carry the shared mask system with
-        // a 90ms stagger, and the rotating circular badge renders.
+        // arrows, and the title words carry the shared mask system
+        // with a 90ms stagger. (No rotating badge — removed
+        // 2026-12-06, HASAN's call.)
         $this->assertStringNotContainsString('data-reasons-dot=', $html);
         $this->assertStringContainsString('data-reasons-progress', $html);
         $this->assertStringContainsString('data-reasons-prev', $html);
         $this->assertStringContainsString('data-reasons-next', $html);
-        $this->assertStringContainsString('reasons-era__badge', $html);
+        $this->assertStringNotContainsString('reasons-era__badge', $html);
         $this->assertStringContainsString('reasons-era__media', $html);
         $this->assertStringContainsString('--word-delay: 90ms', $html);
 
         // CMS-driven, count-derived (2026-12-06): the pin length,
-        // the pager total and the badge all come from the actual
-        // reason count, never a hard-coded 3.
+        // the pager total and the eyebrow all come from the actual
+        // reason count, never a hard-coded 3. Sky background like
+        // the intro section.
         $this->assertStringContainsString('--reasons-n: 3', $html);
         $this->assertStringContainsString('/ 03', $html);
-        $this->assertStringContainsString('THREE REASONS TO CHOOSE BORAK', $html);
+        $this->assertStringContainsString('bg-era-sky', $html);
         $this->assertStringNotContainsString('data-reasons-slide="3"', $html);
 
         // Bundled fallbacks (no Media rows exist in the test database).

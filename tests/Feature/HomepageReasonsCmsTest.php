@@ -13,10 +13,12 @@ use Tests\TestCase;
 /**
  * CMS-driven Reasons (2026-12-06): the reasons come from the block
  * config repeater, so the editor can add, remove and reorder them.
- * The pin length, the pager total and the rotating badge all derive
+ * The pin length, the pager total and the eyebrow all derive
  * from the actual count — 2, 3 or 4 reasons must each render
  * correctly, and a block with no reasons configured falls back to
  * the three placeholder defaults instead of rendering empty.
+ * The rotating badge was removed 2026-12-06 (HASAN's call) and
+ * the background is sky (bg-era-sky), like the intro section.
  */
 class HomepageReasonsCmsTest extends TestCase
 {
@@ -48,15 +50,22 @@ class HomepageReasonsCmsTest extends TestCase
         // The optional per-reason label renders as a kicker.
         $this->assertStringContainsString('>02<', $html);
 
-        // Count-derived: pin var, pager total, badge text, slide range.
+        // Count-derived: pin var, pager total, slide range.
         $this->assertStringContainsString('--reasons-n: 3', $html);
         $this->assertStringContainsString('/ 03', $html);
-        $this->assertStringContainsString('THREE REASONS TO CHOOSE BORAK', $html);
         $this->assertStringContainsString('data-reasons-slide="2"', $html);
         $this->assertStringNotContainsString('data-reasons-slide="3"', $html);
         $this->assertStringContainsString('data-reasons-progress', $html);
         $this->assertStringContainsString('data-reasons-prev', $html);
         $this->assertStringContainsString('data-reasons-next', $html);
+
+        // No rotating badge (removed 2026-12-06); sky background
+        // like the intro section; taller photo frame (48vh cap).
+        $this->assertStringNotContainsString('reasons-era__badge', $html);
+        $this->assertStringContainsString('bg-era-sky', $html);
+        $this->assertStringNotContainsString('bg-era-cream', $html);
+        $this->assertStringContainsString('lg:max-h-[48vh]', $html);
+        $this->assertStringNotContainsString('lg:max-h-[38vh]', $html);
 
         // Stacked, centred layout (ERA reference): title on top, wide
         // landscape photo, description below — never the 2-col grid
@@ -68,7 +77,7 @@ class HomepageReasonsCmsTest extends TestCase
         $this->assertStringNotContainsString('aspect-[4/5]', $html);
     }
 
-    public function test_two_reasons_render_with_a_shorter_pin_and_matching_badge(): void
+    public function test_two_reasons_render_with_a_shorter_pin_and_matching_eyebrow(): void
     {
         $this->createHomepageWithReasons([
             ['title' => 'First reason', 'description' => 'First description.', 'caption' => null, 'label' => null, 'photo_media_id' => null],
@@ -83,15 +92,15 @@ class HomepageReasonsCmsTest extends TestCase
         $this->assertStringContainsString('Second', $html);
         $this->assertStringContainsString('--reasons-n: 2', $html);
         $this->assertStringContainsString('/ 02', $html);
-        $this->assertStringContainsString('TWO REASONS TO CHOOSE BORAK', $html);
-        $this->assertStringNotContainsString('THREE REASONS TO CHOOSE BORAK', $html);
+        $this->assertStringNotContainsString('reasons-era__badge', $html);
+        $this->assertStringNotContainsString('Three reasons to choose Borak', $html);
         $this->assertStringContainsString('data-reasons-slide="1"', $html);
         $this->assertStringNotContainsString('data-reasons-slide="2"', $html);
         // The eyebrow falls back to the count when none is configured.
         $this->assertStringContainsString('Two reasons to choose Borak', $html);
     }
 
-    public function test_four_reasons_render_with_a_longer_pin_and_matching_badge(): void
+    public function test_four_reasons_render_with_a_longer_pin_and_matching_eyebrow(): void
     {
         $this->createHomepageWithReasons([
             ['title' => 'Reason one', 'description' => 'One.', 'caption' => null, 'label' => null, 'photo_media_id' => null],
@@ -104,7 +113,8 @@ class HomepageReasonsCmsTest extends TestCase
 
         $this->assertStringContainsString('--reasons-n: 4', $html);
         $this->assertStringContainsString('/ 04', $html);
-        $this->assertStringContainsString('FOUR REASONS TO CHOOSE BORAK', $html);
+        $this->assertStringContainsString('Four reasons to choose Borak', $html);
+        $this->assertStringNotContainsString('reasons-era__badge', $html);
         $this->assertStringContainsString('data-reasons-slide="3"', $html);
         $this->assertStringNotContainsString('data-reasons-slide="4"', $html);
     }
@@ -124,7 +134,7 @@ class HomepageReasonsCmsTest extends TestCase
         $this->assertStringContainsString('Boutique', $html);
         $this->assertStringContainsString('Banani, Gulshan and Baridhara', $html);
         $this->assertStringContainsString('--reasons-n: 3', $html);
-        $this->assertStringContainsString('THREE REASONS TO CHOOSE BORAK', $html);
+        $this->assertStringNotContainsString('reasons-era__badge', $html);
         $this->assertStringContainsString('reasons-location.jpg', $html);
         $this->assertStringContainsString('reasons-built.jpg', $html);
         $this->assertStringContainsString('reasons-boutique.jpg', $html);
