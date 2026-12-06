@@ -1,128 +1,142 @@
 {{--
-    Trust accordion + Leadership strip — ERA (Phase 3).
+    Trust accordion + single leader — ERA reference design (Phase 3).
 
-    Four trust items (Developer / Sales & Marketing / RAJUK approved /
-    Since 1991) as a single-open accordion, with the board leadership
-    strip beneath it. The accordion copy is fixed in code: the
-    Developer and Since 1991 items come from the company's own
-    verified seed copy; the Sales & Marketing item carries NO phone
-    numbers or email — verified contact details do not exist yet, and
-    Sales must supply them. The RAJUK item makes NO blanket company
-    claim: approval is per project, and the item says so — it still
-    needs Sales / Company Secretary verification (port plan §5 Q3).
+    Cream section. Eyebrow ("A place to live — to return year after
+    year", the ERA tagline — PLACEHOLDER until Borak approves its own
+    wording), a thin vertical divider, then the accordion: large navy
+    serif titles in capitals, centred, each with a thin "+" that
+    rotates to "×" when open, separated by hairline dividers. All
+    rows start CLOSED; only one opens at a time. The panel expands
+    with a grid-rows animation (see motion.css .trust-era__panel).
 
-    The leadership strip pulls the board group from the CMS — names,
-    positions and portraits are admin-entered data, never invented.
-    It deliberately renders NO quotation: the Chairperson's stored
-    quote contains the unverified "Do good and do well" line, which
-    must not ship.
+    CMS-driven: the items come from the block config (a repeater in
+    admin), so the editor can add, remove and reorder them — the
+    section works with 1 to 6 items. A block with no items configured
+    renders the four defaults below, so the section never renders
+    empty.
+
+    The copy is the company's own verified seed copy. The RAJUK item
+    makes NO blanket company claim — approval is per project, and the
+    item says so; it still needs Sales / Company Secretary
+    verification (port plan §5 Q3). The Sales & Marketing item carries
+    NO phone numbers or email — verified contact details do not exist
+    yet, and Sales must supply them.
+
+    Leader: ONE person below the accordion (the Founder & Managing
+    Director on seeded homepages) — portrait, admin-entered name and
+    position, and an optional admin-entered message. NO board grid,
+    NO Chairperson, and NO stored quote is ever rendered here: the
+    Chairperson's stored quote contains the unverified "Do good and
+    do well" line, which must not ship. When no leader is configured
+    the leader block renders nothing and the accordion still renders.
 --}}
 @php
-    use App\Models\LeadershipGroup;
+    use App\Models\Person;
+    use App\Support\Blocks\Types\TrustBlock;
 
-    $items = [
-        [
-            'id' => 'developer',
-            'title' => 'Developer',
-            'text' => 'Borak Real Estate Limited — incorporated in Bangladesh on 18 August 1991. A concern of the Unique Group, one of the largest and foremost diversified business entities in the country.',
-        ],
-        [
-            'id' => 'sales',
-            'title' => 'Sales & Marketing',
-            'text' => 'Our sales team handles availability, payment plans and site visits. Send an enquiry through the contact page and the team will help you find the right home.',
-        ],
-        [
-            'id' => 'rajuk',
-            'title' => 'RAJUK approved',
-            'text' => 'RAJUK approval is granted per project, not to the company as a whole. Each project page shows its own approval reference where one exists, and full documentation is available from the sales office on request.',
-        ],
-        [
-            'id' => 'since-1991',
-            'title' => 'Since 1991',
-            'text' => 'Three decades of landmarks: from the 20-storied Unique Trade Centre — the country\u2019s first intelligent commercial complex with multi-level basements — to the 23-storied Westin Dhaka, the first self-owned real five-star hotel in Bangladesh.',
-        ],
-    ];
+    // CMS config first; a block with no items configured (e.g. a row
+    // seeded before the repeater existed) renders the four defaults,
+    // so the section never renders empty.
+    $configured = array_values(array_filter(
+        (array) ($config['items'] ?? []),
+        fn ($item) => is_array($item)
+            && trim((string) ($item['title'] ?? '')) !== ''
+            && trim((string) ($item['text'] ?? '')) !== '',
+    ));
 
-    $board = LeadershipGroup::board();
-    $leaders = $board !== null
-        ? $board->people()->published()->ordered()->with('photo')->get()
-        : collect();
+    $items = $configured !== [] ? $configured : TrustBlock::defaultItems();
+
+    $eyebrow = trim((string) ($config['eyebrow'] ?? ''));
+
+    if ($eyebrow === '') {
+        $eyebrow = 'A place to live — to return year after year';
+    }
+
+    // The single featured leader. Only an explicitly configured,
+    // published person renders — an empty choice means no leader.
+    $leader = null;
+    $leaderPersonId = (int) ($config['leader_person_id'] ?? 0);
+
+    if ($leaderPersonId > 0) {
+        $leader = Person::query()
+            ->whereKey($leaderPersonId)
+            ->published()
+            ->with('photo')
+            ->first();
+    }
+
+    $leaderMessage = trim((string) ($config['leader_message'] ?? ''));
 @endphp
 
-<section id="trust-{{ $block->uuid }}" class="border-t border-line bg-surface text-ink" data-trust data-arch data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
+<section id="trust-{{ $block->uuid }}" class="bg-era-cream text-ink" data-trust data-arch data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
     <div class="site-container pt-16 pb-40 md:pt-24 md:pb-48">
-        <div class="max-w-2xl" data-reveal>
-            <p class="u-eyebrow">Why Borak</p>
-            <h2 data-reveal="blur" class="mt-4 font-serif text-display font-normal text-balance text-ink">A name Dhaka trusts</h2>
-        </div>
+        <p class="text-center text-[11px] font-semibold uppercase tracking-[0.22em] text-era-navy" data-reveal>{{ $eyebrow }}</p>
 
-        <div class="mt-12 border-t border-line" data-trust-accordion>
-            @foreach ($items as $item)
-                <div class="border-b border-line">
+        <div class="mx-auto mt-10 h-20 w-px bg-ink" aria-hidden="true"></div>
+
+        <div class="mt-12 border-t border-ink/10" data-trust-accordion>
+            @foreach ($items as $index => $item)
+                <div class="border-b border-ink/10">
                     <h3>
                         <button
                             type="button"
-                            class="flex w-full cursor-pointer items-center justify-between gap-6 py-6 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                            aria-expanded="{{ $loop->first ? 'true' : 'false' }}"
-                            aria-controls="trust-panel-{{ $block->uuid }}-{{ $item['id'] }}"
-                            data-trust-toggle="{{ $item['id'] }}"
+                            id="trust-toggle-{{ $block->uuid }}-{{ $index }}"
+                            class="group flex w-full cursor-pointer items-center justify-center gap-4 py-8 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            aria-expanded="false"
+                            aria-controls="trust-panel-{{ $block->uuid }}-{{ $index }}"
+                            data-trust-toggle="{{ $index }}"
                         >
-                            <span class="font-serif text-[1.6rem] leading-tight text-ink md:text-[1.9rem]">{{ $item['title'] }}</span>
-                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-ink transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]" data-trust-icon aria-hidden="true">
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                            <span class="font-display text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.05] tracking-[-0.01em] text-era-navy uppercase transition-colors duration-300 group-hover:text-brand-500">{{ $item['title'] }}</span>
+                            <span class="trust-era__icon shrink-0 text-era-navy transition-colors duration-300 group-hover:text-brand-500" aria-hidden="true">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                             </span>
                         </button>
                     </h3>
                     <div
-                        id="trust-panel-{{ $block->uuid }}-{{ $item['id'] }}"
-                        class="trust-era__panel{{ $loop->first ? ' is-open' : '' }}"
-                        data-trust-panel="{{ $item['id'] }}"
-                        @if (! $loop->first) hidden @endif
+                        id="trust-panel-{{ $block->uuid }}-{{ $index }}"
+                        class="trust-era__panel"
+                        data-trust-panel="{{ $index }}"
+                        role="region"
+                        aria-labelledby="trust-toggle-{{ $block->uuid }}-{{ $index }}"
+                        aria-hidden="true"
                     >
-                        <p class="max-w-2xl pb-7 leading-relaxed text-muted">{{ $item['text'] }}</p>
+                        <div class="trust-era__panel-inner">
+                            <p class="mx-auto max-w-2xl pb-10 text-center leading-relaxed text-muted">{{ $item['text'] }}</p>
+                        </div>
                     </div>
                 </div>
             @endforeach
         </div>
 
-        @if ($leaders->isNotEmpty())
-            <div class="mt-16 md:mt-20" data-reveal>
-                <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-                    <div>
-                        <p class="u-eyebrow">Leadership</p>
-                        <h3 class="mt-3 font-serif text-[1.8rem] leading-tight text-ink md:text-[2.1rem]">{{ $board->name }}</h3>
-                    </div>
-                    @if (Route::has('company.leadership'))
-                        <a class="link-arrow shrink-0" href="{{ route('company.leadership') }}">View leadership</a>
+        @if ($leader !== null)
+            @php $leaderPhotoUrl = $leader->photoUrl('medium'); @endphp
+            <div class="mt-16 border-t border-ink/10 pt-16 md:mt-20 md:pt-20" data-trust-leader data-reveal>
+                <article class="mx-auto max-w-2xl text-center">
+                    <a href="{{ $leader->publicUrl() }}" class="group mx-auto block w-56 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label="{{ $leader->name }} — {{ $leader->position_title }}">
+                        <div class="aspect-[4/5] w-full overflow-hidden bg-surface-subtle">
+                            @if ($leaderPhotoUrl !== null)
+                                <img
+                                    src="{{ $leaderPhotoUrl }}"
+                                    alt="{{ $leader->photoAltText() }}"
+                                    width="{{ $leader->photo->width }}"
+                                    height="{{ $leader->photo->height }}"
+                                    loading="lazy"
+                                    decoding="async"
+                                    class="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                                >
+                            @else
+                                <span class="flex h-full items-center justify-center font-serif text-7xl text-muted" aria-hidden="true">{{ $leader->initials() }}</span>
+                            @endif
+                        </div>
+                    </a>
+                    <h3 class="mt-6 font-serif text-2xl leading-tight text-ink">
+                        <a href="{{ $leader->publicUrl() }}" class="transition-colors duration-300 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ $leader->name }}</a>
+                    </h3>
+                    <p class="mt-2 text-sm font-semibold uppercase tracking-[0.14em] text-muted">{{ $leader->position_title }}</p>
+                    @if ($leaderMessage !== '')
+                        <p class="mx-auto mt-6 max-w-2xl leading-relaxed text-muted">{{ $leaderMessage }}</p>
                     @endif
-                </div>
-
-                <div class="mt-10 grid gap-8 sm:grid-cols-2 {{ $leaders->count() > 2 ? 'lg:grid-cols-4' : 'lg:max-w-3xl' }}">
-                    @foreach ($leaders as $person)
-                        @php $photoUrl = $person->photoUrl('medium'); @endphp
-                        <article data-reveal @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 80 }}ms" @endif>
-                            <a href="{{ $person->publicUrl() }}" class="group block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label="{{ $person->name }} — {{ $person->position_title }}">
-                                <div class="aspect-[4/5] overflow-hidden bg-surface-subtle">
-                                    @if ($photoUrl !== null)
-                                        <img
-                                            src="{{ $photoUrl }}"
-                                            alt="{{ $person->photoAltText() }}"
-                                            width="{{ $person->photo->width }}"
-                                            height="{{ $person->photo->height }}"
-                                            loading="lazy"
-                                            decoding="async"
-                                            class="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
-                                        >
-                                    @else
-                                        <span class="flex h-full items-center justify-center font-serif text-7xl text-muted" aria-hidden="true">{{ $person->initials() }}</span>
-                                    @endif
-                                </div>
-                                <h4 class="mt-4 font-serif text-xl leading-tight text-ink group-hover:text-accent">{{ $person->name }}</h4>
-                                <p class="mt-1 text-sm font-medium text-muted">{{ $person->position_title }}</p>
-                            </a>
-                        </article>
-                    @endforeach
-                </div>
+                </article>
             </div>
         @endif
     </div>
@@ -139,20 +153,20 @@
                     var panel = section.querySelector('[data-trust-panel="' + toggle.getAttribute('data-trust-toggle') + '"]');
                     if (!panel) { return; }
 
-                    var willOpen = panel.hasAttribute('hidden');
+                    var willOpen = !panel.classList.contains('is-open');
 
                     toggles.forEach(function (other) {
                         var otherPanel = section.querySelector('[data-trust-panel="' + other.getAttribute('data-trust-toggle') + '"]');
                         if (!otherPanel) { return; }
                         other.setAttribute('aria-expanded', 'false');
-                        otherPanel.hidden = true;
                         otherPanel.classList.remove('is-open');
+                        otherPanel.setAttribute('aria-hidden', 'true');
                     });
 
                     if (willOpen) {
                         toggle.setAttribute('aria-expanded', 'true');
-                        panel.hidden = false;
                         panel.classList.add('is-open');
+                        panel.setAttribute('aria-hidden', 'false');
                     }
                 });
             });

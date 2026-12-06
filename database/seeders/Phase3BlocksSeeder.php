@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Support\Blocks\Types\ReasonsBlock;
+use App\Support\Blocks\Types\TrustBlock;
 use Illuminate\Database\Seeder;
 
 /**
@@ -53,7 +54,10 @@ class Phase3BlocksSeeder extends Seeder
                 'block_type' => 'trust',
                 'label' => 'Trust & leadership',
                 'config' => [
-                    'note' => null,
+                    'eyebrow' => 'A place to live — to return year after year',
+                    'items' => TrustBlock::defaultItems(),
+                    'leader_person_id' => TrustBlock::founderManagingDirectorId(),
+                    'leader_message' => null,
                 ],
             ],
             [
@@ -125,6 +129,30 @@ class Phase3BlocksSeeder extends Seeder
                     'config' => [
                         'eyebrow' => 'Three reasons to choose Borak',
                         'reasons' => ReasonsBlock::defaultReasons(),
+                    ],
+                ]);
+            }
+        }
+
+        // CMS-driven Trust (2026-12-06): rows seeded before the
+        // repeater carry only ['note' => null]. Give them the four
+        // trust items plus the Founder & Managing Director as the
+        // featured leader; a block the admin already configured (it
+        // has an 'items' key) is left alone. This also drops the
+        // legacy 'note' key from the stored config. No sort-order
+        // arithmetic is involved — only the stored config changes.
+        $trustBlock = $page->blocks()->where('block_type', 'trust')->first();
+
+        if ($trustBlock !== null) {
+            $trustConfig = $trustBlock->config ?? [];
+
+            if (! isset($trustConfig['items']) || ! is_array($trustConfig['items']) || $trustConfig['items'] === []) {
+                $trustBlock->update([
+                    'config' => [
+                        'eyebrow' => 'A place to live — to return year after year',
+                        'items' => TrustBlock::defaultItems(),
+                        'leader_person_id' => TrustBlock::founderManagingDirectorId(),
+                        'leader_message' => null,
                     ],
                 ]);
             }
