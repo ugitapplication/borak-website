@@ -2598,7 +2598,7 @@ html.js [data-reveal].is-visible .timeline-dot {
 .architecture-era__book-fill {
     position: absolute;
     inset: -1px;
-    background: #fff;
+    background: var(--color-brand-500);
     border-radius: 50% 50% 0 0 / 40% 40% 0 0;
     transform: translate3d(0, 101%, 0);
     transition:
@@ -2633,7 +2633,7 @@ html.js [data-reveal].is-visible .timeline-dot {
 
 .architecture-era__book:hover .architecture-era__book-label,
 .architecture-era__book:focus-visible .architecture-era__book-label {
-    color: var(--color-era-navy);
+    color: var(--color-era-cream);
 }
 
 .architecture-era__book:hover .architecture-era__book-label > span,
