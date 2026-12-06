@@ -5,9 +5,7 @@ namespace Tests\Feature;
 use App\Enums\PageStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
-use App\Models\LeadershipGroup;
 use App\Models\Page;
-use App\Models\Person;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,12 +15,12 @@ use Tests\TestCase;
 /**
  * ERA port Phase 3 (Find & Trust): the search strip, Featured projects
  * with category filter chips, the Three Reasons pinned slider, the
- * Trust accordion + board leadership strip, and the Quote + Who We
- * Are section — in the plan's user-first order, directly after the
- * hero. Content rules pinned here: the quote renders ONLY the
- * verified company line (never "Do good and do well"), the RAJUK
- * item makes no blanket company claim, and the leadership strip
- * never renders a person's stored quote.
+ * Trust accordion + single leader, and the Quote + Who We Are section
+ * — in the plan's user-first order, directly after the hero. Content
+ * rules pinned here: the quote renders ONLY the verified company line
+ * (never "Do good and do well"), the RAJUK item makes no blanket
+ * company claim, and the leader never renders a person's stored
+ * quote (see HomepageTrustCmsTest for the leader coverage).
  */
 class HomepagePhase3FindTrustTest extends TestCase
 {
@@ -171,54 +169,36 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringContainsString('incorporated in Bangladesh on 18 August 1991', $html);
         $this->assertStringContainsString('RAJUK approval is granted per project', $html);
 
+        // Reference design (2026-12-06): cream background, the ERA
+        // tagline eyebrow, a thin vertical divider below it, large
+        // navy serif titles in capitals with a thin "+" beside each,
+        // and hairline dividers between the rows.
+        $this->assertStringContainsString('bg-era-cream', $html);
+        $this->assertStringContainsString('A place to live — to return year after year', $html);
+        $this->assertStringContainsString('h-20 w-px bg-ink', $html);
+        $this->assertStringContainsString('font-display', $html);
+        $this->assertStringContainsString('text-era-navy uppercase', $html);
+        $this->assertStringContainsString('trust-era__icon', $html);
+        $this->assertStringContainsString('border-ink/10', $html);
+
+        // All rows start closed (the reference shows every "+" ):
+        // no panel carries is-open and every toggle reports
+        // aria-expanded="false". The open/close state is client-side
+        // only, derived from the DOM.
+        $this->assertStringNotContainsString('trust-era__panel is-open', $html);
+        $this->assertStringContainsString('aria-expanded="false"', $html);
+        $this->assertStringNotContainsString('aria-expanded="true"', $html);
+        $this->assertStringContainsString('data-trust-toggle="0"', $html);
+        $this->assertStringContainsString('data-trust-toggle="3"', $html);
+        $this->assertStringNotContainsString('data-trust-toggle="4"', $html);
+        $this->assertStringContainsString('data-trust-panel="0"', $html);
+        $this->assertStringContainsString('data-trust-panel="3"', $html);
+
         // No unverified specifics: no RAJUK reference number, no
         // contact numbers or email in the accordion copy.
         $this->assertStringNotContainsString('1262/4/46', $html);
         $this->assertStringNotContainsString('01713', $html);
         $this->assertStringNotContainsString('sales@borakbd.com', $html);
-    }
-
-    public function test_trust_leadership_strip_pulls_board_people_but_never_their_quotes(): void
-    {
-        // The board group already exists in a fresh database: the
-        // leadership-groups migration seeds it. Fall back to the
-        // factory only if it is somehow missing.
-        $board = LeadershipGroup::board() ?? LeadershipGroup::factory()->board()->create();
-
-        // The stored quote deliberately contains the unverified line:
-        // the strip must show the person and never the quote.
-        $chair = Person::factory()->create([
-            'name' => 'Mrs Salina Ali',
-            'position_title' => 'Chairperson',
-            'quote' => 'Following our philosophy of ‘Do good and do well’, we are committed to supporting the nation’s growth.',
-            'publication_status' => PublicationStatus::Published,
-            'published_at' => now()->subDay(),
-        ]);
-        $md = Person::factory()->create([
-            'name' => 'Mr Mohd Noor Ali',
-            'position_title' => 'Managing Director',
-            'quote' => 'Real estate is more than just constructing buildings.',
-            'publication_status' => PublicationStatus::Published,
-            'published_at' => now()->subDay(),
-        ]);
-
-        $board->people()->attach($chair->getKey(), ['designation' => 'Chairperson', 'display_order' => 1, 'is_primary' => true]);
-        $board->people()->attach($md->getKey(), ['designation' => 'Managing Director', 'display_order' => 2, 'is_primary' => false]);
-
-        $this->createHomepageWithPhase3();
-
-        $html = $this->get('/')->assertOk()->getContent();
-
-        $this->assertStringContainsString('Board of Directors', $html);
-        $this->assertStringContainsString('Mrs Salina Ali', $html);
-        $this->assertStringContainsString('Mr Mohd Noor Ali', $html);
-        $this->assertStringContainsString('Chairperson', $html);
-        $this->assertStringContainsString('Managing Director', $html);
-        $this->assertStringContainsString(route('company.leadership'), $html);
-
-        // The unverified quote must not leak through the strip.
-        $this->assertStringNotContainsString('Do good', $html);
-        $this->assertStringNotContainsString('more than just constructing buildings', $html);
     }
 
     public function test_quote_renders_only_the_verified_company_line(): void
@@ -253,7 +233,7 @@ class HomepagePhase3FindTrustTest extends TestCase
             'role="search"',
             'Landmarks',
             'Three reasons to choose Borak',
-            'Why Borak',
+            'A place to live',
             'Exceeding today',
         ];
 
