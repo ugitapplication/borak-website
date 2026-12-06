@@ -59,6 +59,7 @@ use App\Support\Blocks\Types\IconBlock;
 use App\Support\Blocks\Types\ImageBlock;
 use App\Support\Blocks\Types\InteriorBlock;
 use App\Support\Blocks\Types\IntroEraBlock;
+use App\Support\Blocks\Types\LandmarksBlock;
 use App\Support\Blocks\Types\LeaderMessageBlock;
 use App\Support\Blocks\Types\LeadershipGridBlock;
 use App\Support\Blocks\Types\ListBlock;
@@ -101,6 +102,7 @@ class AppServiceProvider extends ServiceProvider
             new HeroEraBlock,
             new ReasonsBlock,
             new TrustBlock,
+            new LandmarksBlock,
             new QuoteEraBlock,
             new LocationBlock,
             new MasterPlanBlock,

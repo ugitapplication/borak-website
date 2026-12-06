@@ -107,6 +107,13 @@ use Illuminate\Support\Collection;
  * sees where the projects stand, then is asked to book a call.
  * Only `project_map` returns; the ERA horizontal-scroll `location`
  * type stays retired.
+ *
+ * Landmarks (2026-12-06, HASAN): a full-bleed showcase of Borak's
+ * renowned landmarks — the Westin Dhaka and the Unique Trade Centre
+ * — as a click-driven slider directly after Trust and before
+ * Architecture. Landmarks are for SHOWING, not selling, so they sit
+ * outside the for-sale project listing: Trust proves credibility,
+ * Landmarks show the proof, Architecture continues the design story.
  */
 final class HomepageSections
 {
@@ -136,6 +143,7 @@ final class HomepageSections
         ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
         ['key' => 'reasons', 'type' => 'reasons', 'label' => 'Three reasons'],
         ['key' => 'trust', 'type' => 'trust', 'label' => 'Trust & leadership'],
+        ['key' => 'landmarks', 'type' => 'landmarks', 'label' => 'Landmarks'],
         ['key' => 'masterplan', 'type' => 'masterplan', 'label' => 'Master Plan'],
         ['key' => 'amenities', 'type' => 'amenities', 'label' => 'Amenities'],
         ['key' => 'interior', 'type' => 'interior', 'label' => 'Interior'],

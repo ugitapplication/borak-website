@@ -3587,3 +3587,131 @@ body[data-book-call-open='true'] {
 .project-map__canvas .leaflet-tile-pane {
     filter: grayscale(0.55) sepia(0.06) saturate(0.85);
 }
+
+/* Landmarks — full-bleed showcase (ERA design, 2026-12-06). One
+ * landmark per slide: meta row, HUGE Gloock category title whose
+ * lower part overlaps the photograph (negative margin + z-index,
+ * never an arch), full-width photograph, prev/counter/next pager
+ * below the photo. The pager sits on pb-40 md:pb-48 because the
+ * next section (Architecture) carries data-arch. Slides fade in on
+ * activation; under reduced motion the switch is instant. */
+.landmarks-era__title {
+    position: relative;
+    z-index: 2;
+    margin-bottom: -0.32em;
+}
+
+.landmarks-era__slide {
+    display: none;
+}
+
+.landmarks-era__slide.is-active {
+    display: block;
+    animation: landmarks-fade 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes landmarks-fade {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.landmarks-era__button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(23, 35, 59, 0.5);
+    overflow: hidden;
+    color: var(--color-era-navy);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.landmarks-era__button-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landmarks-era__button:hover .landmarks-era__button-fill,
+.landmarks-era__button:focus-visible .landmarks-era__button-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.landmarks-era__button-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landmarks-era__button-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landmarks-era__button:hover .landmarks-era__button-label,
+.landmarks-era__button:focus-visible .landmarks-era__button-label {
+    color: var(--color-era-cream);
+}
+
+.landmarks-era__button:hover .landmarks-era__button-label > span,
+.landmarks-era__button:focus-visible .landmarks-era__button-label > span {
+    transform: translateY(-100%);
+}
+
+.landmarks-era__progress-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background: var(--color-brand-500);
+    transition: width 0.6s var(--ease-era);
+}
+
+.landmarks-era__arrow {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-brand-500);
+    background: transparent;
+    color: var(--color-brand-500);
+    cursor: pointer;
+    padding: 0;
+    display: grid;
+    place-items: center;
+}
+
+.landmarks-era__arrow:hover {
+    background: var(--color-brand-500);
+    color: var(--color-era-cream);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landmarks-era__slide.is-active {
+        animation: none;
+    }
+}
