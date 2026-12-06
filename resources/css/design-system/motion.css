@@ -1107,9 +1107,13 @@ html.js [data-reveal].is-visible .timeline-dot {
  * Amenities) flatten over the first 30% of their pin — the clone's
  * Benefits curve, so the dome lingers while the section is stuck;
  * plain sections flatten as their top travels into view. Depth is
- * 12.5rem on desktop, 7.5rem on mobile — capped by content
- * clearance (the Doors kicker at 144px top padding is the tightest
- * boundary; deeper would bury edge content in the cutaway).
+ * 7.5rem on desktop and mobile — it must NOT exceed the -7.5rem
+ * overlap: a deeper radius leaves the page background showing
+ * through the dome's corners as a white triangle (the dome's edge
+ * starts below the previous section's bottom edge). Capped by
+ * content clearance (the Doors kicker at 144px top padding is the
+ * tightest boundary; deeper would bury edge content in the
+ * cutaway).
  *
  * Stacking: z-index 20, NOT 2. The search strip above the intro is
  * `relative z-10` with a white surface (.hero-era-arch), and the
@@ -1124,8 +1128,8 @@ html.js [data-reveal].is-visible .timeline-dot {
     position: relative;
     z-index: 20;
     margin-top: -7.5rem;
-    border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 12.5rem);
-    border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 12.5rem);
+    border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
+    border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
 }
 
 @media (max-width: 768px) {
