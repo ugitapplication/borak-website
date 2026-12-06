@@ -274,7 +274,7 @@ class HomepagePhase4DreamTest extends TestCase
         $this->assertLessThan($positions['data-interior'], $positions['data-amenities']);
         $this->assertLessThan($positions['data-architecture'], $positions['data-interior']);
 
-        $doorsPosition = strpos($html, 'data-doors');
+        $doorsPosition = strpos($html, 'id="doors"');
         $this->assertNotFalse($doorsPosition, 'Missing doors section');
         $this->assertLessThan($doorsPosition, $positions['data-architecture']);
     }

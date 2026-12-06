@@ -213,22 +213,21 @@ class HomepagePhase5CloseTest extends TestCase
         $this->assertStringNotContainsString('data-location', $content);
     }
 
-    public function test_doors_section_keeps_its_three_links(): void
+    public function test_doors_section_keeps_its_two_links(): void
     {
         $this->createHomepageWithPhase5();
 
         $response = $this->get('/')->assertOk();
 
-        $response->assertSee('Three doors');
-        $response->assertSee('01 — Landowners');
-        $response->assertSee('I own land.');
-        $response->assertSee(route('contact', ['purpose' => 'landowner']), false);
-        $response->assertSee('02 — Buyers');
-        $response->assertSee('I need an address.');
-        $response->assertSee(route('projects.index'), false);
-        $response->assertSee('03 — Careers');
-        $response->assertSee('I want to build.');
-        $response->assertSee(route('contact'), false);
+        $response->assertSee('Partners & Buyers');
+        $response->assertSee('For Buyers');
+        $response->assertSee('Find your next address');
+        $response->assertSee(route('buyers.index', [], false), false);
+        $response->assertSee('For Land Owners');
+        $response->assertSee('Partner with Borak');
+        $response->assertSee(route('landowners.index', [], false), false);
+        $response->assertDontSee('Careers');
+        $response->assertDontSee('I want to build.');
     }
 
     public function test_investor_notice_renders_as_a_slim_strip_with_its_cms_content(): void
