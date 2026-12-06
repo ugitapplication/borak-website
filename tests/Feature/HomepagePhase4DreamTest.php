@@ -21,9 +21,12 @@ use Tests\TestCase;
  * Location block's rendering is proven on a generic blocks page,
  * not on the homepage). Content rules pinned here: the Location
  * path lists NO drive times or distances; the Amenities and
- * Interior copy is the reference template's placeholder wording; the
- * Architecture attribution is template wording, not a verified Borak
- * claim.
+ * Interior copy is the reference template's placeholder wording;
+ * the Architecture eyebrow and quote are CMS-driven fields falling
+ * back to placeholder ERA copy, and its attribution defaults to
+ * EMPTY — the old template line ("Panel of World-Renowned &
+ * National Architects") is unverified and never renders by
+ * default.
  */
 class HomepagePhase4DreamTest extends TestCase
 {
@@ -175,11 +178,65 @@ class HomepagePhase4DreamTest extends TestCase
 
         $this->assertStringContainsString('data-architecture', $html);
         $this->assertStringContainsString('ARCHITECTURE', $html);
+        // Empty fields fall back to the placeholder ERA defaults.
         $this->assertStringContainsString('Contemporary lines, enduring materials', $html);
         $this->assertStringContainsString('balances clean contemporary lines', $html);
-        $this->assertStringContainsString('Panel of World-Renowned', $html);
         $this->assertStringContainsString('images/architecture-biz-centre.jpg', $html);
         $this->assertStringContainsString('href="'.route('contact').'"', $html);
+
+        // The attribution defaults to EMPTY: no attribution element
+        // at all, and specifically never the unverified template line.
+        $this->assertStringNotContainsString('data-architecture-attribution', $html);
+        $this->assertStringNotContainsString('Panel of World-Renowned', $html);
+        $this->assertStringNotContainsString('National Architects', $html);
+    }
+
+    public function test_architecture_renders_cms_copy_from_config(): void
+    {
+        $page = $this->makeArchitecturePage([
+            'eyebrow' => 'Built to outlast trends',
+            'quote' => 'We design homes that age with grace.',
+            'attribution' => "Borak Design Studio\nDhaka, Bangladesh",
+            'note' => null,
+        ]);
+
+        $html = $this->get(route('pages.show', $page->slug))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-architecture', $html);
+        $this->assertStringContainsString('Built to outlast trends', $html);
+        $this->assertStringContainsString('We design homes that age with grace.', $html);
+        // One attribution line per row, each its own small caps line.
+        $this->assertStringContainsString('data-architecture-attribution', $html);
+        $this->assertStringContainsString('Borak Design Studio', $html);
+        $this->assertStringContainsString('Dhaka, Bangladesh', $html);
+
+        // The CMS copy replaces the placeholder defaults.
+        $this->assertStringNotContainsString('Contemporary lines, enduring materials', $html);
+        $this->assertStringNotContainsString('balances clean contemporary lines', $html);
+        // And the unverified template attribution never renders.
+        $this->assertStringNotContainsString('Panel of World-Renowned', $html);
+    }
+
+    public function test_architecture_renders_no_attribution_when_empty(): void
+    {
+        $page = $this->makeArchitecturePage([
+            'eyebrow' => null,
+            'quote' => null,
+            'attribution' => null,
+            'note' => null,
+        ]);
+
+        $html = $this->get(route('pages.show', $page->slug))->assertOk()->getContent();
+
+        // Empty eyebrow/quote fall back to the placeholder defaults.
+        $this->assertStringContainsString('Contemporary lines, enduring materials', $html);
+        $this->assertStringContainsString('balances clean contemporary lines', $html);
+
+        // Empty attribution renders NO attribution element at all —
+        // and specifically never the unverified template line.
+        $this->assertStringNotContainsString('data-architecture-attribution', $html);
+        $this->assertStringNotContainsString('Panel of World-Renowned', $html);
+        $this->assertStringNotContainsString('National Architects', $html);
     }
 
     public function test_dream_sections_follow_trust_and_precede_the_doors(): void
@@ -240,6 +297,32 @@ class HomepagePhase4DreamTest extends TestCase
             'schema_version' => 1,
             'config' => ['note' => null],
             'label' => 'Location',
+            'is_enabled' => true,
+        ]);
+
+        return $page->refresh();
+    }
+
+    /**
+     * A generic published blocks page carrying only an architecture
+     * block with the given config — the block's own rendering is
+     * proven here without the whole homepage setup.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    private function makeArchitecturePage(array $config): Page
+    {
+        $page = Page::factory()->published()->create([
+            'content_type' => Page::CONTENT_TYPE_BLOCKS,
+            'content' => null,
+        ]);
+
+        $page->blocks()->create([
+            'block_type' => 'architecture',
+            'sort_order' => 0,
+            'schema_version' => 1,
+            'config' => $config,
+            'label' => 'Architecture',
             'is_enabled' => true,
         ]);
 

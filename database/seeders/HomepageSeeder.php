@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\PageStatus;
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Support\Blocks\Types\ArchitectureBlock;
 use Illuminate\Database\Seeder;
 
 /**
@@ -141,6 +142,9 @@ class HomepageSeeder extends Seeder
                 'block_type' => 'architecture',
                 'label' => 'Architecture',
                 'config' => [
+                    'eyebrow' => ArchitectureBlock::defaultEyebrow(),
+                    'quote' => ArchitectureBlock::defaultQuote(),
+                    'attribution' => null,
                     'note' => null,
                 ],
             ],
