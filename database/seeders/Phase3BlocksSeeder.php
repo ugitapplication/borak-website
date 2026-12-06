@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Support\Blocks\Types\ReasonsBlock;
 use Illuminate\Database\Seeder;
 
 /**
@@ -44,7 +45,8 @@ class Phase3BlocksSeeder extends Seeder
                 'block_type' => 'reasons',
                 'label' => 'Three reasons',
                 'config' => [
-                    'note' => null,
+                    'eyebrow' => 'Three reasons to choose Borak',
+                    'reasons' => ReasonsBlock::defaultReasons(),
                 ],
             ],
             [
@@ -106,6 +108,26 @@ class Phase3BlocksSeeder extends Seeder
             }
 
             $existing->update(['config' => $config]);
+        }
+
+        // CMS-driven Reasons (2026-12-06): rows seeded before the
+        // repeater carry only ['note' => null]. Give them the three
+        // placeholder reasons; a block the admin already configured
+        // (it has a 'reasons' key) is left alone. This also drops the
+        // legacy 'note' key from the stored config.
+        $reasonsBlock = $page->blocks()->where('block_type', 'reasons')->first();
+
+        if ($reasonsBlock !== null) {
+            $reasonsConfig = $reasonsBlock->config ?? [];
+
+            if (! isset($reasonsConfig['reasons']) || ! is_array($reasonsConfig['reasons']) || $reasonsConfig['reasons'] === []) {
+                $reasonsBlock->update([
+                    'config' => [
+                        'eyebrow' => 'Three reasons to choose Borak',
+                        'reasons' => ReasonsBlock::defaultReasons(),
+                    ],
+                ]);
+            }
         }
     }
 }
