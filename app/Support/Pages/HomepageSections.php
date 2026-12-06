@@ -99,6 +99,14 @@ use Illuminate\Support\Collection;
  * the registry and join RETIRED_TYPES, so neither renders on the
  * homepage; the block types, blades and database rows stay untouched
  * and usable on other pages.
+ *
+ * Project map return (2026-12-06, HASAN): the Google Maps section
+ * comes back — every published project pinned on one map — but NOT
+ * as the Location section. It is its own closing section, "All
+ * project locations", directly before the Final CTA: the visitor
+ * sees where the projects stand, then is asked to book a call.
+ * Only `project_map` returns; the ERA horizontal-scroll `location`
+ * type stays retired.
  */
 final class HomepageSections
 {
@@ -116,7 +124,6 @@ final class HomepageSections
         'feature_list',
         'quote-era',
         'location',
-        'project_map',
     ];
 
     /**
@@ -135,6 +142,7 @@ final class HomepageSections
         ['key' => 'architecture', 'type' => 'architecture', 'label' => 'Architecture'],
         ['key' => 'doors', 'type' => 'doors', 'label' => 'Three doors'],
         ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
+        ['key' => 'project_map', 'type' => 'project_map', 'label' => 'All project locations'],
         ['key' => 'cta', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Final CTA'],
     ];
 

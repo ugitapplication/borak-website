@@ -164,6 +164,11 @@ class HomepageEraFoundationTest extends TestCase
         // Location retirement (2026-12-06, HASAN): the Location
         // section leaves the homepage for now — its information is
         // already covered by Featured and the /projects area filter.
+        // Project map return (2026-12-06, HASAN): the Google Maps
+        // section comes back as its own closing section, directly
+        // before the Final CTA — every published project pinned on
+        // one map. Only `project_map` returns; the ERA `location`
+        // section stays retired.
         $this->assertSame([
             'hero',
             'search',
@@ -177,6 +182,7 @@ class HomepageEraFoundationTest extends TestCase
             'architecture',
             'doors',
             'notice',
+            'project_map',
             'cta',
         ], $keys);
     }

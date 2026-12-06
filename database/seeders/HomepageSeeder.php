@@ -161,13 +161,30 @@ class HomepageSeeder extends Seeder
             // block stays available in the CMS (e.g. on the investors
             // pages, or as a temporary homepage notice for real news).
             //
+            // Project map return (2026-12-06, HASAN): the Google Maps
+            // section closes the homepage directly before the Final
+            // CTA — every published project with coordinates, pinned
+            // on one map. The heading is the one the section already
+            // carried on the live site; an editor can change it in
+            // admin. The ERA horizontal-scroll `location` section is
+            // NOT seeded here — it stays retired.
+            [
+                'block_type' => 'project_map',
+                'label' => 'All project locations',
+                'config' => [
+                    'eyebrow' => 'Locations',
+                    'heading' => 'Find our projects',
+                    'intro' => null,
+                ],
+            ],
             // ERA port, Phase 5: the homepage closes with the Final CTA
             // (Book a call opens the call-request modal); the enquiry
             // form lives on the contact page. The interim sections —
-            // what we do, history, leadership, project map — are retired
-            // from the homepage registry and are not seeded here either;
-            // their content lives on /about and inside the Location
-            // section (the map) instead.
+            // what we do, history, leadership — are retired from the
+            // homepage registry and are not seeded here either; their
+            // content lives on /about instead. The project map is the
+            // one exception: it returns as its own closing section
+            // directly before the CTA (2026-12-06, HASAN).
             [
                 'block_type' => 'cta',
                 'label' => 'Final call to action',
