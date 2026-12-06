@@ -99,7 +99,13 @@
                     @endif
                 </div>
                 <div class="architecture-era__btn">
-                    <a href="{{ route('contact') }}" class="architecture-era__book" data-book-call-open data-reveal>Book a call now</a>
+                    <a href="{{ route('contact') }}" class="architecture-era__book" data-book-call-open data-reveal>
+                        <span class="architecture-era__book-fill" aria-hidden="true"></span>
+                        <span class="architecture-era__book-label">
+                            <span>Book a call now</span>
+                            <span aria-hidden="true">Book a call now</span>
+                        </span>
+                    </a>
                 </div>
             </div>
         </div>

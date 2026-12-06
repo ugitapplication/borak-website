@@ -1219,16 +1219,16 @@ html.js [data-reveal].is-visible .timeline-dot {
     height: 48px;
     padding: 0 32px;
     border-radius: 999px;
-    border: 1px solid var(--color-ink);
+    border: 1px solid var(--color-brand-500);
     overflow: hidden;
-    color: var(--color-ink);
+    color: var(--color-brand-500);
     text-decoration: none;
 }
 
 .page--home .featured-era__view-all-fill {
     position: absolute;
     inset: -1px;
-    background: var(--color-ink);
+    background: var(--color-brand-500);
     border-radius: 50% 50% 0 0 / 40% 40% 0 0;
     transform: translate3d(0, 101%, 0);
     transition:
@@ -2547,8 +2547,7 @@ html.js [data-reveal].is-visible .timeline-dot {
     }
 }
 
-.amenities-era__book,
-.architecture-era__book {
+.amenities-era__book {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -2568,11 +2567,78 @@ html.js [data-reveal].is-visible .timeline-dot {
         border-color 0.3s var(--ease-era);
 }
 
-.amenities-era__book:hover,
-.architecture-era__book:hover {
+.amenities-era__book:hover {
     background: #fff;
     border-color: #fff;
     color: var(--color-era-navy);
+}
+
+/*
+ * Architecture book button (2026-12-06): the same fill-rise + rolling-label
+ * hover as the Featured "View all projects" pill — the white fill rises
+ * from below over 0.7s and the label rolls up, flipping to navy. The fill
+ * is white (not ink) because this pill sits on the dark-navy Architecture
+ * section. Amenities keeps its own hover above; do not re-share the rule.
+ */
+.architecture-era__book {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    overflow: hidden;
+    color: #fff;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.architecture-era__book-fill {
+    position: absolute;
+    inset: -1px;
+    background: #fff;
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.architecture-era__book:hover .architecture-era__book-fill,
+.architecture-era__book:focus-visible .architecture-era__book-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.architecture-era__book-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.architecture-era__book-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.architecture-era__book:hover .architecture-era__book-label,
+.architecture-era__book:focus-visible .architecture-era__book-label {
+    color: var(--color-era-navy);
+}
+
+.architecture-era__book:hover .architecture-era__book-label > span,
+.architecture-era__book:focus-visible .architecture-era__book-label > span {
+    transform: translateY(-100%);
 }
 
 /* ---------- Interior: parallax pair + drag gallery ---------- */
