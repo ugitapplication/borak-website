@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Support\Blocks\Types\LandmarksBlock;
 use App\Support\Blocks\Types\ReasonsBlock;
 use App\Support\Blocks\Types\TrustBlock;
 use Illuminate\Database\Seeder;
@@ -60,6 +61,17 @@ class Phase3BlocksSeeder extends Seeder
                     'leader_quote' => TrustBlock::defaultLeaderQuote(),
                     'leader_description' => TrustBlock::defaultLeaderDescription(),
                     'leader_message' => null,
+                ],
+            ],
+            // Landmarks (2026-12-06, HASAN): the Westin Dhaka and the
+            // Unique Trade Centre as a full-bleed showcase directly
+            // after Trust. Landmarks are for showing, not selling, so
+            // neither carries a button by default.
+            [
+                'block_type' => 'landmarks',
+                'label' => 'Landmarks',
+                'config' => [
+                    'landmarks' => LandmarksBlock::defaultLandmarks(),
                 ],
             ],
             // Project map return (2026-12-06, HASAN): the Google Maps

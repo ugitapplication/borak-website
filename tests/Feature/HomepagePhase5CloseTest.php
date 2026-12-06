@@ -51,6 +51,9 @@ class HomepagePhase5CloseTest extends TestCase
         // the Google Maps section comes back as its own closing
         // section directly before the Final CTA, so 'project_map'
         // leaves RETIRED_TYPES and joins the registry instead.
+        // Landmarks (2026-12-06, HASAN): the Westin Dhaka and the
+        // Unique Trade Centre as a full-bleed showcase directly
+        // after Trust, before Architecture.
         $this->assertSame([
             'hero',
             'search',
@@ -58,6 +61,7 @@ class HomepagePhase5CloseTest extends TestCase
             'featured',
             'reasons',
             'trust',
+            'landmarks',
             'masterplan',
             'amenities',
             'interior',
