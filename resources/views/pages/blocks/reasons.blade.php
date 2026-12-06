@@ -5,8 +5,9 @@
     section. CMS-driven: the reasons come from the block config
     (a repeater in admin), so the editor can add, remove and
     reorder them — the section works with 2, 3, 4 or any number up
-    to 6. The pin height, the progress pager and the rotating badge
-    all derive from the actual count, never a hard-coded 3.
+    to 6. The pin height, the progress pager and the eyebrow
+    all derive from the actual count, never a hard-coded 3. The
+    background is the intro section's sky (bg-era-sky), not cream.
 
     The wording ships as the Arena template's BENEFITS copy, adapted
     to Borak/Dhaka — a PLACEHOLDER until HASAN approves Borak's own
@@ -26,7 +27,7 @@
     1.25s, staggered 90ms), the image settles from scale 1.14 over
     1.8s, the description and caption rise + fade with a 0.25s
     delay, and the pager is a progress line with prev/next arrows
-    plus a slowly rotating circular badge. The dome stays capped at
+    (no rotating badge — removed 2026-12-06, HASAN's call). The dome stays capped at
     200px (800px would cover the Doors kicker below). The slide is
     a STACKED, CENTRED single column — huge title on top, then a
     wide landscape photo, then the description below it (the ERA
@@ -66,8 +67,6 @@
 
     $numberWords = [1 => 'ONE', 2 => 'TWO', 3 => 'THREE', 4 => 'FOUR', 5 => 'FIVE', 6 => 'SIX'];
     $numberWord = $numberWords[$count] ?? (string) $count;
-    $badgeNoun = $count === 1 ? 'REASON' : 'REASONS';
-    $badgeText = $numberWord.' '.$badgeNoun.' TO CHOOSE BORAK • '.$numberWord.' '.$badgeNoun.' TO CHOOSE BORAK • ';
 
     $eyebrow = trim((string) ($config['eyebrow'] ?? ''));
 
@@ -109,12 +108,12 @@
     }
 @endphp
 
-<section id="reasons-{{ $block->uuid }}" class="reasons-era bg-era-cream text-ink" style="--reasons-n: {{ $count }}" data-reasons data-arch data-pinned-progress data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
+<section id="reasons-{{ $block->uuid }}" class="reasons-era bg-era-sky text-ink" style="--reasons-n: {{ $count }}" data-reasons data-arch data-pinned-progress data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
     <div class="reasons-era__sticky">
-        <div class="site-container flex h-full flex-col justify-center pt-16 pb-40 md:pt-24 md:pb-40">
+        <div class="site-container flex h-full flex-col justify-center pt-16 pb-40 md:pt-16 md:pb-40">
             <p class="u-eyebrow text-center" data-reveal>{{ $eyebrow }}</p>
 
-            <div class="reasons-era__stage relative mt-8 grow">
+            <div class="reasons-era__stage relative mt-6 grow">
                 @foreach ($reasons as $index => $reason)
                     <article
                         class="reasons-era__slide{{ $index === 0 ? ' is-active' : '' }}"
@@ -130,7 +129,7 @@
                                     <span class="block">@foreach (explode(' ', $line) as $wordIndex => $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ ($lineIndex * 90) + ($wordIndex * 90) }}ms">{{ $word }}</span></span>{{ $loop->last ? '' : ' ' }}@endforeach</span>
                                 @endforeach
                             </h2>
-                            <div class="reasons-era__media mt-6 aspect-[16/9] min-h-0 w-full max-w-5xl overflow-hidden bg-surface-subtle lg:mt-8 lg:max-h-[38vh] lg:flex-1 lg:aspect-auto">
+                            <div class="reasons-era__media mt-6 aspect-[16/9] min-h-0 w-full max-w-5xl overflow-hidden bg-surface-subtle lg:mt-6 lg:max-h-[48vh] lg:flex-1 lg:aspect-auto">
                                 @if ($reason['media'] !== null)
                                     <x-ui.image :media="$reason['media']" alt="{{ $reason['fallback']['alt'] }}" loading="lazy" decoding="async" sizes="(max-width: 1024px) 100vw, 80vw" class="h-full w-full object-cover" />
                                 @else
@@ -146,7 +145,7 @@
                 @endforeach
             </div>
 
-            <div class="mt-8 flex items-center gap-4" data-reasons-nav>
+            <div class="mt-6 flex items-center gap-4" data-reasons-nav>
                 <p class="font-serif text-lg whitespace-nowrap text-ink" aria-live="polite"><span class="reasons-era__index" data-reasons-index>01</span><span class="text-muted"> / {{ str_pad((string) $count, 2, '0', STR_PAD_LEFT) }}</span></p>
                 <div class="relative h-px flex-1 bg-ink/20" aria-hidden="true">
                     <span class="reasons-era__progress-fill" data-reasons-progress></span>
@@ -173,24 +172,6 @@
             </div>
         </div>
 
-        {{-- Rotating badge: out of the pager flow (it made the pager
-            row 112px tall and stole the slide's room). Absolute at
-            the sticky stage's left edge, vertically centred, xl and
-            up only — the centred content (max-w-5xl) leaves a clear
-            margin there, so it can never cover text. --}}
-        <div class="reasons-era__badge absolute top-1/2 left-6 hidden -translate-y-1/2 xl:block" aria-hidden="true">
-            <svg width="88" height="88" viewBox="0 0 120 120" fill="none" role="presentation">
-                <defs>
-                    <path id="reasons-badge-circle-{{ $block->uuid }}" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
-                </defs>
-                <g class="reasons-era__badge-text">
-                    <text fill="var(--color-ink)" font-size="10.5" letter-spacing="1">
-                        <textPath href="#reasons-badge-circle-{{ $block->uuid }}">{{ $badgeText }}</textPath>
-                    </text>
-                </g>
-                <text x="60" y="72" text-anchor="middle" fill="var(--color-ink)" font-size="34" font-family="serif">B</text>
-            </svg>
-        </div>
     </div>
 
     <script>
