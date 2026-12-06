@@ -31,7 +31,7 @@ use Throwable;
  *
  * Like the homepage seeder, existing records are never overwritten:
  * the page is created once, its blocks only while it has none, and the
- * two leaders only while no person carries their name.
+ * two leaders only while no person carries their slug or name.
  *
  * Re-running the seeder on an already-seeded page applies the 2026-11-26
  * design upgrade in place (see syncExistingPage): empty image slots are
@@ -201,6 +201,32 @@ class AboutPageSeeder extends Seeder
      * @param  array<string, Media|null>  $media
      * @return array{chairperson: Person, md: Person}
      */
+    /**
+     * Find a leader by the slug their name generates, falling back to
+     * the exact name, and create them only when neither matches. A
+     * name-only lookup misses rows whose stored name differs slightly
+     * (e.g. "Mrs. Salina Ali" on the office database), and the insert
+     * then collides on the unique slug (MySQL 1062). Matching on the
+     * slug reuses the existing row; the earliest match wins, so a
+     * re-seed never adds another duplicate. An existing row is never
+     * rewritten — only its photo slot is filled, as before.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function findOrCreatePerson(string $slug, string $name, array $attributes): Person
+    {
+        $person = Person::query()
+            ->where('slug', $slug)
+            ->orWhere('name', $name)
+            ->orderBy('id')
+            ->first();
+
+        return $person ?? Person::query()->create(array_merge(
+            ['name' => $name, 'slug' => $slug],
+            $attributes,
+        ));
+    }
+
     private function seedPeople(array $media): array
     {
         $boardId = LeadershipGroup::board()?->getKey()
@@ -209,8 +235,9 @@ class AboutPageSeeder extends Seeder
                 ['name' => 'Board of Directors', 'sort_order' => 10, 'is_active' => true, 'is_board' => true],
             )->getKey();
 
-        $chairperson = Person::query()->firstOrCreate(
-            ['name' => 'Mrs Salina Ali'],
+        $chairperson = $this->findOrCreatePerson(
+            'mrs-salina-ali',
+            'Mrs Salina Ali',
             [
                 'position_title' => 'Chairperson',
                 'bio' => null,
@@ -228,8 +255,9 @@ TEXT,
             ],
         );
 
-        $md = Person::query()->firstOrCreate(
-            ['name' => 'Mr Mohd Noor Ali'],
+        $md = $this->findOrCreatePerson(
+            'mr-mohd-noor-ali',
+            'Mr Mohd Noor Ali',
             [
                 'position_title' => 'Managing Director',
                 'bio' => null,
