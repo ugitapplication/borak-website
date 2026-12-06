@@ -140,7 +140,7 @@ final class HomepageSections
         ['key' => 'amenities', 'type' => 'amenities', 'label' => 'Amenities'],
         ['key' => 'interior', 'type' => 'interior', 'label' => 'Interior'],
         ['key' => 'architecture', 'type' => 'architecture', 'label' => 'Architecture'],
-        ['key' => 'doors', 'type' => 'doors', 'label' => 'Three doors'],
+        ['key' => 'doors', 'type' => 'doors', 'label' => 'Partners & Buyers'],
         ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
         ['key' => 'project_map', 'type' => 'project_map', 'label' => 'All project locations'],
         ['key' => 'cta', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Final CTA'],

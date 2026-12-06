@@ -180,108 +180,102 @@ html.js [data-reveal='blur'].is-visible {
 }
 
 /*
- * Three doors (homepage): the flex-grow accordion.
+ * Partners & Buyers (homepage, ERA Connect): two photographic panels
+ * in a plain grid — Buyers left, Landowners right — on a cream
+ * section under a centred serif headline. No accordion: the reference
+ * is a calm two-column grid, and the accordion's flex-grow is
+ * mutually exclusive with it. Each card is one link; the photograph
+ * zooms slowly on hover and the pill button floods with brand blue.
  *
- * Panels grow 1 → 2.1 on hover/focus while siblings shrink to 0.82,
- * over 0.85s on the shared expo curve; the class toggle lives in
- * app.js and is skipped entirely under reduced motion. The transition
- * list repeats the shared reveal's opacity/transform entries (with the
- * same per-panel --reveal-delay stagger) because the shared
- * `html.js [data-reveal]` rule would otherwise own `transition` and
- * the grow would snap: this selector outranks it, and the flex-grow
- * entry carries a 0ms delay of its own so hovering never waits for
- * the entrance stagger. The doors rise 44px like the prototype, not
- * the shared 34px.
- *
- * flex-basis is 0 only on desktop, where the row is: that is what
- * makes the grow distribute the row's width. On mobile the row stacks
- * and each panel keeps its 50vh height (basis auto); the prototype
- * sets basis 0 unconditionally, which would collapse the mobile
- * panels to their 360px minimum instead.
- *
+ * The section keeps its arch dome (data-arch in the blade). The
+ * eyebrow and headline carry the shared reveal; the cards have none.
  * Reduced motion needs no rules here: the global block at the end of
  * this file already neutralises every transition and never hides
- * revealed content, and app.js never adds the grow classes at all.
+ * revealed content.
  */
-.doors__panel,
-html.js .doors__panel[data-reveal] {
-    transition:
-        flex-grow 0.85s var(--ease-out-expo) 0ms,
-        opacity 1.15s var(--ease-out-expo) var(--reveal-delay, 0ms),
-        transform 1.15s var(--ease-out-expo) var(--reveal-delay, 0ms);
-}
 
-@media (min-width: 1024px) {
-    .doors__panel {
-        /* Resting grow 1: the accordion's equal thirds. Without this
-           the basis-0 panels collapse to zero width (flex-grow
-           defaults to 0) — the active/dimmed rules below only
-           override the resting value. */
-        flex-grow: 1;
-        flex-basis: 0;
-    }
-}
-
-.doors__panel.door--active {
-    flex-grow: 2.1;
-}
-
-.doors__panel.door--dimmed {
-    flex-grow: 0.82;
-}
-
-html.js .doors__panel[data-reveal] {
-    transform: translateY(44px);
-}
-
-html.js .doors__panel[data-reveal].is-visible {
-    transform: none;
-}
-
-/* Photograph: slow hover zoom, arrow: small nudge. */
-.doors__img {
+/* Photograph: slow hover zoom. */
+.doors-card__img {
     transition: transform 1.8s var(--ease-out-expo);
 }
 
-.doors__link:hover .doors__img,
-.doors__link:focus-visible .doors__img {
-    transform: scale(1.06);
+.doors-card:hover .doors-card__img,
+.doors-card:focus-visible .doors-card__img {
+    transform: scale(1.05);
 }
 
-.doors__arrow {
-    transition: transform 0.5s var(--ease-out-expo);
+/* Single bottom-up brand gradient so the white text reads over any
+   photograph. Borak brand #0F298F, not the reference's ERA #0e2856.
+   No top scrim: the kicker sits inside the content block, low on the
+   card, where the gradient is darkest. */
+.doors-card__overlay {
+    background: linear-gradient(0deg, rgba(15, 41, 143, 0.88) 0%, rgba(15, 41, 143, 0.1) 70%);
 }
 
-.doors__link:hover .doors__arrow,
-.doors__link:focus-visible .doors__arrow {
-    transform: translateX(1.5px);
+/* Pill button: the site's fill-rise hover (Featured "View all" /
+   Architecture "Book a call"). Brand-blue fill rises from below over
+   0.7s with the domed radius flattening to 0; the label rolls and
+   flips to cream. The button is a span — the whole card is the link —
+   so the hover is driven by the card. */
+.doors-card__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    overflow: hidden;
+    color: #fff;
+    text-decoration: none;
 }
 
-/* Mono panel label (system ui-monospace stack — Borak has no mono
-   font) and the serif headline, both at the prototype's scale. */
-.doors__eyebrow {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.65625rem;
-    letter-spacing: 0.16em;
+.doors-card__btn-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.doors-card:hover .doors-card__btn-fill,
+.doors-card:focus-visible .doors-card__btn-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.doors-card__btn-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.048em;
     line-height: 1.4;
     text-transform: uppercase;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.doors__title {
-    font-size: clamp(2.2rem, 3.6vw, 3.9rem);
-    line-height: 0.95;
+.doors-card__btn-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/*
- * ERA restyle (Phase 5): the panels run full-bleed to the viewport
- * edges — no container, no borders — with the kicker aligned to the
- * site grid. No arch dome here, deliberately: the percentage dome
- * (.era-arch, 50% / 100%) belongs on a short element like the search
- * strip; on a 68vh section its vertical radius would clip the kicker
- * and the panels' edges, and the body's surface background behind
- * the section would make the dome invisible anyway. The arch wipe
- * already lives at the hero → search boundary.
- */
+.doors-card:hover .doors-card__btn-label,
+.doors-card:focus-visible .doors-card__btn-label {
+    color: var(--color-era-cream);
+}
+
+.doors-card:hover .doors-card__btn-label > span,
+.doors-card:focus-visible .doors-card__btn-label > span {
+    transform: translateY(-100%);
+}
 
 /*
  * Final CTA clip-path reveal (ERA, Phase 5): the closing panel

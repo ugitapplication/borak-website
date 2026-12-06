@@ -6,6 +6,7 @@ use App\Enums\PageStatus;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Support\Blocks\Types\ArchitectureBlock;
+use App\Support\Blocks\Types\DoorsBlock;
 use Illuminate\Database\Seeder;
 
 /**
@@ -150,10 +151,12 @@ class HomepageSeeder extends Seeder
             ],
             [
                 'block_type' => 'doors',
-                'label' => 'Three doors',
-                'config' => [
+                'label' => 'Partners & Buyers',
+                'config' => array_merge([
+                    'eyebrow' => DoorsBlock::defaultEyebrow(),
+                    'headline' => DoorsBlock::defaultHeadline(),
                     'note' => null,
-                ],
+                ], DoorsBlock::defaultPanels()),
             ],
             // No investor notice is seeded on the homepage: investor
             // content lives behind the Investors menu, and a standing

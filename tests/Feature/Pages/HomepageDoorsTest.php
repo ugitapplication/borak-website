@@ -6,6 +6,7 @@ use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Project;
+use App\Support\Blocks\Types\DoorsBlock;
 use App\Support\Media\MediaUrlResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\SeedsAccessControl;
@@ -29,7 +30,7 @@ class HomepageDoorsTest extends TestCase
         $this->makeHomepage([
             ['project_grid', $this->projectGridConfig()],
             ['architecture', ['note' => null]],
-            ['doors', ['note' => null]],
+            ['doors', $this->doorsConfig()],
             ['notice', [
                 'eyebrow' => 'Investor relations',
                 'body' => 'Doors placement notice marker.',
@@ -61,33 +62,67 @@ class HomepageDoorsTest extends TestCase
         $this->assertLessThan($notice, $doors);
     }
 
-    public function test_doors_section_shows_three_doors_with_their_links(): void
+    public function test_doors_section_shows_two_doors_buyers_first_with_their_links(): void
     {
         $this->makeHomepage([
-            ['doors', ['note' => null]],
+            ['doors', $this->doorsConfig()],
         ]);
 
         $response = $this->get('/')->assertOk();
 
-        $response->assertSee('Three doors');
-        $response->assertSee('01 — Landowners');
-        $response->assertSee('I own land.');
-        $response->assertSee('Partner with us');
-        $response->assertSee(route('contact', ['purpose' => 'landowner']), false);
-        $response->assertSee('02 — Buyers');
-        $response->assertSee('I need an address.');
-        $response->assertSee('Find your address');
-        $response->assertSee(route('buyers.index'), false);
-        $response->assertSee('03 — Careers');
-        $response->assertSee('I want to build.');
-        $response->assertSee('See open roles');
-        $response->assertSee(route('contact'), false);
+        $response->assertSee('Partners & Buyers');
+        $response->assertSee('Build with us,');
+        $response->assertSee('live with us');
+
+        // Buyers first, Landowners second.
+        $response->assertSee('For Buyers');
+        $response->assertSee('Find your next address');
+        $response->assertSee('Explore residences and commercial spaces crafted for comfort, light and lasting value in Dhaka\'s most established neighbourhoods.');
+        $response->assertSee('Explore Buyers');
+        $response->assertSee(route('buyers.index', [], false), false);
+        $response->assertSee('For Land Owners');
+        $response->assertSee('Partner with Borak');
+        $response->assertSee('Unlock the true potential of your land through a transparent, timely and high-value partnership with a trusted developer since 1991.');
+        $response->assertSee('Explore Land Owners');
+        $response->assertSee(route('landowners.index', [], false), false);
+
+        $content = (string) $response->getContent();
+        $this->assertLessThan(
+            strpos($content, 'For Land Owners'),
+            strpos($content, 'For Buyers')
+        );
+
+        // No Careers panel.
+        $response->assertDontSee('Careers');
+        $response->assertDontSee('I want to build.');
+        $response->assertDontSee('See open roles');
+        $response->assertDontSee('doors-careers.jpg');
     }
 
-    public function test_doors_section_has_no_bangla_text_and_no_extra_copy(): void
+    public function test_doors_section_descriptions_are_short_and_present(): void
     {
         $this->makeHomepage([
-            ['doors', ['note' => null]],
+            ['doors', $this->doorsConfig()],
+        ]);
+
+        $content = (string) $this->get('/')->assertOk()->getContent();
+        $doors = $this->doorsSection($content);
+
+        // Descriptions are present (the Dec 3 no-description rule was
+        // superseded by the ERA reference, 2026-12-06) and short —
+        // each default is well under the 200-character CMS cap.
+        $this->assertStringContainsString('Explore residences and commercial spaces', $doors);
+        $this->assertStringContainsString('Unlock the true potential of your land', $doors);
+
+        $config = $this->doorsConfig();
+        $this->assertLessThanOrEqual(200, mb_strlen($config['buyers']['description']));
+        $this->assertLessThanOrEqual(200, mb_strlen($config['landowners']['description']));
+    }
+
+    public function test_doors_section_has_no_bangla_text_and_no_old_copy(): void
+    {
+        $this->makeHomepage([
+            ['doors', $this->doorsConfig()],
         ]);
 
         $content = (string) $this->get('/')->assertOk()->getContent();
@@ -100,24 +135,31 @@ class HomepageDoorsTest extends TestCase
         $this->assertStringNotContainsString('কর্মজীবন', $doors);
         $this->assertStringNotContainsString('তিনটি পথ', $doors);
 
-        // No intro paragraph and no per-panel descriptions: the section
-        // is label + headline + call to action only.
-        $this->assertStringNotContainsString('Everything we do begins', $doors);
-        $this->assertStringNotContainsString('Turn a family plot', $doors);
-        $this->assertStringNotContainsString('Ready, rising and upcoming', $doors);
-        $this->assertStringNotContainsString('Engineers, architects', $doors);
+        // The old three-door copy is gone: no numbered mono labels,
+        // no first-person headlines, no underlined text CTAs.
+        $this->assertStringNotContainsString('01 — Landowners', $doors);
+        $this->assertStringNotContainsString('02 — Buyers', $doors);
+        $this->assertStringNotContainsString('03 — Careers', $doors);
+        $this->assertStringNotContainsString('I own land.', $doors);
+        $this->assertStringNotContainsString('I need an address.', $doors);
+        $this->assertStringNotContainsString('I want to build.', $doors);
+        $this->assertStringNotContainsString('Partner with us', $doors);
+        $this->assertStringNotContainsString('Find your address', $doors);
     }
 
     public function test_doors_section_uses_bundled_fallback_photographs(): void
     {
         $this->makeHomepage([
-            ['doors', ['note' => null]],
+            ['doors', $this->doorsConfig()],
         ]);
 
         $response = $this->get('/')->assertOk();
 
         $response->assertSee('images/landowners-hero.jpg', false);
-        $response->assertSee('images/doors-careers.jpg', false);
+        // Buyers falls back to a stock interior, never the mountain
+        // placeholder (HASAN, 2026-12-06).
+        $response->assertSee('images/interior-living-1.jpg', false);
+        $response->assertDontSee('images/doors-careers.jpg', false);
     }
 
     public function test_doors_buyers_panel_uses_a_media_library_photograph_when_one_exists(): void
@@ -125,7 +167,7 @@ class HomepageDoorsTest extends TestCase
         $media = Media::factory()->public()->create(['title' => 'Doors — Buyers']);
 
         $this->makeHomepage([
-            ['doors', ['note' => null]],
+            ['doors', $this->doorsConfig()],
         ]);
 
         $response = $this->get('/')->assertOk();
@@ -145,7 +187,7 @@ class HomepageDoorsTest extends TestCase
         ]);
 
         $this->makeHomepage([
-            ['doors', ['note' => null]],
+            ['doors', $this->doorsConfig()],
         ]);
 
         $response = $this->get('/')->assertOk();
@@ -153,38 +195,109 @@ class HomepageDoorsTest extends TestCase
         $response->assertSee(app(MediaUrlResolver::class)->url($media, 'medium'), false);
     }
 
-    public function test_doors_section_renders_without_javascript(): void
+    public function test_doors_section_renders_new_defaults_for_legacy_note_only_config(): void
     {
-        // The no-JS fallback is structural: every panel is present, equal
-        // width, with its headline and call to action in the server markup.
+        // Rows seeded before the CMS rebuild only carry a note. The
+        // renderer merges DoorsBlock::defaultConfig(), so they render
+        // the new two-panel section without a seeder backfill.
         $this->makeHomepage([
             ['doors', ['note' => null]],
+        ]);
+
+        $response = $this->get('/')->assertOk();
+
+        $response->assertSee('Partners & Buyers');
+        $response->assertSee('Find your next address');
+        $response->assertSee('Partner with Borak');
+        $response->assertDontSee('Careers');
+    }
+
+    public function test_doors_section_renders_cms_copy_from_config(): void
+    {
+        $config = $this->doorsConfig();
+        $config['eyebrow'] = 'Custom eyebrow';
+        $config['headline'] = 'Custom headline,<br>second line';
+        $config['buyers']['headline'] = 'Custom buyers headline';
+        $config['buyers']['description'] = 'Custom buyers description.';
+        $config['buyers']['button_label'] = 'Custom buyers button';
+        $config['landowners']['headline'] = 'Custom landowners headline';
+
+        $this->makeHomepage([
+            ['doors', $config],
+        ]);
+
+        $response = $this->get('/')->assertOk();
+
+        $response->assertSee('Custom eyebrow');
+        $response->assertSee('Custom headline,');
+        $response->assertSee('second line');
+        $response->assertSee('Custom buyers headline');
+        $response->assertSee('Custom buyers description.');
+        $response->assertSee('Custom buyers button');
+        $response->assertSee('Custom landowners headline');
+        $response->assertDontSee('Find your next address');
+        $response->assertDontSee('Partner with Borak');
+    }
+
+    public function test_doors_section_pill_button_has_fill_rise_markup(): void
+    {
+        $this->makeHomepage([
+            ['doors', $this->doorsConfig()],
         ]);
 
         $content = (string) $this->get('/')->assertOk()->getContent();
         $doors = $this->doorsSection($content);
 
-        $this->assertStringContainsString('I own land.', strip_tags($doors));
-        $this->assertStringContainsString('I need an address.', strip_tags($doors));
-        $this->assertStringContainsString('I want to build.', strip_tags($doors));
+        // Each card carries the pill button: fill span + rolling label
+        // (two identical spans), driven by the card hover in CSS.
+        $this->assertSame(2, substr_count($doors, 'doors-card__btn-fill'));
+        $this->assertSame(2, substr_count($doors, 'doors-card__btn-label'));
+        $this->assertSame(2, substr_count($doors, 'doors-card__img'));
+        $this->assertSame(2, substr_count($doors, 'doors-card__overlay'));
+    }
+
+    public function test_doors_section_renders_without_javascript(): void
+    {
+        // The no-JS fallback is structural: both panels are present,
+        // equal width, with their headlines and calls to action in the
+        // server markup — and there is no accordion JS to miss.
+        $this->makeHomepage([
+            ['doors', $this->doorsConfig()],
+        ]);
+
+        $content = (string) $this->get('/')->assertOk()->getContent();
+        $doors = $this->doorsSection($content);
+
+        $this->assertStringContainsString('Find your next address', strip_tags($doors));
+        $this->assertStringContainsString('Partner with Borak', strip_tags($doors));
         $this->assertStringNotContainsString('door--active', $doors);
         $this->assertStringNotContainsString('door--dimmed', $doors);
+        $this->assertStringNotContainsString('data-doors', $doors);
     }
 
     public function test_doors_section_is_hidden_when_its_block_is_disabled(): void
     {
         $this->makeHomepage([
-            ['doors', ['note' => null], false],
+            ['doors', $this->doorsConfig(), false],
         ]);
 
         $this->get('/')->assertOk()->assertDontSee('id="doors"', false);
     }
 
+    private function doorsConfig(): array
+    {
+        return (new DoorsBlock())->defaultConfig();
+    }
+
     private function doorsSection(string $content): string
     {
-        $start = strpos($content, '<section class="doors');
+        $start = strpos($content, 'id="doors"');
 
         $this->assertNotFalse($start, 'The doors section did not render.');
+
+        $start = strrpos(substr($content, 0, $start), '<section');
+
+        $this->assertNotFalse($start, 'The doors section tag did not render.');
 
         $end = strpos($content, '</section>', $start);
 
