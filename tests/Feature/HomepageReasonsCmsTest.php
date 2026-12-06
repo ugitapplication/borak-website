@@ -57,6 +57,15 @@ class HomepageReasonsCmsTest extends TestCase
         $this->assertStringContainsString('data-reasons-progress', $html);
         $this->assertStringContainsString('data-reasons-prev', $html);
         $this->assertStringContainsString('data-reasons-next', $html);
+
+        // Stacked, centred layout (ERA reference): title on top, wide
+        // landscape photo, description below — never the 2-col grid
+        // with its portrait image that overflowed the stage and let
+        // the pager cut through the description.
+        $this->assertStringContainsString('aspect-[16/9]', $html);
+        $this->assertStringContainsString('max-w-5xl', $html);
+        $this->assertStringNotContainsString('lg:grid-cols-2', $html);
+        $this->assertStringNotContainsString('aspect-[4/5]', $html);
     }
 
     public function test_two_reasons_render_with_a_shorter_pin_and_matching_badge(): void
