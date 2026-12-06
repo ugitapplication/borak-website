@@ -3499,3 +3499,65 @@ html.js [data-reveal].is-visible .timeline-dot {
 [data-trust-toggle][aria-expanded="true"] .trust-era__icon {
     transform: rotate(45deg);
 }
+
+/*
+ * Trust leader "View full message" overlay (2026-12-06): the long
+ * leader message never renders inline — a short excerpt plus a
+ * button opens the whole message in this modal. Same pattern as the
+ * book-a-call modal below (fixed host, backdrop, cream card, focus
+ * trap + Esc + backdrop in the blade's inline script; Lenis stops
+ * while open). The host is [hidden] until JS opens it, so no-JS
+ * visitors never see a dead modal. The reduced-motion block at the
+ * end of this file already neutralises every transition.
+ */
+.trust-message[hidden] {
+    display: none;
+}
+
+.trust-message {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.trust-message__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(23 35 59 / 0.72);
+}
+
+.trust-message__panel {
+    position: relative;
+    width: min(100%, 36rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    background: var(--color-era-cream, #f3f3ec);
+    color: var(--color-ink);
+    padding: 1.75rem 1.5rem;
+    box-shadow: 0 24px 64px rgb(23 35 59 / 0.35);
+}
+
+.trust-message__close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid rgb(23 35 59 / 0.25);
+    border-radius: 9999px;
+    font-size: 1.35rem;
+    line-height: 1;
+    color: var(--color-ink);
+    background: transparent;
+    cursor: pointer;
+}
+
+.trust-message__close:hover {
+    background: rgb(23 35 59 / 0.08);
+}

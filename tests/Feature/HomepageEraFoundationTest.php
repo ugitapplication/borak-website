@@ -115,6 +115,9 @@ class HomepageEraFoundationTest extends TestCase
         // cta — the plan's 12 sections + 2 slim strips, nothing else.
         // Clean rebuild (2026-12-05): the company intro returns as a
         // fixed section directly after Search, before Featured.
+        // Quote retirement (2026-12-06): the standalone Quote section
+        // leaves the homepage, its premium design now in the Trust
+        // leader.
         $this->assertSame([
             'hero',
             'search',
@@ -122,7 +125,6 @@ class HomepageEraFoundationTest extends TestCase
             'featured',
             'reasons',
             'trust',
-            'quote',
             'location',
             'masterplan',
             'amenities',

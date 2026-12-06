@@ -79,6 +79,16 @@ use Illuminate\Support\Collection;
  * `company_intro` type stays in RETIRED_TYPES: its blade, block and
  * database row are untouched and stay usable on other pages until
  * HASAN deletes them; only the new type renders on the homepage.
+ *
+ * Quote retirement (2026-12-06, HASAN): the standalone Quote & Who
+ * We Are section leaves the homepage — it duplicated the Trust
+ * leader (same person, same words, back to back). Its premium dark
+ * navy design now lives in the Trust leader itself (the MD messaging
+ * block below the accordion), and the quote + description are
+ * CMS-driven fields on the Trust block. The `quote-era` type leaves
+ * the registry and joins RETIRED_TYPES, so a quote-era row renders
+ * nowhere on the homepage; the block type, blade and database rows
+ * stay untouched and usable on other pages.
  */
 final class HomepageSections
 {
@@ -94,6 +104,7 @@ final class HomepageSections
         'editorial',
         'timeline',
         'feature_list',
+        'quote-era',
     ];
 
     /**
@@ -106,7 +117,6 @@ final class HomepageSections
         ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
         ['key' => 'reasons', 'type' => 'reasons', 'label' => 'Three reasons'],
         ['key' => 'trust', 'type' => 'trust', 'label' => 'Trust & leadership'],
-        ['key' => 'quote', 'type' => 'quote-era', 'label' => 'Quote & Who We Are'],
         ['key' => 'location', 'type' => 'location', 'types' => ['location', 'project_map'], 'label' => 'Location'],
         ['key' => 'masterplan', 'type' => 'masterplan', 'label' => 'Master Plan'],
         ['key' => 'amenities', 'type' => 'amenities', 'label' => 'Amenities'],
