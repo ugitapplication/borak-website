@@ -27,9 +27,14 @@
     1.8s, the description and caption rise + fade with a 0.25s
     delay, and the pager is a progress line with prev/next arrows
     plus a slowly rotating circular badge. The dome stays capped at
-    200px (800px would cover the Doors kicker below). The 2-col
-    layout is kept — the template's centred column is a different
-    layout, not a motion gap. On mobile (≤1023px) and under
+    200px (800px would cover the Doors kicker below). The slide is
+    a STACKED, CENTRED single column — huge title on top, then a
+    wide landscape photo, then the description below it (the ERA
+    reference layout) — never a 2-col grid: the portrait image
+    overflowed the 100vh stage and the pager cut through the
+    description. The photo is a flexible landscape frame (flex-1,
+    capped) so the whole slide always fits the stage and the pager
+    keeps its own clear row below it. On mobile (≤1023px) and under
     prefers-reduced-motion the pin is off: all reasons stack, fully
     visible, no JS needed. Visibility never depends on JS — a slide
     without .is-active is only hidden on desktop with JS running.
@@ -106,8 +111,8 @@
 
 <section id="reasons-{{ $block->uuid }}" class="reasons-era bg-era-cream text-ink" style="--reasons-n: {{ $count }}" data-reasons data-arch data-pinned-progress data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
     <div class="reasons-era__sticky">
-        <div class="site-container flex h-full flex-col justify-center pt-16 pb-40 md:pt-24 md:pb-48">
-            <p class="u-eyebrow" data-reveal>{{ $eyebrow }}</p>
+        <div class="site-container flex h-full flex-col justify-center pt-16 pb-40 md:pt-24 md:pb-40">
+            <p class="u-eyebrow text-center" data-reveal>{{ $eyebrow }}</p>
 
             <div class="reasons-era__stage relative mt-8 grow">
                 @foreach ($reasons as $index => $reason)
@@ -116,34 +121,32 @@
                         data-reasons-slide="{{ $index }}"
                         aria-hidden="{{ $index === 0 ? 'false' : 'true' }}"
                     >
-                        <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-                            <div>
-                                @if (trim((string) ($reason['label'] ?? '')) !== '')
-                                    <p class="reasons-era__label mb-4 text-sm font-semibold tracking-[0.14em] text-brand-500 uppercase">{{ $reason['label'] }}</p>
-                                @endif
-                                <h2 class="reasons-era__title font-serif text-display font-normal text-balance text-ink">
-                                    @foreach ($reason['lines'] as $lineIndex => $line)
-                                        <span class="block">@foreach (explode(' ', $line) as $wordIndex => $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ ($lineIndex * 90) + ($wordIndex * 90) }}ms">{{ $word }}</span></span>{{ $loop->last ? '' : ' ' }}@endforeach</span>
-                                    @endforeach
-                                </h2>
-                                <p class="reasons-era__desc mt-6 max-w-xl text-lede leading-relaxed text-muted">{{ $reason['description'] }}</p>
-                                @if (trim((string) ($reason['caption'] ?? '')) !== '')
-                                    <p class="reasons-era__cap mt-6 text-sm font-semibold tracking-[0.14em] text-ink uppercase">{{ $reason['caption'] }}</p>
-                                @endif
-                            </div>
-                            <div class="reasons-era__media overflow-hidden bg-surface-subtle">
+                        <div class="flex h-full min-h-0 flex-col items-center justify-center text-center">
+                            @if (trim((string) ($reason['label'] ?? '')) !== '')
+                                <p class="reasons-era__label mb-4 text-sm font-semibold tracking-[0.14em] text-brand-500 uppercase">{{ $reason['label'] }}</p>
+                            @endif
+                            <h2 class="reasons-era__title font-serif text-display font-normal text-balance uppercase text-ink">
+                                @foreach ($reason['lines'] as $lineIndex => $line)
+                                    <span class="block">@foreach (explode(' ', $line) as $wordIndex => $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ ($lineIndex * 90) + ($wordIndex * 90) }}ms">{{ $word }}</span></span>{{ $loop->last ? '' : ' ' }}@endforeach</span>
+                                @endforeach
+                            </h2>
+                            <div class="reasons-era__media mt-6 aspect-[16/9] min-h-0 w-full max-w-5xl overflow-hidden bg-surface-subtle lg:mt-8 lg:max-h-[38vh] lg:flex-1 lg:aspect-auto">
                                 @if ($reason['media'] !== null)
-                                    <x-ui.image :media="$reason['media']" alt="{{ $reason['fallback']['alt'] }}" loading="lazy" decoding="async" sizes="(max-width: 1024px) 100vw, 50vw" class="aspect-[4/5] w-full object-cover" />
+                                    <x-ui.image :media="$reason['media']" alt="{{ $reason['fallback']['alt'] }}" loading="lazy" decoding="async" sizes="(max-width: 1024px) 100vw, 80vw" class="h-full w-full object-cover" />
                                 @else
-                                    <img src="{{ asset($reason['fallback']['path']) }}" width="{{ $reason['fallback']['width'] }}" height="{{ $reason['fallback']['height'] }}" alt="{{ $reason['fallback']['alt'] }}" loading="lazy" decoding="async" class="aspect-[4/5] w-full object-cover">
+                                    <img src="{{ asset($reason['fallback']['path']) }}" width="{{ $reason['fallback']['width'] }}" height="{{ $reason['fallback']['height'] }}" alt="{{ $reason['fallback']['alt'] }}" loading="lazy" decoding="async" class="h-full w-full object-cover">
                                 @endif
                             </div>
+                            <p class="reasons-era__desc mx-auto mt-6 max-w-2xl text-center text-lede leading-relaxed text-muted">{{ $reason['description'] }}</p>
+                            @if (trim((string) ($reason['caption'] ?? '')) !== '')
+                                <p class="reasons-era__cap mt-4 text-sm font-semibold tracking-[0.14em] text-ink uppercase">{{ $reason['caption'] }}</p>
+                            @endif
                         </div>
                     </article>
                 @endforeach
             </div>
 
-            <div class="mt-10 flex items-center gap-4" data-reasons-nav>
+            <div class="mt-8 flex items-center gap-4" data-reasons-nav>
                 <p class="font-serif text-lg whitespace-nowrap text-ink" aria-live="polite"><span class="reasons-era__index" data-reasons-index>01</span><span class="text-muted"> / {{ str_pad((string) $count, 2, '0', STR_PAD_LEFT) }}</span></p>
                 <div class="relative h-px flex-1 bg-ink/20" aria-hidden="true">
                     <span class="reasons-era__progress-fill" data-reasons-progress></span>
@@ -167,20 +170,26 @@
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     </button>
                 </div>
-                <div class="reasons-era__badge hidden lg:block" aria-hidden="true">
-                    <svg width="112" height="112" viewBox="0 0 120 120" fill="none" role="presentation">
-                        <defs>
-                            <path id="reasons-badge-circle-{{ $block->uuid }}" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
-                        </defs>
-                        <g class="reasons-era__badge-text">
-                            <text fill="var(--color-ink)" font-size="10.5" letter-spacing="1">
-                                <textPath href="#reasons-badge-circle-{{ $block->uuid }}">{{ $badgeText }}</textPath>
-                            </text>
-                        </g>
-                        <text x="60" y="72" text-anchor="middle" fill="var(--color-ink)" font-size="34" font-family="serif">B</text>
-                    </svg>
-                </div>
             </div>
+        </div>
+
+        {{-- Rotating badge: out of the pager flow (it made the pager
+            row 112px tall and stole the slide's room). Absolute at
+            the sticky stage's left edge, vertically centred, xl and
+            up only — the centred content (max-w-5xl) leaves a clear
+            margin there, so it can never cover text. --}}
+        <div class="reasons-era__badge absolute top-1/2 left-6 hidden -translate-y-1/2 xl:block" aria-hidden="true">
+            <svg width="88" height="88" viewBox="0 0 120 120" fill="none" role="presentation">
+                <defs>
+                    <path id="reasons-badge-circle-{{ $block->uuid }}" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
+                </defs>
+                <g class="reasons-era__badge-text">
+                    <text fill="var(--color-ink)" font-size="10.5" letter-spacing="1">
+                        <textPath href="#reasons-badge-circle-{{ $block->uuid }}">{{ $badgeText }}</textPath>
+                    </text>
+                </g>
+                <text x="60" y="72" text-anchor="middle" fill="var(--color-ink)" font-size="34" font-family="serif">B</text>
+            </svg>
         </div>
     </div>
 
