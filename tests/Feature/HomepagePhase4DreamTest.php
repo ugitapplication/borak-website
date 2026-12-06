@@ -13,15 +13,20 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * ERA port Phase 4 (Dream): the Location horizontal scroll, the
- * Master Plan draggable aerial, the Amenities pinned tabs, the
- * Interior drag gallery and the Architecture pinned big type — in
- * the plan's user-first order, directly after Trust (the standalone
- * Quote section retired 2026-12-06). Content rules pinned here: the
- * Location path lists NO drive times or distances; the Amenities and
- * Interior copy is the reference template's placeholder wording; the
- * Architecture attribution is template wording, not a verified Borak
- * claim.
+ * ERA port Phase 4 (Dream): the Master Plan draggable aerial, the
+ * Amenities pinned tabs, the Interior drag gallery and the
+ * Architecture pinned big type — in the plan's user-first order,
+ * directly after Trust (the standalone Quote section retired
+ * 2026-12-06, and the Location section retired the same day, so the
+ * Location block's rendering is proven on a generic blocks page,
+ * not on the homepage). Content rules pinned here: the Location
+ * path lists NO drive times or distances; the Amenities and
+ * Interior copy is the reference template's placeholder wording;
+ * the Architecture eyebrow and quote are CMS-driven fields falling
+ * back to placeholder ERA copy, and its attribution defaults to
+ * EMPTY — the old template line ("Panel of World-Renowned &
+ * National Architects") is unverified and never renders by
+ * default.
  */
 class HomepagePhase4DreamTest extends TestCase
 {
@@ -36,9 +41,12 @@ class HomepagePhase4DreamTest extends TestCase
 
     public function test_location_renders_places_and_path_with_no_times_or_distances(): void
     {
-        $this->createHomepageWithPhase4();
+        // The Location section retired from the homepage 2026-12-06 —
+        // the block still renders on any other blocks page, so the
+        // block's own rendering is proven here, not on '/'.
+        $page = $this->makeLocationPage();
 
-        $html = $this->get('/')->assertOk()->getContent();
+        $html = $this->get(route('pages.show', $page->slug))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-location', $html);
         $this->assertStringContainsString('The concept', $html);
@@ -64,9 +72,9 @@ class HomepagePhase4DreamTest extends TestCase
 
     public function test_location_hides_the_projects_panel_without_located_projects(): void
     {
-        $this->createHomepageWithPhase4();
+        $page = $this->makeLocationPage();
 
-        $html = $this->get('/')->assertOk()->getContent();
+        $html = $this->get(route('pages.show', $page->slug))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-location-panel="projects"', $html);
     }
@@ -82,9 +90,9 @@ class HomepagePhase4DreamTest extends TestCase
             'longitude' => 90.4036,
         ]);
 
-        $this->createHomepageWithPhase4();
+        $page = $this->makeLocationPage();
 
-        $html = $this->get('/')->assertOk()->getContent();
+        $html = $this->get(route('pages.show', $page->slug))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-location-panel="projects"', $html);
         $this->assertStringContainsString('Borak Test Heights', $html);
@@ -170,11 +178,65 @@ class HomepagePhase4DreamTest extends TestCase
 
         $this->assertStringContainsString('data-architecture', $html);
         $this->assertStringContainsString('ARCHITECTURE', $html);
+        // Empty fields fall back to the placeholder ERA defaults.
         $this->assertStringContainsString('Contemporary lines, enduring materials', $html);
         $this->assertStringContainsString('balances clean contemporary lines', $html);
-        $this->assertStringContainsString('Panel of World-Renowned', $html);
         $this->assertStringContainsString('images/architecture-biz-centre.jpg', $html);
         $this->assertStringContainsString('href="'.route('contact').'"', $html);
+
+        // The attribution defaults to EMPTY: no attribution element
+        // at all, and specifically never the unverified template line.
+        $this->assertStringNotContainsString('data-architecture-attribution', $html);
+        $this->assertStringNotContainsString('Panel of World-Renowned', $html);
+        $this->assertStringNotContainsString('National Architects', $html);
+    }
+
+    public function test_architecture_renders_cms_copy_from_config(): void
+    {
+        $page = $this->makeArchitecturePage([
+            'eyebrow' => 'Built to outlast trends',
+            'quote' => 'We design homes that age with grace.',
+            'attribution' => "Borak Design Studio\nDhaka, Bangladesh",
+            'note' => null,
+        ]);
+
+        $html = $this->get(route('pages.show', $page->slug))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-architecture', $html);
+        $this->assertStringContainsString('Built to outlast trends', $html);
+        $this->assertStringContainsString('We design homes that age with grace.', $html);
+        // One attribution line per row, each its own small caps line.
+        $this->assertStringContainsString('data-architecture-attribution', $html);
+        $this->assertStringContainsString('Borak Design Studio', $html);
+        $this->assertStringContainsString('Dhaka, Bangladesh', $html);
+
+        // The CMS copy replaces the placeholder defaults.
+        $this->assertStringNotContainsString('Contemporary lines, enduring materials', $html);
+        $this->assertStringNotContainsString('balances clean contemporary lines', $html);
+        // And the unverified template attribution never renders.
+        $this->assertStringNotContainsString('Panel of World-Renowned', $html);
+    }
+
+    public function test_architecture_renders_no_attribution_when_empty(): void
+    {
+        $page = $this->makeArchitecturePage([
+            'eyebrow' => null,
+            'quote' => null,
+            'attribution' => null,
+            'note' => null,
+        ]);
+
+        $html = $this->get(route('pages.show', $page->slug))->assertOk()->getContent();
+
+        // Empty eyebrow/quote fall back to the placeholder defaults.
+        $this->assertStringContainsString('Contemporary lines, enduring materials', $html);
+        $this->assertStringContainsString('balances clean contemporary lines', $html);
+
+        // Empty attribution renders NO attribution element at all —
+        // and specifically never the unverified template line.
+        $this->assertStringNotContainsString('data-architecture-attribution', $html);
+        $this->assertStringNotContainsString('Panel of World-Renowned', $html);
+        $this->assertStringNotContainsString('National Architects', $html);
     }
 
     public function test_dream_sections_follow_trust_and_precede_the_doors(): void
@@ -194,17 +256,20 @@ class HomepagePhase4DreamTest extends TestCase
 
         // The standalone Quote section retired 2026-12-06 — a
         // quote-era block row in the setup must never render, and the
-        // Dream sections now follow Trust directly.
+        // Dream sections now follow Trust directly. The Location
+        // section retired the same day (2026-12-06, HASAN) — a
+        // location block row in the setup must never render either,
+        // and Master Plan now follows Trust directly.
         $this->assertStringNotContainsString('data-quote-era', $html);
+        $this->assertStringNotContainsString('data-location', $html);
 
         $positions = [];
-        foreach (['data-trust', 'data-location', 'data-masterplan', 'data-amenities', 'data-interior', 'data-architecture'] as $marker) {
+        foreach (['data-trust', 'data-masterplan', 'data-amenities', 'data-interior', 'data-architecture'] as $marker) {
             $positions[$marker] = strpos($html, $marker);
             $this->assertNotFalse($positions[$marker], "Missing section: {$marker}");
         }
 
-        $this->assertLessThan($positions['data-location'], $positions['data-trust']);
-        $this->assertLessThan($positions['data-masterplan'], $positions['data-location']);
+        $this->assertLessThan($positions['data-masterplan'], $positions['data-trust']);
         $this->assertLessThan($positions['data-amenities'], $positions['data-masterplan']);
         $this->assertLessThan($positions['data-interior'], $positions['data-amenities']);
         $this->assertLessThan($positions['data-architecture'], $positions['data-interior']);
@@ -212,6 +277,56 @@ class HomepagePhase4DreamTest extends TestCase
         $doorsPosition = strpos($html, 'data-doors');
         $this->assertNotFalse($doorsPosition, 'Missing doors section');
         $this->assertLessThan($doorsPosition, $positions['data-architecture']);
+    }
+
+    /**
+     * A generic published blocks page carrying only a location block —
+     * the block retired from the homepage, so its rendering is proven
+     * here (same pattern as ProjectMapSectionTest::makeMapPage).
+     */
+    private function makeLocationPage(): Page
+    {
+        $page = Page::factory()->published()->create([
+            'content_type' => Page::CONTENT_TYPE_BLOCKS,
+            'content' => null,
+        ]);
+
+        $page->blocks()->create([
+            'block_type' => 'location',
+            'sort_order' => 0,
+            'schema_version' => 1,
+            'config' => ['note' => null],
+            'label' => 'Location',
+            'is_enabled' => true,
+        ]);
+
+        return $page->refresh();
+    }
+
+    /**
+     * A generic published blocks page carrying only an architecture
+     * block with the given config — the block's own rendering is
+     * proven here without the whole homepage setup.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    private function makeArchitecturePage(array $config): Page
+    {
+        $page = Page::factory()->published()->create([
+            'content_type' => Page::CONTENT_TYPE_BLOCKS,
+            'content' => null,
+        ]);
+
+        $page->blocks()->create([
+            'block_type' => 'architecture',
+            'sort_order' => 0,
+            'schema_version' => 1,
+            'config' => $config,
+            'label' => 'Architecture',
+            'is_enabled' => true,
+        ]);
+
+        return $page->refresh();
     }
 
     private function createHomepageWithPhase4(): Page

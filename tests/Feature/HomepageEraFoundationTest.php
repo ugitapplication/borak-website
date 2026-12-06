@@ -161,6 +161,14 @@ class HomepageEraFoundationTest extends TestCase
         // Quote retirement (2026-12-06): the standalone Quote section
         // leaves the homepage, its premium design now in the Trust
         // leader.
+        // Location retirement (2026-12-06, HASAN): the Location
+        // section leaves the homepage for now — its information is
+        // already covered by Featured and the /projects area filter.
+        // Project map return (2026-12-06, HASAN): the Google Maps
+        // section comes back as its own closing section, directly
+        // before the Final CTA — every published project pinned on
+        // one map. Only `project_map` returns; the ERA `location`
+        // section stays retired.
         $this->assertSame([
             'hero',
             'search',
@@ -168,13 +176,13 @@ class HomepageEraFoundationTest extends TestCase
             'featured',
             'reasons',
             'trust',
-            'location',
             'masterplan',
             'amenities',
             'interior',
             'architecture',
             'doors',
             'notice',
+            'project_map',
             'cta',
         ], $keys);
     }

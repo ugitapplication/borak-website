@@ -62,6 +62,21 @@ class Phase3BlocksSeeder extends Seeder
                     'leader_message' => null,
                 ],
             ],
+            // Project map return (2026-12-06, HASAN): the Google Maps
+            // section comes back on the homepage, directly before the
+            // Final CTA. The registry order governs rendering, so the
+            // appended sort order here does not matter — resolve()
+            // picks the block by type. A homepage that already has a
+            // project_map block (e.g. an editor's own) is left alone.
+            [
+                'block_type' => 'project_map',
+                'label' => 'All project locations',
+                'config' => [
+                    'eyebrow' => 'Locations',
+                    'heading' => 'Find our projects',
+                    'intro' => null,
+                ],
+            ],
         ];
 
         $sortOrder = (int) ($page->blocks()->max('sort_order') ?? 0);
