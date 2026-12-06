@@ -53,15 +53,16 @@ class CommitteesTable
                     ->color(fn (PublicationStatus $state): string => match ($state) {
                         PublicationStatus::Published => 'success',
                         PublicationStatus::Scheduled => 'warning',
+                        PublicationStatus::Changed => 'warning',
                         PublicationStatus::Draft => 'gray',
+                        default => 'gray',
                     })
                     ->sortable(),
                 TextColumn::make('published_at')
                     ->label('Published at')
                     ->dateTime(timezone: config('publishing.timezone'))
                     ->placeholder('Not published')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->sortable(),
                 TextColumn::make('updated_at')
                     ->label('Updated')
                     ->dateTime()
@@ -74,7 +75,7 @@ class CommitteesTable
                     ->relationship('type', 'name'),
                 SelectFilter::make('publication_status')
                     ->label('Publication')
-                    ->options(PublicationStatus::options()),
+                    ->options(PublicationStatus::filterOptions()),
                 TrashedFilter::make(),
             ])
             ->recordActions([
@@ -150,6 +151,28 @@ class CommitteesTable
 
                             try {
                                 app(PublicationService::class)->publish($record, $actor);
+                            } catch (ValidationException $exception) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Publication blocked')
+                                    ->body(collect($exception->errors())->flatten()->first())
+                                    ->send();
+                            }
+                        }),
+                    Action::make('publish_changes')
+                        ->label('Publish changes')
+                        ->icon(Heroicon::OutlinedRocketLaunch)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalDescription('The pending edits will replace the live content immediately. The previous version stays in History.')
+                        ->visible(fn (Committee $record): bool => $record->isChanged())
+                        ->authorize('publish')
+                        ->action(function (Committee $record): void {
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
+
+                            try {
+                                app(PublicationService::class)->publishChanges($record, $actor);
                             } catch (ValidationException $exception) {
                                 Notification::make()
                                     ->danger()

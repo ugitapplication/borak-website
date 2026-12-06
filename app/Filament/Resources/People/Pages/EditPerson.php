@@ -3,15 +3,18 @@
 namespace App\Filament\Resources\People\Pages;
 
 use App\Enums\PublicationStatus;
+use App\Filament\Concerns\HandlesPendingEdits;
 use App\Filament\Resources\People\Concerns\PreparesPersonData;
 use App\Filament\Resources\People\PersonResource;
 use App\Models\ContentRevision;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Publishing\PublicationRecorder;
+use App\Support\Publishing\PublicationSchedule;
 use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Revisions\ContentRevisionRecorder;
+use App\Support\Revisions\PendingChanges;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
@@ -26,6 +29,7 @@ use Illuminate\Validation\ValidationException;
 
 class EditPerson extends EditRecord
 {
+    use HandlesPendingEdits;
     use PreparesPersonData;
 
     protected static string $resource = PersonResource::class;
@@ -35,6 +39,7 @@ class EditPerson extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->publishChangesAction(),
             Action::make('publish')
                 ->label('Publish')
                 ->icon(Heroicon::OutlinedRocketLaunch)
@@ -102,6 +107,27 @@ class EditPerson extends EditRecord
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data = parent::mutateFormDataBeforeFill($data);
+
+        if ($this->record instanceof Person && $this->record->publication_status === PublicationStatus::Scheduled) {
+            $data['scheduled_for'] = PublicationSchedule::toLocalString($this->record->published_at);
+        }
+
+        // A Changed record reopens with its pending edits, not the live
+        // content, so the editor keeps working on what they last saved.
+        if ($this->record instanceof Person) {
+            $data = PendingChanges::formDataFor($this->record, $data);
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $actor = Auth::user();
@@ -121,6 +147,12 @@ class EditPerson extends EditRecord
         $beforePublishedAt = $record->published_at;
 
         return DB::transaction(function () use ($record, $data, $actor, $beforeStatus, $beforePublishedAt): Person {
+            // A live record keeps its public content: the edits are held
+            // as pending changes and the live row is never touched.
+            if ($record instanceof Person && $this->isPendingSave($record, $data)) {
+                return $this->savePendingEdits($record, $data, $actor, $beforeStatus, $beforePublishedAt);
+            }
+
             /** @var Person $record */
             $record = parent::handleRecordUpdate($record, $data);
 

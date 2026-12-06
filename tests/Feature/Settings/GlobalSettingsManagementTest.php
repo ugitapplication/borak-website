@@ -160,6 +160,70 @@ class GlobalSettingsManagementTest extends TestCase
         $this->assertDatabaseCount('site_settings', 0);
     }
 
+    public function test_administrator_can_set_a_dedicated_enquiry_email(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ManageSettings::class)
+            ->fillForm([
+                'primary_email' => 'info@acme.test',
+                'enquiry_email' => 'enquiries@acme.test',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $settings = SiteSetting::query()->firstOrFail();
+
+        $this->assertSame('info@acme.test', $settings->primary_email);
+        $this->assertSame('enquiries@acme.test', $settings->enquiry_email);
+        $this->assertSame('enquiries@acme.test', app(SettingsService::class)->enquiryRecipient());
+    }
+
+    public function test_settings_state_the_effective_recipient_when_falling_back_to_primary_email(): void
+    {
+        SiteSetting::factory()->create([
+            'primary_email' => 'sales@example.test',
+            'enquiry_email' => null,
+        ]);
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ManageSettings::class)
+            ->assertOk()
+            ->assertSee('Leave empty to keep sending enquiries to the Primary email (sales@example.test).')
+            ->assertDontSee('No enquiry email is configured');
+    }
+
+    public function test_settings_state_the_dedicated_enquiry_address_when_set(): void
+    {
+        SiteSetting::factory()->create([
+            'primary_email' => 'info@example.test',
+            'enquiry_email' => 'enquiries@example.test',
+        ]);
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ManageSettings::class)
+            ->assertOk()
+            ->assertSee('Website enquiries are emailed to enquiries@example.test.')
+            ->assertDontSee('No enquiry email is configured');
+    }
+
+    public function test_settings_warn_when_no_enquiry_email_is_configured(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ManageSettings::class)
+            ->assertOk()
+            ->assertSee('No enquiry email is configured');
+    }
+
     public function test_saving_settings_invalidates_the_public_cache(): void
     {
         $settings = SiteSetting::factory()->create(['company_name' => 'Original']);

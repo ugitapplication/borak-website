@@ -94,44 +94,6 @@
 }
 
 /*
- * Hero tower build: the logo tower assembles block by block on load.
- * app.js sorts the paths bottom-up and staggers them in bands
- * (--tower-delay), so the tower rises like a building going up; the
- * last band lands inside ~1.2s and the headline (its own animation)
- * is never gated on it. Without JS the tower is simply present: the
- * hidden state only exists under html.js + .hero-tower--build.
- */
-.hero-tower {
-    display: block;
-    height: 4.5rem;
-    width: auto;
-}
-
-.hero-tower path {
-    fill: currentColor;
-}
-
-@media (min-width: 768px) {
-    .hero-tower {
-        height: 5rem;
-    }
-}
-
-html.js .hero-tower--build path {
-    opacity: 0;
-    transform: translateY(10px);
-    transition:
-        opacity 0.6s var(--ease-emphasized),
-        transform 0.6s var(--ease-emphasized);
-    transition-delay: var(--tower-delay, 0ms);
-}
-
-html.js .hero-tower--build.is-built path {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-/*
  * Hero scroll cue: a small drawing line beside the word "Scroll",
  * sitting in the content flow above the search bar it hands over to.
  * It is motion, not content, so reduced-motion hides it entirely.
@@ -215,6 +177,128 @@ html.js [data-reveal='blur'] {
 html.js [data-reveal='blur'].is-visible {
     filter: blur(0);
     transform: none;
+}
+
+/*
+ * Three doors (homepage): the flex-grow accordion.
+ *
+ * Panels grow 1 → 2.1 on hover/focus while siblings shrink to 0.82,
+ * over 0.85s on the shared expo curve; the class toggle lives in
+ * app.js and is skipped entirely under reduced motion. The transition
+ * list repeats the shared reveal's opacity/transform entries (with the
+ * same per-panel --reveal-delay stagger) because the shared
+ * `html.js [data-reveal]` rule would otherwise own `transition` and
+ * the grow would snap: this selector outranks it, and the flex-grow
+ * entry carries a 0ms delay of its own so hovering never waits for
+ * the entrance stagger. The doors rise 44px like the prototype, not
+ * the shared 34px.
+ *
+ * flex-basis is 0 only on desktop, where the row is: that is what
+ * makes the grow distribute the row's width. On mobile the row stacks
+ * and each panel keeps its 50vh height (basis auto); the prototype
+ * sets basis 0 unconditionally, which would collapse the mobile
+ * panels to their 360px minimum instead.
+ *
+ * Reduced motion needs no rules here: the global block at the end of
+ * this file already neutralises every transition and never hides
+ * revealed content, and app.js never adds the grow classes at all.
+ */
+.doors__panel,
+html.js .doors__panel[data-reveal] {
+    transition:
+        flex-grow 0.85s var(--ease-out-expo) 0ms,
+        opacity 1.15s var(--ease-out-expo) var(--reveal-delay, 0ms),
+        transform 1.15s var(--ease-out-expo) var(--reveal-delay, 0ms);
+}
+
+@media (min-width: 1024px) {
+    .doors__panel {
+        /* Resting grow 1: the accordion's equal thirds. Without this
+           the basis-0 panels collapse to zero width (flex-grow
+           defaults to 0) — the active/dimmed rules below only
+           override the resting value. */
+        flex-grow: 1;
+        flex-basis: 0;
+    }
+}
+
+.doors__panel.door--active {
+    flex-grow: 2.1;
+}
+
+.doors__panel.door--dimmed {
+    flex-grow: 0.82;
+}
+
+html.js .doors__panel[data-reveal] {
+    transform: translateY(44px);
+}
+
+html.js .doors__panel[data-reveal].is-visible {
+    transform: none;
+}
+
+/* Photograph: slow hover zoom, arrow: small nudge. */
+.doors__img {
+    transition: transform 1.8s var(--ease-out-expo);
+}
+
+.doors__link:hover .doors__img,
+.doors__link:focus-visible .doors__img {
+    transform: scale(1.06);
+}
+
+.doors__arrow {
+    transition: transform 0.5s var(--ease-out-expo);
+}
+
+.doors__link:hover .doors__arrow,
+.doors__link:focus-visible .doors__arrow {
+    transform: translateX(1.5px);
+}
+
+/* Mono panel label (system ui-monospace stack — Borak has no mono
+   font) and the serif headline, both at the prototype's scale. */
+.doors__eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.65625rem;
+    letter-spacing: 0.16em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.doors__title {
+    font-size: clamp(2.2rem, 3.6vw, 3.9rem);
+    line-height: 0.95;
+}
+
+/*
+ * ERA restyle (Phase 5): the panels run full-bleed to the viewport
+ * edges — no container, no borders — with the kicker aligned to the
+ * site grid. No arch dome here, deliberately: the percentage dome
+ * (.era-arch, 50% / 100%) belongs on a short element like the search
+ * strip; on a 68vh section its vertical radius would clip the kicker
+ * and the panels' edges, and the body's surface background behind
+ * the section would make the dome invisible anyway. The arch wipe
+ * already lives at the hero → search boundary.
+ */
+
+/*
+ * Final CTA clip-path reveal (ERA, Phase 5): the closing panel
+ * uncurtains from the bottom as it enters the viewport. The shared
+ * [data-reveal] rise/opacity is neutralised for this element so only
+ * the clip plays; the reduced-motion block at the end of this file
+ * removes the clip outright, so the panel is simply present.
+ */
+html.js [data-reveal].cta-era__clip {
+    transform: none;
+    opacity: 1;
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path 1.1s var(--ease-out-expo);
+}
+
+html.js [data-reveal].cta-era__clip.is-visible {
+    clip-path: inset(0 0 0% 0);
 }
 
 /*
@@ -759,7 +843,11 @@ html.js [data-reveal].is-visible .timeline-dot {
 }
 
 @layer base {
-    html {
+    /* Lenis owns anchor scrolling while it is active (it adds the
+       .lenis class to <html>); the native smooth rule must not
+       double-animate underneath it. Without Lenis — reduced motion
+       sets auto below, and no-JS keeps the smooth jump — this stays. */
+    html:not(.lenis) {
         scroll-behavior: smooth;
     }
 
@@ -808,10 +896,11 @@ html.js [data-reveal].is-visible .timeline-dot {
     html.js [data-clip-reveal] .media-caption,
     html.js [data-timeline] .timeline-track__fill,
     html.js [data-reveal] .timeline-dot,
-    html.js .hero-tower--build path {
+    html.js [data-reveal].cta-era__clip {
         opacity: 1;
         transform: none;
         transition: none;
+        clip-path: none;
     }
 
     /* The hero scroll cue is motion, not content: hide it outright. */
@@ -959,5 +1048,2347 @@ html.js [data-reveal].is-visible .timeline-dot {
     to {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+
+/*
+ * ERA motion base (Phase 1) — vanilla ports of the template's scroll
+ * hooks (src/lib/scroll.tsx). The JS lives in resources/js/app.js;
+ * this file only owns the CSS side. All motion is transform/opacity.
+ *
+ * - [data-pinned-progress]: JS writes --p (0..1) as a tall pinned
+ *   section travels through the viewport. Consumers below read --p;
+ *   visibility NEVER depends on it — at --p: 0 everything is fully
+ *   visible, so a section is readable even if JS never runs.
+ * - [data-magnetic]: JS writes --mx/--my (px) as the cursor moves
+ *   over the element; the element drifts toward the cursor.
+ * - .era-arch: the section-top arch wipe shape (border-radius only).
+ */
+
+[data-pinned-progress] {
+    --p: 0;
+}
+
+.era-pin-media {
+    transform: scale(calc(1.04 + var(--p, 0) * 0.1));
+    will-change: transform;
+}
+
+.era-pin-fade {
+    opacity: calc(1 - var(--p, 0) * 0.8);
+    transform: translateY(calc(var(--p, 0) * -48px));
+    will-change: transform, opacity;
+}
+
+[data-magnetic] {
+    transform: translate(var(--mx, 0px), var(--my, 0px));
+    transition: transform 0.35s var(--ease-era);
+    will-change: transform;
+}
+
+.era-arch {
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+
+/*
+ * Arch wipe (ERA, homepage): sections with [data-arch] rise from
+ * below with a shallow dome that flattens as the section arrives —
+ * the ERA signature scroll reveal, at every major section boundary
+ * (not only hero → search). JS writes --arch (1 = full dome as the
+ * section enters, 0 = flat once in view; see app.js). Default 0, so
+ * no-JS and reduced-motion render flat and fully visible. The
+ * -7.5rem overlap lets the dome sit against the previous section
+ * (like .hero-era-arch's -mt-16 over the pinned hero); the previous
+ * section's bottom padding must clear 7.5rem. Scoped to .page--home:
+ * these block blades are shared with other pages, where the wipe
+ * does not apply.
+ *
+ * Two drivers (app.js): pinned sections (Reasons, Location,
+ * Amenities) flatten over the first 30% of their pin — the clone's
+ * Benefits curve, so the dome lingers while the section is stuck;
+ * plain sections flatten as their top travels into view. Depth is
+ * 12.5rem on desktop, 7.5rem on mobile — capped by content
+ * clearance (the Doors kicker at 144px top padding is the tightest
+ * boundary; deeper would bury edge content in the cutaway).
+ *
+ * Stacking: z-index 20, NOT 2. The search strip above the intro is
+ * `relative z-10` with a white surface (.hero-era-arch), and the
+ * intro is pulled up 120px over it — so with z-index 2 the search
+ * painted over the intro's whole dome and the wipe was invisible:
+ * a dead white band, no motion at all. The arch sections must paint
+ * above the search strip; the overlap only covers the search's
+ * empty bottom padding, never the search pill itself.
+ */
+.page--home [data-arch] {
+    --arch: 0;
+    position: relative;
+    z-index: 20;
+    margin-top: -7.5rem;
+    border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 12.5rem);
+    border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 12.5rem);
+}
+
+@media (max-width: 768px) {
+    .page--home [data-arch] {
+        border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
+        border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
+    }
+}
+
+/*
+ * Intro dome title (ERA, 2026-12-05): the CMS eyebrow curved along
+ * the intro dome's top edge — the live ERA site's "THREE REASONS TO
+ * CHOOSE ERA" on its Benefits dome. The SVG sits over the dome zone
+ * (top 0, height set by JS to the dome depth + text offset); the arc
+ * path is drawn by JS (app.js arch updater) from the same --arch
+ * that flattens the dome, so the title rides the dome while it
+ * arrives. The exit is a handoff, not a dissolve: full opacity until
+ * the dome is mostly flat (arch 0.35), then a quick fade with a
+ * small rise, while the plain eyebrow in the copy takes over. The
+ * title never straightens — verified on the ERA recording, the curved
+ * title stays curved and hands over to the section content. Without
+ * JS --arch is 0, so the title is hidden and only the plain eyebrow
+ * shows. Shown on mobile since 2026-12-05 at a smaller size (the
+ * clamp below) so the arc stays shallow enough to clear the content
+ * — the 40px desktop floor would droop ~120px into it.
+ */
+.page--home .intro-dome-title {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+    --dome-o: clamp(0, calc(var(--arch, 0) / 0.35), 1);
+    opacity: var(--dome-o);
+    transform: translateY(calc((1 - var(--dome-o)) * -20px));
+    will-change: transform, opacity;
+}
+
+.page--home .intro-dome-title text {
+    font-family: var(--font-serif);
+    font-size: clamp(2.5rem, 5vw, 4.75rem);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    fill: currentColor;
+}
+
+@media (max-width: 768px) {
+    /* Later exit on mobile (2026-12-05): the title holds full
+     * opacity until the dome is nearly flat (arch 0.15, not 0.35),
+     * then fades quickly — it stays through most of the arrival
+     * instead of vanishing halfway up. It still cannot outlive the
+     * dome: its curve follows the dome's radius, so a later exit
+     * than this would show it straightening. */
+    .page--home .intro-dome-title {
+        --dome-o: clamp(0, calc(var(--arch, 0) / 0.15), 1);
+    }
+
+    .page--home .intro-dome-title text {
+        font-size: clamp(1.75rem, 7vw, 2.5rem);
+    }
+}
+
+/*
+ * Featured — ERA restyle (2026-12-05): the template's "Landmarks of
+ * Dhaka" header. The title is a huge stacked serif, one word per
+ * line; the "View all projects" pill carries the template's fill —
+ * a dome-shaped layer rises from below on hover (and keyboard
+ * focus), flattens as it floods the pill, while the label flips to
+ * the cream and rolls to its second line. Under reduced motion the
+ * global rule above makes the fill snap instead of gliding.
+ */
+.page--home .featured-era__title {
+    font-family: var(--font-display);
+    font-size: clamp(3.25rem, 8.5vw, 8rem);
+    font-weight: 400;
+    line-height: 0.95;
+    text-transform: uppercase;
+}
+
+.page--home .featured-era__view-all {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid var(--color-ink);
+    overflow: hidden;
+    color: var(--color-ink);
+    text-decoration: none;
+}
+
+.page--home .featured-era__view-all-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-ink);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.page--home .featured-era__view-all:hover .featured-era__view-all-fill,
+.page--home .featured-era__view-all:focus-visible .featured-era__view-all-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.page--home .featured-era__view-all-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.page--home .featured-era__view-all-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.page--home .featured-era__view-all:hover .featured-era__view-all-label,
+.page--home .featured-era__view-all:focus-visible .featured-era__view-all-label {
+    color: var(--color-era-cream);
+}
+
+.page--home .featured-era__view-all:hover .featured-era__view-all-label > span,
+.page--home .featured-era__view-all:focus-visible .featured-era__view-all-label > span {
+    transform: translateY(-100%);
+}
+
+/*
+ * Intro pin (ERA, 2026-12-05): the cover ERA's Benefits dome does —
+ * the intro sticks at the top while you scroll, so its dome rises
+ * and COVERS the search strip and the hero's tail instead of merely
+ * following them, the curved title riding at full opacity through
+ * the cover; then the dome flattens over the first 30% of the pin
+ * (the app.js pinned driver) and the title exits. The pinned layout
+ * only applies on desktop (min-width: 1024px) WITH JS (a --js class
+ * the blade's script adds), following the Reasons pattern. Without
+ * JS, on mobile/tablet, or under reduced motion, the intro stays a
+ * plain entry-driven section — the dome flattens as it arrives, the
+ * title fades, everything readable. Pin length 80vh: the section's
+ * height is the sticky stage (the content) + the spacer, so the pin
+ * driver travels 80vh while the stage is stuck — long enough for a
+ * slow flatten, short enough that the dwell after it reads as a
+ * pause to read the intro, not dead scroll.
+ */
+@media (min-width: 1024px) {
+    .intro-era--js .intro-era__sticky {
+        position: sticky;
+        top: 0;
+    }
+
+    .intro-era--js .intro-era__spacer {
+        height: 80vh;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .era-pin-media,
+    .era-pin-fade {
+        transform: none;
+        opacity: 1;
+    }
+
+    [data-magnetic] {
+        transform: none;
+        transition: none;
+    }
+}
+
+/*
+ * ERA pinned hero (Phase 2): 170vh pinned, sticky 100vh; --p (from
+ * [data-pinned-progress]) drives the photograph zoom 1.04→1.14 and the
+ * content fade/translate. Day/night is a dusk filter + tint + glow over
+ * the day photograph, unless a real dusk photograph exists (then the
+ * two crossfade and the filter layers stay off). The photograph fades
+ * in only after decode (.is-decoded, 2.5s backstop in app.js) so the
+ * motion never plays over an empty frame. Hotspot tips are plain
+ * cream cards — no .decor overlay (template bug #2). The H1 reuses
+ * the proven Direction B word-mask system (template bug #1).
+ */
+
+.hero-era {
+    position: relative;
+    height: 170vh;
+}
+
+.hero-era__sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+}
+
+.hero-era__bg {
+    position: absolute;
+    inset: 0;
+}
+
+.hero-era__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 42%;
+    opacity: 0;
+    transform: scale(calc(1.04 + var(--p, 0) * 0.1));
+    transition:
+        opacity 0.8s var(--ease-era),
+        filter 1.4s var(--ease-era),
+        transform 0.2s linear;
+    will-change: transform, filter, opacity;
+}
+
+.hero-era__bg.is-decoded .hero-era__img--day {
+    opacity: 1;
+}
+
+.hero-era__bg.is-night .hero-era__img--day {
+    filter: brightness(0.5) saturate(0.72) contrast(1.12);
+}
+
+.hero-era__bg.has-night-image.is-night .hero-era__img--day {
+    filter: none;
+}
+
+.hero-era__img--night {
+    opacity: 0;
+}
+
+.hero-era__bg.is-decoded.is-night .hero-era__img--night {
+    opacity: 1;
+}
+
+.hero-era__night-tint {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(8, 22, 54, 0.72) 0%, rgba(10, 28, 66, 0.35) 45%, rgba(8, 22, 54, 0.8) 100%);
+    opacity: 0;
+    transition: opacity 1.2s var(--ease-era);
+    mix-blend-mode: multiply;
+}
+
+.hero-era__bg.is-night .hero-era__night-tint {
+    opacity: 1;
+}
+
+.hero-era__night-glow {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(38% 22% at 30% 62%, rgba(255, 190, 110, 0.55), transparent 70%),
+        radial-gradient(30% 18% at 64% 58%, rgba(255, 205, 130, 0.5), transparent 70%),
+        radial-gradient(22% 14% at 48% 34%, rgba(255, 214, 150, 0.4), transparent 70%);
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity 1.2s var(--ease-era);
+}
+
+.hero-era__bg.is-night .hero-era__night-glow {
+    opacity: 0.55;
+}
+
+.hero-era__bg.has-night-image .hero-era__night-tint,
+.hero-era__bg.has-night-image .hero-era__night-glow {
+    display: none;
+}
+
+.hero-era__grad-top {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 55%;
+    background: linear-gradient(180deg, rgba(8, 22, 54, 0.72) 0%, rgba(8, 22, 54, 0) 100%);
+    pointer-events: none;
+}
+
+.hero-era__grad-bot {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 50%;
+    background: linear-gradient(0deg, rgba(8, 22, 54, 0.82) 0%, rgba(8, 22, 54, 0) 100%);
+    pointer-events: none;
+}
+
+.hero-era__content {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 132px;
+    padding-bottom: 56px;
+    text-align: center;
+    color: #fff;
+    transform: translate3d(0, calc(var(--p, 0) * -12vh), 0);
+    opacity: calc(1 - var(--p, 0) * 1.6);
+    will-change: transform, opacity;
+}
+
+.hero-era__top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    margin: 0;
+    font-family: var(--font-era-sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.hero-era__top-rule {
+    width: 44px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.hero-era__h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(44px, 10vw, 192px);
+    font-weight: 400;
+    line-height: 0.875;
+    letter-spacing: -0.024em;
+    text-align: center;
+    color: #fff;
+}
+
+.hero-era__script {
+    margin: -0.06em 0 0;
+    font-family: var(--font-script);
+    font-size: clamp(40px, 5.5vw, 88px);
+    line-height: 1;
+    color: var(--color-era-sky);
+}
+
+.hero-era__sub {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.32em;
+    margin: 0;
+    font-family: var(--font-era-sans);
+    font-size: clamp(20px, 1.46vw, 28px);
+    font-weight: 400;
+    color: #fff;
+}
+
+.hero-era__tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 2px;
+}
+
+.hero-era__tab {
+    position: relative;
+    padding: 6px 0;
+    font-family: var(--font-era-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #fff;
+    text-decoration: none;
+    opacity: 0.55;
+    transition: opacity 0.4s var(--ease-era);
+}
+
+.hero-era__tab::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s var(--ease-era);
+}
+
+.hero-era__tab.is-active {
+    opacity: 1;
+}
+
+.hero-era__tab.is-active::after {
+    transform: scaleX(1);
+}
+
+.hero-era__tabs-divider {
+    width: 1px;
+    height: 22px;
+    background: rgba(255, 255, 255, 0.4);
+    transform: rotate(18deg);
+}
+
+.hero-era__circle {
+    position: relative;
+    width: 208px;
+    height: 208px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    text-decoration: none;
+}
+
+.hero-era__circle-bg {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    overflow: hidden;
+}
+
+.hero-era__circle-fill {
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    background: #fff;
+    transform: scale(0);
+    transition: transform 0.8s var(--ease-era);
+}
+
+.hero-era__circle:hover .hero-era__circle-fill,
+.hero-era__circle:focus-visible .hero-era__circle-fill {
+    transform: scale(1.04);
+}
+
+.hero-era__circle-label {
+    position: relative;
+    z-index: 1;
+    max-width: 132px;
+    text-align: center;
+    font-family: var(--font-era-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    line-height: 1.7;
+    text-transform: uppercase;
+    transition: color 0.5s var(--ease-era);
+}
+
+.hero-era__circle:hover .hero-era__circle-label,
+.hero-era__circle:focus-visible .hero-era__circle-label {
+    color: var(--color-era-navy);
+}
+
+.hero-era__pins {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.hero-era__pin {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    color: var(--color-era-navy);
+}
+
+.hero-era__pin-dot {
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.6s var(--ease-era);
+    z-index: 2;
+}
+
+.hero-era__pin:hover .hero-era__pin-dot,
+.hero-era__pin.is-active .hero-era__pin-dot,
+.hero-era__pin:focus-visible .hero-era__pin-dot {
+    transform: scale(1.18);
+}
+
+.hero-era__pin-pulse {
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    animation: hero-era-pulse 2.6s var(--ease-era) infinite;
+}
+
+.hero-era__pin-pulse:nth-child(2) {
+    animation-delay: 1.3s;
+}
+
+@keyframes hero-era-pulse {
+    0% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+
+    100% {
+        transform: scale(1.9);
+        opacity: 0;
+    }
+}
+
+.hero-era__tip {
+    position: absolute;
+    z-index: 20;
+    width: 340px;
+    max-width: calc(100vw - 48px);
+    padding: 28px 28px 30px;
+    background: var(--color-era-cream);
+    color: var(--color-era-navy);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+    transition:
+        opacity 0.5s var(--ease-era),
+        transform 0.7s var(--ease-era),
+        visibility 0s linear 0.5s;
+}
+
+.hero-era__tip.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition:
+        opacity 0.5s var(--ease-era),
+        transform 0.7s var(--ease-era),
+        visibility 0s;
+}
+
+.hero-era__tip-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-era-navy);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.3s;
+}
+
+.hero-era__tip-close:hover {
+    opacity: 1;
+}
+
+.hero-era__tip-title {
+    margin: 0;
+    padding-right: 28px;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.hero-era__tip-text {
+    margin: 16px 0 0;
+    font-family: var(--font-era-sans);
+    font-size: 15px;
+    line-height: 1.6;
+    color: rgba(23, 35, 59, 0.8);
+}
+
+@media (max-width: 1023px) {
+    .hero-era {
+        height: auto;
+    }
+
+    .hero-era__sticky {
+        position: relative;
+        height: 100svh;
+        min-height: 640px;
+    }
+
+    .hero-era__content {
+        padding-top: 120px;
+        padding-bottom: 40px;
+    }
+
+    .hero-era__top {
+        gap: 16px;
+    }
+
+    /* Pin repositioning: at ≤1023px the H1 is smaller, so the
+       sub-headline lands lower and the light pin (60%) covers its
+       words, and the sanctuary pin (78%) crowds the Explore circle.
+       Both move into the clear band between them. */
+    .hero-era__pin[data-hero-pin="light"] {
+        top: 68% !important;
+    }
+
+    .hero-era__pin[data-hero-pin="sanctuary"] {
+        top: 70% !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .hero-era__circle {
+        width: 152px;
+        height: 152px;
+    }
+
+    .hero-era__circle-label {
+        max-width: 100px;
+    }
+
+    .hero-era__pin {
+        width: 40px;
+        height: 40px;
+        margin: -20px 0 0 -20px;
+    }
+
+    /* Tips dock to the bottom on small screens so they never overflow. */
+    .hero-era__tip {
+        left: 16px !important;
+        right: 16px !important;
+        top: auto !important;
+        bottom: 24px;
+        width: auto;
+    }
+
+    /* While the cookie banner is shown it occupies the viewport
+       bottom, so lift the docked tip above it (clearance measured
+       in app.js) instead of letting the two overlap. */
+    html[data-cookie-banner-visible='shown'] .hero-era__tip {
+        bottom: var(--cookie-banner-clearance, 156px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-era {
+        height: auto;
+    }
+
+    .hero-era__sticky {
+        position: relative;
+        height: 100svh;
+    }
+
+    .hero-era__img {
+        transform: none;
+    }
+
+    .hero-era__img--day {
+        opacity: 1;
+    }
+
+    .hero-era__content {
+        transform: none;
+        opacity: 1;
+    }
+
+    .hero-era__pin-pulse {
+        animation: none;
+    }
+}
+
+/*
+ * Arch wipe out of the ERA hero: the search strip is the first section
+ * after the pinned hero, so it carries the arch top and the light
+ * surface — as the hero scrolls away, the arched panel rises over it.
+ * The top padding gives the elliptical arch room to read; the strip
+ * keeps its -mt-16 overlap, so the dome sits against the photograph.
+ */
+.hero-era-arch {
+    background: var(--color-surface);
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    padding-top: 2.5rem;
+}
+
+/*
+ * Three Reasons pinned slider (ERA, Phase 3): the section is 300vh
+ * with a sticky 100vh stage on desktop; scroll progress swaps the
+ * active slide. The pinned layout only applies once JS adds
+ * .reasons-era--js (desktop, motion allowed) — without JS, on
+ * mobile, or under prefers-reduced-motion the three reasons stack,
+ * fully visible, and the slider nav hides. Visibility never depends
+ * on JS.
+ */
+.reasons-era__slide {
+    margin-bottom: 3rem;
+}
+
+.reasons-era__slide:last-child {
+    margin-bottom: 0;
+}
+
+[data-reasons-nav] {
+    display: none;
+}
+
+.reasons-era__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-ink);
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.3s var(--ease-era);
+}
+
+.reasons-era__dot.is-active {
+    background: var(--color-ink);
+}
+
+@media (min-width: 1024px) {
+    .reasons-era--js {
+        height: 300vh;
+    }
+
+    .reasons-era--js .reasons-era__sticky {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+        overflow: hidden;
+    }
+
+    .reasons-era--js .reasons-era__slide {
+        position: absolute;
+        inset: 0;
+        margin-bottom: 0;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.6s var(--ease-era), visibility 0s linear 0.6s;
+    }
+
+    .reasons-era--js .reasons-era__slide.is-active {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.6s var(--ease-era);
+    }
+
+    .reasons-era--js [data-reasons-nav] {
+        display: flex;
+    }
+}
+
+/*
+ * Trust accordion (ERA, Phase 3): the open item's plus rotates into
+ * a cross. The panel itself is shown/hidden with the hidden
+ * attribute, so an accordion item is never visible-but-unreachable.
+ */
+[data-trust-toggle][aria-expanded="true"] [data-trust-icon] {
+    transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reasons-era__slide,
+    .reasons-era__dot,
+    [data-trust-toggle] [data-trust-icon] {
+        transition: none;
+    }
+}
+
+/*
+ * ERA Dream sections (Phase 4): Location, Master Plan, Amenities,
+ * Interior, Architecture.
+ *
+ * Shared rule, following the Reasons pattern: the pinned/scrolling
+ * layouts only engage on desktop (min-width: 1024px) WITH JS
+ * running (a `--js` class the section's own script adds). The
+ * default layout is stacked and fully readable; reduced motion
+ * never sees a pin at all. All motion is transform/opacity.
+ */
+
+/* ---------- Location: horizontal scroll ---------- */
+
+.location-era__area {
+    position: relative;
+}
+
+.location-era__sticky {
+    position: static;
+}
+
+.location-era__track {
+    display: flex;
+    flex-direction: column;
+    will-change: transform;
+}
+
+.location-era__panel {
+    width: 100%;
+    padding: 5rem clamp(1.25rem, 4vw, 4rem);
+}
+
+.location-era__panel--concept {
+    text-align: center;
+}
+
+.location-era__lead {
+    max-width: 880px;
+    margin: 0 auto;
+}
+
+.location-era__panel--intro {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 20px;
+    align-items: center;
+}
+
+.location-era__intro-cap,
+.location-era__intro-title,
+.location-era__intro-img,
+.location-era__intro-desc {
+    grid-column: 1 / -1;
+}
+
+.location-era__intro-title h2 {
+    font-size: clamp(3rem, 8vw, 7rem);
+    line-height: 0.86;
+}
+
+.location-era__intro-img {
+    aspect-ratio: 16 / 10;
+    max-height: 30vh;
+}
+
+.location-era__intro-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Stacked layout: the wide SVG becomes a numbered list — the
+   drawing is desktop-only, but the places stay readable. */
+.location-era__path {
+    display: none;
+}
+
+.location-era__path-list {
+    list-style: none;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0;
+}
+
+.location-era__path-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.location-era__path-num {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--color-era-navy);
+}
+
+.location-era__path-name {
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    color: var(--color-era-navy);
+}
+
+.location-era__path-sub {
+    font-size: 0.75rem;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    color: rgba(23, 35, 59, 0.6);
+}
+
+.location-era__panel--projects ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+@media (min-width: 1024px) {
+    .location-era--js .location-era__area {
+        height: 420vh;
+    }
+
+    .location-era--js .location-era__sticky {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+        overflow: hidden;
+    }
+
+    .location-era--js .location-era__track {
+        flex-direction: row;
+        height: 100%;
+        width: max-content;
+    }
+
+    .location-era--js .location-era__panel {
+        flex: none;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        padding: 96px clamp(1.25rem, 4vw, 4rem) 56px;
+    }
+
+    .location-era--js .location-era__panel--concept {
+        width: 100vw;
+        justify-content: center;
+    }
+
+    .location-era--js .location-era__panel--intro {
+        width: 150vw;
+        display: grid;
+        align-items: center;
+    }
+
+    .location-era--js .location-era__intro-cap {
+        grid-column: 1 / span 2;
+        align-self: start;
+        padding-top: 12px;
+    }
+
+    .location-era--js .location-era__intro-title {
+        grid-column: 3 / span 5;
+    }
+
+    .location-era--js .location-era__intro-img {
+        grid-column: 8 / span 5;
+        aspect-ratio: 4 / 5;
+        max-height: 68vh;
+    }
+
+    .location-era--js .location-era__intro-desc {
+        grid-column: 3 / span 4;
+        align-self: end;
+    }
+
+    .location-era--js .location-era__panel--path {
+        width: 230vw;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+    }
+
+    .location-era--js .location-era__path {
+        display: block;
+        width: 100%;
+        height: 62vh;
+        margin-top: 24px;
+    }
+
+    .location-era--js .location-era__path svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .location-era--js .location-era__path-list {
+        display: none;
+    }
+
+    .location-era--js .location-era__panel--projects {
+        width: 100vw;
+    }
+
+    .location-era--js .location-era__panel--projects > div {
+        width: 100%;
+        max-width: 880px;
+    }
+}
+
+.location-era__path-label {
+    font-family: var(--font-era-sans);
+    font-weight: 700;
+    font-stretch: 125%;
+    font-size: 11px;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    fill: var(--color-era-navy);
+}
+
+.location-era__path-label.is-muted {
+    font-weight: 400;
+    fill: rgba(23, 35, 59, 0.6);
+}
+
+.location-era__path-num {
+    font-family: var(--font-display);
+    font-size: 15px;
+    fill: var(--color-era-navy);
+}
+
+/* ---------- Master Plan: draggable aerial ---------- */
+
+.masterplan-era {
+    position: relative;
+}
+
+.masterplan-era__clouds {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 62%;
+    pointer-events: none;
+    z-index: 2;
+    overflow: hidden;
+}
+
+.masterplan-era__marquee {
+    position: absolute;
+    left: 0;
+    display: flex;
+    width: max-content;
+    animation: masterplan-marquee 90s linear infinite;
+}
+
+.masterplan-era__marquee--2 {
+    top: 22%;
+    animation-duration: 130s;
+    animation-direction: reverse;
+}
+
+.masterplan-era__marquee--3 {
+    top: 44%;
+    animation-duration: 170s;
+}
+
+.masterplan-era__marquee-list {
+    display: flex;
+    flex: none;
+}
+
+.masterplan-era__marquee-list svg {
+    display: block;
+    width: 100vw;
+    height: 34vh;
+}
+
+.masterplan-era__marquee--2 .masterplan-era__marquee-list svg {
+    height: 28vh;
+}
+
+.masterplan-era__marquee--3 .masterplan-era__marquee-list svg {
+    height: 22vh;
+}
+
+@keyframes masterplan-marquee {
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+.masterplan-era__desc {
+    position: relative;
+    z-index: 3;
+    padding-top: 200px;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+    pointer-events: none;
+}
+
+.masterplan-era__desc-c {
+    grid-column: 1 / span 3;
+    display: flex;
+    gap: 20px;
+    height: 190px;
+}
+
+.masterplan-era__drag {
+    position: relative;
+    z-index: 1;
+    margin-top: -120px;
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
+}
+
+.masterplan-era__drag.is-dragging {
+    cursor: grabbing;
+}
+
+.masterplan-era__drag img {
+    width: 170vw;
+    max-width: none;
+    height: 86vh;
+    object-fit: cover;
+    will-change: transform;
+}
+
+.masterplan-era__hint {
+    position: absolute;
+    left: clamp(1.25rem, 4vw, 4rem);
+    bottom: 40px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+@media (max-width: 1023px) {
+    .masterplan-era__desc {
+        padding-top: 132px;
+    }
+
+    .masterplan-era__desc-c {
+        grid-column: 1 / -1;
+        height: 150px;
+    }
+
+    .masterplan-era__drag img {
+        width: 260vw;
+        height: 78vh;
+    }
+}
+
+/* ---------- Amenities: pinned tabs ---------- */
+
+/* Default: five stacked cards, fully visible. The tabs, the
+   highlight bar, the scrim and the book link are desktop-pin
+   chrome — hidden until the --js pinned layout engages. */
+.amenities-era__sticky {
+    position: static;
+}
+
+.amenities-era__card {
+    display: block;
+}
+
+.amenities-era__card-media {
+    height: 40vh;
+}
+
+.amenities-era__card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.amenities-era__text {
+    padding: 1.5rem clamp(1.25rem, 4vw, 4rem) 3rem;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 12px;
+}
+
+.amenities-era__title {
+    grid-column: 1 / -1;
+}
+
+.amenities-era__desc {
+    grid-column: 1 / -1;
+    position: relative;
+    padding-left: 28px;
+    line-height: 1.6;
+    color: var(--color-on-dark-muted);
+}
+
+.amenities-era__desc::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 2px;
+    height: 64px;
+    background: var(--color-era-sky);
+}
+
+.amenities-era__scrim,
+.amenities-era__chrome {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .amenities-era--js .amenities-era__area {
+        height: calc((var(--amenities-count, 5) + 1) * 100vh);
+    }
+
+    .amenities-era--js .amenities-era__sticky {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+        overflow: hidden;
+    }
+
+    .amenities-era--js .amenities-era__card {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+            opacity 1s var(--ease-era),
+            visibility 1s var(--ease-era);
+    }
+
+    .amenities-era--js .amenities-era__card.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .amenities-era--js .amenities-era__card-media {
+        position: absolute;
+        inset: 0;
+        height: auto;
+    }
+
+    .amenities-era--js .amenities-era__card-media img {
+        transform: scale(1.08);
+        transition: transform 1.8s var(--ease-era);
+    }
+
+    .amenities-era--js .amenities-era__card.is-active .amenities-era__card-media img {
+        transform: scale(1);
+    }
+
+    .amenities-era--js .amenities-era__text {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 170px;
+        z-index: 2;
+        padding: 0 clamp(1.25rem, 4vw, 4rem);
+        align-items: end;
+        min-height: 150px;
+    }
+
+    .amenities-era--js .amenities-era__title {
+        grid-column: 1 / span 3;
+    }
+
+    .amenities-era--js .amenities-era__desc {
+        grid-column: 5 / span 6;
+        color: #fff;
+    }
+
+    .amenities-era--js .amenities-era__scrim {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(
+            to bottom,
+            rgba(23, 35, 59, 0.25),
+            transparent 30%,
+            transparent 55%,
+            rgba(23, 35, 59, 0.55)
+        );
+        pointer-events: none;
+    }
+
+    .amenities-era--js .amenities-era__chrome {
+        display: flex;
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 56px;
+        z-index: 3;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+        padding: 0 clamp(1.25rem, 4vw, 4rem);
+    }
+
+    .amenities-era__tabs {
+        position: relative;
+        display: flex;
+        gap: 48px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .amenities-era__tab {
+        position: relative;
+        color: #fff;
+        opacity: 0.45;
+        transition: opacity 0.5s var(--ease-era);
+        text-align: left;
+        font-family: var(--font-display);
+        font-size: 1.125rem;
+        line-height: 1.3;
+        cursor: pointer;
+        background: none;
+        border: 0;
+        padding: 0;
+    }
+
+    .amenities-era__tab.is-active {
+        opacity: 1;
+    }
+
+    .amenities-era__hilight {
+        position: absolute;
+        top: -1px;
+        left: 0;
+        height: 2px;
+        background: #fff;
+        transition:
+            transform 0.8s var(--ease-era),
+            width 0.8s var(--ease-era);
+    }
+}
+
+.amenities-era__book,
+.architecture-era__book {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0.875rem 1.5rem;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        background-color 0.3s var(--ease-era),
+        color 0.3s var(--ease-era),
+        border-color 0.3s var(--ease-era);
+}
+
+.amenities-era__book:hover,
+.architecture-era__book:hover {
+    background: #fff;
+    border-color: #fff;
+    color: var(--color-era-navy);
+}
+
+/* ---------- Interior: parallax pair + drag gallery ---------- */
+
+.interior-era {
+    padding-top: 272px;
+    padding-bottom: 160px;
+}
+
+.interior-era__title {
+    text-align: center;
+}
+
+.interior-era__title h2 {
+    font-size: clamp(3.5rem, 10vw, 10rem);
+    line-height: 0.86;
+}
+
+.interior-era__accent {
+    margin-top: -0.08em;
+    font-size: clamp(3rem, 8vw, 6rem);
+    line-height: 1;
+}
+
+.interior-era__imgs {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+    margin-top: 160px;
+    align-items: start;
+}
+
+.interior-era__l {
+    grid-column: 1 / span 5;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+}
+
+.interior-era__r {
+    grid-column: 7 / span 6;
+    margin-top: 240px;
+}
+
+.interior-era__r-img {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+}
+
+.interior-era__l img,
+.interior-era__r-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    will-change: transform;
+}
+
+.interior-era__r p {
+    max-width: 400px;
+    margin-top: 40px;
+}
+
+.interior-era__gallery {
+    margin-top: 160px;
+    overflow: hidden;
+}
+
+.interior-era__track {
+    display: flex;
+    gap: 16px;
+    cursor: grab;
+    user-select: none;
+    will-change: transform;
+}
+
+.interior-era__track.is-dragging {
+    cursor: grabbing;
+}
+
+.interior-era__item {
+    flex: none;
+    height: 58vh;
+}
+
+.interior-era__item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.interior-era__pager {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.interior-era__pager-btns {
+    display: flex;
+    gap: 12px;
+}
+
+.interior-era__pager-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 1px solid rgba(23, 35, 59, 0.25);
+    background: transparent;
+    color: var(--color-era-navy);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 0.3s var(--ease-era);
+}
+
+.interior-era__pager-btn:hover {
+    border-color: var(--color-brand-500);
+}
+
+@media (max-width: 1023px) {
+    .interior-era {
+        padding-top: 160px;
+        padding-bottom: 160px;
+    }
+
+    .interior-era__imgs {
+        margin-top: 64px;
+    }
+
+    .interior-era__l,
+    .interior-era__r {
+        grid-column: 1 / -1;
+        margin-top: 0;
+    }
+
+    .interior-era__r {
+        margin-top: 32px;
+    }
+
+    .interior-era__gallery {
+        margin-top: 64px;
+    }
+
+    .interior-era__item {
+        height: 52vh;
+    }
+}
+
+/* ---------- Architecture: pinned big type ---------- */
+
+.architecture-era__area {
+    position: relative;
+}
+
+.architecture-era__bg {
+    position: relative;
+    height: 60vh;
+    overflow: hidden;
+}
+
+.architecture-era__bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    will-change: transform;
+}
+
+/* The Biz Centre photograph is bright sky and glass across the
+   middle band, exactly where the eyebrow and quote sit — a soft
+   top-and-bottom scrim keeps the white type readable without
+   changing the layout (same fix as the Doors eyebrow scrim). */
+.architecture-era__scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(23, 35, 59, 0.55) 0%,
+        rgba(23, 35, 59, 0.45) 25%,
+        rgba(23, 35, 59, 0) 48%,
+        rgba(23, 35, 59, 0) 55%,
+        rgba(23, 35, 59, 0.55) 100%
+    );
+}
+
+.architecture-era__content {
+    position: relative;
+    z-index: 2;
+    padding-top: 64px;
+    padding-bottom: 192px;
+    color: #fff;
+}
+
+.architecture-era__title {
+    font-size: 13.1vw;
+    line-height: 0.86;
+    white-space: nowrap;
+    text-align: center;
+    letter-spacing: -0.03em;
+}
+
+.architecture-era__quote {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+    margin-top: 48px;
+    align-items: end;
+    row-gap: 32px;
+}
+
+.architecture-era__quote-c {
+    grid-column: 1 / -1;
+}
+
+.architecture-era__btn {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-end;
+}
+
+@media (min-width: 1024px) {
+    .architecture-era__area {
+        height: 230vh;
+    }
+
+    .architecture-era__bg {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+    }
+
+    .architecture-era__content {
+        margin-top: -100vh;
+        padding-top: 160px;
+        padding-bottom: 200px;
+    }
+
+    .architecture-era__quote {
+        margin-top: 28vh;
+    }
+
+    .architecture-era__quote-c {
+        grid-column: 1 / span 6;
+    }
+
+    .architecture-era__btn {
+        grid-column: 9 / span 4;
+        justify-content: flex-end;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .amenities-era__card,
+    .amenities-era__card-media img,
+    .amenities-era__tab,
+    .amenities-era__hilight,
+    .interior-era__track,
+    .masterplan-era__marquee {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    /* No pinning at all under reduced motion: the architecture
+       section reads as a static photograph band + content. */
+    .architecture-era__area {
+        height: auto;
+    }
+
+    .architecture-era__bg {
+        position: static;
+        height: 60vh;
+    }
+
+    .architecture-era__content {
+        margin-top: 0;
+    }
+}
+
+/*
+ * Book-a-call modal + cookie banner (ERA, Phase 5).
+ *
+ * The modal is a fixed overlay with a tilted panel entry (-2deg
+ * settling to 0), like the reference — the tilt is scoped to
+ * no-preference, so reduced-motion visitors get the panel simply
+ * present. The panel is a plain cream card; the cookie banner is a
+ * plain cream bar with visible text — never the reference template's
+ * opaque .decor overlay that painted over its own copy (template
+ * bug #2). Both stay hidden until JS removes the `hidden` attribute,
+ * so no-JS visitors never see a dead modal or banner. The modal's
+ * [hidden] is honoured by the browser default; the .book-call host
+ * only paints when JS opens it (aria-hidden=false).
+ */
+.book-call[hidden],
+.cookie-banner[hidden] {
+    display: none;
+}
+
+.book-call {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.book-call__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(23 35 59 / 0.72);
+}
+
+.book-call__panel {
+    position: relative;
+    width: min(100%, 30rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    background: var(--color-era-cream, #f3f3ec);
+    color: var(--color-ink);
+    padding: 1.75rem 1.5rem;
+    box-shadow: 0 24px 64px rgb(23 35 59 / 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .book-call__panel {
+        transform: rotate(-2deg) translateY(12px);
+        transition: transform 0.45s var(--ease-out-expo);
+    }
+
+    .book-call[data-open='true'] .book-call__panel {
+        transform: rotate(0deg) translateY(0);
+    }
+}
+
+.book-call__close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid rgb(23 35 59 / 0.25);
+    border-radius: 9999px;
+    font-size: 1.35rem;
+    line-height: 1;
+    color: var(--color-ink);
+    background: transparent;
+    cursor: pointer;
+}
+
+.book-call__close:hover {
+    background: rgb(23 35 59 / 0.08);
+}
+
+.book-call__label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.book-call__input {
+    display: block;
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid rgb(23 35 59 / 0.3);
+    border-radius: 2px;
+    background: #fff;
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.book-call__input:focus {
+    outline: 2px solid var(--color-brand, #0f298f);
+    outline-offset: 1px;
+}
+
+.book-call__consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-ink);
+    cursor: pointer;
+}
+
+.book-call__consent input {
+    margin-top: 0.15rem;
+    accent-color: var(--color-brand, #0f298f);
+}
+
+.book-call__error {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #b3261e;
+}
+
+.cookie-banner {
+    position: fixed;
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    background: var(--color-era-cream, #f3f3ec);
+    color: var(--color-ink);
+    border: 1px solid rgb(23 35 59 / 0.2);
+    box-shadow: 0 12px 32px rgb(23 35 59 / 0.25);
+}
+
+@media (min-width: 768px) {
+    .cookie-banner {
+        left: auto;
+        right: 1.5rem;
+        bottom: 1.5rem;
+        flex-direction: row;
+        align-items: center;
+        max-width: 32rem;
+    }
+}
+
+.cookie-banner__text {
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+.cookie-banner__actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
+}
+
+/* ---------- About — ERA: Journey scroll-linked progress line ---------- */
+
+/*
+ * Our Journey (about-timeline): the progress line is scroll-linked,
+ * not pinned. JavaScript writes --journey-p (0→1) as the list travels
+ * through the viewport; the fill grows with it. Without JS the line
+ * is fully drawn (the var defaults to 1); under reduced motion the
+ * handler never runs, so the line is fully drawn there too. The year
+ * markers reveal one by one on the shared data-reveal observer.
+ */
+.journey-track {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    background: var(--color-line);
+}
+
+.journey-track__fill {
+    display: block;
+    height: 100%;
+    background: var(--color-brand-500);
+    transform: scaleY(var(--journey-p, 1));
+    transform-origin: top;
+}
+
+/*
+ * The year dots pop in sequence with their markers on the shared
+ * data-reveal observer (the generic [data-reveal] .timeline-dot rules
+ * already cover them, including the reduced-motion neutralisation).
+ */
+
+@media (prefers-reduced-motion: reduce) {
+    .journey-track__fill {
+        transform: scaleY(1);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cookie-banner {
+        transform: translateY(12px);
+        opacity: 0;
+        transition:
+            transform 0.5s var(--ease-out-expo),
+            opacity 0.5s var(--ease-out-expo);
+    }
+
+    .cookie-banner[data-shown='true'] {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/*
+ * Contact page — ERA rebuild.
+ *
+ * The contact page is a fixed-code page (ContactController), so its ERA
+ * treatment lives in one `.contact-era` scope here instead of a block
+ * type. Display headings use the Gloock token, the same as the homepage
+ * hero; the form card is cream and the shared enquiry form partial is
+ * restyled only inside this scope, so project pages keep their own form.
+ * Motion is transform/opacity only; the hero photo reuses the Direction B
+ * decode-gated kenburns (`.hero-photo--ready`, added by app.js).
+ */
+
+.contact-era__eyebrow {
+    margin-top: 1.75rem;
+}
+
+.contact-era__hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+}
+
+.contact-era__hotline {
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 4.5vw, 3rem);
+    line-height: 1.1;
+}
+
+.contact-era__book-call {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    padding: 0.75rem 1.25rem;
+    border: 1px solid rgb(255 255 255 / 0.5);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-on-dark);
+    transition:
+        background-color 0.2s var(--ease-out-expo),
+        border-color 0.2s var(--ease-out-expo);
+}
+
+.contact-era__book-call:hover {
+    background-color: rgb(255 255 255 / 0.12);
+    border-color: rgb(255 255 255 / 0.9);
+}
+
+.contact-era__intent-num {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    letter-spacing: 0.18em;
+    color: var(--color-brand-500);
+}
+
+.contact-era__intent {
+    transition:
+        border-color 0.2s var(--ease-out-expo),
+        transform 0.32s var(--ease-out-expo);
+}
+
+.contact-era__intent:hover {
+    transform: translateY(-2px);
+}
+
+.contact-era__intent-title {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    line-height: 1.2;
+}
+
+.contact-era__section-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    line-height: 1.08;
+}
+
+.contact-era__channel {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+/* The form card: cream, like the book-a-call modal panel. The shared
+ * enquiry form partial keeps its own classes; these scoped overrides
+ * only touch it on the contact page. */
+.contact-era__form-card {
+    background-color: var(--color-era-cream);
+}
+
+.contact-era__form-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3vw, 2rem);
+    line-height: 1.15;
+    /* The card sits inside the dark hub section, so the heading must
+     * set its own ink colour — without it the light inherited
+     * on-dark text vanishes against the cream card. */
+    color: var(--color-ink);
+}
+
+.contact-era__form-card form input[type='text'],
+.contact-era__form-card form input[type='tel'],
+.contact-era__form-card form input[type='email'],
+.contact-era__form-card form select,
+.contact-era__form-card form textarea {
+    border-color: rgb(35 31 32 / 0.25);
+    background-color: var(--color-surface);
+    border-radius: 2px;
+}
+
+.contact-era__form-card form input:focus-visible,
+.contact-era__form-card form select:focus-visible,
+.contact-era__form-card form textarea:focus-visible {
+    outline-color: var(--color-brand-500);
+}
+
+.contact-era__form-card form button[type='submit'] {
+    background-color: var(--color-brand-500);
+    border-color: var(--color-brand-500);
+    color: var(--color-surface);
+}
+
+.contact-era__form-card form button[type='submit']:hover {
+    background-color: var(--color-brand-600);
+    color: var(--color-surface);
+}
+
+.contact-era__office-num {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    letter-spacing: 0.18em;
+    color: var(--color-brand-500);
+}
+
+.contact-era__office {
+    transition: border-color 0.2s var(--ease-out-expo);
+}
+
+.contact-era__office:hover {
+    border-color: var(--color-ink);
+}
+
+.contact-era__office-name {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    line-height: 1.25;
+}
+
+.contact-era__map {
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+/* FAQ: native <details>, ERA-styled. The marker is a CSS plus that
+ * becomes a cross when open — no JavaScript involved. */
+.contact-era__faq-item summary {
+    list-style: none;
+}
+
+.contact-era__faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.contact-era__faq-question {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.contact-era__faq-question::after {
+    content: '+';
+    flex: none;
+    font-family: var(--font-era-sans);
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--color-brand-500);
+    transition: transform 0.32s var(--ease-out-expo);
+}
+
+.contact-era__faq-item[open ] .contact-era__faq-question::after {
+    transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .contact-era__intent:hover,
+    .contact-era__office:hover {
+        transform: none;
+    }
+}
+
+/*
+ * Buyers page — ERA build.
+ *
+ * The page is a fixed-code page (BuyersController), so its ERA
+ * treatment lives in one `.buyers-era` scope here instead of a block
+ * type (the Landowners/Contact pattern). Display headings use the
+ * Gloock token; the form card is cream like the contact hub and the
+ * book-a-call modal. Motion is transform/opacity only; the hero
+ * photo reuses the Direction B decode-gated kenburns
+ * (`.hero-photo--ready`, added by app.js) and the word-masked
+ * headline (`.word-mask__inner`, same system).
+ */
+
+.buyers-era__hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+}
+
+.buyers-era__section-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.08;
+    color: var(--color-ink);
+    margin: 0.75rem 0 0;
+    text-wrap: balance;
+}
+
+.buyers-era__section-title--on-dark {
+    color: var(--color-on-dark);
+}
+
+/* Numbered rows (promise) and steps: Gloock numerals in brand blue. */
+.buyers-era__num {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1;
+}
+
+.buyers-era__step-num {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 5vw, 3.25rem);
+    line-height: 1;
+}
+
+.buyers-era__item-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 400;
+    line-height: 1.25;
+}
+
+.buyers-era__trust-row,
+.buyers-era__step {
+    transition: transform 0.32s var(--ease-out-expo);
+}
+
+.buyers-era__trust-row:hover,
+.buyers-era__step:hover {
+    transform: translateY(-2px);
+}
+
+/* Enquiry channels: Gloock, like the contact hub's channels. */
+.buyers-era__channel {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+/* The form card: cream, like the book-a-call modal panel and the
+ * contact hub card. The card sits inside the dark hub section, so the
+ * heading must set its own ink colour — without it the light inherited
+ * on-dark text vanishes against the cream card (the Contact lesson). */
+.buyers-era__form-card {
+    background-color: var(--color-era-cream);
+}
+
+.buyers-era__form-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3vw, 2rem);
+    line-height: 1.15;
+    color: var(--color-ink);
+}
+
+.buyers-era__form-card form input[type='text'],
+.buyers-era__form-card form input[type='tel'],
+.buyers-era__form-card form input[type='email'],
+.buyers-era__form-card form input[type='number'],
+.buyers-era__form-card form textarea,
+.buyers-era__form-card form select {
+    border-color: rgb(35 31 32 / 0.25);
+    background-color: var(--color-surface);
+    border-radius: 2px;
+}
+
+.buyers-era__form-card form input:focus-visible,
+.buyers-era__form-card form textarea:focus-visible,
+.buyers-era__form-card form select:focus-visible {
+    outline-color: var(--color-brand-500);
+}
+
+.buyers-era__form-card form button[type='submit'] {
+    background-color: var(--color-brand-500);
+    border-color: var(--color-brand-500);
+    color: var(--color-surface);
+}
+
+.buyers-era__form-card form button[type='submit']:hover {
+    background-color: var(--color-brand-600);
+    color: var(--color-surface);
+}
+
+/* FAQ: native <details>, ERA-styled. The marker is a CSS plus that
+ * becomes a cross when open — no JavaScript involved. */
+.buyers-era__faq-item summary {
+    list-style: none;
+}
+
+.buyers-era__faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.buyers-era__faq-question {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.buyers-era__faq-question::after {
+    content: '+';
+    flex: none;
+    font-family: var(--font-era-sans);
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--color-brand-500);
+    transition: transform 0.32s var(--ease-out-expo);
+}
+
+.buyers-era__faq-item[open] .buyers-era__faq-question::after {
+    transform: rotate(45deg);
+}
+
+/* Calculator results: cream panel on the dark calculator section,
+ * figures in Gloock. */
+.buyers-era__calc-results {
+    background-color: var(--color-era-cream);
+    color: var(--color-ink);
+}
+
+.buyers-era__calc-figure {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.buyers-era__calc-figure--large {
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+}
+
+/* Visit day/slot pickers: pill buttons; the selected one is solid ink
+ * on cream, matching the filter-chip language. */
+.buyers-era__pick {
+    border: 1px solid rgb(35 31 32 / 0.25);
+    border-radius: 999px;
+    background-color: var(--color-surface);
+    padding: 0.5rem 0.9rem;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-ink);
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.buyers-era__pick:hover {
+    border-color: var(--color-ink);
+}
+
+.buyers-era__pick[aria-pressed='true'] {
+    border-color: var(--color-ink);
+    background-color: var(--color-ink);
+    color: var(--color-surface);
+}
+
+.buyers-era__pick:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .buyers-era__trust-row:hover,
+    .buyers-era__step:hover {
+        transform: none;
     }
 }

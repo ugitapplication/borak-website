@@ -40,9 +40,13 @@
                 ? \App\Support\Pages\HomepageSections::heroBlock($page)
                 : $page->blocks->first();
 
+            // The ERA pinned hero always carries a photograph (bundled
+            // Park Valley fallback), so it always overlays; the legacy
+            // Direction B hero overlays only with a background image.
             $heroOverlay = $heroOverlay || ($heroBlock !== null
-                && $heroBlock->block_type === 'hero'
-                && filled($heroBlock->config['background_media_id'] ?? null));
+                && ($heroBlock->block_type === 'hero-era'
+                    || ($heroBlock->block_type === 'hero'
+                        && filled($heroBlock->config['background_media_id'] ?? null))));
         }
     @endphp
 
@@ -91,6 +95,18 @@
     <link rel="preload" href="/fonts/borak/instrument-sans-600-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/borak/instrument-serif-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 
+    {{--
+        ERA display type (Phase 1): Gloock (display serif), Archivo (sans),
+        Great Vibes (script) — free Google Fonts, no Adobe licence. The
+        body families stay self-hosted Instrument (fonts.css); these are
+        display-only additions (--font-display / --font-script /
+        --font-era-sans in tokens.css). CSP already allows
+        fonts.googleapis.com (style) and fonts.gstatic.com (font).
+    --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Gloock&family=Great+Vibes&display=swap" rel="stylesheet">
+
     @if ($preview ?? false)
         <meta name="robots" content="noindex, nofollow">
     @elseif (filled($robots))
@@ -120,10 +136,16 @@
 
     <x-site.header :overlay="$heroOverlay" />
 
+    <x-site.scroll-rail />
+
     <main id="main-content" class="flex-1" tabindex="-1">
         @yield('content')
     </main>
 
     <x-site.footer />
+
+    <x-site.book-call-modal />
+
+    <x-site.cookie-banner />
 </body>
 </html>

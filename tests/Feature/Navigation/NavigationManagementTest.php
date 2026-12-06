@@ -276,7 +276,10 @@ class NavigationManagementTest extends TestCase
         Livewire::test(ListNavigationItems::class)
             ->callTableAction('delete', $child);
 
-        $this->assertDatabaseMissing('navigation_items', ['id' => $child->getKey()]);
+        // Deleting soft-deletes: the row stays (restorable from the
+        // list) but disappears from every normal query.
+        $this->assertSoftDeleted('navigation_items', ['id' => $child->getKey()]);
+        $this->assertNull(NavigationItem::query()->find($child->getKey()));
     }
 
     public function test_user_without_permission_cannot_access_navigation_management(): void

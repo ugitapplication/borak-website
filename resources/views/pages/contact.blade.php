@@ -37,19 +37,26 @@
             : (filled($primaryOffice['address'] ?? $address) ? urlencode((string) ($primaryOffice['address'] ?? $address)) : null);
     @endphp
 
+    {{-- ERA rebuild: the same sections in the same order, in the ERA
+         design language — Gloock display type, numbered cards, calm
+         editorial motion (mask-rise headlines, decode-gated photo,
+         desktop parallax). No pinned hero, no Day/Night. Every channel
+         still comes from the settings; nothing is invented here. --}}
+    <div class="contact-era">
     {{-- A dedicated hero, like every other main page: the brand
          photograph under a dark gradient, the way in (breadcrumbs),
          the headline — and the hotline, because a visitor who lands
          here has already decided to talk. --}}
-    <section class="relative overflow-hidden bg-surface-dark text-on-dark">
+    <section class="contact-era__hero grain relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark">
         @if ($heroImage !== null)
-            <div class="absolute inset-0" aria-hidden="true">
+            <div class="absolute inset-0" aria-hidden="true" data-parallax="0.08">
                 <x-ui.image
                     :media="$heroImage"
                     :alt="''"
                     sizes="100vw"
                     :placeholder="false"
-                    class="h-full w-full object-cover"
+                    data-hero-photo
+                    class="hero-photo h-full w-full object-cover"
                 />
                 <div class="absolute inset-0 bg-gradient-to-r from-surface-dark via-surface-dark/85 to-surface-dark/45"></div>
                 <div class="absolute inset-0 bg-surface-dark/25"></div>
@@ -63,7 +70,13 @@
             <div class="max-w-3xl {{ $heroImage !== null ? 'pt-32 pb-14 md:pt-40 md:pb-24' : 'py-14 md:py-24' }}" data-reveal>
                 <x-ui.breadcrumb class="breadcrumb--on-dark" :items="[['label' => 'Home', 'url' => url('/')], ['label' => 'Contact']]" />
 
-                <h1 class="mt-7 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl lg:text-7xl">Talk to us</h1>
+                <p class="contact-era__eyebrow u-eyebrow u-eyebrow--on-dark">Contact</p>
+
+                {{-- The headline stays one contiguous run (data-reveal
+                     blur, not word masks) so it remains findable and
+                     assertable — the About page follows the same rule
+                     for its section headings. --}}
+                <h1 data-reveal="blur" class="contact-era__hero-title mt-5 font-normal text-balance">Talk to us</h1>
 
                 @if (filled($companyDescription))
                     <p class="mt-5 max-w-xl text-lg leading-8 text-on-dark-muted">{{ $companyDescription }}</p>
@@ -73,7 +86,7 @@
                     <div class="mt-10 border-t border-white/15 pt-8">
                         @if (filled($phone))
                             <p class="text-[11px] font-semibold tracking-[0.22em] text-on-dark-muted uppercase">Sales hotline</p>
-                            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="mt-2 block font-serif text-4xl transition-colors hover:text-brand-300 md:text-5xl">{{ $phone }}</a>
+                            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="contact-era__hotline mt-2 block transition-colors hover:text-brand-300">{{ $phone }}</a>
 
                             @if (filled($officeHours))
                                 <p class="mt-2.5 text-sm text-on-dark-muted">Open {{ $officeHours }}</p>
@@ -98,6 +111,10 @@
                                     Email us
                                 </x-ui.button>
                             @endif
+
+                            <button type="button" data-book-call-open class="contact-era__book-call">
+                                Book a call →
+                            </button>
                         </div>
                     </div>
                 @endif
@@ -110,27 +127,30 @@
          writing is never lost between the card and the submission. --}}
     <section class="site-container py-10 md:py-14" aria-label="What would you like to do?">
         <div class="grid gap-4 md:grid-cols-3">
-            <button type="button" data-purpose-card="enquire" class="group border border-line p-6 text-left transition-colors hover:border-brand-400 hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:p-7">
-                <span class="font-serif text-2xl text-ink">Buy a home</span>
+            <button type="button" data-purpose-card="enquire" class="contact-era__intent group border border-line p-6 text-left transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:p-7">
+                <span class="contact-era__intent-num" aria-hidden="true">01</span>
+                <span class="contact-era__intent-title mt-4 block">Buy a home</span>
                 <span class="mt-2 block text-[15px] leading-6 text-muted">Prices, availability and payment plans for any of our projects.</span>
                 <span class="mt-4 block text-sm font-semibold text-brand-500">Start an enquiry →</span>
             </button>
 
-            <button type="button" data-purpose-card="site_visit" class="group border border-line p-6 text-left transition-colors hover:border-brand-400 hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:p-7">
-                <span class="font-serif text-2xl text-ink">Book a site visit</span>
+            <button type="button" data-purpose-card="site_visit" class="contact-era__intent group border border-line p-6 text-left transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:p-7">
+                <span class="contact-era__intent-num" aria-hidden="true">02</span>
+                <span class="contact-era__intent-title mt-4 block">Book a site visit</span>
                 <span class="mt-2 block text-[15px] leading-6 text-muted">See a project in person, at a time that suits you.</span>
                 <span class="mt-4 block text-sm font-semibold text-brand-500">Book a visit →</span>
             </button>
 
-            <button type="button" data-purpose-card="landowner" class="group border border-line p-6 text-left transition-colors hover:border-brand-400 hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:p-7">
-                <span class="font-serif text-2xl text-ink">Own land?</span>
+            <button type="button" data-purpose-card="landowner" class="contact-era__intent group border border-line p-6 text-left transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:p-7">
+                <span class="contact-era__intent-num" aria-hidden="true">03</span>
+                <span class="contact-era__intent-title mt-4 block">Own land?</span>
                 <span class="mt-2 block text-[15px] leading-6 text-muted">Talk to our joint venture team about developing your land.</span>
                 <span class="mt-4 block text-sm font-semibold text-brand-500">Talk to the team →</span>
             </button>
         </div>
     </section>
 
-    {{-- The hub: every direct channel on the left, the form as a white
+    {{-- The hub: every direct channel on the left, the form as a cream
          card on the right — the same language as the homepage's enquiry
          section, completed with the channels a contact page must carry. --}}
     <section id="enquire" class="bg-surface-dark text-on-dark">
@@ -138,7 +158,7 @@
             <div class="grid gap-12 lg:grid-cols-12">
                 <div class="lg:col-span-5">
                     <p class="u-eyebrow u-eyebrow--on-dark">Send an enquiry</p>
-                    <h2 data-reveal="blur" class="mt-4 font-serif text-4xl leading-tight font-normal text-balance md:text-5xl">Tell us what you are looking for</h2>
+                    <h2 data-reveal="blur" class="contact-era__section-title mt-4 font-normal text-balance">Tell us what you are looking for</h2>
                     <p class="mt-4 max-w-md text-base leading-7 text-on-dark-muted">
                         Fill in the form and the sales team will contact you shortly — or reach us directly:
                     </p>
@@ -147,7 +167,7 @@
                         @if (filled($phone))
                             <li>
                                 <p class="text-[11px] font-semibold tracking-[0.22em] text-on-dark-muted uppercase">Call the sales team</p>
-                                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="mt-1.5 block text-xl font-medium underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">{{ $phone }}</a>
+                                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="contact-era__channel mt-1.5 block underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">{{ $phone }}</a>
                                 @if (filled($officeHours))
                                     <p class="mt-1 text-sm text-on-dark-muted">Open {{ $officeHours }}</p>
                                 @endif
@@ -157,7 +177,7 @@
                         @if (filled($whatsappUrl))
                             <li>
                                 <p class="text-[11px] font-semibold tracking-[0.22em] text-on-dark-muted uppercase">WhatsApp</p>
-                                <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="mt-1.5 block text-xl font-medium underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">{{ $contact['whatsapp'] }}</a>
+                                <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="contact-era__channel mt-1.5 block underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">{{ $contact['whatsapp'] }}</a>
                                 <p class="mt-1 text-sm text-on-dark-muted">Message us any time; we reply during office hours.</p>
                             </li>
                         @endif
@@ -165,7 +185,7 @@
                         @if (filled($email))
                             <li>
                                 <p class="text-[11px] font-semibold tracking-[0.22em] text-on-dark-muted uppercase">Email</p>
-                                <a href="mailto:{{ $email }}" class="mt-1.5 block text-xl font-medium underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">{{ $email }}</a>
+                                <a href="mailto:{{ $email }}" class="contact-era__channel mt-1.5 block underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">{{ $email }}</a>
                             </li>
                         @endif
 
@@ -176,6 +196,11 @@
                             </li>
                         @endif
                     </ul>
+
+                    <p class="mt-10 border-t border-white/15 pt-6 text-sm text-on-dark-muted">
+                        Prefer to talk now?
+                        <button type="button" data-book-call-open class="font-semibold text-on-dark underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">Book a call →</button>
+                    </p>
 
                     @if ($social !== [])
                         <div class="mt-10 border-t border-white/15 pt-6">
@@ -191,8 +216,8 @@
                 </div>
 
                 <div class="lg:col-span-7">
-                    <div class="bg-surface p-6 text-ink md:p-9">
-                        <h3 class="font-serif text-2xl font-normal md:text-3xl">Send an enquiry</h3>
+                    <div class="contact-era__form-card p-6 md:p-9">
+                        <h3 class="contact-era__form-title font-normal">Send an enquiry</h3>
                         @include('enquiries.form', ['bare' => true, 'enquiryProject' => null, 'sourcePage' => '/contact', 'selectedPurpose' => $selectedPurpose ?? 'enquire'])
                     </div>
                 </div>
@@ -206,20 +231,21 @@
     @if ($displayOffices !== [])
         <section class="site-container py-14 md:py-20" aria-labelledby="offices-heading">
             <p class="u-eyebrow">Offices</p>
-            <h2 data-reveal="blur" id="offices-heading" class="mt-3 font-serif text-4xl font-normal text-balance md:text-5xl">Visit us</h2>
+            <h2 data-reveal="blur" id="offices-heading" class="contact-era__section-title mt-3 font-normal text-balance">Visit us</h2>
 
             <div class="mt-10 grid gap-10 lg:grid-cols-12">
                 <div class="grid content-start gap-4 lg:col-span-5 {{ count($displayOffices) > 1 ? 'sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2' : '' }}">
-                    @foreach ($displayOffices as $office)
-                        <article class="border border-line p-6">
+                    @foreach ($displayOffices as $index => $office)
+                        <article class="contact-era__office border border-line p-6">
                             <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
+                                <span class="contact-era__office-num" aria-hidden="true">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
                                 <span class="border border-line px-2 py-0.5 text-muted">{{ $office['type_label'] }}</span>
                                 @if ($office['is_primary'])
                                     <span class="text-brand-500">Primary office</span>
                                 @endif
                             </div>
 
-                            <h3 class="mt-3 font-serif text-xl text-ink">{{ $office['name'] }}</h3>
+                            <h3 class="contact-era__office-name mt-3 font-normal">{{ $office['name'] }}</h3>
 
                             <ul class="mt-3 space-y-2 text-[15px] leading-6 text-muted">
                                 @if (filled($office['address']))
@@ -241,7 +267,7 @@
 
                 @if (filled($mapQuery))
                     <div class="lg:col-span-7">
-                        <div class="media-frame h-full min-h-[320px]">
+                        <div class="contact-era__map media-frame h-full min-h-[320px]">
                             <iframe
                                 title="Map — {{ $mapOffice['name'] ?? 'Head Office' }}"
                                 src="https://www.google.com/maps?q={{ $mapQuery }}&z=15&output=embed"
@@ -264,17 +290,17 @@
          the enquiry process itself and facts from the settings; the
          matching FAQPage schema is emitted with the page's SEO data. --}}
     @if ($faqs !== [])
-        <section class="border-t border-line bg-surface-subtle" aria-labelledby="contact-faq-heading">
+        <section class="contact-era__faq border-t border-line bg-surface-subtle" aria-labelledby="contact-faq-heading">
             <div class="site-container grid gap-10 py-14 md:py-20 lg:grid-cols-12">
                 <div class="lg:col-span-4">
                     <p class="u-eyebrow">Questions</p>
-                    <h2 data-reveal="blur" id="contact-faq-heading" class="mt-3 font-serif text-4xl font-normal text-balance md:text-5xl">Before you ask</h2>
+                    <h2 data-reveal="blur" id="contact-faq-heading" class="contact-era__section-title mt-3 font-normal text-balance">Before you ask</h2>
                 </div>
 
                 <div class="lg:col-span-8">
                     @foreach ($faqs as $faq)
-                        <details class="group border-t border-line py-5 first:border-t-0 first:pt-0">
-                            <summary class="cursor-pointer text-lg font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ $faq['question'] }}</summary>
+                        <details class="contact-era__faq-item group border-t border-line py-5 first:border-t-0 first:pt-0">
+                            <summary class="contact-era__faq-question cursor-pointer font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ $faq['question'] }}</summary>
                             <p class="mt-2 max-w-2xl text-[15px] leading-7 text-muted">{{ $faq['answer'] }}</p>
                         </details>
                     @endforeach
@@ -295,6 +321,7 @@
             :whatsapp-url="$whatsappUrl"
         />
     @endif
+    </div>
 
     <script>
         document.querySelectorAll('[data-purpose-card]').forEach(function (card) {
@@ -305,7 +332,15 @@
                 }
                 var target = document.getElementById('enquire');
                 if (target) {
-                    target.scrollIntoView({ behavior: 'smooth' });
+                    // Scroll through Lenis when it is active so the native
+                    // smooth scroll does not fight its scroll loop; the
+                    // -80 offset clears the header (today the form lands
+                    // under it). Native smooth scroll is the fallback.
+                    if (window.__lenis) {
+                        window.__lenis.scrollTo(target, { offset: -80, duration: 1.2 });
+                    } else {
+                        target.scrollIntoView({ behavior: 'smooth' });
+                    }
                 }
             });
         });

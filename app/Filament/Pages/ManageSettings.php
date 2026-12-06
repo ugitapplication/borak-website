@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Pages\Schemas\SettingsForm;
+use App\Filament\Resources\Enquiries\Widgets\EnquiryEmailWarningWidget;
 use App\Models\SiteSetting;
 use App\Support\Permissions;
 use Filament\Actions\Action;
@@ -39,6 +40,20 @@ class ManageSettings extends Page
     public static function canAccess(): bool
     {
         return auth()->user()?->can(Permissions::SETTINGS_VIEW) ?? false;
+    }
+
+    /**
+     * The enquiry-email warning belongs here as well as on the Enquiries
+     * list and the dashboard: this is the page where the missing address
+     * gets fixed. It hides itself once a recipient exists.
+     *
+     * @return array<int, class-string>
+     */
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            EnquiryEmailWarningWidget::class,
+        ];
     }
 
     public function mount(): void

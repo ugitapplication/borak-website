@@ -492,6 +492,12 @@ class ProjectForm
                                     ->schema([
                                         Toggle::make('is_featured')
                                             ->label('Featured project'),
+                                        Toggle::make('is_for_sale')
+                                            ->label('For sale')
+                                            ->helperText('Show a “For sale” pill on the project card.'),
+                                        Toggle::make('is_for_rent')
+                                            ->label('For rent')
+                                            ->helperText('Show a “For rent” pill on the project card. Both can be on — the card then shows one “For sale & rent” pill.'),
                                         TextInput::make('display_order')
                                             ->label('Display order')
                                             ->numeric()
@@ -533,13 +539,14 @@ class ProjectForm
                                     ->schema([
                                         Select::make('publication_status')
                                             ->label('Publication status')
-                                            ->options(fn (): array => self::publishOptions())
+                                            ->options(fn (?Project $record): array => self::publishOptions($record))
+                                            ->disableOptionWhen(fn (string $value, ?Project $record): bool => ! in_array($value, self::allowedStatuses($record), true))
                                             ->default(PublicationStatus::Draft->value)
                                             ->required()
                                             ->native(false)
                                             ->live()
                                             ->helperText(fn (): string => self::canPublish()
-                                                ? 'Publish immediately, or schedule it for later.'
+                                                ? 'Saving never publishes. Schedule it for later here, or publish from the Publish button at the top.'
                                                 : 'You can save drafts. A user with publish permission must publish or schedule the project.'),
                                         DateTimePicker::make('scheduled_for')
                                             ->label('Publish at')
@@ -607,13 +614,53 @@ class ProjectForm
     /**
      * @return array<string, string>
      */
-    private static function publishOptions(): array
+    /**
+     * Saving never publishes: Draft and Scheduled are the only choosable
+     * statuses, and publishing happens through the Publish action in the
+     * header. The current status is always shown (disabled when it cannot
+     * be chosen), so the field never renders with nothing selected.
+     *
+     * @return array<string, string>
+     */
+    private static function publishOptions(?Project $record = null): array
     {
-        if (self::canPublish()) {
-            return PublicationStatus::options();
+        $options = [
+            PublicationStatus::Draft->value => PublicationStatus::Draft->label(),
+            PublicationStatus::Scheduled->value => PublicationStatus::Scheduled->label(),
+        ];
+
+        if (! self::canPublish()) {
+            $options = [PublicationStatus::Draft->value => PublicationStatus::Draft->label()];
         }
 
-        return [PublicationStatus::Draft->value => PublicationStatus::Draft->label()];
+        if ($record !== null && ! array_key_exists($record->publication_status->value, $options)) {
+            $options = [$record->publication_status->value => $record->publication_status->label()] + $options;
+        }
+
+        return $options;
+    }
+
+    /**
+     * The statuses the editor is actually allowed to pick. The current
+     * status is always allowed: Filament rejects a form whose saved value
+     * is a disabled option, so a live record must be able to save while
+     * its status still reads Published or Changed.
+     *
+     * @return array<int, string>
+     */
+    private static function allowedStatuses(?Project $record = null): array
+    {
+        if (self::canPublish()) {
+            $allowed = [PublicationStatus::Draft->value, PublicationStatus::Scheduled->value];
+        } else {
+            $allowed = [PublicationStatus::Draft->value];
+        }
+
+        if ($record !== null && ! in_array($record->publication_status->value, $allowed, true)) {
+            $allowed[] = $record->publication_status->value;
+        }
+
+        return $allowed;
     }
 
     private static function canPublish(): bool

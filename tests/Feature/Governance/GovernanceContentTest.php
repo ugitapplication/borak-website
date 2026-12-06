@@ -4,6 +4,7 @@ namespace Tests\Feature\Governance;
 
 use App\Enums\GovernanceContentPage;
 use App\Enums\InvestorDocumentCategory;
+use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\GovernanceContents\GovernanceContentResource;
 use App\Filament\Resources\GovernanceContents\Pages\CreateGovernanceContent;
@@ -14,6 +15,7 @@ use App\Models\InvestorDocument;
 use App\Models\Media;
 use App\Models\Person;
 use App\Models\User;
+use App\Support\Revisions\PendingChanges;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -220,7 +222,13 @@ class GovernanceContentTest extends TestCase
         $this->assertStringContainsString('New statement.', $content->statement);
     }
 
-    public function test_editing_a_published_page_without_returning_it_to_draft_is_refused(): void
+    /**
+     * Saving an edit to a published governance page must succeed as
+     * pending changes: the record goes Changed, the live statement stays
+     * untouched, the approval is cleared, and the public page keeps
+     * showing the old statement until Publish changes applies the edit.
+     */
+    public function test_editing_a_published_page_without_returning_it_to_draft_saves_as_pending_changes(): void
     {
         $admin = $this->userWithRole(Roles::ADMINISTRATOR);
 
@@ -231,15 +239,33 @@ class GovernanceContentTest extends TestCase
             'statement' => '<p>Old statement.</p>',
         ]);
 
+        $this->assertTrue($content->isApproved());
+
         Livewire::test(EditGovernanceContent::class, ['record' => $content->getKey()])
             ->fillForm([
                 'statement' => '<p>New statement.</p>',
                 'publication_status' => PublicationStatus::Published->value,
             ])
             ->call('save')
-            ->assertHasFormErrors(['statement']);
+            ->assertHasNoFormErrors();
 
-        $this->assertStringContainsString('Old statement.', $content->fresh()->statement);
+        $content->refresh();
+
+        $this->assertSame(PublicationStatus::Changed, $content->publication_status);
+        $this->assertStringContainsString('Old statement.', $content->statement);
+        $this->assertTrue(PendingChanges::hasPendingChanges($content));
+        $this->assertSame(
+            '<p>New statement.</p>',
+            PendingChanges::effectiveSnapshot($content)['fields']['statement'] ?? null,
+        );
+        $this->assertNull($content->approved_by);
+        $this->assertNull($content->approved_at);
+        $this->assertSame(PublicationEventType::Changed, $content->publicationEvents()->latest('id')->firstOrFail()->event);
+
+        $this->get(route('governance.code-of-conduct'))
+            ->assertOk()
+            ->assertSee('Old statement.')
+            ->assertDontSee('New statement.');
     }
 
     public function test_navigation_badge_counts_governance_pages_awaiting_approval(): void
@@ -249,9 +275,13 @@ class GovernanceContentTest extends TestCase
         $approver = User::factory()->create();
 
         GovernanceContent::factory()->create(['page' => GovernanceContentPage::CodeOfConduct]);
+        // A real approval stamps both fields (see isApproved()): an
+        // approved_by without an approved_at is not approved, so it
+        // still counts as awaiting.
         GovernanceContent::factory()->create([
             'page' => GovernanceContentPage::Compliance,
             'approved_by' => $approver->getKey(),
+            'approved_at' => now(),
         ]);
 
         $this->assertSame('1', GovernanceContentResource::getNavigationBadge());

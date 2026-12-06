@@ -30,7 +30,9 @@ class PageInfolist
                             ->color(fn (PageStatus $state): string => match ($state) {
                                 PageStatus::Published => 'success',
                                 PageStatus::Scheduled => 'warning',
+                                PageStatus::Changed => 'warning',
                                 PageStatus::Draft => 'gray',
+                                default => 'gray',
                             }),
                         TextEntry::make('template')
                             ->formatStateUsing(fn (?string $state): string => config('pages.templates.'.$state, $state ?? 'Default')),

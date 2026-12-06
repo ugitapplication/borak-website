@@ -1,17 +1,21 @@
 /*
- * Public site header: scrolled state, mega menus and the full-screen
- * menu overlay. Vanilla JS, no framework — the same behaviour as the
- * reference design's Header / MenuOverlay components.
+ * Public site header: scrolled state, section-driven theme and the
+ * full-screen menu overlay. Vanilla JS, no framework — the same
+ * behaviour as the reference design's Header / MenuOverlay components.
  */
+
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 
 const header = document.querySelector('[data-site-header]');
 const isOverlayHeader = header?.classList.contains('site-header--overlay') ?? false;
 
-let openMegaKey = null;
-
 /*
- * The header goes solid once scrolled past 32px (overlay pages only) or
- * while a mega menu is open. Inner pages are solid from the start.
+ * The header goes solid once scrolled past 32px (overlay pages only).
+ * Inner pages are solid from the start. The section theme observer
+ * below owns data-solid on overlay pages instead (dark section under
+ * the header → transparent; light section → solid); this scroll rule
+ * is the fallback when a page has no themed sections at all.
  *
  * The condense is scroll-linked, not a binary flip: --condense grows from
  * 0 to 1 over the first 120px of scrolling, so the bar and logo shrink
@@ -19,6 +23,84 @@ let openMegaKey = null;
  * Reduced motion keeps the full-size header.
  */
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/*
+ * Lenis smooth scrolling (approved 2026-12-03): the wheel/trackpad
+ * glide is inertial — the page keeps moving after the wheel stops and
+ * settles — with lerp 0.11, matching the design-plan prototype. One
+ * instance for the whole page, driven by its own rAF loop (autoRaf);
+ * it still emits native scroll events, so the IntersectionObserver
+ * reveals, the rAF-throttled parallax, the header condense and the
+ * scroll-away header below keep working untouched. Reduced motion gets
+ * no Lenis at all: native scrolling stays, and the CSS smooth rule is
+ * scoped to html:not(.lenis) so it never double-animates under Lenis.
+ * Exposed as window.__lenis so the menu overlay can stop()/start() it
+ * and inline page scripts can scroll through it.
+ */
+let lenis = null;
+
+if (!prefersReducedMotion) {
+    lenis = new Lenis({
+        lerp: 0.11,
+        autoRaf: true,
+    });
+}
+
+window.__lenis = lenis;
+
+/*
+ * In-page anchors glide through Lenis when it is active instead of
+ * snapping. Lenis already subtracts the target's scroll-margin-top
+ * (leadership and governance anchors use 8.5rem to clear the sticky
+ * sub-nav), so the handler only adds the -80 header clearance when the
+ * target has no margin of its own. The built-in Lenis `anchors` option
+ * is deliberately off — it applies one flat offset and would hide those
+ * sections under the sticky nav. The skip link is excluded: keyboard
+ * users get the instant jump. Overlay links close the overlay first
+ * (the overlay's own handler runs before this document-level one), so
+ * Lenis is restarted before the scroll begins.
+ */
+if (lenis !== null) {
+    document.addEventListener('click', (event) => {
+        const element = event.target instanceof Element ? event.target : null;
+        const link = element?.closest('a[href^="#"]');
+
+        if (!link || link.classList.contains('skip-link')) {
+            return;
+        }
+
+        const hash = link.getAttribute('href');
+
+        if (!hash || hash.length < 2) {
+            return;
+        }
+
+        let anchor = null;
+
+        try {
+            anchor = document.querySelector(hash);
+        } catch {
+            return;
+        }
+
+        if (!(anchor instanceof HTMLElement)) {
+            return;
+        }
+
+        event.preventDefault();
+
+        // Lenis already subtracts the target's scroll-margin-top
+        // (leadership/governance anchors use 8.5rem to clear the sticky
+        // sub-nav), so the handler only adds the -80 header clearance
+        // when the target has none of its own — adding it on top would
+        // double the margin. The desktop bar is 80px uncondensed and
+        // 60px condensed; mobile 64px to 56px.
+        const margin = Number.parseFloat(getComputedStyle(anchor).scrollMarginTop) || 0;
+        const offset = margin > 0 ? 0 : -80;
+
+        lenis.scrollTo(anchor, { offset, duration: 1.4 });
+    });
+}
 
 const refreshHeaderSolid = () => {
     if (!header) {
@@ -33,7 +115,7 @@ const refreshHeaderSolid = () => {
         return;
     }
 
-    header.dataset.solid = String(window.scrollY > 32 || openMegaKey !== null);
+    header.dataset.solid = String(window.scrollY > 32);
 };
 
 window.addEventListener('scroll', refreshHeaderSolid, { passive: true });
@@ -43,7 +125,7 @@ refreshHeaderSolid();
  * Scroll-away header: past 200px, scrolling down slides the bar
  * away and scrolling up brings it back, so reading gets the full
  * screen without losing the way back to the navigation. It never
- * hides while a mega menu or the menu overlay is open, and
+ * hides while the menu overlay is open, and
  * keyboard focus inside the header brings it back immediately.
  * Reduced motion keeps the header permanently in place.
  */
@@ -64,7 +146,7 @@ const refreshHeaderHidden = () => {
     }
 
     const y = window.scrollY;
-    const blocked = openMegaKey !== null || document.body.dataset.menuOpen === 'true';
+    const blocked = document.body.dataset.menuOpen === 'true';
     let hidden = header.dataset.hidden === 'true';
 
     if (blocked || y <= 200) {
@@ -84,137 +166,6 @@ window.addEventListener('scroll', refreshHeaderHidden, { passive: true });
 header?.addEventListener('focusin', () => {
     setHeaderHidden(false);
 });
-
-/*
- * Desktop mega menus: hover intent (60ms to open, 140ms to close),
- * keyboard-operable triggers, Escape closes and returns focus.
- */
-const primaryNav = document.querySelector('[data-primary-nav]');
-
-let closeMegaMenus = () => {};
-
-if (primaryNav && header) {
-    const items = Array.from(primaryNav.querySelectorAll('[data-mega-item]'));
-    let showTimer = null;
-    let hideTimer = null;
-
-    const clearTimers = () => {
-        window.clearTimeout(showTimer);
-        window.clearTimeout(hideTimer);
-    };
-
-    const closeAll = () => {
-        openMegaKey = null;
-
-        items.forEach((item) => {
-            const key = item.getAttribute('data-mega-item');
-            const panel = primaryNav.querySelector(`[data-mega-panel="${key}"]`);
-            const trigger = item.querySelector('[data-mega-trigger]');
-
-            item.removeAttribute('data-open');
-            panel?.setAttribute('data-active', 'false');
-            panel?.setAttribute('aria-hidden', 'true');
-            trigger?.setAttribute('aria-expanded', 'false');
-        });
-
-        refreshHeaderSolid();
-    };
-
-    closeMegaMenus = closeAll;
-
-    const open = (key) => {
-        closeAll();
-        openMegaKey = key;
-
-        const item = primaryNav.querySelector(`[data-mega-item="${key}"]`);
-        const panel = primaryNav.querySelector(`[data-mega-panel="${key}"]`);
-        const trigger = item?.querySelector('[data-mega-trigger]');
-
-        item?.setAttribute('data-open', 'true');
-        panel?.setAttribute('data-active', 'true');
-        panel?.setAttribute('aria-hidden', 'false');
-        trigger?.setAttribute('aria-expanded', 'true');
-
-        refreshHeaderSolid();
-    };
-
-    items.forEach((item) => {
-        const key = item.getAttribute('data-mega-item');
-        const trigger = item.querySelector('[data-mega-trigger]');
-        const panel = primaryNav.querySelector(`[data-mega-panel="${key}"]`);
-
-        if (!trigger || !panel) {
-            return;
-        }
-
-        const scheduleOpen = () => {
-            clearTimers();
-            showTimer = window.setTimeout(() => open(key), 60);
-        };
-
-        const scheduleClose = () => {
-            clearTimers();
-            hideTimer = window.setTimeout(() => {
-                if (openMegaKey === key) {
-                    closeAll();
-                }
-            }, 140);
-        };
-
-        item.addEventListener('mouseenter', scheduleOpen);
-        item.addEventListener('mouseleave', scheduleClose);
-        panel.addEventListener('mouseenter', clearTimers);
-        panel.addEventListener('mouseleave', scheduleClose);
-
-        trigger.addEventListener('focus', scheduleOpen);
-
-        trigger.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && openMegaKey === key) {
-                event.preventDefault();
-                closeAll();
-                trigger.focus();
-            }
-
-            if (event.key === 'ArrowDown' && openMegaKey !== key) {
-                event.preventDefault();
-                open(key);
-                panel.querySelector('a')?.focus();
-            }
-        });
-
-        panel.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                closeAll();
-                trigger.focus();
-
-                return;
-            }
-
-            const links = Array.from(panel.querySelectorAll('a'));
-
-            if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                links[links.indexOf(document.activeElement) + 1]?.focus();
-            }
-
-            if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                const index = links.indexOf(document.activeElement);
-                links[index - 1]?.focus();
-            }
-        });
-
-        item.addEventListener('focusout', () => {
-            // Defer so focus moving to a panel link does not close early.
-            requestAnimationFrame(() => {
-                if (!item.contains(document.activeElement)) {
-                    scheduleClose();
-                }
-            });
-        });
-    });
-}
 
 /*
  * Menu overlay: full-screen menu with focus trap, Escape to close,
@@ -238,11 +189,18 @@ if (overlay && menuOpenButton) {
         document.body.dataset.menuOpen = String(open);
 
         if (open) {
-            closeMegaMenus();
+            // Lenis keeps its own scroll target: stop it while the overlay
+            // is open so a wheel event cannot drift the page underneath.
+            // The body's overflow lock stays as the second lock.
+            lenis?.stop();
             lastFocusedElement = document.activeElement;
             overlay.querySelector(focusableSelector)?.focus();
-        } else if (lastFocusedElement instanceof HTMLElement) {
-            lastFocusedElement.focus();
+        } else {
+            lenis?.start();
+
+            if (lastFocusedElement instanceof HTMLElement) {
+                lastFocusedElement.focus();
+            }
         }
     };
 
@@ -309,6 +267,208 @@ if (overlay && menuOpenButton) {
             );
         });
     });
+}
+
+/*
+ * Book-a-call modal (ERA, Phase 5): every [data-book-call-open] link
+ * opens it instead of navigating (without JS the links still go to
+ * /contact — the href is the fallback). The form posts to the shared
+ * enquiries endpoint with purpose=call and shows its own success state
+ * on the JSON answer, no page reload — never the reference template's
+ * fake submit. Escape and the backdrop close it; focus is trapped
+ * while open and returned to the trigger on close; Lenis stops while
+ * the modal is open, like the menu overlay above. Reduced motion
+ * keeps every behaviour and drops only the tilt (CSS).
+ */
+const bookCallModal = document.querySelector('[data-book-call-modal]');
+
+if (bookCallModal) {
+    const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const formWrap = bookCallModal.querySelector('[data-book-call-form-wrap]');
+    const successWrap = bookCallModal.querySelector('[data-book-call-success]');
+    const form = bookCallModal.querySelector('[data-book-call-form]');
+    const errorBox = bookCallModal.querySelector('[data-book-call-errors]');
+    const submitButton = bookCallModal.querySelector('[data-book-call-submit]');
+
+    let lastFocusedElement = null;
+
+    const isOpen = () => bookCallModal.dataset.open === 'true';
+
+    const setOpen = (open) => {
+        bookCallModal.dataset.open = String(open);
+        bookCallModal.setAttribute('aria-hidden', String(!open));
+        bookCallModal.hidden = !open;
+        document.body.dataset.bookCallOpen = String(open);
+
+        if (open) {
+            lenis?.stop();
+            lastFocusedElement = document.activeElement;
+            form?.querySelector('input[name="name"]')?.focus();
+        } else {
+            lenis?.start();
+
+            if (lastFocusedElement instanceof HTMLElement) {
+                lastFocusedElement.focus();
+            }
+        }
+    };
+
+    const trapFocus = (event) => {
+        if (event.key !== 'Tab' || !isOpen()) {
+            return;
+        }
+
+        const focusables = Array.from(bookCallModal.querySelectorAll(focusableSelector))
+            .filter((element) => element.offsetParent !== null);
+
+        if (focusables.length === 0) {
+            return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    };
+
+    document.querySelectorAll('[data-book-call-open]').forEach((trigger) => {
+        trigger.addEventListener('click', (event) => {
+            event.preventDefault();
+
+            // A fresh open always shows the form, never a stale success.
+            formWrap?.removeAttribute('hidden');
+            successWrap?.setAttribute('hidden', '');
+            errorBox?.setAttribute('hidden', '');
+
+            setOpen(true);
+        });
+    });
+
+    bookCallModal.querySelectorAll('[data-book-call-close]').forEach((button) => {
+        button.addEventListener('click', () => setOpen(false));
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && isOpen()) {
+            setOpen(false);
+        }
+    });
+
+    bookCallModal.addEventListener('keydown', trapFocus);
+
+    form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+
+        errorBox?.setAttribute('hidden', '');
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form),
+            });
+
+            const payload = await response.json().catch(() => null);
+
+            if (!response.ok) {
+                const errors = payload?.errors ?? {};
+                const firstError = Object.values(errors).flat().find((message) => typeof message === 'string')
+                    ?? payload?.message
+                    ?? 'Your request could not be sent. Please try again.';
+
+                if (errorBox) {
+                    errorBox.textContent = firstError;
+                    errorBox.removeAttribute('hidden');
+                }
+
+                return;
+            }
+
+            form.reset();
+            formWrap?.setAttribute('hidden', '');
+            successWrap?.removeAttribute('hidden');
+            successWrap?.querySelector('button')?.focus();
+        } catch {
+            if (errorBox) {
+                errorBox.textContent = 'Your request could not be sent. Please check your connection and try again.';
+                errorBox.removeAttribute('hidden');
+            }
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
+        }
+    });
+}
+
+/*
+ * Cookie banner (ERA, Phase 5): plain text, Accept and Decline both
+ * dismiss it and record the choice in localStorage, so the banner
+ * does not return on the next page. Shown only when no choice is
+ * stored yet. Never the reference template's opaque .decor overlay.
+ */
+const cookieBanner = document.querySelector('[data-cookie-banner]');
+
+if (cookieBanner) {
+    const storageKey = 'borak-cookie-consent';
+    let storedChoice = null;
+
+    try {
+        storedChoice = window.localStorage.getItem(storageKey);
+    } catch {
+        storedChoice = null;
+    }
+
+    // The docked hero tip (≤767px) sits at the viewport bottom,
+    // exactly where this banner lands. While the banner is shown,
+    // lift the tip above it: measure the banner's height (its
+    // bottom offset is 1rem on small screens) and expose the
+    // clearance on <html> for the tip rule to use.
+    const liftDockedTips = () => {
+        document.documentElement.style.setProperty(
+            '--cookie-banner-clearance',
+            `${cookieBanner.offsetHeight + 28}px`,
+        );
+        document.documentElement.dataset.cookieBannerVisible = 'shown';
+    };
+
+    if (storedChoice === null) {
+        cookieBanner.hidden = false;
+
+        liftDockedTips();
+        window.addEventListener('resize', liftDockedTips);
+
+        // A frame later, so the no-preference entrance transition plays.
+        window.requestAnimationFrame(() => {
+            cookieBanner.dataset.shown = 'true';
+        });
+    }
+
+    const recordChoice = (choice) => {
+        try {
+            window.localStorage.setItem(storageKey, choice);
+        } catch {
+            // Private mode without storage: the banner simply returns
+            // next visit; the choice is still honoured this visit.
+        }
+
+        cookieBanner.hidden = true;
+        delete document.documentElement.dataset.cookieBannerVisible;
+        window.removeEventListener('resize', liftDockedTips);
+    };
+
+    cookieBanner.querySelector('[data-cookie-accept]')?.addEventListener('click', () => recordChoice('accepted'));
+    cookieBanner.querySelector('[data-cookie-decline]')?.addEventListener('click', () => recordChoice('declined'));
 }
 
 /*
@@ -393,10 +553,12 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
 
         // Sections that compose their own entrance (the intro's
         // decode-gated figures, an editorial's clip-revealing image
-        // column and word-masked heading) are skipped like the search:
-        // a section-level rise on top would double the travel.
+        // column and word-masked heading, the doors' staggered panels)
+        // are skipped like the search: a section-level rise on top
+        // would double the travel.
         if (
             section.classList.contains('intro-section') ||
+            section.classList.contains('doors') ||
             section.querySelector('[data-clip-reveal], [data-word-reveal]') !== null
         ) {
             return;
@@ -420,11 +582,82 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
         revealObserver.observe(element);
     });
 
+    /*
+     * Clip-path reveal: an element whose hidden state is a clip-path
+     * (the Final CTA panel) can never intersect its own observer — the
+     * clip makes its visible area zero, so the reveal that would remove
+     * the clip never fires. Observe the section instead and reveal the
+     * panel when the section enters the viewport.
+     */
+    document.querySelectorAll('main [data-block-uuid]').forEach((section) => {
+        const clip = section.querySelector('.cta-era__clip');
+
+        if (clip === null) {
+            return;
+        }
+
+        const clipObserver = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) {
+                        return;
+                    }
+
+                    clipObserver.disconnect();
+                    clip.classList.add('is-visible');
+                });
+            },
+            { threshold: 0.1, rootMargin: '0px 0px -8% 0px' },
+        );
+
+        clipObserver.observe(section);
+    });
+
     // The premium motion utilities share the same observer: masked
     // headline words, clip-revealing images and the timeline draw all
     // reveal once, when they enter the viewport.
     document.querySelectorAll('main [data-word-reveal], main [data-clip-reveal], main [data-timeline]').forEach((element) => {
         revealObserver.observe(element);
+    });
+}
+
+/*
+ * Three doors: the flex-grow accordion. Hovering (or keyboard-focusing)
+ * a panel grows it 1 → 2.1 while its siblings shrink to 0.82, over
+ * 0.85s on the shared expo curve (motion.css). Leaving the row — mouse
+ * or focus — returns every panel to equal width. Reduced motion skips
+ * the toggle entirely, so the panels never change size; without JS
+ * there is no toggle at all and every panel stays equal width, fully
+ * readable.
+ */
+if (!prefersReducedMotion) {
+    document.querySelectorAll('[data-doors]').forEach((row) => {
+        const panels = Array.from(row.querySelectorAll('.doors__panel'));
+
+        const setActive = (activePanel) => {
+            panels.forEach((panel) => {
+                panel.classList.toggle('door--active', panel === activePanel);
+                panel.classList.toggle('door--dimmed', panel !== activePanel);
+            });
+        };
+
+        const clearActive = () => {
+            panels.forEach((panel) => {
+                panel.classList.remove('door--active', 'door--dimmed');
+            });
+        };
+
+        panels.forEach((panel) => {
+            panel.addEventListener('mouseenter', () => setActive(panel));
+            panel.querySelector('a')?.addEventListener('focus', () => setActive(panel));
+        });
+
+        row.addEventListener('mouseleave', clearActive);
+        row.addEventListener('focusout', (event) => {
+            if (!row.contains(event.relatedTarget)) {
+                clearActive();
+            }
+        });
     });
 }
 
@@ -526,57 +759,13 @@ if (!prefersReducedMotion && window.matchMedia('(pointer: fine)').matches) {
 }
 
 /*
- * Homepage hero (Direction B): tower build intro, decode-gated living
- * photograph and the scroll handover to the search section. All three
- * are enhancements only — without JS the tower is present, the photo
- * is static and the headline still rises from its masks (the
- * data-word-reveal observer above); under reduced motion none of them
- * run at all.
+ * Homepage hero (Direction B): decode-gated living photograph and the
+ * scroll handover to the search section. Both are enhancements only —
+ * without JS the photo is static and the headline still rises from its
+ * masks (the data-word-reveal observer above); under reduced motion
+ * none of them run at all.
  */
 if (!prefersReducedMotion) {
-    /*
-     * Tower build: the logo tower assembles block by block, bottom-up,
-     * like a building going up. Paths are sorted by their own bounding
-     * box (the SVG's own geometry, not document order) and staggered
-     * in bands of ~60ms, so the last block lands inside ~1.2s. The
-     * headline is a separate animation and never waits on this.
-     * Potrace coordinates are y-up, so the smallest raw centerY is the
-     * tower base — sorting ascending assembles bottom-up.
-     */
-    const tower = document.querySelector('.hero-tower');
-
-    if (tower) {
-        const paths = Array.from(tower.querySelectorAll('path'));
-
-        if (paths.length > 0 && typeof paths[0].getBBox === 'function') {
-            const withBoxes = paths
-                .map((path) => {
-                    const box = path.getBBox();
-
-                    return { path, centerY: box.y + box.height / 2 };
-                })
-                .sort((a, b) => a.centerY - b.centerY);
-
-            const bandHeight = (withBoxes[withBoxes.length - 1].centerY - withBoxes[0].centerY) / 9 || 1;
-
-            withBoxes.forEach(({ path, centerY }) => {
-                const band = Math.min(
-                    9,
-                    Math.floor((centerY - withBoxes[0].centerY) / bandHeight),
-                );
-
-                path.style.setProperty('--tower-delay', `${band * 60}ms`);
-            });
-        }
-
-        tower.classList.add('hero-tower--build');
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                tower.classList.add('is-built');
-            });
-        });
-    }
-
     /*
      * Living photograph: the slow zoom-out + pan only starts once the
      * image has decoded, so the motion never plays over an empty frame.
@@ -640,4 +829,920 @@ if (!prefersReducedMotion) {
         window.addEventListener('scroll', scheduleHeroHandover, { passive: true });
         updateHeroHandover();
     }
+}
+
+/*
+ * Header theme (ERA, Phase 1): sections declare their theme with
+ * data-header-theme="dark"|"light" (the hero is dark). The themed
+ * section currently spanning the 70px line owns the header: dark →
+ * transparent with light text (data-solid false), light → solid ivory
+ * with dark text (data-solid true). data-theme mirrors the decision
+ * for later phases. No themed section under the header means light
+ * (solid) — so the header is always readable. Pages with no themed
+ * sections at all keep the scroll fallback in refreshHeaderSolid.
+ * Reduced motion keeps the same logic: the flip is a colour change,
+ * not motion.
+ */
+const refreshHeaderTheme = () => {
+    if (!header || !isOverlayHeader) {
+        return;
+    }
+
+    const themed = document.querySelectorAll('[data-header-theme]');
+
+    if (themed.length === 0) {
+        return;
+    }
+
+    let theme = 'light';
+
+    themed.forEach((section) => {
+        const rect = section.getBoundingClientRect();
+
+        if (rect.top <= 70 && rect.bottom >= 70) {
+            theme = section.dataset.headerTheme || theme;
+        }
+    });
+
+    header.dataset.theme = theme;
+    header.dataset.solid = String(theme === 'light');
+};
+
+window.addEventListener('scroll', refreshHeaderTheme, { passive: true });
+window.addEventListener('resize', refreshHeaderTheme);
+refreshHeaderTheme();
+
+/*
+ * Pinned progress (ERA, Phase 1): elements with [data-pinned-progress]
+ * get --p (0..1) as a tall section travels through the viewport —
+ * 0 when its top reaches the viewport, 1 when its bottom does. CSS
+ * consumes --p (motion.css .era-pin-*). One rAF-throttled scroll
+ * listener for all of them. Skipped under reduced motion: the CSS
+ * falls back to --p: 0, fully visible.
+ */
+if (!prefersReducedMotion) {
+    const pinnedElements = Array.from(document.querySelectorAll('[data-pinned-progress]'));
+
+    if (pinnedElements.length > 0) {
+        let pinnedTicking = false;
+
+        const updatePinnedProgress = () => {
+            pinnedTicking = false;
+
+            pinnedElements.forEach((element) => {
+                const rect = element.getBoundingClientRect();
+                const total = rect.height - window.innerHeight;
+                const progress = total > 0
+                    ? Math.min(1, Math.max(0, -rect.top / total))
+                    : 0;
+
+                element.style.setProperty('--p', progress.toFixed(4));
+            });
+        };
+
+        const schedulePinnedProgress = () => {
+            if (!pinnedTicking) {
+                pinnedTicking = true;
+                requestAnimationFrame(updatePinnedProgress);
+            }
+        };
+
+        window.addEventListener('scroll', schedulePinnedProgress, { passive: true });
+        window.addEventListener('resize', schedulePinnedProgress);
+        updatePinnedProgress();
+    }
+}
+
+/*
+ * Intro dome title (ERA, 2026-12-05): draw the eyebrow's arc from the
+ * section's own dome. The arc's vertical depth is the dome's ry (read
+ * back from computed style, so CSS stays the single source of truth),
+ * offset down by 1.0em so the glyphs sit inside the cream instead of
+ * poking above the dome edge (Instrument Serif's tall ascender needs
+ * the full em). The arc is TIGHTER than the dome edge
+ * (rx 0.30 × width, not 0.50 ×): the dome is a wide shallow ellipse,
+ * so a short centred title on its exact edge reads nearly flat — the
+ * tighter arc is what makes the curve visible, ERA-style. The arc
+ * spans exactly 2 × rx, so the radii never need SVG's auto-scaling
+ * (which silently re-shaped the arc when rx was read as 35px from a
+ * computed "35.23%" — see the % handling below). As --arch → 0 the
+ * arc flattens and CSS fades the title out (opacity: var(--arch)) —
+ * the title never straightens, it hands over to the plain eyebrow.
+ * The SVG height tracks the arc so the text is never clipped. Runs
+ * even when the title is hidden (mobile, display:none); the update is
+ * cheap, so there is no special-casing beyond the width guard.
+ */
+const DOME_TITLE_RX_FACTOR = 0.30;
+
+const updateDomeTitle = (section, svg) => {
+    const rect = section.getBoundingClientRect();
+    const width = rect.width;
+
+    if (width <= 0) {
+        return;
+    }
+
+    const path = svg.querySelector('path');
+    const text = svg.querySelector('text');
+
+    if (path === null || text === null) {
+        return;
+    }
+
+    /*
+     * Computed border-radius keeps the horizontal radius as a
+     * percentage (35.23% at --arch 0.7046) — parseFloat alone would
+     * read it as 35px and flatten the arc. Resolve % against the
+     * section's own width (horizontal) / height (vertical).
+     */
+    const toPx = (value, reference) => value.trim().endsWith('%')
+        ? (parseFloat(value) / 100) * reference
+        : parseFloat(value) || 0;
+    const radii = window.getComputedStyle(section).borderTopLeftRadius.split(' ');
+    const ry = toPx(radii[1] ?? radii[0] ?? '', rect.height);
+    const fontSize = parseFloat(window.getComputedStyle(text).fontSize) || 0;
+    const offset = fontSize * 1.0;
+
+    const textRx = width * DOME_TITLE_RX_FACTOR;
+    const x0 = (width - textRx * 2) / 2;
+    const x1 = x0 + textRx * 2;
+
+    path.setAttribute('d', `M ${x0} ${ry + offset} A ${textRx} ${ry} 0 0 1 ${x1} ${ry + offset}`);
+    svg.style.height = `${ry + offset}px`;
+};
+
+/*
+ * Arch wipe (ERA, homepage): elements with [data-arch] get --arch
+ * (1..0) — 1 = full dome as the section enters, 0 = flat once it
+ * arrives. Two drivers. Pinned sections (Reasons, Location,
+ * Amenities, Intro — they also carry [data-pinned-progress]) keep the
+ * full dome while they rise, then flatten over the first 30% of the
+ * pin — the clone's Benefits curve (archR = (1 - p / 0.3) * 50rem),
+ * so the dome lingers while the section is stuck at the top. Plain
+ * sections flatten as their top travels from the viewport bottom to
+ * the top. The pin driver applies ONLY when the pin layout is
+ * actually engaged — the blade's script adds a `--js` class on
+ * desktop with motion allowed. On mobile, tablet, or reduced motion
+ * the pin is off, so a pinned section must use the entry driver
+ * instead: otherwise the dome stays frozen full through the whole
+ * entry and flattens in one abrupt burst after the top passes the
+ * viewport (seen on mobile 2026-12-05 — the intro dome looked
+ * stuck). CSS consumes --arch (motion.css .page--home [data-arch]).
+ * One rAF-throttled scroll listener. Skipped under reduced motion:
+ * --arch stays 0 (flat), sections fully visible. Without JS the var
+ * defaults to 0, so sections render flat.
+ */
+if (!prefersReducedMotion) {
+    const archElements = Array.from(document.querySelectorAll('.page--home [data-arch]'));
+
+    if (archElements.length > 0) {
+        let archTicking = false;
+
+        const updateArch = () => {
+            archTicking = false;
+
+            const viewportHeight = window.innerHeight;
+
+            archElements.forEach((element) => {
+                const rect = element.getBoundingClientRect();
+                let arch;
+
+                // Pin driver only when the pin layout is engaged (a
+                // `--js` class the section's own script adds on
+                // desktop with motion allowed). Without it — mobile,
+                // tablet, reduced motion — the section is a plain
+                // scrolling section and must use the entry driver.
+                const pinEngaged = element.hasAttribute('data-pinned-progress')
+                    && Array.from(element.classList).some((c) => c.endsWith('--js'));
+
+                if (pinEngaged) {
+                    const total = rect.height - viewportHeight;
+                    const p = total > 0
+                        ? Math.min(1, Math.max(0, -rect.top / total))
+                        : 0;
+
+                    arch = 1 - Math.min(1, p / 0.3);
+                } else {
+                    const progress = Math.min(1, Math.max(0,
+                        (viewportHeight - rect.top) / (viewportHeight * 0.85)));
+
+                    arch = 1 - progress;
+                }
+
+                element.style.setProperty('--arch', arch.toFixed(4));
+
+                const domeTitle = element.querySelector('[data-dome-title]');
+
+                if (domeTitle !== null) {
+                    updateDomeTitle(element, domeTitle);
+                }
+            });
+        };
+
+        const scheduleArch = () => {
+            if (!archTicking) {
+                archTicking = true;
+                requestAnimationFrame(updateArch);
+            }
+        };
+
+        window.addEventListener('scroll', scheduleArch, { passive: true });
+        window.addEventListener('resize', scheduleArch);
+        updateArch();
+    }
+}
+
+/*
+ * Journey line (About, ERA): [data-journey] lists get --journey-p
+ * (0..1) as they travel through the viewport — 0 when the list's top
+ * reaches the viewport bottom, 1 when its bottom leaves the viewport
+ * top. The CSS fill grows with it. One rAF-throttled scroll listener.
+ * Skipped under reduced motion: the CSS falls back to a fully drawn
+ * line. Without JS the var defaults to 1, so the line is drawn.
+ */
+if (!prefersReducedMotion) {
+    const journeyLists = Array.from(document.querySelectorAll('[data-journey]'));
+
+    if (journeyLists.length > 0) {
+        let journeyTicking = false;
+
+        const updateJourney = () => {
+            journeyTicking = false;
+
+            journeyLists.forEach((list) => {
+                const rect = list.getBoundingClientRect();
+                const progress = Math.min(1, Math.max(0,
+                    (window.innerHeight - rect.top) / (window.innerHeight + rect.height)));
+
+                list.style.setProperty('--journey-p', progress.toFixed(4));
+            });
+        };
+
+        const scheduleJourney = () => {
+            if (!journeyTicking) {
+                journeyTicking = true;
+                requestAnimationFrame(updateJourney);
+            }
+        };
+
+        window.addEventListener('scroll', scheduleJourney, { passive: true });
+        window.addEventListener('resize', scheduleJourney);
+        updateJourney();
+    }
+}
+
+/*
+ * Magnetic hover (ERA, Phase 1): [data-magnetic] elements drift toward
+ * the cursor (strength 0.32) and spring back on leave. Fine pointers
+ * only; reduced motion skips it entirely (motion.css falls back to no
+ * transform).
+ */
+if (!prefersReducedMotion && window.matchMedia('(pointer: fine)').matches) {
+    document.querySelectorAll('[data-magnetic]').forEach((element) => {
+        element.addEventListener('mousemove', (event) => {
+            const rect = element.getBoundingClientRect();
+            const x = (event.clientX - (rect.left + rect.width / 2)) * 0.32;
+            const y = (event.clientY - (rect.top + rect.height / 2)) * 0.32;
+
+            element.style.setProperty('--mx', `${x.toFixed(1)}px`);
+            element.style.setProperty('--my', `${y.toFixed(1)}px`);
+        });
+
+        element.addEventListener('mouseleave', () => {
+            element.style.setProperty('--mx', '0px');
+            element.style.setProperty('--my', '0px');
+        });
+    });
+}
+
+/*
+ * Scroll rail (ERA, Phase 1): the fixed left rail shows scroll progress
+ * 00→100 with a fill track. When the footer enters the viewport the
+ * label flips to TO TOP and the rail becomes the back-to-top control.
+ * Clicking scrolls to the top through Lenis, or instantly under reduced
+ * motion / without Lenis.
+ */
+const rail = document.querySelector('[data-scroll-rail]');
+
+if (rail) {
+    const railCount = rail.querySelector('[data-scroll-rail-count]');
+    const railFill = rail.querySelector('[data-scroll-rail-fill]');
+    const railLabel = rail.querySelector('[data-scroll-rail-label]');
+
+    const updateRail = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        const value = Math.round(progress * 100);
+
+        if (railCount) {
+            railCount.textContent = String(value).padStart(2, '0');
+        }
+
+        if (railFill) {
+            railFill.style.height = `${(progress * 100).toFixed(1)}%`;
+        }
+    };
+
+    let railTicking = false;
+
+    const scheduleRail = () => {
+        if (!railTicking) {
+            railTicking = true;
+            requestAnimationFrame(() => {
+                railTicking = false;
+                updateRail();
+            });
+        }
+    };
+
+    window.addEventListener('scroll', scheduleRail, { passive: true });
+    window.addEventListener('resize', scheduleRail);
+    updateRail();
+
+    const footer = document.querySelector('footer');
+
+    if (footer && 'IntersectionObserver' in window) {
+        const footerObserver = new IntersectionObserver(
+            (entries) => {
+                const nearFooter = entries.some((entry) => entry.isIntersecting);
+
+                rail.classList.toggle('is-at-footer', nearFooter);
+
+                if (railLabel) {
+                    railLabel.textContent = nearFooter ? 'To top' : 'Scroll';
+                }
+            },
+            { rootMargin: '0px 0px -10% 0px' },
+        );
+
+        footerObserver.observe(footer);
+    }
+
+    rail.addEventListener('click', () => {
+        if (lenis !== null) {
+            lenis.scrollTo(0, { duration: 1.4 });
+        } else {
+            window.scrollTo({ top: 0 });
+        }
+    });
+}
+
+/*
+ * ERA hero (Phase 2): day/night tabs, hotspot pins and decode gating.
+ *
+ * Day/night: the BY DAY / BY NIGHT links in the sub-headline toggle
+ * .is-night on the hero background (dusk filter + tint + glow, or a
+ * real dusk photograph crossfade when one exists). Links, not a switch
+ * — exactly like the live ERA site.
+ *
+ * Hotspots: click (or tap) toggles a card; on hover-capable pointers
+ * hovering a pin opens its card too. One card open at a time; Escape,
+ * the card's close button, or clicking another pin closes. Without JS
+ * the pins are inert links to nothing and the cards stay hidden.
+ *
+ * Decode gating: the day photograph fades in only after decode (2.5s
+ * backstop, same as the Direction B hero), so the zoom never plays
+ * over an empty frame.
+ */
+document.querySelectorAll('[data-hero-era]').forEach((hero) => {
+    const bg = hero.querySelector('[data-hero-era-bg]');
+
+    if (bg) {
+        const images = Array.from(bg.querySelectorAll('[data-hero-era-img]'));
+
+        const markDecoded = () => bg.classList.add('is-decoded');
+
+        let decodedCount = 0;
+
+        images.forEach((img) => {
+            const done = () => {
+                decodedCount += 1;
+
+                if (decodedCount === 1) {
+                    markDecoded();
+                }
+            };
+
+            if (img.complete && img.naturalWidth > 0) {
+                done();
+            } else if (typeof img.decode === 'function') {
+                img.decode().then(done).catch(done);
+            } else {
+                img.addEventListener('load', done, { once: true });
+                img.addEventListener('error', done, { once: true });
+            }
+        });
+
+        if (images.length === 0) {
+            markDecoded();
+        }
+
+        setTimeout(markDecoded, 2500);
+    }
+
+    const tabs = Array.from(hero.querySelectorAll('[data-hero-daynight]'));
+
+    const setNight = (night) => {
+        if (bg) {
+            bg.classList.toggle('is-night', night);
+        }
+
+        tabs.forEach((tab) => {
+            const isNightTab = tab.dataset.heroDaynight === 'night';
+            const active = night === isNightTab;
+
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', String(active));
+        });
+    };
+
+    tabs.forEach((tab) => {
+        tab.addEventListener('click', (event) => {
+            event.preventDefault();
+            setNight(tab.dataset.heroDaynight === 'night');
+        });
+    });
+
+    const pins = Array.from(hero.querySelectorAll('[data-hero-pin]'));
+    const tips = Array.from(hero.querySelectorAll('[data-hero-tip]'));
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const pinned = new Set();
+
+    const closeTip = (id) => {
+        const tip = tips.find((candidate) => candidate.dataset.heroTip === id);
+        const pin = pins.find((candidate) => candidate.dataset.heroPin === id);
+
+        if (tip) {
+            tip.classList.remove('is-open');
+        }
+
+        if (pin) {
+            pin.classList.remove('is-active');
+            pin.setAttribute('aria-expanded', 'false');
+        }
+
+        pinned.delete(id);
+    };
+
+    const closeTips = () => {
+        tips.forEach((tip) => closeTip(tip.dataset.heroTip));
+    };
+
+    const openTip = (id, isPinned) => {
+        const tip = tips.find((candidate) => candidate.dataset.heroTip === id);
+        const pin = pins.find((candidate) => candidate.dataset.heroPin === id);
+
+        if (! tip || ! pin) {
+            return;
+        }
+
+        const wasOpen = tip.classList.contains('is-open');
+        const wasPinned = pinned.has(id);
+
+        closeTips();
+
+        // Clicking an already pinned-open pin toggles it closed; every
+        // other path re-opens it (a click on a hover-opened card pins
+        // it open instead of closing it under the cursor).
+        if (wasOpen && wasPinned && isPinned) {
+            return;
+        }
+
+        tip.classList.add('is-open');
+        pin.classList.add('is-active');
+        pin.setAttribute('aria-expanded', 'true');
+
+        if (isPinned) {
+            pinned.add(id);
+        }
+    };
+
+    pins.forEach((pin) => {
+        const id = pin.dataset.heroPin;
+
+        pin.addEventListener('click', () => openTip(id, true));
+
+        if (canHover) {
+            pin.addEventListener('mouseenter', () => {
+                // A pinned-open card wins over hover previews.
+                if (pinned.size === 0) {
+                    openTip(id, false);
+                }
+            });
+
+            pin.addEventListener('mouseleave', () => {
+                if (pinned.has(id)) {
+                    return;
+                }
+
+                setTimeout(() => {
+                    const tip = tips.find((candidate) => candidate.dataset.heroTip === id);
+
+                    if (tip && ! tip.matches(':hover') && ! pinned.has(id)) {
+                        closeTip(id);
+                    }
+                }, 120);
+            });
+        }
+    });
+
+    tips.forEach((tip) => {
+        const id = tip.dataset.heroTip;
+
+        tip.querySelector('[data-hero-tip-close]')?.addEventListener('click', closeTips);
+
+        if (canHover) {
+            tip.addEventListener('mouseleave', () => {
+                if (! pinned.has(id)) {
+                    closeTip(id);
+                }
+            });
+        }
+    });
+
+    hero.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeTips();
+        }
+    });
+});
+
+/*
+ * Buyers page (ERA roadmap): project explorer filter, payment
+ * calculator and site-visit day/slot picker. All client-side; the
+ * calculator is input-driven because the CMS holds no prices — the
+ * visitor enters the price per sq ft the sales team quoted them, and
+ * the maths is the prototype's (total, down, monthly instalment,
+ * standard amortisation EMI) with the invented parking tiers left
+ * out. No-JS fallback: the calculator shows dashes with its hint,
+ * and the visit form still submits (day/slot are nullable server-side).
+ */
+const buyersExplorer = document.querySelector('[data-buyers-grid]');
+
+if (buyersExplorer) {
+    const filterButtons = document.querySelectorAll('[data-buyers-filter]');
+    const cards = buyersExplorer.querySelectorAll('[data-buyers-card]');
+    const empty = document.querySelector('[data-buyers-empty]');
+    const emptyName = document.querySelector('[data-buyers-empty-name]');
+
+    const paintFilter = (button) => {
+        filterButtons.forEach((candidate) => {
+            const active = candidate === button;
+            candidate.setAttribute('aria-pressed', active ? 'true' : 'false');
+            candidate.classList.toggle('border-ink', active);
+            candidate.classList.toggle('bg-ink', active);
+            candidate.classList.toggle('text-surface', active);
+            candidate.classList.toggle('border-line', !active);
+            candidate.classList.toggle('bg-surface', !active);
+            candidate.classList.toggle('text-ink', !active);
+        });
+    };
+
+    filterButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            const slug = button.dataset.buyersFilter;
+            let visible = 0;
+
+            cards.forEach((card) => {
+                const show = slug === 'all' || card.dataset.category === slug;
+                card.style.display = show ? '' : 'none';
+                if (show) {
+                    visible += 1;
+                }
+            });
+
+            if (empty) {
+                empty.classList.toggle('hidden', visible > 0);
+            }
+
+            if (emptyName) {
+                emptyName.textContent = slug === 'all'
+                    ? 'projects'
+                    : (button.dataset.buyersFilterName ?? 'projects');
+            }
+
+            paintFilter(button);
+        });
+    });
+}
+
+const buyersCalculator = document.querySelector('[data-buyers-calculator]');
+
+if (buyersCalculator) {
+    const money = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+    const taka = (value) => `৳${money.format(Math.round(value))}`;
+
+    const sizeInput = buyersCalculator.querySelector('[data-buyers-calc-size]');
+    const sizeValue = buyersCalculator.querySelector('[data-buyers-calc-size-value]');
+    const priceInput = buyersCalculator.querySelector('[data-buyers-calc-price]');
+    const downInput = buyersCalculator.querySelector('[data-buyers-calc-down]');
+    const downValue = buyersCalculator.querySelector('[data-buyers-calc-down-value]');
+    const monthsInput = buyersCalculator.querySelector('[data-buyers-calc-months]');
+    const monthsValue = buyersCalculator.querySelector('[data-buyers-calc-months-value]');
+    const interestInput = buyersCalculator.querySelector('[data-buyers-calc-interest]');
+    const interestValue = buyersCalculator.querySelector('[data-buyers-calc-interest-value]');
+    const tenureInput = buyersCalculator.querySelector('[data-buyers-calc-tenure]');
+    const tenureValue = buyersCalculator.querySelector('[data-buyers-calc-tenure-value]');
+    const instalmentsBox = buyersCalculator.querySelector('[data-buyers-calc-instalments]');
+    const loanBox = buyersCalculator.querySelector('[data-buyers-calc-loan]');
+    const totalOut = buyersCalculator.querySelector('[data-buyers-calc-total]');
+    const downOut = buyersCalculator.querySelector('[data-buyers-calc-down-amount]');
+    const monthlyOut = buyersCalculator.querySelector('[data-buyers-calc-monthly]');
+    const monthlyLabel = buyersCalculator.querySelector('[data-buyers-calc-monthly-label]');
+    const hint = buyersCalculator.querySelector('[data-buyers-calc-hint]');
+    const projectNote = buyersCalculator.querySelector('[data-buyers-calc-project-note]');
+    const projectButtons = buyersCalculator.querySelectorAll('[data-buyers-calc-project]');
+    const modeButtons = buyersCalculator.querySelectorAll('[data-buyers-calc-mode-btn]');
+
+    let mode = 'instalments';
+
+    const recalculate = () => {
+        const size = Number(sizeInput?.value ?? 0);
+        const price = Number(priceInput?.value ?? 0);
+        const downPct = Number(downInput?.value ?? 20);
+
+        if (sizeValue) {
+            sizeValue.textContent = `${money.format(size)} sq ft`;
+        }
+
+        if (downValue) {
+            downValue.textContent = `${downPct}%`;
+        }
+
+        if (monthsValue && monthsInput) {
+            monthsValue.textContent = `${monthsInput.value} months`;
+        }
+
+        if (interestValue && interestInput) {
+            interestValue.textContent = `${Number(interestInput.value).toString()}%`;
+        }
+
+        if (tenureValue && tenureInput) {
+            tenureValue.textContent = `${tenureInput.value} years`;
+        }
+
+        if (!price || price <= 0) {
+            totalOut.textContent = '—';
+            downOut.textContent = '—';
+            monthlyOut.textContent = '—';
+
+            if (hint) {
+                hint.textContent = 'Enter the price per square foot the sales team quoted you, and the figures appear here.';
+            }
+
+            return;
+        }
+
+        const total = size * price;
+        const down = (total * downPct) / 100;
+        const balance = total - down;
+
+        totalOut.textContent = taka(total);
+        downOut.textContent = taka(down);
+
+        if (mode === 'loan') {
+            const annual = Number(interestInput?.value ?? 11);
+            const years = Number(tenureInput?.value ?? 20);
+            const r = annual / 100 / 12;
+            const n = years * 12;
+            const emi = (balance * r * ((1 + r) ** n)) / (((1 + r) ** n) - 1);
+
+            monthlyOut.textContent = taka(emi);
+
+            if (monthlyLabel) {
+                monthlyLabel.textContent = 'Monthly EMI';
+            }
+
+            if (hint) {
+                hint.textContent = `On a home loan of ${taka(balance)} at ${annual}% over ${years} years.`;
+            }
+        } else {
+            const months = Number(monthsInput?.value ?? 24);
+
+            monthlyOut.textContent = taka(balance / months);
+
+            if (monthlyLabel) {
+                monthlyLabel.textContent = 'Monthly instalment';
+            }
+
+            if (hint) {
+                hint.textContent = `The balance of ${taka(balance)} spread over ${months} months.`;
+            }
+        }
+    };
+
+    modeButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            mode = button.dataset.buyersCalcModeBtn;
+
+            modeButtons.forEach((candidate) => {
+                const active = candidate === button;
+                candidate.setAttribute('aria-pressed', active ? 'true' : 'false');
+                candidate.classList.toggle('border-white', active);
+                candidate.classList.toggle('bg-white', active);
+                candidate.classList.toggle('text-ink', active);
+                candidate.classList.toggle('border-white/30', !active);
+                candidate.classList.toggle('bg-transparent', !active);
+                candidate.classList.toggle('text-on-dark', !active);
+            });
+
+            if (instalmentsBox) {
+                instalmentsBox.hidden = mode !== 'instalments';
+            }
+
+            if (loanBox) {
+                loanBox.hidden = mode !== 'loan';
+            }
+
+            recalculate();
+        });
+    });
+
+    projectButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            projectButtons.forEach((candidate) => {
+                const active = candidate === button;
+                candidate.setAttribute('aria-pressed', active ? 'true' : 'false');
+                candidate.classList.toggle('border-white', active);
+                candidate.classList.toggle('bg-white', active);
+                candidate.classList.toggle('text-ink', active);
+                candidate.classList.toggle('border-white/30', !active);
+                candidate.classList.toggle('bg-transparent', !active);
+                candidate.classList.toggle('text-on-dark', !active);
+            });
+
+            if (projectNote) {
+                projectNote.textContent = `${button.dataset.buyersCalcProject} — price on request. Enter the price per sq ft the sales team quoted you.`;
+            }
+        });
+    });
+
+    [sizeInput, priceInput, downInput, monthsInput, interestInput, tenureInput].forEach((input) => {
+        input?.addEventListener('input', recalculate);
+    });
+
+    recalculate();
+}
+
+/*
+ * Site-visit picker: the next 14 days from tomorrow, in Asia/Dhaka.
+ * Slots are 10:00 / 11:30 / 13:00 / 15:00 / 16:30; on Fridays only
+ * 15:00 and 16:30 (after Jumu'ah). The chosen day and slot land in
+ * the hidden visit_date / visit_slot fields. The form blocks submit
+ * until both are picked; the server treats them as nullable, so a
+ * no-JS submit still lands in the inbox.
+ */
+const visitForm = document.querySelector('[data-buyers-visit-form]');
+
+if (visitForm) {
+    const daysBox = visitForm.querySelector('[data-visit-days]');
+    const slotsBox = visitForm.querySelector('[data-visit-slots]');
+    const dateInput = visitForm.querySelector('[data-visit-date]');
+    const slotInput = visitForm.querySelector('[data-visit-slot]');
+    const dayError = visitForm.querySelector('[data-visit-day-error]');
+    const slotError = visitForm.querySelector('[data-visit-slot-error]');
+    const slotNote = visitForm.querySelector('[data-visit-slot-note]');
+
+    const ALL_SLOTS = ['10:00', '11:30', '13:00', '15:00', '16:30'];
+    const FRIDAY_SLOTS = ['15:00', '16:30'];
+
+    const dhakaParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Dhaka',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    });
+
+    const dhakaToday = () => {
+        const parts = dhakaParts.formatToParts(new Date());
+        const get = (type) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+
+        return new Date(Date.UTC(get('year'), get('month') - 1, get('day'), 12));
+    };
+
+    const dayLabel = (date) => new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Dhaka',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+    }).format(date);
+
+    const isoDate = (date) => date.toISOString().slice(0, 10);
+
+    const makePick = (label, value) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'buyers-era__pick';
+        button.textContent = label;
+        button.setAttribute('aria-pressed', 'false');
+        button.dataset.value = value;
+
+        return button;
+    };
+
+    const paintPicks = (box, value) => {
+        box?.querySelectorAll('.buyers-era__pick').forEach((button) => {
+            button.setAttribute('aria-pressed', button.dataset.value === value ? 'true' : 'false');
+        });
+    };
+
+    let selectedDate = dateInput?.value ?? '';
+    let selectedSlot = slotInput?.value ?? '';
+
+    const renderSlots = () => {
+        if (!slotsBox) {
+            return;
+        }
+
+        slotsBox.querySelectorAll('.buyers-era__pick').forEach((button) => button.remove());
+
+        if (!selectedDate) {
+            if (slotNote) {
+                slotNote.textContent = 'Pick a day first — the available times appear here.';
+            }
+
+            return;
+        }
+
+        const day = new Date(`${selectedDate}T12:00:00Z`);
+        const isFriday = day.getUTCDay() === 5;
+        const slots = isFriday ? FRIDAY_SLOTS : ALL_SLOTS;
+
+        if (slotNote) {
+            slotNote.textContent = isFriday
+                ? 'Friday: after Jumu\'ah only — 15:00 and 16:30.'
+                : 'Visits run 10:00–16:30.';
+        }
+
+        slots.forEach((slot) => {
+            const button = makePick(slot, slot);
+
+            button.addEventListener('click', () => {
+                selectedSlot = slot;
+                if (slotInput) {
+                    slotInput.value = slot;
+                }
+
+                paintPicks(slotsBox, slot);
+                slotError?.classList.add('hidden');
+            });
+
+            slotsBox.appendChild(button);
+        });
+
+        if (selectedSlot && !slots.includes(selectedSlot)) {
+            selectedSlot = '';
+            if (slotInput) {
+                slotInput.value = '';
+            }
+        }
+
+        paintPicks(slotsBox, selectedSlot);
+    };
+
+    if (daysBox) {
+        const start = dhakaToday();
+        start.setUTCDate(start.getUTCDate() + 1);
+
+        for (let i = 0; i < 14; i += 1) {
+            const date = new Date(start);
+            date.setUTCDate(start.getUTCDate() + i);
+
+            const button = makePick(dayLabel(date), isoDate(date));
+
+            button.addEventListener('click', () => {
+                selectedDate = isoDate(date);
+                if (dateInput) {
+                    dateInput.value = selectedDate;
+                }
+
+                paintPicks(daysBox, selectedDate);
+                dayError?.classList.add('hidden');
+                renderSlots();
+            });
+
+            daysBox.appendChild(button);
+        }
+
+        paintPicks(daysBox, selectedDate);
+        renderSlots();
+    }
+
+    visitForm.addEventListener('submit', (event) => {
+        let blocked = false;
+
+        if (!selectedDate) {
+            dayError?.classList.remove('hidden');
+            blocked = true;
+        }
+
+        if (!selectedSlot) {
+            slotError?.classList.remove('hidden');
+            blocked = true;
+        }
+
+        if (blocked) {
+            event.preventDefault();
+        }
+    });
 }

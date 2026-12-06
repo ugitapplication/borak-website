@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Committees\Pages;
 
+use App\Filament\Concerns\HandlesPendingEdits;
 use App\Filament\Resources\Committees\CommitteeResource;
 use App\Filament\Resources\Committees\Concerns\PreparesCommitteeData;
 use App\Models\Committee;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class CreateCommittee extends CreateRecord
 {
+    use HandlesPendingEdits;
     use PreparesCommitteeData;
 
     protected static string $resource = CommitteeResource::class;

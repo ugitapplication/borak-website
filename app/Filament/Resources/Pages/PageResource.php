@@ -11,7 +11,7 @@ use App\Filament\Resources\Pages\Pages\ViewPage;
 use App\Filament\Resources\Pages\Schemas\PageForm;
 use App\Filament\Resources\Pages\Schemas\PageInfolist;
 use App\Filament\Resources\Pages\Tables\PagesTable;
-use App\Models\ContentReview;
+use App\Filament\Widgets\WorkQueueStatsWidget;
 use App\Models\Page;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -57,7 +57,10 @@ class PageResource extends Resource
 
     private static function awaitingReviewCount(): int
     {
-        return ContentReview::awaitingReviewCountFor(Page::class);
+        // One shared definition with the dashboard widget (audit §6.2):
+        // Draft with a pending submission, or Draft/Changed with an
+        // approval that no longer matches the content.
+        return WorkQueueStatsWidget::awaitingReviewCount(Page::class, 'status');
     }
 
     public static function form(Schema $schema): Schema

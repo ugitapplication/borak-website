@@ -65,13 +65,13 @@ class PagePolicy
     public function publish(User $actor, Page $page): bool
     {
         return $actor->can(Permissions::PAGES_PUBLISH)
-            && ($page->isDraft() || $page->isScheduled());
+            && ($page->isDraft() || $page->isScheduled() || $page->isChanged());
     }
 
     public function schedule(User $actor, Page $page): bool
     {
         return $actor->can(Permissions::PAGES_PUBLISH)
-            && ($page->isDraft() || $page->isScheduled());
+            && ($page->isDraft() || $page->isScheduled() || $page->isChanged());
     }
 
     public function cancelSchedule(User $actor, Page $page): bool

@@ -138,22 +138,21 @@ class PageForm
                     ->schema([
                         Radio::make('status')
                             ->label('Status')
-                            ->options(fn (): array => self::publishOptions($record))
+                            ->options(fn (?Page $record): array => self::publishOptions($record))
                             ->descriptions([
                                 PageStatus::Draft->value => 'Only you can see it. Visitors keep seeing the live page.',
                                 PageStatus::Published->value => 'Everyone can see it at the public URL.',
+                                PageStatus::Changed->value => 'Live, but your latest edits are not live yet — press Publish changes.',
                                 PageStatus::Scheduled->value => 'Goes live automatically at the time you choose below.',
                             ])
-                            ->disableOptionWhen(function (string $value) use ($record, $isHomepageRecord): bool {
-                                return ! in_array($value, self::allowedStatuses($record, $isHomepageRecord), true);
-                            })
+                            ->disableOptionWhen(fn (string $value, ?Page $record): bool => ! in_array($value, self::allowedStatuses($record), true))
                             ->default(PageStatus::Draft->value)
                             ->required()
                             ->live()
                             ->helperText(fn (): string => match (true) {
                                 $isHomepageRecord => 'The homepage must stay published — it is the front door of the site.',
                                 ! self::canPublish() => 'You can save drafts. A user with publish permission must publish or schedule the page.',
-                                default => 'Publish only when the page is complete, or schedule it for later.',
+                                default => 'Saving never publishes. Drafts and scheduled pages go live from the Publish button at the top.',
                             }),
                         DateTimePicker::make('scheduled_for')
                             ->label('Publish at')
@@ -276,16 +275,21 @@ class PageForm
     }
 
     /**
-     * The statuses the editor may choose. The current status is always
-     * shown (disabled when it cannot be chosen), so the field never
-     * renders with nothing selected.
+     * The statuses the editor may choose. Saving never publishes: the
+     * only choosable statuses are Draft and Scheduled, and publishing
+     * happens through the Publish action in the header. The current
+     * status is always shown (disabled when it cannot be chosen), so the
+     * field never renders with nothing selected.
      *
      * @return array<string, string>
      */
     private static function publishOptions(?Page $record = null): array
     {
         $options = self::canPublish()
-            ? PageStatus::options()
+            ? [
+                PageStatus::Draft->value => PageStatus::Draft->label(),
+                PageStatus::Scheduled->value => PageStatus::Scheduled->label(),
+            ]
             : [PageStatus::Draft->value => PageStatus::Draft->label()];
 
         if ($record !== null && ! array_key_exists($record->status->value, $options)) {
@@ -296,22 +300,33 @@ class PageForm
     }
 
     /**
-     * The statuses the editor is actually allowed to pick. A live
-     * homepage can never be taken down; a homepage that has never been
-     * published yet can still be a draft while it is being built.
-     * Without publish permission the only move is staying a draft (or
-     * keeping the current status, shown disabled).
+     * The statuses the editor is actually allowed to pick. The current
+     * status is always allowed: Filament rejects a form whose saved value
+     * is a disabled option, so a live record must be able to save while
+     * its status still reads Published or Changed. A live homepage can
+     * never be taken down; a homepage that has never been published yet
+     * can still be a draft while it is being built. Without publish
+     * permission the only move is staying a draft (or keeping the current
+     * status).
      *
      * @return array<int, string>
      */
-    private static function allowedStatuses(?Page $record, bool $isHomepageRecord): array
+    private static function allowedStatuses(?Page $record): array
     {
-        if ($isHomepageRecord && $record !== null && in_array($record->status, [PageStatus::Published, PageStatus::Scheduled], true)) {
-            return [PageStatus::Published->value];
+        $isHomepageRecord = $record instanceof Page && $record->isHomepage();
+
+        if ($isHomepageRecord && $record !== null && in_array($record->status, [PageStatus::Published, PageStatus::Scheduled, PageStatus::Changed], true)) {
+            return [$record->status->value];
         }
 
         if (self::canPublish()) {
-            return [PageStatus::Draft->value, PageStatus::Published->value, PageStatus::Scheduled->value];
+            $allowed = [PageStatus::Draft->value, PageStatus::Scheduled->value];
+
+            if ($record !== null && ! in_array($record->status->value, $allowed, true)) {
+                $allowed[] = $record->status->value;
+            }
+
+            return $allowed;
         }
 
         if ($record !== null && $record->status !== PageStatus::Draft) {

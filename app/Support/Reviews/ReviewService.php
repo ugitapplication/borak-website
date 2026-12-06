@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\Permissions;
 use App\Support\Publishing\PublicationRecorder;
 use App\Support\Revisions\ContentRevisionRecorder;
+use App\Support\Revisions\PendingChanges;
 use App\Support\Roles;
 use Illuminate\Support\Facades\DB;
 
@@ -52,12 +53,21 @@ final class ReviewService
 
         return DB::transaction(function () use ($record, $actor, $summary, $revision): array {
             if ($revision === null) {
-                $revision = $this->revisions->record(
-                    $record,
-                    $actor,
-                    $summary ?? 'Submitted for review',
-                    ContentRevision::ORIGIN_REVIEW_SUBMISSION,
-                );
+                // A Changed record is submitted on its pending edits, not
+                // on a fresh snapshot of the live row (which would submit
+                // the old content the editor just changed).
+                $pending = PendingChanges::pendingRevisionFor($record);
+
+                if ($pending !== null && method_exists($record, 'isChanged') && $record->isChanged()) {
+                    $revision = $pending;
+                } else {
+                    $revision = $this->revisions->record(
+                        $record,
+                        $actor,
+                        $summary ?? 'Submitted for review',
+                        ContentRevision::ORIGIN_REVIEW_SUBMISSION,
+                    );
+                }
 
                 if ($revision === null) {
                     $revision = ContentRevision::query()
@@ -66,12 +76,10 @@ final class ReviewService
                         ->orderByDesc('revision_number')
                         ->lockForUpdate()
                         ->firstOrFail();
-
-                    if ($this->pendingSubmissionFor($record)?->revision_id === $revision->getKey()) {
-                        throw new ReviewWorkflowException('This content is already awaiting review. Wait for a decision or make changes and resubmit.');
-                    }
                 }
-            } elseif ($this->pendingSubmissionFor($record)?->revision_id === $revision->getKey()) {
+            }
+
+            if ($this->pendingSubmissionFor($record)?->revision_id === $revision->getKey()) {
                 throw new ReviewWorkflowException('This content is already awaiting review. Wait for a decision or make changes and resubmit.');
             }
 

@@ -7,6 +7,7 @@ use App\Filament\Resources\InvestorDocuments\InvestorDocumentResource;
 use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\EditInvestorDocument;
 use App\Models\InvestorDocument;
+use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\MakerCheckerGate;
 use App\Support\Reviews\ReviewWorkflowException;
 use App\Support\Roles;
@@ -134,6 +135,11 @@ class InvestorDocumentMakerCheckerTest extends TestCase
         $this->assertSame($manager->getKey(), $document->created_by);
     }
 
+    /**
+     * Saving never publishes, so an approver creates the document as a
+     * draft and then publishes it through the service: publishing by an
+     * approver IS the approval, stamped on the record.
+     */
     public function test_approver_can_create_a_document_already_published(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
@@ -146,18 +152,25 @@ class InvestorDocumentMakerCheckerTest extends TestCase
                 'category' => InvestorDocumentCategory::AnnualReport->value,
                 'year' => 2024,
                 'period_label' => 'FY 2023-24',
-                'publication_status' => 'published',
+                'publication_status' => 'draft',
             ])
             ->call('create')
             ->assertHasNoFormErrors();
 
         $document = InvestorDocument::query()->where('title', 'Annual Report 2023-24')->firstOrFail();
 
-        $this->assertTrue($document->isPublished());
-        $this->assertTrue($document->isApproved());
-        $this->assertSame($manager->getKey(), $document->approved_by);
+        app(PublicationService::class)->publish($document, $manager);
+
+        $this->assertTrue($document->fresh()->isPublished());
+        $this->assertTrue($document->fresh()->isApproved());
+        $this->assertSame($manager->getKey(), $document->fresh()->approved_by);
     }
 
+    /**
+     * Saving never publishes, so an approver publishes their own
+     * unapproved draft through the service: publishing by an approver
+     * IS the approval, stamped on the record.
+     */
     public function test_approver_can_publish_their_own_unapproved_draft_from_the_edit_page(): void
     {
         $author = $this->userWithRole(Roles::CONTENT_MANAGER);
@@ -172,9 +185,8 @@ class InvestorDocumentMakerCheckerTest extends TestCase
         $this->actingAs($author);
 
         Livewire::test(EditInvestorDocument::class, ['record' => $document->getKey()])
-            ->fillForm(['publication_status' => 'published'])
-            ->call('save')
-            ->assertHasNoFormErrors();
+            ->callAction('publish')
+            ->assertHasNoErrors();
 
         $this->assertTrue($document->fresh()->isPublished());
         $this->assertTrue($document->fresh()->isApproved());

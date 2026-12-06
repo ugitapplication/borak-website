@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Projects\Pages;
 
 use App\Domain\Projects\Services\ProjectMediaUploadService;
 use App\Enums\PublicationStatus;
+use App\Filament\Concerns\HandlesPendingEdits;
 use App\Filament\Resources\Projects\Concerns\PreparesProjectData;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\ContentRevision;
@@ -13,6 +14,7 @@ use App\Support\Publishing\PublicationSchedule;
 use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Revisions\ContentRevisionRecorder;
+use App\Support\Revisions\PendingChanges;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
@@ -29,6 +31,7 @@ use Throwable;
 
 class EditProject extends EditRecord
 {
+    use HandlesPendingEdits;
     use PreparesProjectData;
 
     protected static string $resource = ProjectResource::class;
@@ -38,6 +41,7 @@ class EditProject extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->publishChangesAction(),
             Action::make('publish')
                 ->label(fn (): string => $this->record instanceof Project && $this->record->isScheduled() ? 'Publish now' : 'Publish')
                 ->icon(Heroicon::OutlinedRocketLaunch)
@@ -139,6 +143,11 @@ class EditProject extends EditRecord
             $data['scheduled_for'] = PublicationSchedule::toLocalString($record->published_at);
         }
 
+        // A Changed project reopens with its pending edits, not the live
+        // content, so the editor keeps working on what they last saved.
+        // Construction progress always shows the live values.
+        $data = PendingChanges::formDataFor($record, $data);
+
         return $data;
     }
 
@@ -195,6 +204,19 @@ class EditProject extends EditRecord
 
         try {
             return DB::transaction(function () use ($record, $data, $actor, $beforeStatus, $beforePublishedAt): Model {
+                // A live project keeps its public content: the edits are
+                // held as pending changes and the live row is never
+                // touched. Construction progress is operational, so it
+                // still applies live.
+                if ($record instanceof Project && $this->isPendingSave($record, $data)) {
+                    $this->syncProjectProgress($record, $actor);
+
+                    return $this->savePendingEdits($record, $data, $actor, $beforeStatus, $beforePublishedAt, [
+                        'media' => $this->projectMediaSelections,
+                        'amenities' => $this->projectAmenitySelections,
+                    ]);
+                }
+
                 try {
                     $record = parent::handleRecordUpdate($record, $data);
                 } catch (PDOException $e) {

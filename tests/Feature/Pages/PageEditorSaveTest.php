@@ -11,6 +11,7 @@ use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewService;
 use App\Support\Revisions\ContentRevisionRecorder;
+use App\Support\Revisions\PendingChanges;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -34,8 +35,10 @@ class PageEditorSaveTest extends TestCase
      * published page that had been approved could never be saved, because
      * the approval gate ran on every edit (any edit creates a new revision,
      * whose fingerprint never matches the approval) and rolled the whole
-     * save back. Saving an edit to a live page must work; the approval
-     * simply turns stale until it is approved again.
+     * save back. Saving an edit to a live page must work: the edit is held
+     * as pending changes, the record goes Changed, and the public site
+     * keeps showing the old content until Publish changes applies it.
+     * The approval simply turns stale until it is approved again.
      */
     public function test_editing_a_published_approved_page_saves_the_edit(): void
     {
@@ -45,9 +48,9 @@ class PageEditorSaveTest extends TestCase
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $reviewer);
-        $page->forceFill(['status' => PageStatus::Published, 'published_at' => now()])->save();
 
         $this->actingAs($reviewer);
+        app(PublicationService::class)->publish($page, $reviewer);
 
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
             ->fillForm([
@@ -62,10 +65,60 @@ class PageEditorSaveTest extends TestCase
             ->assertHasNoFormErrors();
 
         $page->refresh();
-        $this->assertSame('Edited title', $page->title);
-        $this->assertSame('<p>Edited body</p>', $page->content);
-        $this->assertSame(PageStatus::Published, $page->status);
+        // The live row is untouched; the edits live in the pending revision.
+        $this->assertSame('T', $page->title);
+        $this->assertSame('<p>Body</p>', $page->content);
+        $this->assertSame(PageStatus::Changed, $page->status);
+        $this->assertTrue(PendingChanges::hasPendingChanges($page));
+        $this->assertSame(
+            'Edited title',
+            PendingChanges::effectiveSnapshot($page)['title'] ?? null,
+        );
+        $this->assertSame(
+            '<p>Edited body</p>',
+            PendingChanges::effectiveSnapshot($page)['content'] ?? null,
+        );
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page));
+
+        $this->get('/approved-edit')
+            ->assertOk()
+            ->assertSee('Body')
+            ->assertDontSee('Edited body');
+    }
+
+    /**
+     * The stale-approval flag must actually reach the editor's eye: after
+     * an approved page is edited, reopening it shows "Approval outdated"
+     * in the Saved state panel. The panel reads it from
+     * ReviewStatusResolver, which compares the live fingerprint with the
+     * approved revision — the same comparison the gate uses.
+     */
+    public function test_an_edited_approved_page_shows_approval_outdated_in_the_editor(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $reviewer = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 'approved-edit-ui', 'content' => '<p>Body</p>']);
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $reviewer);
+
+        $this->actingAs($reviewer);
+        app(PublicationService::class)->publish($page, $reviewer);
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'Edited title',
+                'slug' => 'approved-edit-ui',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Edited body</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->assertSee('Approval outdated');
     }
 
     public function test_homepage_cannot_be_unpublished_from_the_service(): void

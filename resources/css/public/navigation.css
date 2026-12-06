@@ -4,9 +4,9 @@
 
 /*
  * Header shell — the reference design's fixed header: transparent with
- * light text over a full-bleed hero, solid once scrolled (or while a
- * mega menu is open). On inner pages the header is sticky instead of
- * fixed, so it stays in flow above the content.
+ * light text over a full-bleed hero, solid once scrolled. On inner pages
+ * the header is sticky instead of fixed, so it stays in flow above the
+ * content.
  */
 .site-header {
     color: var(--color-ink);
@@ -89,47 +89,16 @@ html[data-header-hidden='true'] .sticky-under-header {
     text-decoration: none;
 }
 
-.site-header__wordmark {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    color: inherit;
-}
-
-.site-header__logo {
-    height: 2.25rem;
-    width: auto;
-}
-
-/* The dark logo shows once the header goes solid; over the hero photo the
-   light logo shows instead. */
-.site-header__logo--light {
-    display: none;
-}
-
-.site-header[data-solid='false'] .site-header__logo--dark {
-    display: none;
-}
-
-.site-header[data-solid='false'] .site-header__logo--light {
-    display: block;
-}
-
 /* The header condenses gradually with the scroll: --condense (set from JS,
-   0 at the top, 1 after 120px) shrinks the bar and logo in proportion to
-   how far the page has scrolled, so there is no snap at a threshold. Both
-   logo variants share the same height at any scroll position, so swapping
-   between them when the header goes solid is invisible. No transition on
-   the heights: the scroll itself drives the motion. */
+   0 at the top, 1 after 120px) shrinks the bar and the circular logo in
+   proportion to how far the page has scrolled, so there is no snap at a
+   threshold. No transition on the heights: the scroll itself drives the
+   motion. */
 .site-header__bar {
     height: calc(4rem - 0.5rem * var(--condense, 0));
 }
 
 @media (min-width: 48rem) {
-    .site-header__logo {
-        height: calc(2.75rem - 0.5rem * var(--condense, 0));
-    }
-
     .site-header__bar {
         height: calc(5rem - 1.25rem * var(--condense, 0));
     }
@@ -139,34 +108,6 @@ html[data-header-hidden='true'] .sticky-under-header {
     .site-header--overlay {
         transition: none;
     }
-}
-
-/*
- * The Enquire button is desktop-only. Its `hidden md:inline-flex`
- * classes cannot hide it on mobile: .btn sets display:inline-flex in
- * unlayered CSS, which beats Tailwind's layered `hidden` utility — so
- * the responsive hiding has to live here, after .btn in source order.
- */
-.site-header__enquire {
-    display: none;
-}
-
-@media (min-width: 48rem) {
-    .site-header__enquire {
-        display: inline-flex;
-    }
-}
-
-/* The Enquire button is the light outline over the hero; once the header
-   goes solid it becomes the dark outline. */
-.site-header[data-solid='true'] .btn--outline-light {
-    border-color: color-mix(in oklab, var(--color-ink) 22%, transparent);
-    color: var(--color-ink);
-}
-
-.site-header[data-solid='true'] .btn--outline-light:hover {
-    border-color: var(--color-brand-600);
-    color: var(--color-brand-700);
 }
 
 /* Menu button — "Menu" label plus the two-line icon in a circle. */
@@ -245,8 +186,9 @@ html[data-header-hidden='true'] .sticky-under-header {
 }
 
 /* --------------------------------------------------------------------------
-   Primary navigation — micro uppercase links with an animated underline,
-   plus the full-width mega panel for sections with children.
+   Primary navigation — micro uppercase links with an animated underline.
+   ERA header: only Projects / About render here; the full IA lives in
+   the menu overlay.
    -------------------------------------------------------------------------- */
 
 .header-nav__link {
@@ -271,255 +213,6 @@ html[data-header-hidden='true'] .sticky-under-header {
 
 .header-nav__link[aria-current='page'] {
     opacity: 1;
-}
-
-.header-nav__chevron {
-    height: 12px;
-    width: 12px;
-    flex-shrink: 0;
-    opacity: 0.6;
-    transition: transform 300ms var(--ease-standard);
-}
-
-[data-mega-item][data-open='true'] .header-nav__chevron {
-    transform: rotate(180deg);
-}
-
-/* Mega panel — a full-width sheet under the header, positioned against
-   the header itself. Its <li> stays unpositioned so the panel spans
-   the page instead of the menu item.
-   Dark navy like the menu overlay: the panel reads as a designed room
-   of its own, not a white list. It wipes in with a clip-path (the
-   overlay's entrance) and its links rise one after another, staggered
-   by the --d custom property the blade sets per link. */
-.mega-panel {
-    position: absolute;
-    inset-inline: 0;
-    top: 100%;
-    z-index: 30;
-    overflow: hidden;
-    background-color: var(--color-surface-dark);
-    color: var(--color-on-dark);
-    border-top: 1px solid rgb(169 184 232 / 0.25);
-    box-shadow: 0 48px 70px -30px rgb(11 21 49 / 0.55);
-    clip-path: inset(0 0 100% 0);
-    visibility: hidden;
-    transition:
-        clip-path 500ms var(--ease-emphasized),
-        visibility 0s 500ms;
-}
-
-.mega-panel[data-active='true'] {
-    clip-path: inset(0 0 0% 0);
-    visibility: visible;
-    transition:
-        clip-path 500ms var(--ease-emphasized),
-        visibility 0s 0s;
-}
-
-.mega-panel__inner {
-    position: relative;
-    z-index: 2;
-}
-
-.mega-panel__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.14);
-    padding-bottom: 1rem;
-    margin-bottom: 0.5rem;
-}
-
-.mega-panel__eyebrow {
-    margin: 0;
-    color: var(--color-brand-300);
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.26em;
-    text-transform: uppercase;
-}
-
-.mega-panel__overview {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: var(--color-on-dark);
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    text-decoration: none;
-}
-
-.mega-panel__body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 3rem;
-    padding-top: 0.5rem;
-}
-
-.mega-panel__body--no-rail {
-    grid-template-columns: minmax(0, 1fr);
-}
-
-/* Grouped columns: one column per child that has children of its own
-   ("Who We Are", "Leadership"). A flat menu (no child has children)
-   renders as a three-column grid of links instead. */
-.mega-panel__groups {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 3rem;
-    align-items: start;
-}
-
-/* Without the overview rail the groups span the full panel width, so
-   they get the third column (Investors, Governance) instead of
-   inheriting the two-column grid sized for About's groups + rail. */
-.mega-panel__body--no-rail .mega-panel__groups {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.mega-panel__group-title {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.14);
-    padding-block: 0.75rem;
-    color: var(--color-on-dark);
-    font-family: var(--font-serif);
-    font-size: 1.375rem;
-    line-height: 1.3;
-    text-decoration: none;
-}
-
-.mega-panel__links,
-.mega-panel__flat {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.mega-panel__flat {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 2rem;
-}
-
-.mega-panel__link {
-    display: flex;
-    align-items: baseline;
-    gap: 0.625rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.12);
-    padding-block: 0.75rem;
-    color: var(--color-on-dark);
-    text-decoration: none;
-}
-
-.mega-panel__index {
-    font-size: 9.5px;
-    letter-spacing: 0.25em;
-    color: rgb(255 255 255 / 0.45);
-}
-
-.mega-panel__title {
-    font-family: var(--font-serif);
-    font-size: 1.0625rem;
-    line-height: 1.4;
-    transition: color 300ms var(--ease-standard);
-}
-
-.mega-panel__arrow {
-    margin-left: auto;
-    flex: none;
-    opacity: 0;
-    transform: translate(-4px, 4px);
-    transition:
-        opacity 300ms var(--ease-standard),
-        transform 300ms var(--ease-standard);
-}
-
-.mega-panel__link:hover .mega-panel__title,
-.mega-panel__link:focus-visible .mega-panel__title,
-.mega-panel__link[aria-current='page'] .mega-panel__title,
-.mega-panel__group-title:hover,
-.mega-panel__group-title:focus-visible {
-    color: var(--color-brand-300);
-}
-
-.mega-panel__link:hover .mega-panel__arrow,
-.mega-panel__link:focus-visible .mega-panel__arrow,
-.mega-panel__group-title:hover .mega-panel__arrow,
-.mega-panel__group-title:focus-visible .mega-panel__arrow {
-    opacity: 1;
-    transform: translate(0, 0);
-}
-
-/* Entrance stagger: links, group titles and the rail start 12px down
-   and invisible, then rise in sequence. The panel's clip-path hides
-   them until it opens, so a closed panel never flashes its links. */
-.mega-panel__link,
-.mega-panel__group-title,
-.mega-panel__rail {
-    opacity: 0;
-    transform: translateY(12px);
-}
-
-.mega-panel[data-active='true'] .mega-panel__link,
-.mega-panel[data-active='true'] .mega-panel__group-title,
-.mega-panel[data-active='true'] .mega-panel__rail {
-    animation: mega-panel-rise 450ms var(--ease-emphasized) both;
-    animation-delay: var(--d, 0ms);
-}
-
-@keyframes mega-panel-rise {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* Rail — the section overview, in the overlay's aside voice. */
-.mega-panel__rail {
-    align-self: start;
-    border: 1px solid rgb(255 255 255 / 0.16);
-    border-radius: 0.75rem;
-    padding: 1.25rem 1.5rem;
-}
-
-.mega-panel__rail-eyebrow {
-    margin: 0;
-    color: var(--color-brand-300);
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.26em;
-    text-transform: uppercase;
-}
-
-.mega-panel__rail-title {
-    margin: 0.5rem 0 0;
-    font-family: var(--font-serif);
-    font-size: 1.625rem;
-    line-height: 1.15;
-}
-
-.mega-panel__rail-text {
-    margin: 0.75rem 0 0;
-    color: rgb(255 255 255 / 0.75);
-    font-size: 0.875rem;
-    line-height: 1.65;
-}
-
-.mega-panel__rail-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 1rem;
-    color: var(--color-brand-300);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    text-decoration: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -996,7 +689,6 @@ body[data-menu-open='true'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mega-panel,
     .menu-overlay,
     .menu-overlay__item,
     .menu-overlay__aside,
@@ -1005,14 +697,150 @@ body[data-menu-open='true'] {
     .site-footer__link {
         transition: none;
     }
+}
 
-    /* The mega panel's staggered rise is an entrance animation: with
-       reduced motion the links and rail are simply visible. */
-    .mega-panel__link,
-    .mega-panel__group-title,
-    .mega-panel__rail {
-        animation: none;
-        opacity: 1;
-        transform: none;
+/* --------------------------------------------------------------------------
+   ERA header (Phase 1) — circular rotating logo, minimal primary links,
+   Book a call. The header colour is inherited: white over the hero,
+   ink once solid (navigation.css header rules key on data-solid).
+   -------------------------------------------------------------------------- */
+
+/* Circular rotating logo: the ring text spins around the tower mark.
+   The mark and the ring are currentColor, so the header's own colour
+   drives them — no dark/light image swap. */
+.circular-logo {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 3rem;
+    color: inherit;
+}
+
+@media (min-width: 48rem) {
+    .circular-logo {
+        width: calc(3.5rem - 0.5rem * var(--condense, 0));
+        height: calc(3.5rem - 0.5rem * var(--condense, 0));
     }
+}
+
+.circular-logo__ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    animation: circular-logo-spin 28s linear infinite;
+}
+
+.circular-logo__ring-text {
+    fill: currentColor;
+    font-family: var(--font-era-sans);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+}
+
+.circular-logo__mark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    height: 58%;
+    width: auto;
+    transform: translate(-50%, -50%);
+    fill: currentColor;
+}
+
+@keyframes circular-logo-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .circular-logo__ring {
+        animation: none;
+    }
+}
+
+/* Book a call — ERA header text link, same micro-uppercase treatment
+   as the primary links. */
+.site-header__book {
+    color: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-decoration: none;
+    opacity: 0.85;
+    transition: opacity 300ms var(--ease-standard);
+}
+
+.site-header__book:hover,
+.site-header__book:focus-visible {
+    opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Scroll rail (Phase 1) — fixed left edge, progress 00→100 with a fill
+   track and a SCROLL label; near the footer the label flips to TO TOP
+   (app.js). Hidden at ≤1023px. White + difference blend so it reads
+   over dark and light sections alike.
+   -------------------------------------------------------------------------- */
+
+.scroll-rail {
+    position: fixed;
+    left: 1.25rem;
+    top: 50%;
+    z-index: 35;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    mix-blend-mode: difference;
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+@media (min-width: 64rem) {
+    .scroll-rail {
+        display: flex;
+    }
+}
+
+.scroll-rail__count {
+    font-family: var(--font-era-sans);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    font-variant-numeric: tabular-nums;
+}
+
+.scroll-rail__track {
+    position: relative;
+    width: 1px;
+    height: 7.5rem;
+    background-color: rgb(255 255 255 / 0.35);
+    overflow: hidden;
+}
+
+.scroll-rail__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 0%;
+    background-color: #fff;
+}
+
+.scroll-rail__label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
 }

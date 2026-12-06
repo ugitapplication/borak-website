@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Projects\Pages;
 
 use App\Domain\Projects\Services\ProjectMediaUploadService;
 use App\Enums\PublicationStatus;
+use App\Filament\Concerns\HandlesPendingEdits;
 use App\Filament\Resources\Projects\Concerns\PreparesProjectData;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\ContentRevision;
@@ -20,6 +21,7 @@ use Throwable;
 
 class CreateProject extends CreateRecord
 {
+    use HandlesPendingEdits;
     use PreparesProjectData;
 
     protected static string $resource = ProjectResource::class;

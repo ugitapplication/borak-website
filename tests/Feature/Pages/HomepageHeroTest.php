@@ -20,7 +20,7 @@ class HomepageHeroTest extends TestCase
         $this->seedAccessControl();
     }
 
-    public function test_hero_renders_tower_mark_and_word_masked_headline(): void
+    public function test_hero_renders_word_masked_headline_without_a_second_logo(): void
     {
         $this->makeHomepage([
             ['hero', $this->heroConfig('Building Homes for Generations')],
@@ -28,8 +28,10 @@ class HomepageHeroTest extends TestCase
 
         $response = $this->get('/')->assertOk();
 
-        // Tower mark: the extracted tower SVG renders above the eyebrow.
-        $response->assertSee('hero-tower', false);
+        // No second logo: the header already carries the tower mark, so
+        // the hero must not render it again above the eyebrow.
+        $response->assertDontSee('hero-tower', false);
+        $response->assertDontSee('hero-tower-mark', false);
         // Headline: every word rises from behind its own mask.
         $response->assertSee('data-word-reveal', false);
         $response->assertSee('word-mask', false);
@@ -48,7 +50,7 @@ class HomepageHeroTest extends TestCase
         $response = $this->get('/')->assertOk();
 
         $response->assertSeeText('No Image Hero Heading');
-        $response->assertSee('hero-tower', false);
+        $response->assertDontSee('hero-tower', false);
         // No flat light band: the stage stays dark and full-viewport.
         $response->assertSee('min-h-[100svh] overflow-hidden bg-surface-dark text-on-dark', false);
         // No photograph markup at all.
@@ -68,7 +70,7 @@ class HomepageHeroTest extends TestCase
         $response = $this->get('/')->assertOk();
 
         $response->assertSeeText('Photo Hero Heading');
-        $response->assertSee('hero-tower', false);
+        $response->assertDontSee('hero-tower', false);
         // The photograph waits for decode before its zoom starts, and
         // drifts against the scroll inside its parallax wrapper.
         $response->assertSee('data-hero-photo', false);
@@ -77,10 +79,10 @@ class HomepageHeroTest extends TestCase
         $response->assertSee('hero-scroll-cue', false);
     }
 
-    public function test_hero_headline_and_tower_render_without_javascript(): void
+    public function test_hero_headline_renders_without_javascript(): void
     {
-        // The no-JS fallback is structural: the words and the tower paths
-        // are in the server markup, never hidden without the html.js gate.
+        // The no-JS fallback is structural: the headline reads as one
+        // statement and no second logo is in the server markup.
         $this->makeHomepage([
             ['hero', $this->heroConfig('Still Readable Heading')],
         ]);
@@ -88,18 +90,7 @@ class HomepageHeroTest extends TestCase
         $content = (string) $this->get('/')->assertOk()->getContent();
 
         $this->assertStringContainsString('Still Readable Heading', strip_tags($content));
-        $this->assertStringContainsString('hero-tower', $content);
-
-        // The tower SVG carries all 52 tower paths of the logo.
-        preg_match('/<svg class="hero-tower".*?<\/svg>/s', $content, $matches);
-        $this->assertNotEmpty($matches, 'Tower SVG is missing from the hero.');
-        $this->assertSame(52, substr_count($matches[0], '<path'));
-
-        // Regression: the paths keep the logo's potrace coordinates
-        // (y-up, up to ~2470). Without the logo's own transform mapping
-        // them into the 33x97 viewBox, every path falls outside it and
-        // the tower renders empty.
-        $this->assertStringContainsString('translate(0,97) scale(0.03927,-0.03927)', $matches[0]);
+        $this->assertStringNotContainsString('hero-tower', $content);
     }
 
     private function makeHomepage(array $blockConfigs): Page

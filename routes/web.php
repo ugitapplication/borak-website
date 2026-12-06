@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BuyersController;
 use App\Http\Controllers\CompanyLeadershipController;
 use App\Http\Controllers\CompanySubpageController;
 use App\Http\Controllers\ContactController;
@@ -174,6 +175,22 @@ Route::get('/projects/{slug}/construction-progress', [PublicProjectController::c
 */
 
 Route::get('/contact', ContactController::class)->name('contact');
+
+/*
+|--------------------------------------------------------------------------
+| Buyers (ERA roadmap)
+|--------------------------------------------------------------------------
+|
+| A fixed page for buyers considering a Borak home or commercial
+| space — layout and copy in code, enquiry inbox, contact channels,
+| project list and hero photograph dynamic. `buyers` is a reserved
+| slug (config/pages.php), so no CMS page can claim it. Visit
+| submissions use the shared enquiries endpoint with purpose
+| "site_visit"; the chosen day, time and party size ride in the
+| stored message.
+*/
+
+Route::get('/buyers', BuyersController::class)->name('buyers.index');
 
 Route::post('/enquiries', [EnquiryController::class, 'store'])
     ->middleware('throttle:5,1')

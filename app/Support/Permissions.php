@@ -365,8 +365,11 @@ final class Permissions
             'Redirects' => self::redirectOptions(),
             'Company Profile' => self::companyProfileOptions(),
             'Leadership' => self::peopleOptions(),
+            'Leadership Groups' => self::leadershipGroupOptions(),
             'Investor Documents' => self::investorDocumentOptions(),
+            'Governance Pages' => self::governanceContentOptions(),
             'Committees' => self::committeeOptions(),
+            'Committee Types' => self::committeeTypeOptions(),
             'Enquiries' => self::enquiryOptions(),
             'Revisions' => self::revisionOptions(),
         ];
@@ -555,6 +558,30 @@ final class Permissions
     /**
      * @return array<string, string>
      */
+    public static function committeeTypeOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'committee_types.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function governanceContentOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'governance_contents.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
     public static function enquiryOptions(): array
     {
         return array_filter(
@@ -572,6 +599,18 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'people.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function leadershipGroupOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'leadership_groups.'),
             ARRAY_FILTER_USE_KEY,
         );
     }

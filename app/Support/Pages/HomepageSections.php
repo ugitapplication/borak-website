@@ -17,38 +17,104 @@ use Illuminate\Support\Collection;
  * renders nothing. Turning a section off is the block's "Visible on the
  * page" toggle.
  *
- * The intro prefers the company_intro block and falls back to the legacy
- * editorial block, so existing homepages keep rendering until an editor
- * adds a company_intro block. History sits directly after the intro so
- * the dates read as part of the introduction — and disabling the timeline
- * block turns the dates off while the intro stands alone.
+ * ERA port (Phase 1, 2026-12-05): the order is the user-first order
+ * from the port plan — find (hero, search, featured) → trust
+ * (leadership, intro) → explore (history, what we do, project map) →
+ * doors → notice → contact. Only block types that exist are wired:
+ * the Phase 3–4 sections (reasons, trust accordion, quote, location,
+ * master plan, amenities, interior, architecture) get their registry
+ * lines when their block types land, and the interim placeholders
+ * retire with them — leadership stands in for the Trust slot, the
+ * intro for the Quote/Who We Are slot, the project map for the
+ * Location slot. The intro prefers the company_intro block and falls
+ * back to the legacy editorial block, so existing homepages keep
+ * rendering until an editor adds a company_intro block. History sits
+ * directly after the intro so the dates read as part of the
+ * introduction — and disabling the timeline block turns the dates off
+ * while the intro stands alone.
  *
- * Blocks of a type that is not a section (an editor's one-off, e.g. a
- * rich-text note) still render, appended after the fixed sections in
- * their editor order, so the fixed spine never locks an editor out of
- * adding content. A block whose type belongs to a section but was not
- * picked (the legacy editorial intro once a company_intro block exists)
- * is a dormant section candidate, not a one-off: it never renders as an
- * appendage. A future section is one registry line plus its block
- * type — a landowners section, for example, needs a block type first;
- * the hero's "For landowners" button covers it until then.
+ * ERA port (Phase 2, 2026-12-05): the hero section prefers the ERA
+ * pinned hero (`hero-era`) and falls back to the legacy Direction B
+ * `hero`, so homepages that have not added the new block yet keep
+ * rendering their old hero.
+ *
+ * ERA port (Phase 3, 2026-12-05): the Find & Trust sections land in
+ * plan order — reasons, trust accordion + leadership strip, quote +
+ * Who We Are — directly after Featured. The interim placeholders
+ * (leadership, intro) stay wired for now: the trust strip shows the
+ * board only while the leadership section shows all groups, and the
+ * quote intro is a short pointer while the intro is the full company
+ * introduction. Retiring them is a Phase 5 call, once the full
+ * section map lands.
+ *
+ * ERA port (Phase 4, 2026-12-05): the Dream sections land in plan
+ * order — location, master plan, amenities, interior, architecture —
+ * directly after the quote. The Project Map is merged into Location:
+ * the location section renders the published projects that carry
+ * coordinates as its final panel, and a standalone `project_map`
+ * block is now only a fallback — it renders the map alone as the
+ * Location section when no `location` block exists, and stays
+ * dormant otherwise (it is still a section type, so it never
+ * renders as an appendage).
+ *
+ * ERA port (Phase 5, 2026-12-05): the interim placeholders retire —
+ * leadership, intro, history and what_we_do leave the registry, so
+ * the homepage is the plan's 12 sections + 2 slim strips and nothing
+ * else. Their types are listed in RETIRED_TYPES: a retired block must
+ * NOT resurface as an appended one-off (the resolve() fallback
+ * appends any enabled block whose type is not a section type, and a
+ * retired type would otherwise come straight back). DB rows stay —
+ * unregistering only, never deleting data. The closing section is
+ * renamed contact → cta: the Final CTA block, with the enquiry form
+ * still as its fallback if an editor adds one. Retiring the
+ * leadership_grid section also retires its contradictory empty state
+ * ("Board and executive records appear here once they are verified
+ * and published") while the trust strip above already shows the
+ * board — and retiring the intro removes the last homepage carrier
+ * of the unverified "Do good" quote.
+ *
+ * Clean rebuild (2026-12-05): the company intro returns as a fixed
+ * section — `intro-era`, the ERA rendering of the same verified
+ * introduction — directly after Search, before Featured. The legacy
+ * `company_intro` type stays in RETIRED_TYPES: its blade, block and
+ * database row are untouched and stay usable on other pages until
+ * HASAN deletes them; only the new type renders on the homepage.
  */
 final class HomepageSections
 {
     /**
+     * Block types that used to be homepage sections and must never
+     * render on the homepage again — not as a section and not as an
+     * appended one-off. Their rows stay in the database (and the
+     * types stay usable on other pages, e.g. editorial on About).
+     */
+    public const RETIRED_TYPES = [
+        'leadership_grid',
+        'company_intro',
+        'editorial',
+        'timeline',
+        'feature_list',
+    ];
+
+    /**
      * @var array<int, array{key: string, type: string, types?: array<int, string>, label: string}>
      */
     public const SECTIONS = [
-        ['key' => 'hero', 'type' => 'hero', 'label' => 'Hero'],
+        ['key' => 'hero', 'type' => 'hero-era', 'types' => ['hero-era', 'hero'], 'label' => 'Hero'],
         ['key' => 'search', 'type' => 'property_search', 'label' => 'Search'],
-        ['key' => 'intro', 'type' => 'company_intro', 'types' => ['company_intro', 'editorial'], 'label' => 'Company introduction'],
-        ['key' => 'history', 'type' => 'timeline', 'label' => 'Company history'],
+        ['key' => 'intro', 'type' => 'intro-era', 'label' => 'Company intro'],
         ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
-        ['key' => 'what_we_do', 'type' => 'feature_list', 'label' => 'What the company does'],
-        ['key' => 'leadership', 'type' => 'leadership_grid', 'label' => 'Leadership'],
+        ['key' => 'reasons', 'type' => 'reasons', 'label' => 'Three reasons'],
+        ['key' => 'trust', 'type' => 'trust', 'label' => 'Trust & leadership'],
+        ['key' => 'quote', 'type' => 'quote-era', 'label' => 'Quote & Who We Are'],
+        ['key' => 'location', 'type' => 'location', 'types' => ['location', 'project_map'], 'label' => 'Location'],
+        ['key' => 'masterplan', 'type' => 'masterplan', 'label' => 'Master Plan'],
+        ['key' => 'amenities', 'type' => 'amenities', 'label' => 'Amenities'],
+        ['key' => 'interior', 'type' => 'interior', 'label' => 'Interior'],
+        ['key' => 'architecture', 'type' => 'architecture', 'label' => 'Architecture'],
+        ['key' => 'doors', 'type' => 'doors', 'label' => 'Three doors'],
         ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
-        ['key' => 'contact', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Contact'],
-        ['key' => 'project_map', 'type' => 'project_map', 'label' => 'Project locations'],
+        ['key' => 'cta', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Final CTA'],
     ];
 
     /**
@@ -56,6 +122,14 @@ final class HomepageSections
      * (the first enabled block of that type), then any remaining enabled
      * blocks in editor order. Descendants of a picked section (nested
      * blocks) travel with it, so the renderer can attach them.
+     *
+     * Blocks of a type that is not a section (an editor's one-off, e.g. a
+     * rich-text note) still render, appended after the fixed sections in
+     * their editor order, so the fixed spine never locks an editor out of
+     * adding content. A block whose type belongs to a section but was not
+     * picked (the legacy hero once a hero-era block exists) is a dormant
+     * section candidate, not a one-off: it never renders as an appendage.
+     * A RETIRED_TYPES block renders nowhere on the homepage at all.
      *
      * @param  Collection<int, PageBlock>|null  $blocks  Explicit block set
      *                                                   (e.g. an unsaved preview snapshot). When null the
@@ -119,7 +193,9 @@ final class HomepageSections
         }
 
         foreach ($enabled as $block) {
-            if (! isset($pickedUuids[$block->uuid]) && ! in_array($block->block_type, $sectionTypes, true)) {
+            if (! isset($pickedUuids[$block->uuid])
+                && ! in_array($block->block_type, $sectionTypes, true)
+                && ! in_array($block->block_type, self::RETIRED_TYPES, true)) {
                 $picked->push($block);
             }
         }
@@ -137,7 +213,9 @@ final class HomepageSections
     {
         $resolved = self::resolve($page, $blocks);
 
-        return $resolved->firstWhere('block_type', 'hero');
+        return $resolved->first(
+            fn (PageBlock $block): bool => in_array($block->block_type, ['hero-era', 'hero'], true)
+        );
     }
 
     /**

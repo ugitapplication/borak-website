@@ -435,14 +435,17 @@ trait PreparesPageData
         // must stay published. Taking it down serves the bare fallback page
         // to every visitor. A homepage that has never been published yet
         // can still be saved as a draft while it is being built.
-        if ($original?->isHomepage() && ($wasPublished || $wasScheduled) && ! $willBePublished) {
+        if ($original?->isHomepage() && ($wasPublished || $wasScheduled) && ! $willBePublished && $candidate->status !== PageStatus::Changed) {
             throw ValidationException::withMessages([
                 'data.status' => 'The homepage must stay published — it is the front door of the site. Edit its content instead of taking it down.',
             ]);
         }
 
-        $wasExposed = $wasPublished || $wasScheduled;
-        $willBeExposed = $willBePublished || $willBeScheduled;
+        // Changed counts as exposed on both sides: a live page whose edits
+        // are held as pending changes is still live, and saving it must
+        // not be treated as taking it down.
+        $wasExposed = $wasPublished || $wasScheduled || $original?->status === PageStatus::Changed;
+        $willBeExposed = $willBePublished || $willBeScheduled || $candidate->status === PageStatus::Changed;
 
         // Attach the publishability error to the field the editor can act on:
         // the blocks field in builder mode, the rich text field otherwise.

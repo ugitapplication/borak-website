@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InvestorDocuments\Pages;
 
+use App\Filament\Concerns\HandlesPendingEdits;
 use App\Filament\Resources\InvestorDocuments\Concerns\PreparesInvestorDocumentData;
 use App\Filament\Resources\InvestorDocuments\InvestorDocumentResource;
 use App\Models\InvestorDocument;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class CreateInvestorDocument extends CreateRecord
 {
+    use HandlesPendingEdits;
     use PreparesInvestorDocumentData;
 
     protected static string $resource = InvestorDocumentResource::class;

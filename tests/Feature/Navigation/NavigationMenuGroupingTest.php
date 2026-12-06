@@ -52,7 +52,7 @@ class NavigationMenuGroupingTest extends TestCase
         );
 
         $this->assertSame(['Committees'], $this->childLabels($governance, 'Board Committees'));
-        $this->assertSame(['Policies'], $this->childLabels($governance, 'Code of Conduct'));
+        $this->assertSame(['Code of Conduct', 'Policies'], $this->childLabels($governance, 'Code of Conduct'));
         $this->assertSame(['Compliance'], $this->childLabels($governance, 'Corporate Governance'));
     }
 

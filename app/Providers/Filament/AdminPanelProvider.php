@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Resources\Enquiries\Widgets\EnquiryEmailWarningWidget;
 use App\Http\Middleware\EnsureUserIsActive;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -51,6 +52,11 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,
+                // Lives under Resources/Enquiries/Widgets, so discovery
+                // never finds it: register it explicitly so the warning
+                // also shows on the dashboard, not only on the Enquiries
+                // list. Its canView() hides it once a recipient exists.
+                EnquiryEmailWarningWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

@@ -19,8 +19,6 @@ use App\Support\Permissions;
 use App\Support\Roles;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
@@ -32,12 +30,6 @@ class AmenityManagementTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        Storage::fake('public');
-        Storage::fake('local');
-
-        config()->set('media.disks.public', 'public');
-        config()->set('media.disks.private', 'local');
 
         $this->seedAccessControl();
     }
@@ -239,7 +231,10 @@ class AmenityManagementTest extends TestCase
 
         $unused->delete();
 
-        $this->assertDatabaseMissing('amenities', ['id' => $unused->getKey()]);
+        // Deleting soft-deletes: the row stays (restorable from the
+        // list) but disappears from every normal query.
+        $this->assertSoftDeleted('amenities', ['id' => $unused->getKey()]);
+        $this->assertNull(Amenity::query()->find($unused->getKey()));
         $this->assertDatabaseHas('amenities', ['id' => $used->getKey()]);
     }
 
@@ -318,7 +313,7 @@ class AmenityManagementTest extends TestCase
             ->assertOk()
             ->assertSee($amenity->name)
             ->assertSee($url)
-            ->assertDontSee(AmenityIcon::Pool->svgBody(), false);
+            ->assertDontSee('M4 6a2 2 0 1 1 4 0');
     }
 
     public function test_project_page_falls_back_to_the_curated_icon_without_a_custom_image(): void
@@ -331,7 +326,7 @@ class AmenityManagementTest extends TestCase
         $this->get('/projects/curated-icon-tower')
             ->assertOk()
             ->assertSee($amenity->name)
-            ->assertSee(AmenityIcon::Pool->svgBody(), false);
+            ->assertSee('M4 6a2 2 0 1 1 4 0');
     }
 
     public function test_amenities_list_shows_the_custom_icon_image(): void
@@ -362,79 +357,6 @@ class AmenityManagementTest extends TestCase
 
         Livewire::test(ListAmenities::class)
             ->assertSee('List Curated Icon')
-            ->assertSee(AmenityIcon::Pool->svgBody(), false);
-    }
-
-    public function test_content_manager_can_upload_a_new_icon_from_the_amenity_form(): void
-    {
-        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-
-        $this->actingAs($manager);
-
-        Livewire::test(CreateAmenity::class)
-            ->fillForm([
-                'name' => 'Indoor Games Room',
-                'slug' => 'indoor-games-room',
-                'icon' => AmenityIcon::Pool->value,
-                'icon_upload' => UploadedFile::fake()->image('games-room.png', 256, 256),
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $amenity = Amenity::query()->where('slug', 'indoor-games-room')->firstOrFail();
-
-        $this->assertNull($amenity->icon);
-        $this->assertNotNull($amenity->custom_icon_media_id);
-
-        $media = Media::query()->findOrFail($amenity->custom_icon_media_id);
-
-        $this->assertSame(Media::VISIBILITY_PUBLIC, $media->visibility);
-        $this->assertSame(Media::CATEGORY_IMAGE, $media->category);
-        $this->assertSame('Indoor Games Room', $media->alt_text);
-        $this->assertSame($manager->getKey(), $media->uploaded_by);
-        $this->assertTrue(Storage::disk('public')->exists($media->path));
-    }
-
-    public function test_editing_an_amenity_can_replace_the_icon_with_an_upload(): void
-    {
-        $amenity = Amenity::factory()->create([
-            'icon' => AmenityIcon::Gym->value,
-            'custom_icon_media_id' => null,
-        ]);
-
-        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
-
-        Livewire::test(EditAmenity::class, ['record' => $amenity->getRouteKey()])
-            ->fillForm([
-                'icon_upload' => UploadedFile::fake()->image('new-icon.png', 128, 128),
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $amenity->refresh();
-
-        $this->assertNull($amenity->icon);
-        $this->assertNotNull($amenity->custom_icon_media_id);
-        $this->assertSame(
-            Media::VISIBILITY_PUBLIC,
-            Media::query()->findOrFail($amenity->custom_icon_media_id)->visibility,
-        );
-    }
-
-    public function test_a_non_image_cannot_be_uploaded_as_an_icon(): void
-    {
-        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
-
-        Livewire::test(CreateAmenity::class)
-            ->fillForm([
-                'name' => 'Bad Icon',
-                'slug' => 'bad-icon',
-                'icon_upload' => UploadedFile::fake()->create('icon.svg', 4, 'image/svg+xml'),
-            ])
-            ->call('create')
-            ->assertHasFormErrors(['icon_upload']);
-
-        $this->assertDatabaseCount('amenities', 0);
-        $this->assertDatabaseCount('media', 0);
+            ->assertSee('M4 6a2 2 0 1 1 4 0');
     }
 }

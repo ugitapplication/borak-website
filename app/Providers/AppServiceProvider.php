@@ -32,6 +32,12 @@ use App\Policies\ProjectPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingsPolicy;
 use App\Support\Blocks\BlockRegistry;
+use App\Support\Blocks\Types\AboutEditorialBlock;
+use App\Support\Blocks\Types\AboutFeatureListBlock;
+use App\Support\Blocks\Types\AboutLeaderMessageBlock;
+use App\Support\Blocks\Types\AboutTimelineBlock;
+use App\Support\Blocks\Types\AmenitiesBlock;
+use App\Support\Blocks\Types\ArchitectureBlock;
 use App\Support\Blocks\Types\ButtonBlock;
 use App\Support\Blocks\Types\ButtonGroupBlock;
 use App\Support\Blocks\Types\ColumnBlock;
@@ -39,6 +45,7 @@ use App\Support\Blocks\Types\ColumnsBlock;
 use App\Support\Blocks\Types\CompanyIntroBlock;
 use App\Support\Blocks\Types\CtaBlock;
 use App\Support\Blocks\Types\DividerBlock;
+use App\Support\Blocks\Types\DoorsBlock;
 use App\Support\Blocks\Types\EditorialBlock;
 use App\Support\Blocks\Types\EnquiryFormBlock;
 use App\Support\Blocks\Types\FaqBlock;
@@ -47,23 +54,31 @@ use App\Support\Blocks\Types\GalleryBlock;
 use App\Support\Blocks\Types\GroupBlock;
 use App\Support\Blocks\Types\HeadingBlock;
 use App\Support\Blocks\Types\HeroBlock;
+use App\Support\Blocks\Types\HeroEraBlock;
 use App\Support\Blocks\Types\IconBlock;
 use App\Support\Blocks\Types\ImageBlock;
+use App\Support\Blocks\Types\InteriorBlock;
+use App\Support\Blocks\Types\IntroEraBlock;
 use App\Support\Blocks\Types\LeaderMessageBlock;
 use App\Support\Blocks\Types\LeadershipGridBlock;
 use App\Support\Blocks\Types\ListBlock;
+use App\Support\Blocks\Types\LocationBlock;
 use App\Support\Blocks\Types\MapBlock;
+use App\Support\Blocks\Types\MasterPlanBlock;
 use App\Support\Blocks\Types\MortgageCalculatorBlock;
 use App\Support\Blocks\Types\NoticeBlock;
 use App\Support\Blocks\Types\ProjectGridBlock;
 use App\Support\Blocks\Types\ProjectMapBlock;
 use App\Support\Blocks\Types\PropertySearchBlock;
 use App\Support\Blocks\Types\QuoteBlock;
+use App\Support\Blocks\Types\QuoteEraBlock;
+use App\Support\Blocks\Types\ReasonsBlock;
 use App\Support\Blocks\Types\RichTextBlock;
 use App\Support\Blocks\Types\SectionBlock;
 use App\Support\Blocks\Types\SpacerBlock;
 use App\Support\Blocks\Types\StatisticsBlock;
 use App\Support\Blocks\Types\TimelineBlock;
+use App\Support\Blocks\Types\TrustBlock;
 use App\Support\Blocks\Types\VideoBlock;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
@@ -83,6 +98,20 @@ class AppServiceProvider extends ServiceProvider
         // schema contract and must never appear conditionally.
         $this->app->singleton(BlockRegistry::class, fn (): BlockRegistry => new BlockRegistry([
             new HeroBlock,
+            new HeroEraBlock,
+            new ReasonsBlock,
+            new TrustBlock,
+            new QuoteEraBlock,
+            new LocationBlock,
+            new MasterPlanBlock,
+            new AmenitiesBlock,
+            new InteriorBlock,
+            new ArchitectureBlock,
+            new IntroEraBlock,
+            new AboutEditorialBlock,
+            new AboutFeatureListBlock,
+            new AboutTimelineBlock,
+            new AboutLeaderMessageBlock,
             new RichTextBlock,
             new ProjectGridBlock,
             new StatisticsBlock,
@@ -115,6 +144,7 @@ class AppServiceProvider extends ServiceProvider
             new FaqBlock,
             new TimelineBlock,
             new ProjectMapBlock,
+            new DoorsBlock,
         ]));
     }
 

@@ -11,6 +11,7 @@ use App\Support\Blocks\Types\ColumnsBlock;
 use App\Support\Blocks\Types\CompanyIntroBlock;
 use App\Support\Blocks\Types\CtaBlock;
 use App\Support\Blocks\Types\DividerBlock;
+use App\Support\Blocks\Types\DoorsBlock;
 use App\Support\Blocks\Types\EditorialBlock;
 use App\Support\Blocks\Types\EnquiryFormBlock;
 use App\Support\Blocks\Types\FaqBlock;
@@ -19,6 +20,7 @@ use App\Support\Blocks\Types\GalleryBlock;
 use App\Support\Blocks\Types\GroupBlock;
 use App\Support\Blocks\Types\HeadingBlock;
 use App\Support\Blocks\Types\HeroBlock;
+use App\Support\Blocks\Types\HeroEraBlock;
 use App\Support\Blocks\Types\IconBlock;
 use App\Support\Blocks\Types\ImageBlock;
 use App\Support\Blocks\Types\LeaderMessageBlock;
@@ -48,6 +50,7 @@ class BlockRegistryTest extends TestCase
 
         $expected = [
             'hero' => HeroBlock::class,
+            'hero-era' => HeroEraBlock::class,
             'rich_text' => RichTextBlock::class,
             'project_grid' => ProjectGridBlock::class,
             'statistics' => StatisticsBlock::class,
@@ -80,6 +83,7 @@ class BlockRegistryTest extends TestCase
             'faq' => FaqBlock::class,
             'timeline' => TimelineBlock::class,
             'project_map' => ProjectMapBlock::class,
+            'doors' => DoorsBlock::class,
         ];
 
         $this->assertSame(array_keys($expected), array_keys($registry->all()));

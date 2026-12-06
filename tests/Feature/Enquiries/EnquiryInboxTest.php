@@ -7,6 +7,7 @@ use App\Filament\Resources\Enquiries\EnquiryResource;
 use App\Filament\Resources\Enquiries\Pages\EditEnquiry;
 use App\Filament\Resources\Enquiries\Pages\ListEnquiries;
 use App\Models\Enquiry;
+use App\Models\SiteSetting;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -68,6 +69,41 @@ class EnquiryInboxTest extends TestCase
         $this->actingAs($viewer);
 
         $this->get('/admin/enquiries')->assertForbidden();
+    }
+
+    public function test_enquiries_list_warns_when_no_enquiry_email_is_configured(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ListEnquiries::class)
+            ->assertOk()
+            ->assertSee('No enquiry email is configured');
+    }
+
+    public function test_enquiries_list_hides_the_warning_when_an_enquiry_email_is_configured(): void
+    {
+        SiteSetting::factory()->create(['enquiry_email' => 'enquiries@example.test']);
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ListEnquiries::class)
+            ->assertOk()
+            ->assertDontSee('No enquiry email is configured');
+    }
+
+    public function test_enquiries_list_hides_the_warning_when_only_the_primary_email_is_configured(): void
+    {
+        SiteSetting::factory()->create(['primary_email' => 'sales@example.test']);
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ListEnquiries::class)
+            ->assertOk()
+            ->assertDontSee('No enquiry email is configured');
     }
 
     public function test_navigation_badge_counts_new_enquiries(): void

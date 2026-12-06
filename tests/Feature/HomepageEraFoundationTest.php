@@ -1,0 +1,227 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\PageStatus;
+use App\Models\NavigationItem;
+use App\Models\Page;
+use App\Support\Pages\HomepageSections;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\Feature\Concerns\SeedsAccessControl;
+use Tests\TestCase;
+
+/**
+ * ERA port Phase 1 (Foundation): the header, preloader, scroll rail,
+ * tokens/fonts and the user-first section order. Behavioural pins for
+ * the chrome that every later phase builds on.
+ */
+class HomepageEraFoundationTest extends TestCase
+{
+    use RefreshDatabase, SeedsAccessControl;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seedAccessControl();
+    }
+
+    public function test_era_header_shows_projects_about_book_a_call_and_menu(): void
+    {
+        $this->createHomepageWithHero();
+        $this->createHeaderNavigation();
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $header = Str::before($html, '<main');
+
+        $this->assertStringContainsString('aria-label="Primary"', $header);
+        $this->assertStringContainsString('Projects', $header);
+        $this->assertStringContainsString('About Us', $header);
+        $this->assertStringContainsString('Book a call', $header);
+        $this->assertStringContainsString('href="'.route('contact').'"', $header);
+        $this->assertStringContainsString('data-menu-open', $header);
+        $this->assertStringContainsString('circular-logo', $header);
+        $this->assertStringContainsString('data-scroll-rail', $header);
+    }
+
+    public function test_header_has_no_inline_mega_menu(): void
+    {
+        $this->createHomepageWithHero();
+        $this->createHeaderNavigation();
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('mega-panel', $html);
+        $this->assertStringNotContainsString('data-mega-item', $html);
+        $this->assertStringNotContainsString('data-mega-trigger', $html);
+    }
+
+    public function test_menu_overlay_keeps_the_full_grouped_navigation(): void
+    {
+        $this->createHomepageWithHero();
+
+        $investors = NavigationItem::factory()->external('/investors')->create([
+            'label' => 'Investors',
+            'location' => NavigationItem::LOCATION_HEADER,
+            'sort_order' => 30,
+        ]);
+        NavigationItem::factory()->childOf($investors)->external('/investors/financial-results')->create([
+            'label' => 'Financial Results',
+            'sort_order' => 10,
+        ]);
+        NavigationItem::factory()->external('/governance')->create([
+            'label' => 'Governance',
+            'location' => NavigationItem::LOCATION_HEADER,
+            'sort_order' => 40,
+        ]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $header = Str::before($html, '<main');
+
+        $this->assertStringContainsString('aria-label="Site menu"', $header);
+        $this->assertStringContainsString('Investors', $header);
+        $this->assertStringContainsString('Financial Results', $header);
+        $this->assertStringContainsString('Governance', $header);
+    }
+
+    public function test_preloader_is_borak_blue_with_since_1991_and_a_progress_line(): void
+    {
+        $this->createHomepageWithHero();
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="bre-loader"', $html);
+        $this->assertStringContainsString('Since 1991', $html);
+        $this->assertStringContainsString('loader-progress', $html);
+    }
+
+    public function test_hero_declares_its_dark_header_theme(): void
+    {
+        $this->createHomepageWithHero();
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-header-theme="dark"', $html);
+        $this->assertStringContainsString('data-scroll-rail', $html);
+    }
+
+    public function test_homepage_sections_follow_the_user_first_order(): void
+    {
+        $keys = collect(HomepageSections::SECTIONS)->map(fn (array $section): string => $section['key'])->all();
+
+        // ERA Phase 5: the interim sections (leadership, intro, history,
+        // what_we_do) retired and the closing section renamed contact →
+        // cta — the plan's 12 sections + 2 slim strips, nothing else.
+        // Clean rebuild (2026-12-05): the company intro returns as a
+        // fixed section directly after Search, before Featured.
+        $this->assertSame([
+            'hero',
+            'search',
+            'intro',
+            'featured',
+            'reasons',
+            'trust',
+            'quote',
+            'location',
+            'masterplan',
+            'amenities',
+            'interior',
+            'architecture',
+            'doors',
+            'notice',
+            'cta',
+        ], $keys);
+    }
+
+    public function test_era_tokens_fonts_and_motion_base_are_declared(): void
+    {
+        $tokens = (string) file_get_contents(base_path('resources/css/design-system/tokens.css'));
+
+        $this->assertStringContainsString('--color-era-navy: #17233b', $tokens);
+        $this->assertStringContainsString('--color-era-cream: #f3f3ec', $tokens);
+        $this->assertStringContainsString('--color-era-sky: #c8d7e8', $tokens);
+        $this->assertStringContainsString("--font-display: 'Gloock'", $tokens);
+        $this->assertStringContainsString("--font-script: 'Great Vibes'", $tokens);
+        $this->assertStringContainsString("--font-era-sans: 'Archivo'", $tokens);
+
+        $motion = (string) file_get_contents(base_path('resources/css/design-system/motion.css'));
+
+        $this->assertStringContainsString('[data-pinned-progress]', $motion);
+        $this->assertStringContainsString('[data-magnetic]', $motion);
+        $this->assertStringContainsString('.era-arch', $motion);
+
+        $loaderCss = (string) file_get_contents(base_path('resources/css/public/loader.css'));
+
+        $this->assertStringContainsString('background: #0f298f', $loaderCss);
+        $this->assertStringContainsString('translateY(-100%)', $loaderCss);
+        $this->assertStringContainsString('loader-progress 2.2s', $loaderCss);
+
+        $appJs = (string) file_get_contents(base_path('resources/js/app.js'));
+
+        $this->assertStringContainsString('data-header-theme', $appJs);
+        $this->assertStringContainsString('data-scroll-rail', $appJs);
+        $this->assertStringContainsString('data-pinned-progress', $appJs);
+        $this->assertStringContainsString('data-magnetic', $appJs);
+        $this->assertStringNotContainsString('mega', $appJs);
+    }
+
+    public function test_layout_loads_the_era_google_fonts(): void
+    {
+        $this->createHomepageWithHero();
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('fonts.googleapis.com/css2?family=Archivo', $html);
+        $this->assertStringContainsString('family=Gloock', $html);
+        $this->assertStringContainsString('family=Great+Vibes', $html);
+    }
+
+    private function createHomepageWithHero(): void
+    {
+        $page = Page::factory()->create([
+            'title' => 'BORAK',
+            'slug' => Page::homeSlug(),
+            'content_type' => Page::CONTENT_TYPE_BLOCKS,
+            'template' => 'home',
+            'status' => PageStatus::Published,
+            'published_at' => now(),
+        ]);
+
+        $page->blocks()->create([
+            'block_type' => 'hero',
+            'sort_order' => 0,
+            'schema_version' => 1,
+            'config' => [
+                'eyebrow' => 'Dhaka · Est. 1991 · A concern of Unique Group',
+                'heading' => 'Built for life.',
+                'description' => null,
+                'background_media_id' => null,
+                'cta_label' => 'Explore projects',
+                'cta_url' => '/projects',
+                'secondary_cta_label' => 'For landowners',
+                'secondary_cta_url' => '/contact?purpose=landowner',
+                'spotlight_project_id' => null,
+                'align' => 'left',
+            ],
+            'label' => 'hero',
+            'is_enabled' => true,
+        ]);
+    }
+
+    private function createHeaderNavigation(): void
+    {
+        $about = Page::factory()->published()->create(['title' => 'About Us', 'slug' => 'about-us']);
+
+        NavigationItem::factory()->external('/projects')->create([
+            'label' => 'Projects',
+            'location' => NavigationItem::LOCATION_HEADER,
+            'sort_order' => 10,
+        ]);
+        NavigationItem::factory()->forPage($about)->create([
+            'label' => 'About Us',
+            'location' => NavigationItem::LOCATION_HEADER,
+            'sort_order' => 20,
+        ]);
+    }
+}

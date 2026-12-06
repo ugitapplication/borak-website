@@ -7,12 +7,14 @@ use App\Models\Amenity;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -59,6 +61,7 @@ class AmenitiesTable
                         1 => 'Active',
                         0 => 'Inactive',
                     ]),
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 EditAction::make()
@@ -84,6 +87,9 @@ class AmenitiesTable
                                 : 'The amenity stays assigned to projects but is hidden on public pages.')
                             ->send();
                     }),
+                RestoreAction::make()
+                    ->authorize('restore')
+                    ->visible(fn (Amenity $record): bool => $record->trashed()),
                 DeleteAction::make()
                     ->authorize('delete')
                     ->before(static function (DeleteAction $action, Amenity $record): void {

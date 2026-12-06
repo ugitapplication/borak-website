@@ -55,9 +55,11 @@ final class PublicationRecorder
                 $afterPublicationDate,
             ) ? PublicationEventType::Rescheduled : null,
             $afterStatus === 'scheduled' => PublicationEventType::Scheduled,
+            $afterStatus === 'changed' && $beforeStatus === 'published' => PublicationEventType::Changed,
+            $afterStatus === 'published' && $beforeStatus === 'changed' => PublicationEventType::ChangesPublished,
             $afterStatus === 'published' && $beforeStatus !== 'published' => PublicationEventType::Published,
             $afterStatus === 'draft' && $beforeStatus === 'scheduled' => PublicationEventType::Cancelled,
-            $afterStatus === 'draft' && $beforeStatus === 'published' => PublicationEventType::Unpublished,
+            $afterStatus === 'draft' && in_array($beforeStatus, ['published', 'changed'], true) => PublicationEventType::Unpublished,
             default => null,
         };
 

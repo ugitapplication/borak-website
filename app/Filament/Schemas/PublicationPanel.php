@@ -46,6 +46,10 @@ final class PublicationPanel
                 Placeholder::make('publishing_readiness')
                     ->label('Publication')
                     ->content(fn (): string => self::readinessLabel($record)),
+                Placeholder::make('publishing_pending')
+                    ->label('Pending edits')
+                    ->visible(fn (): bool => method_exists($record, 'isChanged') && $record->isChanged())
+                    ->content(fn (): string => self::pendingLabel($record)),
             ])
             ->columns(4);
     }
@@ -88,16 +92,27 @@ final class PublicationPanel
      */
     private static function timingLabel(Model $record): string
     {
-        if ($record->isScheduled()) {
-            $at = $record->published_at?->format('d M Y, H:i');
+        // Times are entered in the publication timezone (Asia/Dhaka) and
+        // stored as UTC; the panel must show the time the administrator
+        // chose, labelled, never a bare UTC value masquerading as local.
+        $at = $record->published_at?->copy()
+            ->setTimezone(config('publishing.timezone'))
+            ->format('d M Y, H:i');
 
-            return $at !== null ? 'Publishes '.$at : '—';
+        if ($at === null) {
+            return '—';
+        }
+
+        if ($record->isScheduled()) {
+            return 'Publishes '.$at.' (Dhaka)';
+        }
+
+        if ($record->isChanged()) {
+            return 'Live since '.$at.' (Dhaka) — edits pending, press Publish changes';
         }
 
         if ($record->isPublished()) {
-            $at = $record->published_at?->format('d M Y, H:i');
-
-            return $at !== null ? 'Published '.$at : '—';
+            return 'Published '.$at.' (Dhaka)';
         }
 
         return '—';
@@ -108,6 +123,13 @@ final class PublicationPanel
      */
     private static function readinessLabel(Model $record): string
     {
+        // A Changed record IS published — the live site still shows the
+        // old content. Saying "Already published" here would hide the
+        // pending edits, so Changed gets its own label and next action.
+        if ($record->isChanged()) {
+            return 'Live with unpublished edits — press Publish changes';
+        }
+
         if ($record->isPublished()) {
             return 'Already published';
         }
@@ -125,6 +147,36 @@ final class PublicationPanel
         }
 
         $label = 'Blocked: '.$blockers[0];
+
+        if (count($blockers) > 1) {
+            $label .= ' (+'.(count($blockers) - 1).' more)';
+        }
+
+        return $label;
+    }
+
+    /**
+     * What the pending edits are waiting on: the same readiness checks
+     * Publish changes enforces, read against the pending revision, so
+     * the panel says "ready" exactly when the action would succeed.
+     *
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
+     */
+    private static function pendingLabel(Model $record): string
+    {
+        $actor = Auth::user();
+
+        if (! $actor instanceof User) {
+            return 'Unpublished edits are waiting.';
+        }
+
+        $blockers = app(PublicationService::class)->readiness($record, $actor);
+
+        if ($blockers === []) {
+            return 'Unpublished edits are waiting — ready to publish.';
+        }
+
+        $label = 'Unpublished edits are waiting — blocked: '.$blockers[0];
 
         if (count($blockers) > 1) {
             $label .= ' (+'.(count($blockers) - 1).' more)';

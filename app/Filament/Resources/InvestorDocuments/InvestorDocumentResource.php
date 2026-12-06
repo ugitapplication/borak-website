@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\InvestorDocuments;
 
-use App\Enums\PublicationStatus;
 use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\EditInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
@@ -10,6 +9,7 @@ use App\Filament\Resources\InvestorDocuments\Pages\ViewInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Schemas\InvestorDocumentForm;
 use App\Filament\Resources\InvestorDocuments\Schemas\InvestorDocumentInfolist;
 use App\Filament\Resources\InvestorDocuments\Tables\InvestorDocumentsTable;
+use App\Filament\Widgets\WorkQueueStatsWidget;
 use App\Models\InvestorDocument;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -61,10 +61,9 @@ class InvestorDocumentResource extends Resource
 
     private static function awaitingApprovalCount(): int
     {
-        return InvestorDocument::query()
-            ->where('publication_status', PublicationStatus::Draft)
-            ->whereNull('approved_by')
-            ->count();
+        // One shared definition with the dashboard widget (audit §6.2):
+        // Draft or Changed with no approval stamped.
+        return WorkQueueStatsWidget::awaitingApprovalCount(InvestorDocument::class, 'publication_status');
     }
 
     public static function form(Schema $schema): Schema

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\InvestorDocuments\Schemas;
 
 use App\Enums\InvestorDocumentCategory;
 use App\Enums\PublicationStatus;
+use App\Models\InvestorDocument;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -29,8 +30,26 @@ class InvestorDocumentInfolist
                         TextEntry::make('summary')
                             ->columnSpanFull()
                             ->placeholder('No summary'),
-                        TextEntry::make('file.title')
+                        TextEntry::make('file.original_name')
                             ->label('Document file')
+                            ->placeholder('No file attached')
+                            ->url(fn (InvestorDocument $record): ?string => $record->file === null
+                                ? null
+                                : $record->downloadUrl())
+                            ->openUrlInNewTab(),
+                        TextEntry::make('file_type')
+                            ->label('File type')
+                            ->state(fn (InvestorDocument $record): ?string => $record->file === null
+                                ? null
+                                : strtoupper((string) $record->file->extension))
+                            ->placeholder('No file attached'),
+                        TextEntry::make('file_size')
+                            ->label('File size')
+                            ->state(fn (InvestorDocument $record): ?string => $record->file?->formattedSize())
+                            ->placeholder('No file attached'),
+                        TextEntry::make('file.created_at')
+                            ->label('File uploaded')
+                            ->dateTime(timezone: config('publishing.timezone'))
                             ->placeholder('No file attached'),
                         IconEntry::make('is_gated')
                             ->label('Sign-in required to download')

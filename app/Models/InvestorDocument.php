@@ -69,7 +69,8 @@ class InvestorDocument extends Model
                 return;
             }
 
-            if ($document->publication_status === PublicationStatus::Scheduled) {
+            if ($document->publication_status === PublicationStatus::Scheduled
+                || $document->publication_status === PublicationStatus::Changed) {
                 return;
             }
 
@@ -105,7 +106,7 @@ class InvestorDocument extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query
-            ->where('publication_status', PublicationStatus::Published->value)
+            ->whereIn('publication_status', [PublicationStatus::Published->value, PublicationStatus::Changed->value])
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now());
     }
@@ -130,9 +131,18 @@ class InvestorDocument extends Model
 
     public function isPublished(): bool
     {
-        return $this->publication_status === PublicationStatus::Published
+        return in_array($this->publication_status, [PublicationStatus::Published, PublicationStatus::Changed], true)
             && $this->published_at !== null
             && $this->published_at->lte(now());
+    }
+
+    /**
+     * Live on the public site, but with pending edits that are not live yet.
+     */
+    public function isChanged(): bool
+    {
+        return $this->publication_status === PublicationStatus::Changed
+            && $this->published_at !== null;
     }
 
     public function isDraft(): bool

@@ -36,4 +36,16 @@ class AmenityPolicy
         // required.
         return $actor->can(Permissions::AMENITIES_DELETE);
     }
+
+    public function restore(User $actor, Amenity $amenity): bool
+    {
+        // Restoring keeps the record as it was, so it follows update
+        // semantics rather than delete ones.
+        return $this->update($actor, $amenity);
+    }
+
+    public function forceDelete(User $actor, Amenity $amenity): bool
+    {
+        return $this->delete($actor, $amenity);
+    }
 }
