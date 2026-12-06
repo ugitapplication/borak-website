@@ -60,12 +60,19 @@ class HomepageReasonsCmsTest extends TestCase
         $this->assertStringContainsString('data-reasons-next', $html);
 
         // No rotating badge (removed 2026-12-06); sky background
-        // like the intro section; taller photo frame (48vh cap).
+        // like the intro section; taller photo frame (56vh cap).
         $this->assertStringNotContainsString('reasons-era__badge', $html);
         $this->assertStringContainsString('bg-era-sky', $html);
         $this->assertStringNotContainsString('bg-era-cream', $html);
-        $this->assertStringContainsString('lg:max-h-[48vh]', $html);
-        $this->assertStringNotContainsString('lg:max-h-[38vh]', $html);
+        $this->assertStringContainsString('lg:max-h-[56vh]', $html);
+        $this->assertStringNotContainsString('lg:max-h-[48vh]', $html);
+
+        // Huge navy title (ERA reference proportion): much larger
+        // than text-display, dark navy instead of near-black ink.
+        // (No not-contains for text-display: other homepage sections
+        // still use it; only the Reasons title changed.)
+        $this->assertStringContainsString('text-[clamp(2.75rem,7vw,4rem)]', $html);
+        $this->assertStringContainsString('text-era-navy', $html);
 
         // Stacked, centred layout (ERA reference): title on top, wide
         // landscape photo, description below — never the 2-col grid

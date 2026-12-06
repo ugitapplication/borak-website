@@ -27,14 +27,21 @@
     1.25s, staggered 90ms), the image settles from scale 1.14 over
     1.8s, the description and caption rise + fade with a 0.25s
     delay, and the pager is a progress line with prev/next arrows
-    (no rotating badge — removed 2026-12-06, HASAN's call). The dome stays capped at
-    200px (800px would cover the Doors kicker below). The slide is
+    (no rotating badge — removed 2026-12-06, HASAN's call). The dome
+    is 120px deep (the arch depth must not exceed the 120px overlap,
+    or the page background shows through the corners as a white
+    triangle). The title is huge and navy (the ERA reference
+    proportion: clamp(2.75rem, 7vw, 4rem), text-era-navy) — the
+    section's hero, not a modest heading. (4rem, not 5rem: the
+    100vh stage also has to fit a tall photo, description, caption
+    and pager, so the title is capped to leave the photo room —
+    64px is still a third bigger than the old 48px text-display.) The slide is
     a STACKED, CENTRED single column — huge title on top, then a
     wide landscape photo, then the description below it (the ERA
     reference layout) — never a 2-col grid: the portrait image
     overflowed the 100vh stage and the pager cut through the
     description. The photo is a flexible landscape frame (flex-1,
-    capped) so the whole slide always fits the stage and the pager
+    capped at 56vh) so the whole slide always fits the stage and the pager
     keeps its own clear row below it. On mobile (≤1023px) and under
     prefers-reduced-motion the pin is off: all reasons stack, fully
     visible, no JS needed. Visibility never depends on JS — a slide
@@ -110,10 +117,10 @@
 
 <section id="reasons-{{ $block->uuid }}" class="reasons-era bg-era-sky text-ink" style="--reasons-n: {{ $count }}" data-reasons data-arch data-pinned-progress data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
     <div class="reasons-era__sticky">
-        <div class="site-container flex h-full flex-col justify-center pt-16 pb-40 md:pt-16 md:pb-40">
+        <div class="site-container flex h-full flex-col justify-center pt-16 pb-40 md:pt-12 md:pb-40">
             <p class="u-eyebrow text-center" data-reveal>{{ $eyebrow }}</p>
 
-            <div class="reasons-era__stage relative mt-6 grow">
+            <div class="reasons-era__stage relative mt-4 grow">
                 @foreach ($reasons as $index => $reason)
                     <article
                         class="reasons-era__slide{{ $index === 0 ? ' is-active' : '' }}"
@@ -124,28 +131,28 @@
                             @if (trim((string) ($reason['label'] ?? '')) !== '')
                                 <p class="reasons-era__label mb-4 text-sm font-semibold tracking-[0.14em] text-brand-500 uppercase">{{ $reason['label'] }}</p>
                             @endif
-                            <h2 class="reasons-era__title font-serif text-display font-normal text-balance uppercase text-ink">
+                            <h2 class="reasons-era__title font-serif text-[clamp(2.75rem,7vw,4rem)] leading-[1.05] tracking-[-0.02em] font-normal text-balance uppercase text-era-navy">
                                 @foreach ($reason['lines'] as $lineIndex => $line)
                                     <span class="block">@foreach (explode(' ', $line) as $wordIndex => $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ ($lineIndex * 90) + ($wordIndex * 90) }}ms">{{ $word }}</span></span>{{ $loop->last ? '' : ' ' }}@endforeach</span>
                                 @endforeach
                             </h2>
-                            <div class="reasons-era__media mt-6 aspect-[16/9] min-h-0 w-full max-w-5xl overflow-hidden bg-surface-subtle lg:mt-6 lg:max-h-[48vh] lg:flex-1 lg:aspect-auto">
+                            <div class="reasons-era__media mt-4 aspect-[16/9] min-h-0 w-full max-w-5xl overflow-hidden bg-surface-subtle lg:mt-4 lg:max-h-[56vh] lg:flex-1 lg:aspect-auto">
                                 @if ($reason['media'] !== null)
                                     <x-ui.image :media="$reason['media']" alt="{{ $reason['fallback']['alt'] }}" loading="lazy" decoding="async" sizes="(max-width: 1024px) 100vw, 80vw" class="h-full w-full object-cover" />
                                 @else
                                     <img src="{{ asset($reason['fallback']['path']) }}" width="{{ $reason['fallback']['width'] }}" height="{{ $reason['fallback']['height'] }}" alt="{{ $reason['fallback']['alt'] }}" loading="lazy" decoding="async" class="h-full w-full object-cover">
                                 @endif
                             </div>
-                            <p class="reasons-era__desc mx-auto mt-6 max-w-2xl text-center text-lede leading-relaxed text-muted">{{ $reason['description'] }}</p>
+                            <p class="reasons-era__desc mx-auto mt-3 max-w-2xl text-center text-lede leading-relaxed text-muted">{{ $reason['description'] }}</p>
                             @if (trim((string) ($reason['caption'] ?? '')) !== '')
-                                <p class="reasons-era__cap mt-4 text-sm font-semibold tracking-[0.14em] text-ink uppercase">{{ $reason['caption'] }}</p>
+                                <p class="reasons-era__cap mt-2 text-sm font-semibold tracking-[0.14em] text-ink uppercase">{{ $reason['caption'] }}</p>
                             @endif
                         </div>
                     </article>
                 @endforeach
             </div>
 
-            <div class="mt-6 flex items-center gap-4" data-reasons-nav>
+            <div class="mt-4 flex items-center gap-4" data-reasons-nav>
                 <p class="font-serif text-lg whitespace-nowrap text-ink" aria-live="polite"><span class="reasons-era__index" data-reasons-index>01</span><span class="text-muted"> / {{ str_pad((string) $count, 2, '0', STR_PAD_LEFT) }}</span></p>
                 <div class="relative h-px flex-1 bg-ink/20" aria-hidden="true">
                     <span class="reasons-era__progress-fill" data-reasons-progress></span>
