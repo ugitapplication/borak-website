@@ -79,6 +79,41 @@ use Illuminate\Support\Collection;
  * `company_intro` type stays in RETIRED_TYPES: its blade, block and
  * database row are untouched and stay usable on other pages until
  * HASAN deletes them; only the new type renders on the homepage.
+ *
+ * Quote retirement (2026-12-06, HASAN): the standalone Quote & Who
+ * We Are section leaves the homepage — it duplicated the Trust
+ * leader (same person, same words, back to back). Its premium dark
+ * navy design now lives in the Trust leader itself (the MD messaging
+ * block below the accordion), and the quote + description are
+ * CMS-driven fields on the Trust block. The `quote-era` type leaves
+ * the registry and joins RETIRED_TYPES, so a quote-era row renders
+ * nowhere on the homepage; the block type, blade and database rows
+ * stay untouched and usable on other pages.
+ *
+ * Location retirement (2026-12-06, HASAN): the Location section
+ * leaves the homepage for now ("apatoto bad dao") — its information
+ * is already covered by the Featured project cards (each shows its
+ * location) and the /projects page area filter, so it does not earn
+ * its place on the homepage. Both the ERA horizontal-scroll
+ * `location` type and the Google Maps `project_map` fallback leave
+ * the registry and join RETIRED_TYPES, so neither renders on the
+ * homepage; the block types, blades and database rows stay untouched
+ * and usable on other pages.
+ *
+ * Project map return (2026-12-06, HASAN): the Google Maps section
+ * comes back — every published project pinned on one map — but NOT
+ * as the Location section. It is its own closing section, "All
+ * project locations", directly before the Final CTA: the visitor
+ * sees where the projects stand, then is asked to book a call.
+ * Only `project_map` returns; the ERA horizontal-scroll `location`
+ * type stays retired.
+ *
+ * Landmarks (2026-12-06, HASAN): a full-bleed showcase of Borak's
+ * renowned landmarks — the Westin Dhaka and the Unique Trade Centre
+ * — as a click-driven slider directly after Trust and before
+ * Architecture. Landmarks are for SHOWING, not selling, so they sit
+ * outside the for-sale project listing: Trust proves credibility,
+ * Landmarks show the proof, Architecture continues the design story.
  */
 final class HomepageSections
 {
@@ -94,6 +129,8 @@ final class HomepageSections
         'editorial',
         'timeline',
         'feature_list',
+        'quote-era',
+        'location',
     ];
 
     /**
@@ -106,14 +143,14 @@ final class HomepageSections
         ['key' => 'featured', 'type' => 'project_grid', 'label' => 'Featured projects'],
         ['key' => 'reasons', 'type' => 'reasons', 'label' => 'Three reasons'],
         ['key' => 'trust', 'type' => 'trust', 'label' => 'Trust & leadership'],
-        ['key' => 'quote', 'type' => 'quote-era', 'label' => 'Quote & Who We Are'],
-        ['key' => 'location', 'type' => 'location', 'types' => ['location', 'project_map'], 'label' => 'Location'],
+        ['key' => 'landmarks', 'type' => 'landmarks', 'label' => 'Landmarks'],
         ['key' => 'masterplan', 'type' => 'masterplan', 'label' => 'Master Plan'],
         ['key' => 'amenities', 'type' => 'amenities', 'label' => 'Amenities'],
         ['key' => 'interior', 'type' => 'interior', 'label' => 'Interior'],
         ['key' => 'architecture', 'type' => 'architecture', 'label' => 'Architecture'],
-        ['key' => 'doors', 'type' => 'doors', 'label' => 'Three doors'],
+        ['key' => 'doors', 'type' => 'doors', 'label' => 'Partners & Buyers'],
         ['key' => 'notice', 'type' => 'notice', 'label' => 'Investor notice'],
+        ['key' => 'project_map', 'type' => 'project_map', 'label' => 'All project locations'],
         ['key' => 'cta', 'type' => 'enquiry_form', 'types' => ['enquiry_form', 'cta'], 'label' => 'Final CTA'],
     ];
 

@@ -4,7 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Support\Blocks\Types\LandmarksBlock;
 use App\Support\Blocks\Types\ReasonsBlock;
+use App\Support\Blocks\Types\TrustBlock;
 use Illuminate\Database\Seeder;
 
 /**
@@ -53,15 +55,38 @@ class Phase3BlocksSeeder extends Seeder
                 'block_type' => 'trust',
                 'label' => 'Trust & leadership',
                 'config' => [
-                    'note' => null,
+                    'eyebrow' => 'A place to live — to return year after year',
+                    'items' => TrustBlock::defaultItems(),
+                    'leader_person_id' => TrustBlock::founderManagingDirectorId(),
+                    'leader_quote' => TrustBlock::defaultLeaderQuote(),
+                    'leader_description' => TrustBlock::defaultLeaderDescription(),
+                    'leader_message' => null,
                 ],
             ],
+            // Landmarks (2026-12-06, HASAN): the Westin Dhaka and the
+            // Unique Trade Centre as a full-bleed showcase directly
+            // after Trust. Landmarks are for showing, not selling, so
+            // neither carries a button by default.
             [
-                'block_type' => 'quote-era',
-                'label' => 'Quote & Who We Are',
+                'block_type' => 'landmarks',
+                'label' => 'Landmarks',
                 'config' => [
-                    'portrait_media_id' => null,
-                    'note' => null,
+                    'landmarks' => LandmarksBlock::defaultLandmarks(),
+                ],
+            ],
+            // Project map return (2026-12-06, HASAN): the Google Maps
+            // section comes back on the homepage, directly before the
+            // Final CTA. The registry order governs rendering, so the
+            // appended sort order here does not matter — resolve()
+            // picks the block by type. A homepage that already has a
+            // project_map block (e.g. an editor's own) is left alone.
+            [
+                'block_type' => 'project_map',
+                'label' => 'All project locations',
+                'config' => [
+                    'eyebrow' => 'Locations',
+                    'heading' => 'Find our projects',
+                    'intro' => null,
                 ],
             ],
         ];
@@ -125,6 +150,37 @@ class Phase3BlocksSeeder extends Seeder
                     'config' => [
                         'eyebrow' => 'Three reasons to choose Borak',
                         'reasons' => ReasonsBlock::defaultReasons(),
+                    ],
+                ]);
+            }
+        }
+
+        // CMS-driven Trust (2026-12-06): rows seeded before the
+        // repeater carry only ['note' => null]. Give them the four
+        // trust items plus the Founder & Managing Director as the
+        // featured leader; a block the admin already configured (it
+        // has an 'items' key) is left alone. This also drops the
+        // legacy 'note' key from the stored config. No sort-order
+        // arithmetic is involved — only the stored config changes.
+        // The leader quote + description are the retired Quote
+        // section's CMS-driven copy (2026-12-06). A configured block
+        // that predates those fields still renders them: the blade
+        // falls back to the defaults, and the admin form shows the
+        // defaults via ->default() until the admin saves.
+        $trustBlock = $page->blocks()->where('block_type', 'trust')->first();
+
+        if ($trustBlock !== null) {
+            $trustConfig = $trustBlock->config ?? [];
+
+            if (! isset($trustConfig['items']) || ! is_array($trustConfig['items']) || $trustConfig['items'] === []) {
+                $trustBlock->update([
+                    'config' => [
+                        'eyebrow' => 'A place to live — to return year after year',
+                        'items' => TrustBlock::defaultItems(),
+                        'leader_person_id' => TrustBlock::founderManagingDirectorId(),
+                        'leader_quote' => TrustBlock::defaultLeaderQuote(),
+                        'leader_description' => TrustBlock::defaultLeaderDescription(),
+                        'leader_message' => null,
                     ],
                 ]);
             }

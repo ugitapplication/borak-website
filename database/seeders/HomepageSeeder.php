@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Enums\PageStatus;
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Support\Blocks\Types\ArchitectureBlock;
+use App\Support\Blocks\Types\DoorsBlock;
 use Illuminate\Database\Seeder;
 
 /**
@@ -117,21 +119,6 @@ class HomepageSeeder extends Seeder
                 ],
             ],
             [
-                'block_type' => 'quote-era',
-                'label' => 'Quote & Who We Are',
-                'config' => [
-                    'portrait_media_id' => null,
-                    'note' => null,
-                ],
-            ],
-            [
-                'block_type' => 'location',
-                'label' => 'Location',
-                'config' => [
-                    'note' => null,
-                ],
-            ],
-            [
                 'block_type' => 'masterplan',
                 'label' => 'Master Plan',
                 'config' => [
@@ -156,15 +143,20 @@ class HomepageSeeder extends Seeder
                 'block_type' => 'architecture',
                 'label' => 'Architecture',
                 'config' => [
+                    'eyebrow' => ArchitectureBlock::defaultEyebrow(),
+                    'quote' => ArchitectureBlock::defaultQuote(),
+                    'attribution' => null,
                     'note' => null,
                 ],
             ],
             [
                 'block_type' => 'doors',
-                'label' => 'Three doors',
-                'config' => [
+                'label' => 'Partners & Buyers',
+                'config' => array_merge([
+                    'eyebrow' => DoorsBlock::defaultEyebrow(),
+                    'headline' => DoorsBlock::defaultHeadline(),
                     'note' => null,
-                ],
+                ], DoorsBlock::defaultPanels()),
             ],
             // No investor notice is seeded on the homepage: investor
             // content lives behind the Investors menu, and a standing
@@ -172,13 +164,30 @@ class HomepageSeeder extends Seeder
             // block stays available in the CMS (e.g. on the investors
             // pages, or as a temporary homepage notice for real news).
             //
+            // Project map return (2026-12-06, HASAN): the Google Maps
+            // section closes the homepage directly before the Final
+            // CTA — every published project with coordinates, pinned
+            // on one map. The heading is the one the section already
+            // carried on the live site; an editor can change it in
+            // admin. The ERA horizontal-scroll `location` section is
+            // NOT seeded here — it stays retired.
+            [
+                'block_type' => 'project_map',
+                'label' => 'All project locations',
+                'config' => [
+                    'eyebrow' => 'Locations',
+                    'heading' => 'Find our projects',
+                    'intro' => null,
+                ],
+            ],
             // ERA port, Phase 5: the homepage closes with the Final CTA
             // (Book a call opens the call-request modal); the enquiry
             // form lives on the contact page. The interim sections —
-            // what we do, history, leadership, project map — are retired
-            // from the homepage registry and are not seeded here either;
-            // their content lives on /about and inside the Location
-            // section (the map) instead.
+            // what we do, history, leadership — are retired from the
+            // homepage registry and are not seeded here either; their
+            // content lives on /about instead. The project map is the
+            // one exception: it returns as its own closing section
+            // directly before the CTA (2026-12-06, HASAN).
             [
                 'block_type' => 'cta',
                 'label' => 'Final call to action',

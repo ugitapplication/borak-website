@@ -10,8 +10,10 @@ use Tests\TestCase;
  * Benefits curve — pinned sections (Reasons, Location, Amenities)
  * keep the full dome while they rise and flatten over the first 30%
  * of their pin; plain sections flatten as their top travels into
- * view. The dome is 12.5rem deep on desktop, 7.5rem on mobile, and
- * the -7.5rem overlap lets it read against the previous section.
+ * view. The dome is 7.5rem deep on desktop and mobile — the depth
+ * must not exceed the -7.5rem overlap, or the page background shows
+ * through the dome's corners as a white triangle. The -7.5rem
+ * overlap lets it read against the previous section.
  */
 class HomepageArchWipeTest extends TestCase
 {
@@ -21,7 +23,7 @@ class HomepageArchWipeTest extends TestCase
 
         $this->assertStringContainsString('.page--home [data-arch]', $motion);
         $this->assertStringContainsString('margin-top: -7.5rem', $motion);
-        $this->assertStringContainsString('calc(var(--arch) * 12.5rem)', $motion);
+        $this->assertStringNotContainsString('calc(var(--arch) * 12.5rem)', $motion);
         $this->assertStringContainsString('@media (max-width: 768px)', $motion);
         $this->assertStringContainsString('calc(var(--arch) * 7.5rem)', $motion);
     }
@@ -66,13 +68,15 @@ class HomepageArchWipeTest extends TestCase
         $this->assertStringNotContainsString('era-arch', $interior);
         $this->assertStringNotContainsString('era-arch', $architecture);
 
-        // Doors keeps its kicker clear of the deeper dome; the search
-        // strip keeps bottom room so the intro dome's overlap never
-        // covers the form — pb-40 since 2026-12-05 (160px minus the
-        // 120px overlap = 40px of navy below the pill, matching the
-        // 40px above it).
+        // Doors keeps its centred eyebrow clear of the deeper dome:
+        // the section's top padding (160px desktop, 96px mobile)
+        // clears the 120px arch overlap, and the search strip keeps
+        // bottom room so the intro dome's overlap never covers the
+        // form — pb-40 since 2026-12-05 (160px minus the 120px
+        // overlap = 40px of navy below the pill, matching the 40px
+        // above it).
         $doors = (string) file_get_contents(base_path('resources/views/pages/blocks/doors.blade.php'));
-        $this->assertStringContainsString('pt-36', $doors);
+        $this->assertStringContainsString('md:py-40', $doors);
         $search = (string) file_get_contents(base_path('resources/views/pages/blocks/property-search.blade.php'));
         $this->assertStringContainsString('pb-40', $search);
     }

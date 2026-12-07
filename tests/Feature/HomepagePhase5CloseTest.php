@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\PageStatus;
 use App\Models\Enquiry;
 use App\Models\Page;
+use App\Models\Project;
 use App\Models\SiteSetting;
 use App\Support\Pages\HomepageSections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,6 +42,18 @@ class HomepagePhase5CloseTest extends TestCase
 
         // Clean rebuild (2026-12-05): the company intro returns as a
         // fixed section directly after Search, before Featured.
+        // Quote retirement (2026-12-06): the standalone Quote section
+        // leaves the homepage, its premium design now in the Trust
+        // leader; 'quote-era' joins RETIRED_TYPES.
+        // Location retirement (2026-12-06, HASAN): the Location
+        // section leaves the homepage for now; 'location' joins
+        // RETIRED_TYPES. Project map return (2026-12-06, HASAN):
+        // the Google Maps section comes back as its own closing
+        // section directly before the Final CTA, so 'project_map'
+        // leaves RETIRED_TYPES and joins the registry instead.
+        // Landmarks (2026-12-06, HASAN): the Westin Dhaka and the
+        // Unique Trade Centre as a full-bleed showcase directly
+        // after Trust, before Architecture.
         $this->assertSame([
             'hero',
             'search',
@@ -48,14 +61,14 @@ class HomepagePhase5CloseTest extends TestCase
             'featured',
             'reasons',
             'trust',
-            'quote',
-            'location',
+            'landmarks',
             'masterplan',
             'amenities',
             'interior',
             'architecture',
             'doors',
             'notice',
+            'project_map',
             'cta',
         ], $keys);
 
@@ -65,6 +78,8 @@ class HomepagePhase5CloseTest extends TestCase
             'editorial',
             'timeline',
             'feature_list',
+            'quote-era',
+            'location',
         ], HomepageSections::RETIRED_TYPES);
     }
 
@@ -140,10 +155,14 @@ class HomepagePhase5CloseTest extends TestCase
         $this->assertStringNotContainsString('Do good', $html);
         $this->assertStringNotContainsString('Development and building materials', $html);
         $this->assertStringNotContainsString('Milestones in our history', $html);
+        $this->assertStringNotContainsString('data-quote-era', $html);
+        $this->assertStringNotContainsString('data-location', $html);
 
         // The retired rows are still in the database — unregistering
-        // only, never deleting data.
-        $this->assertSame(4, $page->blocks()->whereIn('block_type', HomepageSections::RETIRED_TYPES)->count());
+        // only, never deleting data. Six, not four: the Phase 5
+        // setup's own quote-era and location rows retired with their
+        // sections (2026-12-06) and count as retired rows too.
+        $this->assertSame(6, $page->blocks()->whereIn('block_type', HomepageSections::RETIRED_TYPES)->count());
     }
 
     public function test_doors_section_renders_after_architecture_and_before_notice(): void
@@ -163,22 +182,56 @@ class HomepagePhase5CloseTest extends TestCase
         $this->assertLessThan($notice, $doors);
     }
 
-    public function test_doors_section_keeps_its_three_links(): void
+    public function test_project_map_renders_after_notice_and_before_cta(): void
+    {
+        $this->createHomepageWithPhase5();
+
+        Project::factory()->published()->create([
+            'name' => 'Borak Mehnur',
+            'latitude' => 23.7937,
+            'longitude' => 90.4066,
+            'area' => 'Banani',
+            'city' => 'Dhaka',
+        ]);
+
+        $content = (string) $this->get('/')->assertOk()->getContent();
+
+        $notice = strpos($content, 'Phase 5 notice marker.');
+        $map = strpos($content, 'Find our projects');
+        // Not 'Book a call': the Architecture section carries a
+        // "Book a call now" button of its own, earlier on the page.
+        $cta = strpos($content, 'cta-era__clip');
+
+        $this->assertNotFalse($notice);
+        $this->assertNotFalse($map);
+        $this->assertNotFalse($cta);
+        $this->assertLessThan($map, $notice);
+        $this->assertLessThan($cta, $map);
+
+        $this->assertStringContainsString('1 project on the map', $content);
+        $this->assertStringContainsString('project-map-data-', $content);
+        $this->assertStringContainsString('Borak Mehnur', $content);
+
+        // Only the map returns — the ERA horizontal-scroll Location
+        // section stays retired and renders nothing.
+        $this->assertStringNotContainsString('data-location', $content);
+    }
+
+    public function test_doors_section_keeps_its_two_links(): void
     {
         $this->createHomepageWithPhase5();
 
         $response = $this->get('/')->assertOk();
 
-        $response->assertSee('Three doors');
-        $response->assertSee('01 — Landowners');
-        $response->assertSee('I own land.');
-        $response->assertSee(route('contact', ['purpose' => 'landowner']), false);
-        $response->assertSee('02 — Buyers');
-        $response->assertSee('I need an address.');
-        $response->assertSee(route('projects.index'), false);
-        $response->assertSee('03 — Careers');
-        $response->assertSee('I want to build.');
-        $response->assertSee(route('contact'), false);
+        $response->assertSee('Partners & Buyers');
+        $response->assertSee('For Buyers');
+        $response->assertSee('Find your next address');
+        $response->assertSee(route('buyers.index', [], false), false);
+        $response->assertSee('For Land Owners');
+        $response->assertSee('Partner with Borak');
+        $response->assertSee(route('landowners.index', [], false), false);
+        $response->assertDontSee('Careers');
+        $response->assertDontSee('I want to build.');
     }
 
     public function test_investor_notice_renders_as_a_slim_strip_with_its_cms_content(): void
@@ -341,6 +394,11 @@ class HomepagePhase5CloseTest extends TestCase
                 'tone' => 'brand',
                 'cta_label' => 'Contact us',
                 'cta_url' => '/contact',
+            ]],
+            ['block_type' => 'project_map', 'config' => [
+                'eyebrow' => 'Locations',
+                'heading' => 'Find our projects',
+                'intro' => null,
             ]],
             ['block_type' => 'cta', 'config' => [
                 'style' => 'panel',

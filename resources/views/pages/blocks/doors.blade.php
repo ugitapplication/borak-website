@@ -1,26 +1,33 @@
 {{--
-    Three doors — the homepage's three-way routing section.
+    Partners & Buyers — the homepage's two-way routing section (ERA Connect).
 
-    Three full-bleed photographic panels (Landowners, Buyers, Careers),
-    each one link. Clean by design: no intro paragraph, no per-panel
-    descriptions — each panel shows only its label, its serif headline
-    and its underlined call to action. No Bangla text anywhere.
+    Two photographic panels — Buyers first, Landowners second — each
+    the whole card a link, on a cream section under a centred serif
+    headline. Each panel shows its kicker, its serif headline, a short
+    description and a pill button. There is no Careers panel.
 
-    Photographs are the Media Library record titled "Doors — Landowners"
-    / "Doors — Buyers" / "Doors — Careers" when one exists, otherwise
-    the bundled fallback — so the admin can swap any panel's photograph
-    by uploading a new image under that title, no code change. The
-    Buyers panel falls back to the first published project's cover;
-    with no published project it renders as a dark panel with no photo.
+    Everything is CMS-driven (DoorsBlock): the section eyebrow and
+    headline, and each panel's kicker, headline, description, button
+    label, link and photograph. Photographs resolve in this order: the
+    photo picked in the editor, the Media Library record titled
+    "Doors — Buyers" / "Doors — Landowners", then the bundled fallback
+    (Buyers: a stock interior; Landowners: the landowners hero). The
+    Buyers panel also falls back to the first published project's cover
+    before the bundled photograph, so the admin can swap any panel's
+    photograph by picking one in the editor or uploading an image under
+    the matching title, no code change.
 
-    Links: Landowners goes to the contact form (purpose=landowner)
-    and Careers to the contact page TEMPORARILY — until their pages
-    land; Buyers goes to the Buyers page.
+    The section keeps its arch dome (data-arch) and the eyebrow +
+    headline carry the shared reveal. The cards have no reveal, no
+    stagger and no accordion — the reference is a plain two-column
+    grid. The button is a span (the whole card is already the link)
+    with the site's fill-rise hover: brand-blue fill, cream label.
 --}}
 @php
     use App\Enums\PublicationStatus;
     use App\Models\Media;
     use App\Models\Project;
+    use App\Support\Blocks\Types\DoorsBlock;
 
     $doorMedia = static function (string $title): ?Media {
         return Media::query()
@@ -30,101 +37,107 @@
             ->first();
     };
 
+    $pickedMedia = static function (mixed $photoId): ?Media {
+        if ($photoId === null) {
+            return null;
+        }
+
+        $picked = Media::query()->whereKey((int) $photoId)->first();
+
+        return $picked instanceof Media && $picked->isImage() ? $picked : null;
+    };
+
     $buyerCover = Project::query()
         ->where('publication_status', PublicationStatus::Published)
         ->ordered()
         ->with('coverReference.media')
         ->first()?->coverReference?->media;
 
-    $doors = [
+    $eyebrow = trim((string) ($config['eyebrow'] ?? DoorsBlock::defaultEyebrow()));
+    $headline = trim((string) ($config['headline'] ?? DoorsBlock::defaultHeadline()));
+
+    $defaults = DoorsBlock::defaultPanels();
+    $buyers = array_merge($defaults['buyers'], (array) ($config['buyers'] ?? []));
+    $landowners = array_merge($defaults['landowners'], (array) ($config['landowners'] ?? []));
+
+    $panels = [
         [
-            'number' => '01',
-            'label' => 'Landowners',
-            'headline' => 'I own land.',
-            'cta' => 'Partner with us',
-            // Temporary: the Landowners page does not exist yet — the
-            // door goes to the contact form with the landowner purpose
-            // preselected. Swap to the Landowners page route when it lands.
-            'url' => route('contact', ['purpose' => 'landowner']),
-            'media' => $doorMedia('Doors — Landowners'),
+            'kicker' => trim((string) $buyers['kicker']),
+            'headline' => trim((string) $buyers['headline']),
+            'description' => trim((string) $buyers['description']),
+            'button_label' => trim((string) $buyers['button_label']),
+            'url' => filled($buyers['link'] ?? null) ? (string) $buyers['link'] : route('buyers.index'),
+            'media' => $pickedMedia($buyers['photo_media_id'] ?? null)
+                ?? $doorMedia('Doors — Buyers')
+                ?? $buyerCover,
+            'fallback' => ['src' => asset('images/interior-living-1.jpg'), 'width' => 1920, 'height' => 1281],
+        ],
+        [
+            'kicker' => trim((string) $landowners['kicker']),
+            'headline' => trim((string) $landowners['headline']),
+            'description' => trim((string) $landowners['description']),
+            'button_label' => trim((string) $landowners['button_label']),
+            'url' => filled($landowners['link'] ?? null) ? (string) $landowners['link'] : route('landowners.index'),
+            'media' => $pickedMedia($landowners['photo_media_id'] ?? null)
+                ?? $doorMedia('Doors — Landowners'),
             'fallback' => ['src' => asset('images/landowners-hero.jpg'), 'width' => 2400, 'height' => 1350],
-        ],
-        [
-            'number' => '02',
-            'label' => 'Buyers',
-            'headline' => 'I need an address.',
-            'cta' => 'Find your address',
-            'url' => route('buyers.index'),
-            'media' => $doorMedia('Doors — Buyers') ?? $buyerCover,
-            'fallback' => null,
-        ],
-        [
-            'number' => '03',
-            'label' => 'Careers',
-            'headline' => 'I want to build.',
-            'cta' => 'See open roles',
-            // Temporary: the Careers page does not exist yet.
-            'url' => route('contact'),
-            'media' => $doorMedia('Doors — Careers'),
-            'fallback' => ['src' => asset('images/doors-careers.jpg'), 'width' => 2400, 'height' => 1600],
         ],
     ];
 @endphp
 
-<section class="doors bg-surface pt-36 text-ink" id="doors" data-arch data-block-uuid="{{ $block->uuid }}">
-        <h2 class="kicker px-5 md:px-10 xl:px-14" data-reveal>Three doors</h2>
+<section class="bg-era-cream py-24 text-era-navy md:py-40" id="doors" data-arch data-block-uuid="{{ $block->uuid }}">
+    <div class="site-container">
+        @if ($eyebrow !== '')
+            <p class="text-center text-[11px] font-bold uppercase tracking-[0.048em]" data-reveal>{{ $eyebrow }}</p>
+        @endif
 
-        <div class="doors__row mt-10 flex flex-col gap-3 lg:h-[68vh] lg:min-h-[520px] lg:flex-row" data-doors>
-            @foreach ($doors as $index => $door)
-                <article
-                    class="doors__panel relative h-[50vh] min-h-[360px] overflow-hidden bg-surface-dark lg:h-auto lg:min-h-0"
-                    style="--reveal-delay: {{ $index * 120 }}ms"
-                    data-reveal
+        @if ($headline !== '')
+            <h2 class="mt-8 text-center font-display text-[clamp(2.5rem,7.08vw,8.5rem)] uppercase leading-[0.877] tracking-[-0.024em]" data-reveal>{!! strip_tags($headline, '<br>') !!}</h2>
+        @endif
+
+        <div class="mt-16 grid gap-6 md:grid-cols-2">
+            @foreach ($panels as $index => $panel)
+                <a
+                    href="{{ $panel['url'] }}"
+                    class="doors-card relative flex min-h-[60vh] flex-col justify-end overflow-hidden rounded-[2px] p-8 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:min-h-[72vh] md:p-12"
                 >
-                    <a
-                        href="{{ $door['url'] }}"
-                        class="doors__link absolute inset-0 block text-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
-                        @if ($door['media'] !== null)
-                            <x-ui.image
-                                :media="$door['media']"
-                                :alt="''"
-                                sizes="(min-width: 1024px) 55vw, 100vw"
-                                :loading="$index === 0 ? 'eager' : 'lazy'"
-                                :fetchpriority="$index === 0 ? 'high' : null"
-                                class="doors__img absolute inset-0"
-                            />
-                        @elseif ($door['fallback'] !== null)
-                            <img
-                                src="{{ $door['fallback']['src'] }}"
-                                alt=""
-                                width="{{ $door['fallback']['width'] }}"
-                                height="{{ $door['fallback']['height'] }}"
-                                loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
-                                @if ($index === 0) fetchpriority="high" @endif
-                                decoding="async"
-                                class="doors__img absolute inset-0 h-full w-full object-cover"
-                            >
-                        @endif
-                        <span aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-surface-dark via-surface-dark/45 to-surface-dark/5"></span>
-                        {{-- Top scrim for the eyebrow: the bottom-up gradient
-                            leaves the top of the photo bright, and white
-                            mono text over a bright sky washes out (the
-                            Buyers cover proved it). This fades out well
-                            above the headline, so the photo stays bright. --}}
-                        <span aria-hidden="true" class="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-surface-dark/70 via-surface-dark/30 to-transparent"></span>
+                    @if ($panel['media'] !== null)
+                        <x-ui.image
+                            :media="$panel['media']"
+                            :alt="''"
+                            sizes="(min-width: 1024px) 50vw, 100vw"
+                            :loading="$index === 0 ? 'eager' : 'lazy'"
+                            :fetchpriority="$index === 0 ? 'high' : null"
+                            class="doors-card__img absolute inset-0"
+                        />
+                    @else
+                        <img
+                            src="{{ $panel['fallback']['src'] }}"
+                            alt=""
+                            width="{{ $panel['fallback']['width'] }}"
+                            height="{{ $panel['fallback']['height'] }}"
+                            loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
+                            @if ($index === 0) fetchpriority="high" @endif
+                            decoding="async"
+                            class="doors-card__img absolute inset-0 h-full w-full object-cover"
+                        >
+                    @endif
+                    <span aria-hidden="true" class="doors-card__overlay absolute inset-0"></span>
 
-                        <span class="doors__eyebrow absolute left-5 top-5 md:left-7 md:top-7">{{ $door['number'] }} — {{ $door['label'] }}</span>
-
-                        <span class="absolute inset-x-5 bottom-6 block md:inset-x-7 md:bottom-8">
-                            <span class="doors__title block font-serif">{{ $door['headline'] }}</span>
-                            <span class="doors__cta mt-6 inline-flex items-center gap-3 border-b border-on-dark/60 pb-1 text-[15px]">
-                                {{ $door['cta'] }}
-                                <svg class="doors__arrow h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15m0 0-6-6m6 6-6 6"/></svg>
+                    <span class="relative z-[2]">
+                        <span class="mb-4 block text-[11px] font-bold uppercase tracking-[0.048em] text-brand-300">{{ $panel['kicker'] }}</span>
+                        <span class="block font-display text-[clamp(2.25rem,4.5vw,4.5rem)] uppercase leading-[0.877] tracking-[-0.024em]">{{ $panel['headline'] }}</span>
+                        <span class="mb-8 mt-5 block max-w-[420px] text-[15px] leading-[1.6] text-white/85">{{ $panel['description'] }}</span>
+                        <span class="doors-card__btn">
+                            <span class="doors-card__btn-fill" aria-hidden="true"></span>
+                            <span class="doors-card__btn-label">
+                                <span>{{ $panel['button_label'] }}</span>
+                                <span aria-hidden="true">{{ $panel['button_label'] }}</span>
                             </span>
                         </span>
-                    </a>
-                </article>
+                    </span>
+                </a>
             @endforeach
         </div>
+    </div>
 </section>

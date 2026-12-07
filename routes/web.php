@@ -8,6 +8,7 @@ use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\GovernanceController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\InvestorController;
+use App\Http\Controllers\LandownerController;
 use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PagePreviewController;
@@ -175,6 +176,20 @@ Route::get('/projects/{slug}/construction-progress', [PublicProjectController::c
 */
 
 Route::get('/contact', ContactController::class)->name('contact');
+
+/*
+|--------------------------------------------------------------------------
+| Landowners (Phase 5)
+|--------------------------------------------------------------------------
+|
+| A fixed page for landowners considering a joint venture — layout and
+| copy in code, enquiry inbox and contact channels dynamic. `landowners`
+| is a reserved slug (config/pages.php), so no CMS page can claim it.
+| Submissions use the shared enquiries endpoint with purpose
+| "landowner"; the land details ride in the stored message.
+*/
+
+Route::get('/landowners', LandownerController::class)->name('landowners.index');
 
 /*
 |--------------------------------------------------------------------------

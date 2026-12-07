@@ -63,6 +63,10 @@ class ProjectMapSectionTest extends TestCase
         $response->assertSee('vendor/leaflet/leaflet.js', false);
         $response->assertDontSee('Draft Tower');
         $response->assertDontSee('Unlocated Heights');
+        // ERA restyle: cream section; the location list is a hidden
+        // fallback only, never a visible list of every project.
+        $response->assertSee('bg-era-cream', false);
+        $response->assertDontSee('data-map-fly-to');
     }
 
     public function test_without_an_api_key_the_section_uses_the_openstreetmap_engine(): void
@@ -84,9 +88,13 @@ class ProjectMapSectionTest extends TestCase
         $response->assertSee('tile.openstreetmap.org', false);
         $response->assertSee('Borak Mehnur', false);
         $response->assertDontSee('maps.googleapis.com');
-        // The location list stays in the page as the no-map fallback.
+        // The location list stays in the page as the no-map fallback,
+        // hidden until the map engine fails.
+        $response->assertSee('id="project-map-fallback-', false);
+        $response->assertSee('hidden class="pb-16 md:pb-24"', false);
         $response->assertSeeText('View on Google Maps');
         $response->assertSee('https://maps.app.goo.gl/example', false);
+        $response->assertDontSee('data-map-fly-to');
     }
 
     public function test_the_section_renders_nothing_when_no_project_has_coordinates(): void

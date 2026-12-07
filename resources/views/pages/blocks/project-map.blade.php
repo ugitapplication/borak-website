@@ -1,24 +1,32 @@
 {{--
     Project locations — every published project with coordinates,
-    pinned on a map. The section closes the homepage, directly
-    before the footer: its header keeps the site container's line,
-    while the map itself runs full width, edge to edge. Two engines,
-    one data source:
+    pinned on a map, in the ERA design language. The section sits
+    between the notice strip and the Final CTA: cream background,
+    a big Gloock display heading, and the map full width edge to
+    edge. No list below the map: with 50+ projects a full list
+    would run the section on for screens. Two engines, one data
+    source:
 
     - With a Google Maps API key in site settings: the Google Maps
       JavaScript API (cooperative gestures, so it never traps the
-      page scroll).
+      page scroll), with a desaturated style that matches the cream
+      and sky palette.
     - Without a key: Leaflet over OpenStreetMap tiles — no key, no
-      billing, the same pins straight from the project records.
+      billing, the same pins straight from the project records,
+      with the tile pane muted by CSS (see .project-map in
+      motion.css).
 
     The engines form a fallback chain: if the Google map cannot run
     (blocked script, rejected key, billing or referrer problem, or a
     slow load), the section quietly switches to the OpenStreetMap
     engine instead of degrading, and only if that fails too does it
-    show the location list. Either map loads lazily when the section
-    approaches the viewport. Pins are the brand blue; a pin's popup
-    carries the project's cover, name, location, status and page
-    link. With no located projects the section renders nothing.
+    show the location list. Either map loads lazily when the
+    section approaches the viewport. Pins are the brand blue; a
+    pin's popup carries the project's cover, name, location, status
+    and page link. With no located projects the section renders
+    nothing. No dome on this section: the notice strip directly
+    above it is only ~70px tall, and a 7.5rem arch overlap would
+    swallow it whole.
 --}}
 @php
     use App\Models\Media;
@@ -55,15 +63,15 @@
 @endphp
 
 @if ($projects->isNotEmpty())
-    <section data-block-uuid="{{ $block->uuid }}">
-        <div class="site-container pt-16 md:pt-24">
+    <section class="project-map bg-era-cream text-ink" data-block-uuid="{{ $block->uuid }}">
+        <div class="site-container pt-24 md:pt-40">
             <div class="flex flex-wrap items-end justify-between gap-6" data-reveal>
             <div class="max-w-2xl">
                 @if (filled($config['eyebrow'] ?? null))
                     <p class="u-eyebrow">{{ $config['eyebrow'] }}</p>
                 @endif
 
-                <h2 data-reveal="blur" class="mt-3 font-serif text-display font-normal text-balance text-ink">
+                <h2 data-reveal="blur" class="mt-3 font-display text-[clamp(2.5rem,5vw,4.5rem)] uppercase leading-[1.02] tracking-[-0.02em] text-balance text-era-navy">
                     {{ $config['heading'] }}
                 </h2>
 
@@ -72,14 +80,14 @@
                 @endif
             </div>
 
-            <p class="text-sm text-muted">{{ $projects->count() }} {{ Str::plural('project', $projects->count()) }} on the map</p>
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">{{ $projects->count() }} {{ Str::plural('project', $projects->count()) }} on the map</p>
             </div>
         </div>
 
-        <div class="mt-10" data-reveal>
+        <div class="mt-10 pb-24 md:mt-14 md:pb-32" data-reveal>
             <div
                 id="project-map-{{ $block->uuid }}"
-                class="h-[420px] w-full bg-surface-subtle md:h-[540px]"
+                class="project-map__canvas h-[420px] w-full bg-surface-subtle md:h-[540px]"
                 role="application"
                 aria-label="Map of project locations"
             ></div>
@@ -143,16 +151,16 @@
                 }
 
                 function popupHtml(item) {
-                    var html = '\u003cdiv style="max-width:240px;font-family:inherit">';
+                    var html = '\u003cdiv style="max-width:240px;font-family:\'Instrument Sans\',system-ui,sans-serif">';
                     if (item.cover) {
                         html += '\u003cimg src="' + escapeHtml(item.cover) + '" alt="" style="width:100%;height:120px;object-fit:cover;display:block;margin-bottom:10px">';
                     }
-                    html += '\u003cp style="font-size:16px;font-weight:600;margin:0 0 2px;color:#231F20">' + escapeHtml(item.name) + '\u003c/p>';
+                    html += '\u003cp style="font-family:\'Gloock\',Georgia,serif;font-size:19px;line-height:1.2;font-weight:400;margin:0 0 4px;color:#231F20">' + escapeHtml(item.name) + '\u003c/p>';
                     if (item.location) {
-                        html += '\u003cp style="font-size:13px;margin:0 0 2px;color:#77706F">' + escapeHtml(item.location) + '\u003c/p>';
+                        html += '\u003cp style="font-size:13px;line-height:1.5;margin:0 0 2px;color:#77706F">' + escapeHtml(item.location) + '\u003c/p>';
                     }
                     if (item.status) {
-                        html += '\u003cp style="font-size:12px;margin:0 0 8px;color:#0F298F">' + escapeHtml(item.status) + '\u003c/p>';
+                        html += '\u003cp style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;margin:0 0 10px;color:#0F298F">' + escapeHtml(item.status) + '\u003c/p>';
                     }
                     html += '\u003ca href="' + escapeHtml(item.url) + '" style="font-size:13px;font-weight:600;color:#0F298F">View project &rarr;\u003c/a>\u003c/div>';
                     return html;
@@ -250,7 +258,21 @@
                             mapTypeControl: true,
                             streetViewControl: false,
                             fullscreenControl: true,
-                            zoomControl: true
+                            zoomControl: true,
+                            // Desaturated ERA palette: cream land,
+                            // sky-blue water, white roads; points of
+                            // interest and transit hidden.
+                            styles: [
+                                { elementType: 'geometry', stylers: [{ color: '#f3f3ec' }] },
+                                { elementType: 'labels.text.fill', stylers: [{ color: '#17233b' }] },
+                                { elementType: 'labels.text.stroke', stylers: [{ color: '#f3f3ec' }] },
+                                { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#c8d7e8' }] },
+                                { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
+                                { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#6b7280' }] },
+                                { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#d8d8ce' }] },
+                                { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+                                { featureType: 'transit', stylers: [{ visibility: 'off' }] }
+                            ]
                         });
                         var bounds = new google.maps.LatLngBounds();
                         var info = new google.maps.InfoWindow();
