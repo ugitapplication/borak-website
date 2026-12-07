@@ -20,14 +20,12 @@ class CompanyProfilePolicy
 
     public function update(User $actor, CompanyProfile $profile): bool
     {
-        if (! $actor->can(Permissions::COMPANY_PROFILE_UPDATE)) {
-            return false;
-        }
-
-        // Without the publish capability an editor may only change drafts.
-        // Editing live content would otherwise stage unapproved changes on a
-        // publicly visible record.
-        return $actor->can(Permissions::COMPANY_PROFILE_PUBLISH) || $profile->isDraft();
+        // Anyone holding the update permission may edit a live profile:
+        // saving never publishes — edits on a live record are held as
+        // pending (Changed) until someone with the publish permission
+        // publishes them. The publish gate lives at publish time only;
+        // the two-person approval gate still applies at publish time.
+        return $actor->can(Permissions::COMPANY_PROFILE_UPDATE);
     }
 
     public function publish(User $actor, CompanyProfile $profile): bool

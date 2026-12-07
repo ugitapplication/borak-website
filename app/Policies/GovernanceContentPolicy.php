@@ -25,12 +25,11 @@ class GovernanceContentPolicy
 
     public function update(User $actor, GovernanceContent $content): bool
     {
-        if (! $actor->can(Permissions::GOVERNANCE_CONTENTS_UPDATE)) {
-            return false;
-        }
-
-        // Without the publish capability, an editor may only change drafts.
-        return $actor->can(Permissions::GOVERNANCE_CONTENTS_PUBLISH) || $content->isDraft();
+        // Anyone holding the update permission may edit a live record:
+        // saving never publishes — edits on a live record are held as
+        // pending (Changed) until someone with the publish permission
+        // publishes them. The publish gate lives at publish time only.
+        return $actor->can(Permissions::GOVERNANCE_CONTENTS_UPDATE);
     }
 
     public function delete(User $actor, GovernanceContent $content): bool
@@ -64,20 +63,5 @@ class GovernanceContentPolicy
     {
         return $actor->can(Permissions::GOVERNANCE_CONTENTS_PUBLISH)
             && $content->isPublished();
-    }
-
-    public function submitReview(User $actor, GovernanceContent $content): bool
-    {
-        return $actor->can(Permissions::GOVERNANCE_CONTENTS_UPDATE);
-    }
-
-    public function approveReview(User $actor, GovernanceContent $content): bool
-    {
-        return $actor->can(Permissions::GOVERNANCE_CONTENTS_APPROVE);
-    }
-
-    public function requestChanges(User $actor, GovernanceContent $content): bool
-    {
-        return $actor->can(Permissions::GOVERNANCE_CONTENTS_REJECT_REVIEW);
     }
 }

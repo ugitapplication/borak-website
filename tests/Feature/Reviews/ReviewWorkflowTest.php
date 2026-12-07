@@ -175,7 +175,7 @@ class ReviewWorkflowTest extends TestCase
         $this->assertSame(4, $page->reviews()->count());
     }
 
-    public function test_record_without_review_history_keeps_legacy_publish_behavior(): void
+    public function test_record_without_review_flag_publishes_by_permission(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'Legacy', 'slug' => 'legacy-pub', 'content' => '<p>Body</p>']);
@@ -191,11 +191,13 @@ class ReviewWorkflowTest extends TestCase
         $this->assertFalse(app(ReviewIntegrity::class)->hasReviewHistory($page));
     }
 
-    public function test_page_with_review_history_cannot_be_published_without_matching_approval(): void
+    public function test_flagged_page_cannot_be_published_without_matching_approval(): void
     {
         $author = $this->userWithRole(Roles::EDITOR);
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-        $page = Page::factory()->create(['title' => 'Gate', 'slug' => 'gate-pub', 'content' => '<p>Body</p>']);
+        // Only a record with "requires review" switched on is gated into
+        // the review workflow — review history alone never blocks.
+        $page = Page::factory()->create(['title' => 'Gate', 'slug' => 'gate-pub', 'content' => '<p>Body</p>', 'requires_review' => true]);
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         // No approval yet.
@@ -212,11 +214,11 @@ class ReviewWorkflowTest extends TestCase
         $this->assertSame(PageStatus::Draft, $page->fresh()->status);
     }
 
-    public function test_page_with_review_history_can_be_published_when_current_matches_approval(): void
+    public function test_flagged_page_can_be_published_when_current_matches_approval(): void
     {
         $author = $this->userWithRole(Roles::EDITOR);
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-        $page = Page::factory()->create(['title' => 'OK', 'slug' => 'ok-pub', 'content' => '<p>Body</p>', 'template' => 'default']);
+        $page = Page::factory()->create(['title' => 'OK', 'slug' => 'ok-pub', 'content' => '<p>Body</p>', 'template' => 'default', 'requires_review' => true]);
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $manager);
@@ -231,7 +233,7 @@ class ReviewWorkflowTest extends TestCase
         $this->assertSame(PublicationEventType::Published, $page->publicationEvents()->latest('id')->firstOrFail()->event);
     }
 
-    public function test_scheduler_does_not_publish_reviewed_content_without_matching_approval(): void
+    public function test_scheduler_does_not_publish_flagged_content_without_matching_approval(): void
     {
         Carbon::setTestNow('2026-11-18 06:00:00');
 
@@ -240,6 +242,7 @@ class ReviewWorkflowTest extends TestCase
             'title' => 'Sched',
             'slug' => 'sched-gate',
             'content' => '<p>Body</p>',
+            'requires_review' => true,
         ]);
 
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
@@ -272,11 +275,11 @@ class ReviewWorkflowTest extends TestCase
         $this->assertSame($pageA->getMorphClass(), $revA->revisionable_type);
     }
 
-    public function test_older_approval_is_invalidated_by_newer_pending_submission(): void
+    public function test_older_approval_is_invalidated_by_newer_pending_submission_on_flagged_page(): void
     {
         $author = $this->userWithRole(Roles::EDITOR);
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-        $page = Page::factory()->create(['title' => 'X', 'slug' => 'x-pending', 'content' => '<p>Body</p>', 'template' => 'default']);
+        $page = Page::factory()->create(['title' => 'X', 'slug' => 'x-pending', 'content' => '<p>Body</p>', 'template' => 'default', 'requires_review' => true]);
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $manager);
@@ -298,11 +301,11 @@ class ReviewWorkflowTest extends TestCase
         $this->assertSame(PageStatus::Draft, $page->fresh()->status);
     }
 
-    public function test_older_approval_is_invalidated_by_changes_requested_on_resubmission(): void
+    public function test_older_approval_is_invalidated_by_changes_requested_on_resubmission_of_flagged_page(): void
     {
         $author = $this->userWithRole(Roles::EDITOR);
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-        $page = Page::factory()->create(['title' => 'X2', 'slug' => 'x2-changes', 'content' => '<p>Body</p>', 'template' => 'default']);
+        $page = Page::factory()->create(['title' => 'X2', 'slug' => 'x2-changes', 'content' => '<p>Body</p>', 'template' => 'default', 'requires_review' => true]);
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $manager);
@@ -565,7 +568,7 @@ class ReviewWorkflowTest extends TestCase
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($home));
     }
 
-    public function test_scheduler_does_not_publish_an_unapproved_homepage(): void
+    public function test_scheduler_does_not_publish_an_unapproved_flagged_homepage(): void
     {
         Carbon::setTestNow('2026-11-18 06:00:00');
 
@@ -574,6 +577,7 @@ class ReviewWorkflowTest extends TestCase
             'title' => 'Scheduled Homepage',
             'slug' => 'home',
             'content' => '<p>Homepage body</p>',
+            'requires_review' => true,
         ]);
 
         app(ContentRevisionRecorder::class)->record($home, $author, 'v1', ContentRevision::ORIGIN_CREATE);
@@ -749,7 +753,7 @@ class ReviewWorkflowTest extends TestCase
         app(ReviewService::class)->approve($page, $approver);
     }
 
-    public function test_publication_always_matches_the_exact_approved_revision(): void
+    public function test_flagged_publication_always_matches_the_exact_approved_revision(): void
     {
         $author = $this->userWithPermissions([
             Permissions::PAGES_CREATE,
@@ -758,7 +762,7 @@ class ReviewWorkflowTest extends TestCase
             Permissions::PAGES_APPROVE,
             Permissions::PAGES_PUBLISH,
         ]);
-        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-exact', 'content' => '<p>Body</p>', 'template' => 'default']);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-exact', 'content' => '<p>Body</p>', 'template' => 'default', 'requires_review' => true]);
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $author); // self-approve + immediate publish

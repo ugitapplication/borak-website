@@ -2,6 +2,9 @@
 
 namespace App\Filament\Schemas;
 
+use App\Filament\Resources\Pages\PageResource;
+use App\Filament\Resources\People\PersonResource;
+use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Committee;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
@@ -10,11 +13,13 @@ use App\Models\Person;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Publishing\PublicationService;
+use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Reviews\ReviewStatusResolver;
 use Filament\Forms\Components\Placeholder;
 use Filament\Schemas\Components\Section;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
 
 /**
  * The "Publishing status" panel shown at the top of every publishable
@@ -50,8 +55,31 @@ final class PublicationPanel
                     ->label('Pending edits')
                     ->visible(fn (): bool => method_exists($record, 'isChanged') && $record->isChanged())
                     ->content(fn (): string => self::pendingLabel($record)),
+                Placeholder::make('publishing_review_link')
+                    ->label('Review')
+                    ->visible(fn (): bool => ($record instanceof Page || $record instanceof Project || $record instanceof Person)
+                        && app(ReviewIntegrity::class)->requiresReview($record))
+                    ->content(fn (): HtmlString => new HtmlString(
+                        '<a href="'.e(self::historyUrl($record)).'" class="font-medium text-primary-600 underline hover:text-primary-500">Go to review &rarr;</a>',
+                    )),
             ])
             ->columns(4);
+    }
+
+    /**
+     * The History page for this record — the review workflow lives
+     * there (Submit for review, Approve, Request changes).
+     *
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
+     */
+    private static function historyUrl(Model $record): string
+    {
+        return match (true) {
+            $record instanceof Page => PageResource::getUrl('history', ['record' => $record]),
+            $record instanceof Project => ProjectResource::getUrl('history', ['record' => $record]),
+            $record instanceof Person => PersonResource::getUrl('history', ['record' => $record]),
+            default => '#',
+        };
     }
 
     /**

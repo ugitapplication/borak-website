@@ -146,8 +146,6 @@ final class Permissions
 
     public const INVESTOR_DOCUMENTS_PUBLISH = 'investor_documents.publish';
 
-    public const INVESTOR_DOCUMENTS_SUBMIT_REVIEW = 'investor_documents.submit_review';
-
     public const INVESTOR_DOCUMENTS_APPROVE = 'investor_documents.approve';
 
     public const INVESTOR_DOCUMENTS_REJECT_REVIEW = 'investor_documents.reject_review';
@@ -161,8 +159,6 @@ final class Permissions
     public const COMMITTEES_DELETE = 'committees.delete';
 
     public const COMMITTEES_PUBLISH = 'committees.publish';
-
-    public const COMMITTEES_SUBMIT_REVIEW = 'committees.submit_review';
 
     public const COMMITTEES_APPROVE = 'committees.approve';
 
@@ -178,11 +174,7 @@ final class Permissions
 
     public const GOVERNANCE_CONTENTS_PUBLISH = 'governance_contents.publish';
 
-    public const GOVERNANCE_CONTENTS_SUBMIT_REVIEW = 'governance_contents.submit_review';
-
     public const GOVERNANCE_CONTENTS_APPROVE = 'governance_contents.approve';
-
-    public const GOVERNANCE_CONTENTS_REJECT_REVIEW = 'governance_contents.reject_review';
 
     public const COMMITTEE_TYPES_VIEW = 'committee_types.view';
 
@@ -296,7 +288,6 @@ final class Permissions
             self::INVESTOR_DOCUMENTS_UPDATE => 'Update investor documents',
             self::INVESTOR_DOCUMENTS_DELETE => 'Delete investor documents',
             self::INVESTOR_DOCUMENTS_PUBLISH => 'Publish and unpublish investor documents',
-            self::INVESTOR_DOCUMENTS_SUBMIT_REVIEW => 'Submit investor documents for review',
             self::INVESTOR_DOCUMENTS_APPROVE => 'Approve investor documents for publication',
             self::INVESTOR_DOCUMENTS_REJECT_REVIEW => 'Request changes on investor documents',
             self::COMMITTEES_VIEW => 'View committees',
@@ -304,7 +295,6 @@ final class Permissions
             self::COMMITTEES_UPDATE => 'Update committees',
             self::COMMITTEES_DELETE => 'Delete committees',
             self::COMMITTEES_PUBLISH => 'Publish and unpublish committees',
-            self::COMMITTEES_SUBMIT_REVIEW => 'Submit committees for review',
             self::COMMITTEES_APPROVE => 'Approve committees for publication',
             self::COMMITTEES_REJECT_REVIEW => 'Request changes on committees',
             self::GOVERNANCE_CONTENTS_VIEW => 'View governance pages',
@@ -312,9 +302,7 @@ final class Permissions
             self::GOVERNANCE_CONTENTS_UPDATE => 'Update governance pages',
             self::GOVERNANCE_CONTENTS_DELETE => 'Delete governance pages',
             self::GOVERNANCE_CONTENTS_PUBLISH => 'Publish and unpublish governance pages',
-            self::GOVERNANCE_CONTENTS_SUBMIT_REVIEW => 'Submit governance pages for review',
             self::GOVERNANCE_CONTENTS_APPROVE => 'Approve governance pages for publication',
-            self::GOVERNANCE_CONTENTS_REJECT_REVIEW => 'Request changes on governance pages',
             self::COMMITTEE_TYPES_VIEW => 'View committee types',
             self::COMMITTEE_TYPES_CREATE => 'Create committee types',
             self::COMMITTEE_TYPES_UPDATE => 'Update committee types',

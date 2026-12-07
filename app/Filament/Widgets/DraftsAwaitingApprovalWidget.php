@@ -11,24 +11,24 @@ use Illuminate\Database\Eloquent\Model;
  *
  * "Awaiting approval" means:
  * - pages, projects and people (review workflow): a draft whose latest
- *   review decision is a pending submission, or a draft or Changed
- *   record whose approval no longer matches the content (approved, then
- *   edited — a Changed record is live with edits waiting, so it waits
- *   on an approver exactly like a draft does);
+ *   review decision is a pending submission, or a draft whose approval
+ *   no longer matches the content;
  * - investor documents, committees and governance pages (maker-checker):
- *   a draft or Changed record that has no approval stamped yet.
+ *   a draft that has no approval stamped yet.
  *
- * A draft that was never submitted for review is not counted here — it
- * is not waiting on anyone yet. The widget is hidden entirely when no
- * draft the signed-in user may view is awaiting approval.
+ * Live records with unpublished edits are counted separately (see
+ * LiveEditsAwaitingPublicationWidget). A draft that was never submitted
+ * for review is not counted here — it is not waiting on anyone yet.
+ * The widget is hidden entirely when no draft the signed-in user may
+ * view is awaiting approval.
  */
 class DraftsAwaitingApprovalWidget extends WorkQueueStatsWidget
 {
-    protected static ?int $sort = -7;
+    protected static ?int $sort = -8;
 
     protected ?string $heading = 'Drafts awaiting approval';
 
-    protected ?string $description = 'Pages, projects and people with a pending review submission or an approval that no longer matches the content; documents, committees and governance pages that are drafts and not yet approved.';
+    protected ?string $description = 'Draft pages, projects and people with a pending review submission or an approval that no longer matches the content; documents, committees and governance pages that are drafts and not yet approved.';
 
     public static function canView(): bool
     {
@@ -88,36 +88,27 @@ class DraftsAwaitingApprovalWidget extends WorkQueueStatsWidget
     }
 
     /**
+     * Drafts awaiting approval for a review-workflow type: a draft whose
+     * latest review decision is a pending submission, or a draft whose
+     * approval no longer matches the content. Changed records are
+     * counted by LiveEditsAwaitingPublicationWidget, not here.
+     *
      * @param  class-string<Model>  $modelClass
      */
     protected static function reviewAwaitingCount(string $modelClass, string $statusColumn): int
     {
-        $draftStatus = static::draftStatusValue($modelClass);
-
-        $pendingIds = static::pendingSubmissionIds($modelClass);
-
-        $pending = $pendingIds === []
-            ? 0
-            : static::baseQuery($modelClass)
-                ->where($statusColumn, $draftStatus)
-                ->whereIn('id', $pendingIds)
-                ->count();
-
-        return $pending
-            + static::outdatedApprovalCount($modelClass, $statusColumn, $draftStatus)
-            + static::outdatedApprovalCount($modelClass, $statusColumn, static::changedStatusValue($modelClass));
+        return static::reviewAwaitingCountForStatus($modelClass, $statusColumn, static::draftStatusValue($modelClass));
     }
 
     /**
+     * Drafts awaiting approval for a maker-checker type: a draft that
+     * has no approval stamped yet. Changed records are counted by
+     * LiveEditsAwaitingPublicationWidget, not here.
+     *
      * @param  class-string<Model>  $modelClass
      */
     protected static function flagAwaitingCount(string $modelClass, string $statusColumn): int
     {
-        return static::baseQuery($modelClass)
-            ->whereIn($statusColumn, [PublicationStatus::Draft, PublicationStatus::Changed])
-            ->where(function ($query): void {
-                $query->whereNull('approved_by')->orWhereNull('approved_at');
-            })
-            ->count();
+        return static::flagAwaitingCountForStatus($modelClass, $statusColumn, PublicationStatus::Draft);
     }
 }

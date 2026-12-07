@@ -7,8 +7,6 @@ use App\Enums\PublicationStatus;
 use App\Models\InvestorDocument;
 use App\Models\User;
 use App\Support\Publishing\PublicationService;
-use App\Support\Reviews\MakerCheckerGate;
-use App\Support\Reviews\ReviewWorkflowException;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -111,35 +109,10 @@ class InvestorDocumentsTable
                     ->authorize('update')
                     ->visible(fn (InvestorDocument $record): bool => ! $record->trashed()),
                 ActionGroup::make([
-                    Action::make('approve')
-                        ->label('Approve')
-                        ->icon(Heroicon::OutlinedCheckBadge)
-                        ->color('success')
-                        ->requiresConfirmation()
-                        ->modalDescription('Approval records that a user with approval permission has checked this document. The author may approve their own document.')
-                        ->visible(fn (InvestorDocument $record): bool => ! $record->trashed() && ! $record->isApproved())
-                        ->authorize('approveReview')
-                        ->action(function (InvestorDocument $record): void {
-                            $actor = Auth::user();
-                            abort_unless($actor instanceof User, 403);
-
-                            try {
-                                app(MakerCheckerGate::class)->approve($record, $actor);
-                            } catch (ReviewWorkflowException $exception) {
-                                Notification::make()
-                                    ->danger()
-                                    ->title('Approval blocked')
-                                    ->body($exception->getMessage())
-                                    ->send();
-
-                                return;
-                            }
-
-                            Notification::make()
-                                ->success()
-                                ->title('Document approved')
-                                ->send();
-                        }),
+                    // No standalone Approve action: publishing by an
+                    // approver IS the approval (PublicationService stamps
+                    // it), so a separate Approve step was the same actor,
+                    // the same permission and the same stamp.
                     Action::make('request_changes')
                         ->label('Request changes')
                         ->icon(Heroicon::OutlinedArrowUturnLeft)

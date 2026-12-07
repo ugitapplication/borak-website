@@ -25,12 +25,11 @@ class PersonPolicy
 
     public function update(User $actor, Person $person): bool
     {
-        if (! $actor->can(Permissions::PEOPLE_UPDATE)) {
-            return false;
-        }
-
-        // Without the publish capability, an editor may only change drafts.
-        return $actor->can(Permissions::PEOPLE_PUBLISH) || $person->isDraft();
+        // Anyone holding the update permission may edit a live record:
+        // saving never publishes — edits on a live record are held as
+        // pending (Changed) until someone with the publish permission
+        // publishes them. The publish gate lives at publish time only.
+        return $actor->can(Permissions::PEOPLE_UPDATE);
     }
 
     public function delete(User $actor, Person $person): bool

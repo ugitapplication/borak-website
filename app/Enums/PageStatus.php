@@ -15,13 +15,14 @@ enum PageStatus: string
             self::Draft => 'Draft',
             self::Scheduled => 'Scheduled',
             self::Published => 'Published',
-            self::Changed => 'Changed',
+            self::Changed => 'Edits pending',
         };
     }
 
     /**
-     * Plain-language explanation shown in the publication panel. A Changed
-     * page is still live — only its latest edits are waiting.
+     * Plain-language explanation shown in the publication panel. An
+     * "Edits pending" page is still live — only its latest edits are
+     * waiting.
      */
     public function description(): string
     {
