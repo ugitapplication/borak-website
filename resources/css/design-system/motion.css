@@ -5080,7 +5080,39 @@ body[data-lightbox-open='true'] {
     transform: rotate(45deg);
 }
 
+/* FAQ answer: smooth open/close via the grid-rows trick. The answer
+ * wrapper collapses to 0 rows when closed and expands to 1 row when
+ * open; the inner wrapper clips the content while it animates and
+ * fades the text in just behind the expansion. */
+.landowners-era__faq-answer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.45s var(--ease-out-expo);
+}
+
+.landowners-era__faq-item[open] .landowners-era__faq-answer {
+    grid-template-rows: 1fr;
+}
+
+.landowners-era__faq-answer-inner {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease 0.1s;
+}
+
+.landowners-era__faq-item[open] .landowners-era__faq-answer-inner {
+    opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .landowners-era__faq-answer,
+    .landowners-era__faq-answer-inner {
+        transition: none;
+    }
+    .landowners-era__faq-answer-inner {
+        opacity: 1;
+    }
     .landowners-era__trust-row:hover,
     .landowners-era__step:hover {
         transform: none;

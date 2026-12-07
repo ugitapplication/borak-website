@@ -339,7 +339,11 @@
                 @foreach ($faqs as $faq)
                     <details class="landowners-era__faq-item group border-t border-line py-5 first:border-t-0 first:pt-0">
                         <summary class="landowners-era__faq-question cursor-pointer text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ $faq['question'] }}</summary>
-                        <p class="mt-2 max-w-2xl text-[15px] leading-7 text-muted">{{ $faq['answer'] }}</p>
+                        <div class="landowners-era__faq-answer">
+                            <div class="landowners-era__faq-answer-inner">
+                                <p class="mt-2 max-w-2xl text-[15px] leading-7 text-muted">{{ $faq['answer'] }}</p>
+                            </div>
+                        </div>
                     </details>
                 @endforeach
             </div>
