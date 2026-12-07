@@ -1,0 +1,572 @@
+/* --------------------------------------------------------------------------
+   Investors hub — ERA styles
+   --------------------------------------------------------------------------
+   Premium editorial language for the Investor Relations section, matching
+   the homepage ERA system: Gloock display type, Borak blue, the 48px
+   999px brand fill rise pill, generous spacing, dark navy and cream.
+
+   Loading: corporate.css imports this file, so it ships inside the
+   existing app.css bundle. No separate Vite entry is needed.
+
+   Scoping: new components use the inv- prefix. Overrides of shared
+   components (document rows, library, empty state) are scoped under
+   .inv-page so they win over the earlier corporate rules without
+   touching the shared stylesheets.
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   ERA pill button — the single button language site wide
+   48px high, 0 32px padding, 1px border, radius 999px, overflow hidden.
+   The fill rises on hover (translateY 101 percent to 0, domed radius
+   to 0, 0.7s). The label rolls (two spans, 0.45s) and flips colour.
+   Fill is always Borak blue.
+   -------------------------------------------------------------------------- */
+.inv-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid var(--color-ink);
+    overflow: hidden;
+    color: var(--color-ink);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
+}
+
+.inv-pill__fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.inv-pill:hover .inv-pill__fill,
+.inv-pill:focus-visible .inv-pill__fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.inv-pill__label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.048em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.inv-pill__label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.inv-pill:hover .inv-pill__label,
+.inv-pill:focus-visible .inv-pill__label {
+    color: var(--color-era-cream);
+}
+
+.inv-pill:hover .inv-pill__label > span,
+.inv-pill:focus-visible .inv-pill__label > span {
+    transform: translateY(-100%);
+}
+
+.inv-pill:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 3px;
+}
+
+/* Light pill for dark surfaces: white border and text, same blue fill. */
+.inv-pill--light {
+    border-color: rgb(255 255 255 / 0.6);
+    color: #fff;
+}
+
+/* --------------------------------------------------------------------------
+   Hero — dark navy, photographic cover under a dark gradient
+   -------------------------------------------------------------------------- */
+.inv-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-era-navy);
+    color: var(--color-on-dark);
+}
+
+.inv-hero__content {
+    position: relative;
+    padding-top: 8rem;
+    padding-bottom: 10rem;
+}
+
+@media (min-width: 48rem) {
+    .inv-hero__content {
+        padding-top: 10rem;
+        padding-bottom: 12rem;
+    }
+}
+
+.inv-hero__title {
+    margin-top: 0.75rem;
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 6vw, 4.5rem);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    color: #fff;
+}
+
+.inv-hero__intro {
+    margin-top: 1.25rem;
+    max-width: 36rem;
+    font-size: 1.125rem;
+    line-height: 1.7;
+    color: rgb(255 255 255 / 0.72);
+}
+
+.inv-hero__actions {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.inv-hero__stat {
+    margin-top: 2.5rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    border-top: 1px solid rgb(255 255 255 / 0.16);
+    padding-top: 1.25rem;
+}
+
+.inv-hero__stat-number {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    line-height: 1;
+    color: #fff;
+}
+
+.inv-hero__stat-label {
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.6);
+}
+
+/* --------------------------------------------------------------------------
+   Arch dome — a static echo of the homepage arch wipe
+   The first content section after the hero carries this class. The dome
+   radius is 7.5rem, matching the homepage overlap, and the hero bottom
+   padding clears it. The curve is static here: the homepage scroll
+   driver lives in the homepage scoped rules and is not reused.
+   -------------------------------------------------------------------------- */
+.inv-arch {
+    position: relative;
+    z-index: 10;
+    margin-top: -7.5rem;
+    border-top-left-radius: 50% 7.5rem;
+    border-top-right-radius: 50% 7.5rem;
+    background: var(--color-era-cream);
+}
+
+/* --------------------------------------------------------------------------
+   Section headings — ERA editorial
+   -------------------------------------------------------------------------- */
+.inv-section-head {
+    max-width: 48rem;
+}
+
+.inv-section-head__title {
+    margin-top: 0.75rem;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    color: var(--color-ink);
+}
+
+.inv-section-head__intro {
+    margin-top: 1rem;
+    max-width: 38rem;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: var(--color-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Hub category cards — editorial, generous, numbered
+   -------------------------------------------------------------------------- */
+.inv-categories {
+    margin-top: 3rem;
+    display: grid;
+    gap: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+    .inv-categories {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+}
+
+.inv-category {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 15rem;
+    padding: 2rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1.25rem;
+    background: var(--color-surface);
+    text-decoration: none;
+    color: var(--color-ink);
+    overflow: hidden;
+    transition:
+        border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.inv-category:hover,
+.inv-category:focus-visible {
+    border-color: var(--color-brand-500);
+    box-shadow: 0 24px 48px rgb(8 23 72 / 0.10);
+    transform: translateY(-4px);
+}
+
+.inv-category:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 3px;
+}
+
+.inv-category__index {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    color: var(--color-brand-500);
+}
+
+.inv-category__title {
+    margin-top: 1rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.625rem, 2.4vw, 2.125rem);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+}
+
+.inv-category__text {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--color-muted);
+}
+
+.inv-category__foot {
+    margin-top: auto;
+    padding-top: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.inv-category__count {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.inv-category__arrow {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    border: 1px solid var(--color-line);
+    border-radius: 9999px;
+    color: var(--color-brand-500);
+    transition:
+        background-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+        color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.inv-category:hover .inv-category__arrow,
+.inv-category:focus-visible .inv-category__arrow {
+    background: var(--color-brand-500);
+    border-color: var(--color-brand-500);
+    color: var(--color-era-cream);
+    transform: translateX(4px);
+}
+
+/* --------------------------------------------------------------------------
+   IPO status panel — honest status, premium presentation
+   -------------------------------------------------------------------------- */
+.inv-status {
+    margin-top: 3rem;
+    border: 1px solid var(--color-line);
+    border-left: 3px solid var(--color-brand-500);
+    border-radius: 1rem;
+    background: var(--color-surface);
+    padding: 1.75rem 2rem;
+}
+
+.inv-status__title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-brand-500);
+}
+
+.inv-status__text {
+    margin-top: 0.5rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    line-height: 1.4;
+    color: var(--color-ink);
+}
+
+.inv-status__actions {
+    margin-top: 1.25rem;
+}
+
+/* --------------------------------------------------------------------------
+   Closing CTA band — dark navy
+   -------------------------------------------------------------------------- */
+.inv-cta {
+    background: var(--color-era-navy);
+    color: var(--color-on-dark);
+}
+
+.inv-cta__title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.5vw, 3.25rem);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    color: #fff;
+}
+
+.inv-cta__text {
+    margin-top: 1rem;
+    max-width: 34rem;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: rgb(255 255 255 / 0.72);
+}
+
+.inv-cta__actions {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   Document rows and library — ERA polish, scoped under .inv-page
+   Class names are unchanged: the feature tests assert on them.
+   -------------------------------------------------------------------------- */
+.inv-page .document-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.inv-page .document-row {
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.inv-page .document-row:first-child {
+    padding-top: 0.25rem;
+}
+
+.inv-page .document-row__link {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    line-height: 1.35;
+    color: var(--color-ink);
+    text-decoration: none;
+}
+
+.inv-page .document-row__link:hover {
+    color: var(--color-brand-500);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.inv-page .document-row__meta {
+    display: block;
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.inv-page .document-row__summary {
+    margin-top: 0.5rem;
+    max-width: 44rem;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--color-muted);
+}
+
+.inv-page .document-row__download {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-brand-500);
+    text-decoration: none;
+}
+
+.inv-page .document-row__download:hover {
+    color: var(--color-brand-700);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.inv-page .doc-library__year-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+}
+
+.inv-page .doc-library__year-count {
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.inv-page .period-bundle__title {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    line-height: 1.4;
+    color: var(--color-ink);
+}
+
+.inv-page .doc-library__years a {
+    color: var(--color-muted);
+}
+
+.inv-page .doc-library__years a:hover,
+.inv-page .doc-library__years a:focus-visible {
+    color: var(--color-brand-500);
+}
+
+.inv-page .doc-library__mobile-years a {
+    color: var(--color-muted);
+}
+
+.inv-page .doc-library__mobile-years a:hover,
+.inv-page .doc-library__mobile-years a:focus-visible {
+    color: var(--color-brand-500);
+}
+
+/* --------------------------------------------------------------------------
+   Empty state — premium presentation, honest copy unchanged
+   -------------------------------------------------------------------------- */
+.inv-page .empty-state {
+    padding: 3rem 1.5rem;
+    text-align: center;
+}
+
+.inv-page .empty-state__title {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    color: var(--color-ink);
+}
+
+.inv-page .empty-state__text {
+    margin-top: 0.75rem;
+    margin-inline: auto;
+    max-width: 36rem;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--color-muted);
+}
+
+/* Back link row under category and contact pages. */
+.inv-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-brand-500);
+    text-decoration: none;
+}
+
+.inv-back:hover {
+    color: var(--color-brand-700);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion — the pill fill and label roll become instant, the
+   arch dome and hover lift are removed.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    .inv-pill__fill,
+    .inv-pill__label,
+    .inv-pill__label > span,
+    .inv-category,
+    .inv-category__arrow {
+        transition: none;
+    }
+
+    .inv-category:hover,
+    .inv-category:focus-visible {
+        transform: none;
+    }
+
+    .inv-arch {
+        margin-top: 0;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+    }
+}

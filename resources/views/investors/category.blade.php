@@ -1,11 +1,11 @@
 @extends('layouts.site')
 
 @section('content')
-    @if ($documentLibrary ?? false)
-        {{-- Template A document library: a photographic hero like /governance —
-             a published project's cover under the dark gradient (deep navy
-             when no cover exists), breadcrumbs, and the page intro. --}}
-        <section class="relative overflow-hidden bg-surface-dark text-on-dark">
+    <div class="inv-page">
+        {{-- ERA hero for every category: the featured project cover under
+             a dark gradient when one exists, deep navy when it does not.
+             Breadcrumbs, kicker, Gloock title, intro. --}}
+        <section class="inv-hero">
             @if (($heroImage ?? null) !== null)
                 <div class="absolute inset-0" aria-hidden="true">
                     <x-ui.image
@@ -15,13 +15,13 @@
                         :placeholder="false"
                         class="h-full w-full object-cover"
                     />
-                    <div class="absolute inset-0 bg-gradient-to-r from-surface-dark/90 via-surface-dark/50 to-surface-dark/10"></div>
-                    <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-surface-dark/75 to-transparent"></div>
+                    <div class="absolute inset-0 bg-gradient-to-r from-era-navy/95 via-era-navy/60 to-era-navy/20"></div>
+                    <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-era-navy/80 to-transparent"></div>
                 </div>
             @endif
 
             <div class="site-container relative">
-                <div class="max-w-3xl {{ ($heroImage ?? null) !== null ? 'pt-32 pb-14 md:pt-40 md:pb-20' : 'py-14 md:py-20' }}" data-reveal>
+                <div class="inv-hero__content max-w-3xl" data-reveal>
                     <x-ui.breadcrumb class="breadcrumb--on-dark" :items="[
                         ['label' => 'Home', 'url' => url('/')],
                         ['label' => 'Investor Relations', 'url' => route('investors.index')],
@@ -29,50 +29,40 @@
                     ]" />
 
                     <p class="kicker kicker--on-dark mt-7">Investor Relations</p>
-                    <h1 class="mt-3 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl">{{ $title }}</h1>
-                    <p class="mt-5 max-w-xl text-lg leading-8 text-on-dark-muted">{{ $intro }}</p>
+                    <h1 class="inv-hero__title">{{ $title }}</h1>
+                    <p class="inv-hero__intro">{{ $intro }}</p>
                 </div>
             </div>
         </section>
-    @else
-        <section class="company-hero company-hero--compact">
+
+        <section class="section inv-arch">
             <div class="site-container">
-                <x-ui.breadcrumb :items="[
-                    ['label' => 'Home', 'url' => url('/')],
-                    ['label' => 'Investor Relations', 'url' => route('investors.index')],
-                    ['label' => $title],
-                ]" />
+                @if (filled($notice))
+                    <div class="inv-status" data-reveal>
+                        <p class="inv-status__title">Status</p>
+                        <p class="inv-status__text">{{ $notice }}</p>
+                    </div>
+                @endif
 
-                <div class="company-hero__content">
-                    <p class="kicker">Investor Relations</p>
-                    <h1 class="company-hero__title">{{ $title }}</h1>
-                    <p class="company-hero__intro">{{ $intro }}</p>
+                <div class="mt-10">
+                    @if ($documents->isEmpty())
+                        <x-ui.empty-state :title="$emptyTitle" :text="$emptyText" />
+                    @elseif ($documentLibrary ?? false)
+                        @include('investors.partials.document-library', ['yearGroups' => $yearGroups])
+                    @else
+                        @include('investors.partials.document-list', ['documents' => $documents])
+                    @endif
                 </div>
             </div>
         </section>
-    @endif
 
-    <section class="section">
-        <div class="site-container">
-            @if (filled($notice))
-                <x-ui.alert title="Status">
-                    {{ $notice }}
-                </x-ui.alert>
-            @endif
-
-            @if ($documents->isEmpty())
-                <x-ui.empty-state :title="$emptyTitle" :text="$emptyText" />
-            @elseif ($documentLibrary ?? false)
-                @include('investors.partials.document-library', ['yearGroups' => $yearGroups])
-            @else
-                @include('investors.partials.document-list', ['documents' => $documents])
-            @endif
-        </div>
-    </section>
-
-    <section class="section section--tight">
-        <div class="site-container">
-            <a class="link-arrow" href="{{ route('investors.index') }}">Back to Investor Relations</a>
-        </div>
-    </section>
+        <section class="section section--tight">
+            <div class="site-container">
+                <a class="inv-back" href="{{ route('investors.index') }}">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3" /><path d="m7 4-4 4 4 4" /></svg>
+                    Back to Investor Relations
+                </a>
+            </div>
+        </section>
+    </div>
 @endsection
