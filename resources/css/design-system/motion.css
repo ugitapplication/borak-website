@@ -2928,7 +2928,7 @@ html.js .hero-era__img {
  * The project lightbox stops Lenis while open (see its inline script),
  * but stopping Lenis also swallows wheel events — so the dialog carries
  * data-lenis-prevent to let its own thumb rail scroll through. That
- * removes Lenis's preventDefault for wheels over the viewer, so the page
+ * removes the Lenis preventDefault for wheels over the viewer, so the page
  * needs this body lock: without it a wheel over a viewer that cannot
  * scroll further would natively scroll the page behind it.
  */
