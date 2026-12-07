@@ -119,9 +119,9 @@ class CareersTest extends TestCase
     {
         $job = Job::factory()->create([
             'title' => 'Senior Site Engineer',
-            'summary' => 'Run a site from foundation to handover.',
-            'responsibilities' => "Run the site day to day\nKeep the work safe",
-            'requirements' => "Five years on site\nA civil engineering degree",
+            'summary' => '<p>Run a site from foundation to handover.</p>',
+            'responsibilities' => '<ol><li>Run the site day to day</li><li>Keep the work safe</li></ol>',
+            'requirements' => '<ol><li>Five years on site</li><li>A civil engineering degree</li></ol>',
         ]);
 
         $this->get(route('careers.show', $job))
@@ -130,7 +130,10 @@ class CareersTest extends TestCase
             ->assertSee('Run a site from foundation to handover.')
             ->assertSee('Run the site day to day')
             ->assertSee('Five years on site')
-            ->assertSee('Apply for Senior Site Engineer');
+            ->assertSee('Apply for Senior Site Engineer')
+            // The RichEditor HTML renders as a list, not escaped text.
+            ->assertSee('<li>Run the site day to day</li>', false)
+            ->assertSee('<li>Five years on site</li>', false);
 
         $this->get('/careers/no-such-role')->assertNotFound();
 

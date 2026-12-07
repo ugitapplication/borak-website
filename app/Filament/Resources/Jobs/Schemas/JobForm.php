@@ -3,10 +3,11 @@
 namespace App\Filament\Resources\Jobs\Schemas;
 
 use App\Enums\JobType;
+use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Support\Permissions;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
@@ -85,35 +86,39 @@ class JobForm
                     ])
                     ->columns(2),
                 Section::make('Details')
-                    ->description('What the role involves and what the applicant needs. Each list is one item per line.')
+                    ->description('What the role involves and what the applicant needs. Use the editor toolbar for bold text and lists.')
                     ->schema([
-                        Textarea::make('summary')
+                        RichEditor::make('summary')
                             ->label('Summary')
-                            ->rows(3)
-                            ->maxLength(500)
+                            ->fileAttachments(false)
+                            ->plugins([MediaImagePlugin::make()])
+                            ->maxLength(2000)
                             ->required()
                             ->columnSpanFull()
-                            ->helperText('One or two sentences shown on the role card and at the top of the detail page.'),
-                        Textarea::make('responsibilities')
+                            ->helperText('One or two sentences shown on the role card and at the top of the detail page. Use bold for emphasis where it helps.'),
+                        RichEditor::make('responsibilities')
                             ->label('What you will do')
-                            ->rows(5)
-                            ->maxLength(4000)
+                            ->fileAttachments(false)
+                            ->plugins([MediaImagePlugin::make()])
+                            ->maxLength(10000)
                             ->required()
                             ->columnSpanFull()
-                            ->helperText('One responsibility per line.'),
-                        Textarea::make('requirements')
+                            ->helperText('Use the numbered list button for responsibilities. Each list item appears as a numbered point on the public page.'),
+                        RichEditor::make('requirements')
                             ->label('What you will bring')
-                            ->rows(5)
-                            ->maxLength(4000)
+                            ->fileAttachments(false)
+                            ->plugins([MediaImagePlugin::make()])
+                            ->maxLength(10000)
                             ->required()
                             ->columnSpanFull()
-                            ->helperText('One requirement per line.'),
-                        Textarea::make('nice_to_have')
+                            ->helperText('Use the numbered list button for requirements. Each list item appears as a numbered point on the public page.'),
+                        RichEditor::make('nice_to_have')
                             ->label('Nice to have')
-                            ->rows(4)
-                            ->maxLength(4000)
+                            ->fileAttachments(false)
+                            ->plugins([MediaImagePlugin::make()])
+                            ->maxLength(10000)
                             ->columnSpanFull()
-                            ->helperText('Optional. One item per line.'),
+                            ->helperText('Optional. Use the numbered list button for items. Each list item appears as a numbered point on the public page.'),
                     ]),
                 Section::make('Pay')
                     ->description('The salary HR entered for this role. The public page shows the figure exactly as entered here.')
@@ -154,6 +159,7 @@ class JobForm
                             ->helperText('Lower numbers appear first on the public page.'),
                     ])
                     ->columns(2),
-            ]);
+            ])
+            ->columns(1);
     }
 }

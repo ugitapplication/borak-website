@@ -26,7 +26,7 @@
             <p class="u-eyebrow u-eyebrow--on-dark">{{ $job->department }} · {{ $job->location }}</p>
             <h1 data-reveal="blur" class="careers-era__detail-title">{{ $job->title }}</h1>
             @if (filled($job->summary))
-                <p class="careers-era__detail-summary">{{ $job->summary }}</p>
+                <div class="careers-era__detail-summary careers-era__rich-content">{!! $job->renderedHtml('summary') !!}</div>
             @endif
             <dl class="careers-era__meta-strip">
                 <div class="careers-era__meta-item">
@@ -61,26 +61,14 @@
         <div class="site-container careers-era__detail-grid">
             <div class="careers-era__detail-main">
                 <h2 class="careers-era__detail-heading">What you will do</h2>
-                <ol class="careers-era__numbered-list">
-                    @foreach ($job->lines('responsibilities') as $item)
-                        <li>{{ $item }}</li>
-                    @endforeach
-                </ol>
+                <div class="careers-era__rich-content">{!! $job->renderedHtml('responsibilities') !!}</div>
 
                 <h2 class="careers-era__detail-heading">What you will bring</h2>
-                <ol class="careers-era__numbered-list">
-                    @foreach ($job->lines('requirements') as $item)
-                        <li>{{ $item }}</li>
-                    @endforeach
-                </ol>
+                <div class="careers-era__rich-content">{!! $job->renderedHtml('requirements') !!}</div>
 
-                @if ($job->lines('nice_to_have') !== [])
+                @if (filled($job->nice_to_have))
                     <h2 class="careers-era__detail-heading">Nice to have</h2>
-                    <ol class="careers-era__numbered-list">
-                        @foreach ($job->lines('nice_to_have') as $item)
-                            <li>{{ $item }}</li>
-                        @endforeach
-                    </ol>
+                    <div class="careers-era__rich-content">{!! $job->renderedHtml('nice_to_have') !!}</div>
                 @endif
 
                 @if ($benefits->isNotEmpty())

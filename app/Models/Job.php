@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Enums\JobType;
+use App\Support\Pages\PageContentRenderer;
 use Database\Factories\JobFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 /**
@@ -110,17 +112,19 @@ class Job extends Model
     }
 
     /**
-     * Split a one-per-line long-text field into its items.
-     *
-     * @return array<int, string>
+     * A RichEditor field rendered for the public page, sanitized
+     * the same way as the project's other RichEditor content
+     * (see Project::renderedDescription()).
      */
-    public function lines(string $field): array
+    public function renderedHtml(string $field): HtmlString
     {
-        return collect(preg_split('/\r\n|\r|\n/', (string) $this->getAttribute($field)) ?: [])
-            ->map(static fn (string $line): string => trim($line))
-            ->filter()
-            ->values()
-            ->all();
+        if (blank($this->getAttribute($field))) {
+            return new HtmlString('');
+        }
+
+        return new HtmlString(
+            PageContentRenderer::sanitizer()->sanitize((string) $this->getAttribute($field)),
+        );
     }
 
     /**
