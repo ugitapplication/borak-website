@@ -25,12 +25,11 @@ class InvestorDocumentPolicy
 
     public function update(User $actor, InvestorDocument $document): bool
     {
-        if (! $actor->can(Permissions::INVESTOR_DOCUMENTS_UPDATE)) {
-            return false;
-        }
-
-        // Without the publish capability, an editor may only change drafts.
-        return $actor->can(Permissions::INVESTOR_DOCUMENTS_PUBLISH) || $document->isDraft();
+        // Anyone holding the update permission may edit a live document:
+        // saving never publishes — edits on a live record are held as
+        // pending (Changed) until someone with the publish permission
+        // publishes them. The publish gate lives at publish time only.
+        return $actor->can(Permissions::INVESTOR_DOCUMENTS_UPDATE);
     }
 
     public function delete(User $actor, InvestorDocument $document): bool

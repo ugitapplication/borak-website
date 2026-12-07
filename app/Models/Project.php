@@ -86,6 +86,9 @@ class Project extends Model
         'seo_description',
         'canonical_url',
         'internal_source_note',
+        'requires_review',
+        'approved_by',
+        'approved_at',
         'created_by',
         'updated_by',
     ];
@@ -112,6 +115,8 @@ class Project extends Model
             'construction_started_at' => 'date',
             'expected_completion_at' => 'date',
             'actual_completion_at' => 'date',
+            'requires_review' => 'boolean',
+            'approved_at' => 'datetime',
             'specifications' => 'array',
             'payment_plan' => 'array',
             'unit_types' => 'array',
@@ -123,6 +128,23 @@ class Project extends Model
             'is_for_rent' => 'boolean',
             'display_order' => 'integer',
         ];
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /**
+     * Whether an approver has stamped this record — either by
+     * approving a flagged submission, or by publishing it directly
+     * (approver-publish). The stamp is voided whenever new edits are
+     * saved on a live record.
+     */
+    public function isApproved(): bool
+    {
+        return $this->approved_by !== null
+            && $this->approved_at !== null;
     }
 
     protected static function booted(): void

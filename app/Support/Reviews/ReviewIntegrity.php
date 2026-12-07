@@ -16,19 +16,36 @@ use Illuminate\Validation\ValidationException;
 /**
  * Publication-time integrity gate.
  *
- * Pages, projects and people that have never entered the review workflow
- * keep the legacy behavior: publishing/scheduling follows the existing
- * permission rules. Once such a record enters review, its current content
- * must correspond to a revision that was explicitly approved — anything
- * else blocks publication, including the scheduler. Approval sticks to the
- * exact approved revision; it is never inherited by later edits.
+ * Two-tier model (audit §2.7): a record is gated into the review
+ * workflow only when it must be — the company profile always is, and
+ * any other record only when its opt-in "requires review" flag is
+ * switched on. An ungated record publishes by permission alone: past
+ * review history never blocks it again. A gated record's current
+ * content must correspond to a revision that was explicitly approved —
+ * anything else blocks publication, including the scheduler. Approval
+ * sticks to the exact approved revision; it is never inherited by
+ * later edits.
  *
  * The company profile is a mandatory maker-checker record from the outset:
- * it never receives the legacy no-review-history exemption, because its
+ * it never receives the no-review-history exemption, because its
  * absence of review history must not authorize an initial publication.
  */
 final class ReviewIntegrity
 {
+    /**
+     * Whether this record is gated into the review workflow at all:
+     * the company profile always is; any other record only when its
+     * opt-in "requires review" flag is switched on.
+     */
+    public function requiresReview(Page|Project|Person|CompanyProfile $record): bool
+    {
+        if ($record instanceof CompanyProfile) {
+            return true;
+        }
+
+        return (bool) $record->getAttribute('requires_review');
+    }
+
     public function hasReviewHistory(Page|Project|Person|CompanyProfile $record): bool
     {
         return ContentReview::query()
@@ -76,15 +93,16 @@ final class ReviewIntegrity
      * Whether the current content may be exposed publicly.
      *
      * Company profiles always require an exact, current approval; the other
-     * content types only do so once they have entered the review workflow.
+     * content types only do so while their "requires review" flag is
+     * switched on. Review history alone never gates a record.
      */
     public function publicationAllowed(Page|Project|Person|CompanyProfile $record): bool
     {
-        if ($record instanceof CompanyProfile) {
-            return $this->currentMatchesApproval($record);
+        if (! $this->requiresReview($record)) {
+            return true;
         }
 
-        return ! $this->hasReviewHistory($record) || $this->currentMatchesApproval($record);
+        return $this->currentMatchesApproval($record);
     }
 
     public function fingerprintOf(Page|Project|Person|CompanyProfile $record): string
@@ -117,18 +135,18 @@ final class ReviewIntegrity
      */
     private function assertPublishableFor(string $fingerprint, Page|Project|Person|CompanyProfile $record, string $contentKey): void
     {
-        $allowed = $record instanceof CompanyProfile
-            ? $this->matchesApprovalFor($fingerprint, $record)
-            : ! $this->hasReviewHistory($record) || $this->matchesApprovalFor($fingerprint, $record);
+        if (! $this->requiresReview($record)) {
+            return;
+        }
 
-        if ($allowed) {
+        if ($this->matchesApprovalFor($fingerprint, $record)) {
             return;
         }
 
         throw ValidationException::withMessages([
             $contentKey => $record instanceof CompanyProfile
                 ? 'The company profile requires approval of the current content by a different reviewer before it can be published or scheduled. Submit this exact revision for review first.'
-                : 'This content has entered the review workflow. Publishing or scheduling requires an approval of the current content exactly as it stands. Submit it for review instead.',
+                : 'This record has "Requires review" switched on. Publishing or scheduling requires an approval of the current content exactly as it stands. Submit it for review instead.',
         ]);
     }
 

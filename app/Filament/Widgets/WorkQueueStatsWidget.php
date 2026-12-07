@@ -160,6 +160,47 @@ abstract class WorkQueueStatsWidget extends StatsOverviewWidget
     }
 
     /**
+     * "Awaiting approval" count for a review-workflow type restricted to
+     * one status: records with that status whose latest review decision
+     * is a pending submission, or whose approval no longer matches the
+     * content. The nav badges use awaitingReviewCount() (draft +
+     * Changed); the dashboard widgets split the same queue by status.
+     *
+     * @param  class-string<Model>  $modelClass
+     */
+    protected static function reviewAwaitingCountForStatus(string $modelClass, string $statusColumn, PageStatus|PublicationStatus $status, bool $respectView = true): int
+    {
+        $pendingIds = static::pendingSubmissionIds($modelClass);
+
+        $pending = $pendingIds === []
+            ? 0
+            : static::baseQuery($modelClass)
+                ->where($statusColumn, $status)
+                ->whereIn('id', $pendingIds)
+                ->count();
+
+        return $pending + static::outdatedApprovalCount($modelClass, $statusColumn, $status, $respectView);
+    }
+
+    /**
+     * "Awaiting approval" count for a maker-checker type restricted to
+     * one status: records with that status that have no approval
+     * stamped. The nav badges use awaitingApprovalCount() (draft +
+     * Changed); the dashboard widgets split the same queue by status.
+     *
+     * @param  class-string<Model>  $modelClass
+     */
+    protected static function flagAwaitingCountForStatus(string $modelClass, string $statusColumn, PublicationStatus $status): int
+    {
+        return static::baseQuery($modelClass)
+            ->where($statusColumn, $status)
+            ->where(function ($query): void {
+                $query->whereNull('approved_by')->orWhereNull('approved_at');
+            })
+            ->count();
+    }
+
+    /**
      * Global "awaiting review" count for a review-workflow type, using the
      * one definition the nav badges and the dashboard widget share
      * (audit §6.2): a Draft with a pending submission, or a Draft or
@@ -276,8 +317,9 @@ abstract class WorkQueueStatsWidget extends StatsOverviewWidget
     /**
      * Whether the record's approval gate is satisfied for publication,
      * using the existing gates and no new approval logic:
-     * - review types: ReviewIntegrity::publicationAllowed() — no review
-     *   history yet, or the current content exactly matches an approval;
+     * - review types: ReviewIntegrity::publicationAllowed() — ungated
+     *   unless the record requires review (flag on), in which case the
+     *   current content must exactly match an approval;
      * - flag types: an approval is stamped, or the signed-in user holds
      *   the approve permission (their publish IS the approval).
      */

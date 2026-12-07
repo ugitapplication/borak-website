@@ -170,6 +170,10 @@ class PageForm
                             ->visible(fn (Get $get): bool => ! $isHomepage($get))
                             ->dehydrated(fn (Get $get): bool => ! $isHomepage($get))
                             ->helperText('Controls the public rendering layout.'),
+                        Toggle::make('requires_review')
+                            ->label('Requires review')
+                            ->helperText('When on, this page must be submitted and approved by a reviewer before it can be published. When off, anyone with publish permission publishes it directly.')
+                            ->visible(fn (): bool => self::canApprove()),
                     ])
                     ->columns(1),
                 Section::make('SEO')
@@ -296,6 +300,14 @@ class PageForm
             $options = [$record->status->value => $record->status->label()] + $options;
         }
 
+        // A Changed record is live: the form may still hold "Published"
+        // from before the save that flipped it to Changed. Published must
+        // stay a valid option, or the next save (Publish changes saves
+        // first) fails validation on the stale value.
+        if ($record !== null && $record->status === PageStatus::Changed && ! array_key_exists(PageStatus::Published->value, $options)) {
+            $options[PageStatus::Published->value] = PageStatus::Published->label();
+        }
+
         return $options;
     }
 
@@ -316,7 +328,7 @@ class PageForm
         $isHomepageRecord = $record instanceof Page && $record->isHomepage();
 
         if ($isHomepageRecord && $record !== null && in_array($record->status, [PageStatus::Published, PageStatus::Scheduled, PageStatus::Changed], true)) {
-            return [$record->status->value];
+            return self::liveStatuses($record, [$record->status->value]);
         }
 
         if (self::canPublish()) {
@@ -326,14 +338,34 @@ class PageForm
                 $allowed[] = $record->status->value;
             }
 
-            return $allowed;
+            return self::liveStatuses($record, $allowed);
         }
 
         if ($record !== null && $record->status !== PageStatus::Draft) {
-            return [$record->status->value];
+            return self::liveStatuses($record, [$record->status->value]);
         }
 
         return [PageStatus::Draft->value];
+    }
+
+    /**
+     * The statuses a live record's form may hold. A Changed record is
+     * live, and its form may still hold "Published" from before the
+     * save that flipped it to Changed — Published must stay enabled,
+     * or the next save (Publish changes saves first) fails validation
+     * on the stale value. Selecting Published for a Changed record just
+     * keeps it Changed: saving never publishes.
+     *
+     * @param  array<int, string>  $allowed
+     * @return array<int, string>
+     */
+    private static function liveStatuses(?Page $record, array $allowed = []): array
+    {
+        if ($record !== null && $record->status === PageStatus::Changed && ! in_array(PageStatus::Published->value, $allowed, true)) {
+            $allowed[] = PageStatus::Published->value;
+        }
+
+        return $allowed;
     }
 
     private static function canPublish(): bool
@@ -341,6 +373,13 @@ class PageForm
         $actor = Auth::user();
 
         return $actor instanceof User && $actor->can(Permissions::PAGES_PUBLISH);
+    }
+
+    private static function canApprove(): bool
+    {
+        $actor = Auth::user();
+
+        return $actor instanceof User && $actor->can(Permissions::PAGES_APPROVE);
     }
 
     private static function characterGuidance(mixed $value, int $recommended, string $hint): string

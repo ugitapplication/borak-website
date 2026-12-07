@@ -19,8 +19,10 @@ use Illuminate\Support\Str;
  * A leadership record shown in the controlled leadership module.
  *
  * Publication, revisions and editorial reviews follow the same rules as
- * pages and projects: the exact visible content must correspond to an
- * approved revision once the record has entered review.
+ * pages and projects: a record publishes directly when its author holds
+ * the publish permission; only a record with "requires review" switched
+ * on (or a Company Profile) must pass through Submit → Approve, and only
+ * then must the visible content match an approved revision.
  */
 class Person extends Model
 {
@@ -43,6 +45,9 @@ class Person extends Model
         'appointed_on',
         'publication_status',
         'published_at',
+        'requires_review',
+        'approved_by',
+        'approved_at',
         'created_by',
         'updated_by',
     ];
@@ -59,7 +64,26 @@ class Person extends Model
             'appointed_on' => 'date',
             'publication_status' => PublicationStatus::class,
             'published_at' => 'datetime',
+            'requires_review' => 'boolean',
+            'approved_at' => 'datetime',
         ];
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /**
+     * Whether an approver has stamped this record — either by
+     * approving a flagged submission, or by publishing it directly
+     * (approver-publish). The stamp is voided whenever new edits are
+     * saved on a live record.
+     */
+    public function isApproved(): bool
+    {
+        return $this->approved_by !== null
+            && $this->approved_at !== null;
     }
 
     protected static function booted(): void

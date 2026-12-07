@@ -6,8 +6,6 @@ use App\Enums\PublicationStatus;
 use App\Models\Committee;
 use App\Models\User;
 use App\Support\Publishing\PublicationService;
-use App\Support\Reviews\MakerCheckerGate;
-use App\Support\Reviews\ReviewWorkflowException;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -85,35 +83,10 @@ class CommitteesTable
                     ->authorize('update')
                     ->visible(fn (Committee $record): bool => ! $record->trashed()),
                 ActionGroup::make([
-                    Action::make('approve')
-                        ->label('Approve')
-                        ->icon(Heroicon::OutlinedCheckBadge)
-                        ->color('success')
-                        ->requiresConfirmation()
-                        ->modalDescription('Approval records that a user with approval permission has checked this committee. The author may approve their own committee.')
-                        ->visible(fn (Committee $record): bool => ! $record->trashed() && ! $record->isApproved())
-                        ->authorize('approveReview')
-                        ->action(function (Committee $record): void {
-                            $actor = Auth::user();
-                            abort_unless($actor instanceof User, 403);
-
-                            try {
-                                app(MakerCheckerGate::class)->approve($record, $actor);
-                            } catch (ReviewWorkflowException $exception) {
-                                Notification::make()
-                                    ->danger()
-                                    ->title('Approval blocked')
-                                    ->body($exception->getMessage())
-                                    ->send();
-
-                                return;
-                            }
-
-                            Notification::make()
-                                ->success()
-                                ->title('Committee approved')
-                                ->send();
-                        }),
+                    // No standalone Approve action: publishing by an
+                    // approver IS the approval (PublicationService stamps
+                    // it), so a separate Approve step was the same actor,
+                    // the same permission and the same stamp.
                     Action::make('request_changes')
                         ->label('Request changes')
                         ->icon(Heroicon::OutlinedArrowUturnLeft)

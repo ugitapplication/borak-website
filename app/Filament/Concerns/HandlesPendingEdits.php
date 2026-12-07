@@ -5,9 +5,6 @@ namespace App\Filament\Concerns;
 use App\Enums\PageStatus;
 use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
-use App\Models\Committee;
-use App\Models\GovernanceContent;
-use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
@@ -32,7 +29,9 @@ use Illuminate\Validation\ValidationException;
  * pending revision and moves the record to Changed; the public site
  * keeps showing the old content until "Publish changes" applies them.
  * A save that returns the record to draft or schedules it takes the
- * normal live path instead.
+ * normal live path instead. The save button reads "Save changes" on a
+ * live record — "Save draft" only promises a draft, which is wrong
+ * once the record is already public.
  */
 trait HandlesPendingEdits
 {
@@ -41,10 +40,27 @@ trait HandlesPendingEdits
         $hasFormWrapper = $this->hasFormWrapper();
 
         return Action::make('save')
-            ->label('Save draft')
+            ->label(fn (): string => $this->recordIsLive() ? 'Save changes' : 'Save draft')
             ->submit($hasFormWrapper ? $this->getSubmitFormLivewireMethodName() : null)
             ->action($hasFormWrapper ? null : $this->getSubmitFormLivewireMethodName())
             ->keyBindings(['mod+s']);
+    }
+
+    /**
+     * Whether the record being edited is already live — published, or
+     * live with pending edits — so the save button promises "Save
+     * changes" instead of "Save draft".
+     */
+    private function recordIsLive(): bool
+    {
+        $record = $this->record ?? null;
+
+        if (! $record instanceof Model) {
+            return false;
+        }
+
+        return (method_exists($record, 'isPublished') && $record->isPublished())
+            || (method_exists($record, 'isChanged') && $record->isChanged());
     }
 
     protected function getCreateFormAction(): Action
@@ -126,7 +142,6 @@ trait HandlesPendingEdits
      *
      * @param  array<string, mixed>  $data  Normalized form data.
      * @param  array<string, mixed>  $extra  Type-specific snapshot payloads (see PendingSnapshotBuilder::forRecord).
-     * @param  mixed  $beforePublishedAt
      */
     protected function savePendingEdits(Model $record, array $data, User $actor, ?string $beforeStatus, mixed $beforePublishedAt, array $extra = []): Model
     {
@@ -148,7 +163,9 @@ trait HandlesPendingEdits
             $this->setStatus($updates, $record, 'changed');
 
             // The approval covered the old live content, not these edits.
-            if ($record instanceof Committee || $record instanceof InvestorDocument || $record instanceof GovernanceContent) {
+            // Every publishable type carries an approval stamp, so void
+            // it for all of them — not just the maker-checker trio.
+            if (method_exists($record, 'isApproved')) {
                 $updates['approved_by'] = null;
                 $updates['approved_at'] = null;
             }

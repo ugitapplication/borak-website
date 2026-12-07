@@ -19,6 +19,13 @@ class RolesAndPermissionsSeeder extends Seeder
             Permission::findOrCreate($permissionName, 'web');
         }
 
+        // Permissions dropped from the definitions are dead: remove
+        // their rows so they can never be assigned again (re-running the
+        // seeder after a permission is deleted cleans it up).
+        Permission::query()
+            ->whereNotIn('name', Permissions::names())
+            ->delete();
+
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         foreach (Roles::defaultPermissions() as $roleName => $permissionNames) {
