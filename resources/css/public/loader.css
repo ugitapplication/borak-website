@@ -1,14 +1,19 @@
 /*
  * First-visit brand loader (see components/site/loader.blade.php).
  *
- * ERA port (Phase 1): the stage is Borak blue, the tower fills
- * bottom-to-top in white while the wordmark wipes in, "Since 1991" and
- * a progress line sit below the logo, and the exit is an arch wipe —
- * the stage slides up with an arched bottom edge. It shows only on
- * the first page load of a tab session (sessionStorage gate) and never
- * on draft previews. The overlay fades (and is removed) once the page
- * has loaded; a 2.5s failsafe in the partial guarantees it never traps
- * the visitor — that failsafe is the hard cap on the preloader.
+ * ERA port (Phase 1, rebuilt 2026-12-07): the stage is Borak blue, the
+ * tower fills bottom-to-top in white while the wordmark wipes in, "Dhaka"
+ * sits below the logo in script, and "Since 1991" plus a progress line
+ * and the "Borak Real Estate / Built for life." tagline sit pinned near
+ * the bottom. The exit is an arch wipe — the stage slides up with an
+ * arched bottom edge that deepens as it lifts. The entrance is one
+ * finite 2.2s run (the template preloader timing): tower fill,
+ * wordmark wipe and progress bar all finish before the lift starts, so
+ * the loader can never flash away half-drawn. It shows on every
+ * homepage load and on the first load of a tab session elsewhere
+ * (sessionStorage gate), never on draft previews. The overlay is
+ * removed once the exit finishes; a failsafe in the partial guarantees
+ * it never traps the visitor.
  */
 
 @property --loader-p {
@@ -22,35 +27,47 @@
     --loader-ghost: rgb(255 255 255 / 0.14);
     --loader-glow: rgb(255 255 255 / 0.55);
     --loader-ink: #ffffff;
-    --loader-cycle: 4.8s;
+    --loader-cycle: 2.2s;
+    --loader-ease-io: cubic-bezier(0.76, 0, 0.24, 1);
     position: fixed;
     inset: 0;
     z-index: 9999;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 1.75rem;
     background: #0f298f;
+    padding: 48px 24px;
+    /* Arched bottom edge from the first paint, like the template: the
+       corners sweep up first and the centre last as the stage lifts. */
+    border-bottom-left-radius: 50% 14%;
+    border-bottom-right-radius: 50% 14%;
     transition:
-        opacity 0.5s ease,
-        visibility 0.5s,
-        transform 0.8s var(--ease-emphasized);
+        transform 1.3s var(--loader-ease-io),
+        border-radius 1.3s var(--loader-ease-io);
 }
 
 #bre-loader.is-hidden {
-    opacity: 0;
-    visibility: hidden;
-    /* Arch wipe: the stage rises with an arched bottom edge. */
-    transform: translateY(-100%);
-    border-radius: 50% 50% 0 0 / 4rem 4rem 0 0;
+    /* Arch wipe: the stage rises and the bottom arch deepens as it goes.
+       No opacity fade — the template lifts fully opaque. */
+    transform: translate3d(0, -104%, 0);
+    border-bottom-left-radius: 50% 60%;
+    border-bottom-right-radius: 50% 60%;
+    pointer-events: none;
+}
+
+/* Centre group: vertically centred in the space above the bottom block. */
+.loader-center {
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 }
 
 .loader-logo {
     position: relative;
     width: min(76vw, 420px);
     aspect-ratio: 146 / 97;
-    animation: bre-loader-cycle var(--loader-cycle) infinite;
+    animation: bre-loader-cycle var(--loader-cycle) both;
 }
 
 .loader-pillar {
@@ -68,7 +85,7 @@
     width: calc(111 / 146 * 100%);
     height: calc(42 / 97 * 100%);
     fill: var(--loader-ink);
-    animation: bre-loader-word var(--loader-cycle) infinite;
+    animation: bre-loader-word var(--loader-cycle) both;
 }
 
 .loader-layer {
@@ -96,21 +113,23 @@
 
 .loader-layer--glow {
     clip-path: inset(calc(100% - var(--loader-p)) 0 max(0%, calc(var(--loader-p) - 10%)) 0);
-    animation: bre-loader-glow var(--loader-cycle) infinite;
+    animation: bre-loader-glow var(--loader-cycle) both;
 }
 
 .loader-layer--glow svg {
     fill: var(--loader-glow);
 }
 
+/* One finite run: the tower fills, the logo settles, and the cycle ends
+   fully drawn (opacity 1, tower 100%) instead of fading out for a loop
+   that never replays. */
 @keyframes bre-loader-cycle {
     0%   { --loader-p: 0%; opacity: 0; transform: scale(.96); animation-timing-function: ease-out; }
     8%   { --loader-p: 0%; opacity: 1; transform: scale(1); animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
     56%  { --loader-p: 100%; transform: scale(1); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
     61%  { --loader-p: 100%; transform: scale(1.03); animation-timing-function: ease-in-out; }
     67%  { --loader-p: 100%; transform: scale(1); }
-    90%  { --loader-p: 100%; opacity: 1; }
-    100% { --loader-p: 100%; opacity: 0; }
+    100% { --loader-p: 100%; opacity: 1; transform: scale(1); }
 }
 
 @keyframes bre-loader-glow {
@@ -123,8 +142,25 @@
     70%, 100%{ clip-path: inset(0 0 0 0); transform: translateY(0); }
 }
 
+/* "Dhaka" in script below the logo, overlapping it slightly like the
+   template (margin-top -0.05em). */
+.loader-dhaka {
+    margin: -0.05em 0 0;
+    color: #9cc0ff;
+    font-family: var(--font-script);
+    font-size: clamp(32px, 4vw, 64px);
+    line-height: 1;
+}
+
+/* Bottom block: pinned near the bottom by the centre group auto margins. */
+.loader-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
 /* "Since 1991" + progress line below the logo. The bar fills over
-   2.2s (the template's preloader timing), inside the 2.5s failsafe. */
+   2.2s (the template preloader timing), inside the 2.5s failsafe. */
 .loader-meta {
     display: flex;
     flex-direction: column;
@@ -143,7 +179,7 @@
 }
 
 .loader-progress {
-    width: 10rem;
+    width: 240px;
     height: 1px;
     background-color: rgb(255 255 255 / 0.25);
     overflow: hidden;
@@ -168,10 +204,39 @@
     }
 }
 
+/* Tagline under the bar: the template exact words. "Built for life"
+   is seeded Borak copy (AboutPageSeeder vision/mission heading).
+   Archivo has no self-hosted face in this repo, so the era-sans token
+   renders it in Instrument Sans, like every other use of the token. */
+.loader-tagline {
+    margin: 2rem 0 0;
+    color: #ffffff;
+    font-family: var(--font-era-sans);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.455;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    text-align: center;
+}
+
+@media (max-width: 767px) {
+    #bre-loader {
+        padding: 32px 24px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    #bre-loader {
+        border-radius: 0;
+        transition: none;
+    }
+
     #bre-loader.is-hidden {
         transform: none;
         border-radius: 0;
+        opacity: 0;
+        visibility: hidden;
     }
 
     .loader-progress__bar {

@@ -137,6 +137,17 @@ class HomepageEraFoundationTest extends TestCase
         $this->assertStringContainsString('id="bre-loader"', $html);
         $this->assertStringContainsString('Since 1991', $html);
         $this->assertStringContainsString('loader-progress', $html);
+        $this->assertStringContainsString('Dhaka', $html);
+        $this->assertStringContainsString('Built for life.', $html);
+        $this->assertStringContainsString('data-always-show="true"', $html);
+    }
+
+    public function test_preloader_is_gated_on_inner_pages(): void
+    {
+        $html = $this->get('/projects')->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="bre-loader"', $html);
+        $this->assertStringContainsString('data-always-show="false"', $html);
     }
 
     public function test_hero_declares_its_dark_header_theme(): void
@@ -207,7 +218,7 @@ class HomepageEraFoundationTest extends TestCase
         $loaderCss = (string) file_get_contents(base_path('resources/css/public/loader.css'));
 
         $this->assertStringContainsString('background: #0f298f', $loaderCss);
-        $this->assertStringContainsString('translateY(-100%)', $loaderCss);
+        $this->assertStringContainsString('translate3d(0, -104%, 0)', $loaderCss);
         $this->assertStringContainsString('loader-progress 2.2s', $loaderCss);
 
         $appJs = (string) file_get_contents(base_path('resources/js/app.js'));
