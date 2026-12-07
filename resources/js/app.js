@@ -55,6 +55,14 @@ if (!prefersReducedMotion) {
 
 window.__lenis = lenis;
 
+// Brand loader: while the loader covers the screen, Lenis must not move
+// the page underneath it. The loader script restarts Lenis as its exit
+// begins; if the loader was gated away before first paint there is
+// nothing to stop.
+if (lenis !== null && document.getElementById('bre-loader') !== null) {
+    lenis.stop();
+}
+
 /*
  * In-page anchors glide through Lenis when it is active instead of
  * snapping. Lenis already subtracts the target's scroll-margin-top
