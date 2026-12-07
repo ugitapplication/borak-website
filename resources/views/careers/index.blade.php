@@ -298,7 +298,11 @@
                     @foreach ($faqs as $faq)
                         <details class="careers-era__faq-item">
                             <summary class="careers-era__faq-question">{{ $faq->title }}</summary>
-                            <p class="careers-era__faq-answer">{{ $faq->body }}</p>
+                            <div class="careers-era__faq-answer-wrap">
+                                <div class="careers-era__faq-answer-inner">
+                                    <p class="careers-era__faq-answer">{{ $faq->body }}</p>
+                                </div>
+                            </div>
                         </details>
                     @endforeach
                 </div>

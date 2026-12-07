@@ -724,6 +724,47 @@ document.querySelectorAll('.landowners-era__faq-item').forEach((item) => {
 });
 
 /*
+ * Careers FAQ: smooth open, mirroring the Landowners FAQ handler
+ * above. Same grid-rows mechanism and the same reflow trick: the
+ * closing direction animates through CSS alone, but opening needs
+ * the answer rendered at 0 rows first so there is a starting frame
+ * to transition from. Without JS the native <details> toggle still
+ * works (it just snaps open). Reduced motion is left to the native
+ * toggle: the CSS disables the transition there, so the answer
+ * appears instantly.
+ */
+document.querySelectorAll('.careers-era__faq-item').forEach((item) => {
+    const summary = item.querySelector('summary');
+    const answer = item.querySelector('.careers-era__faq-answer-wrap');
+
+    if (!summary || !answer) {
+        return;
+    }
+
+    summary.addEventListener('click', (event) => {
+        if (prefersReducedMotion) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (item.open) {
+            item.removeAttribute('open');
+            return;
+        }
+
+        item.setAttribute('open', '');
+        answer.style.gridTemplateRows = '0fr';
+        // Force a reflow so the 0-row state is painted before the
+        // switch to 1 row below animates from it.
+        void answer.offsetHeight;
+        requestAnimationFrame(() => {
+            answer.style.gridTemplateRows = '';
+        });
+    });
+});
+
+/*
  * Subtle parallax: [data-parallax] elements drift against the scroll
  * (desktop fine pointers only). One rAF-throttled scroll listener for
  * the whole page; elements outside the viewport are skipped. The inner

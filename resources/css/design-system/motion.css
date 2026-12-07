@@ -4478,6 +4478,43 @@ body[data-lightbox-open='true'] {
     color: var(--color-muted);
 }
 
+/* FAQ answer: smooth open/close via the grid-rows trick, the same
+ * mechanism as the Landowners FAQ. The wrapper collapses to 0 rows
+ * when closed and expands to 1 row when open; the inner wrapper clips
+ * the content while it animates and fades the text in just behind the
+ * expansion. */
+.careers-era__faq-answer-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.45s var(--ease-out-expo);
+}
+
+.careers-era__faq-item[open] .careers-era__faq-answer-wrap {
+    grid-template-rows: 1fr;
+}
+
+.careers-era__faq-answer-inner {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease 0.1s;
+}
+
+.careers-era__faq-item[open] .careers-era__faq-answer-inner {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .careers-era__faq-answer-wrap,
+    .careers-era__faq-answer-inner {
+        transition: none;
+    }
+
+    .careers-era__faq-answer-inner {
+        opacity: 1;
+    }
+}
+
 /* Detail hero */
 .careers-era__detail-hero {
     padding: 8rem 0 3.5rem;
