@@ -55,9 +55,12 @@
                                     href="{{ $projectsItem->resolvedUrl() }}"
                                     @if ($projectsItem->isCurrent()) aria-current="page" @endif
                                     @if ($projectsItem->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
-                                    class="header-nav__link link-line"
+                                    class="header-nav__link"
                                 >
-                                    <span>{{ $projectsItem->label }}</span>
+                                    <span class="roll">
+                                        <span class="roll__t">{{ $projectsItem->label }}</span>
+                                        <span class="roll__t roll__t--2" aria-hidden="true">{{ $projectsItem->label }}</span>
+                                    </span>
 
                                     @if ($projectsItem->opensInNewTab())
                                         <span class="sr-only"> (opens in a new tab)</span>
@@ -72,9 +75,12 @@
                                     href="{{ $aboutItem->resolvedUrl() }}"
                                     @if ($aboutItem->isCurrent()) aria-current="page" @endif
                                     @if ($aboutItem->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
-                                    class="header-nav__link link-line"
+                                    class="header-nav__link"
                                 >
-                                    <span>{{ $aboutItem->label }}</span>
+                                    <span class="roll">
+                                        <span class="roll__t">{{ $aboutItem->label }}</span>
+                                        <span class="roll__t roll__t--2" aria-hidden="true">{{ $aboutItem->label }}</span>
+                                    </span>
 
                                     @if ($aboutItem->opensInNewTab())
                                         <span class="sr-only"> (opens in a new tab)</span>
@@ -86,8 +92,12 @@
                 </nav>
             @endif
 
-            <a href="{{ route('contact') }}" class="site-header__book link-line hidden sm:inline-flex" data-book-call-open data-magnetic>
-                <span>Book a call</span>
+            <a href="{{ route('contact') }}" class="site-header__book hidden sm:inline-flex" data-book-call-open data-magnetic>
+                <span class="site-header__book-fill" aria-hidden="true"></span>
+                <span class="site-header__book-label">
+                    <span>Book a call</span>
+                    <span aria-hidden="true">Book a call</span>
+                </span>
             </a>
 
             @if ($hasNavigation)
