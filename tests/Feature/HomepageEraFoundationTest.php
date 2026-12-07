@@ -140,6 +140,9 @@ class HomepageEraFoundationTest extends TestCase
         $this->assertStringContainsString('Dhaka', $html);
         $this->assertStringContainsString('Built for life.', $html);
         $this->assertStringContainsString('data-always-show="true"', $html);
+        $this->assertStringContainsString("getEntriesByType('navigation')", $html);
+        $this->assertStringContainsString('document.referrer', $html);
+        $this->assertStringContainsString('bre-visited', $html);
     }
 
     public function test_preloader_is_gated_on_inner_pages(): void
