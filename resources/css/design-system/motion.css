@@ -123,6 +123,28 @@ html.js [data-reveal].is-visible {
 }
 
 /*
+ * Bundle-failure backstop: if app.js never runs (failed build, blocked
+ * script), the inline <head> timer (layouts/site.blade.php) adds
+ * .reveal-fallback after 3s and this rule un-hides every [data-reveal]
+ * element plus the hero day photo. app.js adds .js-ready on start,
+ * which cancels the timer, so a healthy load never triggers this.
+ * The hero photo is scoped to --day on purpose: the night image stacks
+ * above the day image and must stay hidden until JS turns night on.
+ */
+html.js.reveal-fallback [data-reveal] {
+    opacity: 1;
+    transform: none;
+}
+
+html.js.reveal-fallback [data-reveal='blur'] {
+    filter: none;
+}
+
+html.js.reveal-fallback .hero-era__img--day {
+    opacity: 1;
+}
+
+/*
  * Directional reveals: the element glides in from its own side, so two
  * columns enter from opposite edges and settle in the middle (editorial
  * sections: image from its side, copy from the other). The longer
@@ -180,102 +202,108 @@ html.js [data-reveal='blur'].is-visible {
 }
 
 /*
- * Partners & Buyers (homepage, ERA Connect): two photographic panels
- * in a plain grid — Buyers left, Landowners right — on a cream
- * section under a centred serif headline. No accordion: the reference
- * is a calm two-column grid, and the accordion's flex-grow is
- * mutually exclusive with it. Each card is one link; the photograph
- * zooms slowly on hover and the pill button floods with brand blue.
+ * Three doors (homepage): the flex-grow accordion.
  *
- * The section keeps its arch dome (data-arch in the blade). The
- * eyebrow and headline carry the shared reveal; the cards have none.
+ * Panels grow 1 → 2.1 on hover/focus while siblings shrink to 0.82,
+ * over 0.85s on the shared expo curve; the class toggle lives in
+ * app.js and is skipped entirely under reduced motion. The transition
+ * list repeats the shared reveal's opacity/transform entries (with the
+ * same per-panel --reveal-delay stagger) because the shared
+ * `html.js [data-reveal]` rule would otherwise own `transition` and
+ * the grow would snap: this selector outranks it, and the flex-grow
+ * entry carries a 0ms delay of its own so hovering never waits for
+ * the entrance stagger. The doors rise 44px like the prototype, not
+ * the shared 34px.
+ *
+ * flex-basis is 0 only on desktop, where the row is: that is what
+ * makes the grow distribute the row's width. On mobile the row stacks
+ * and each panel keeps its 50vh height (basis auto); the prototype
+ * sets basis 0 unconditionally, which would collapse the mobile
+ * panels to their 360px minimum instead.
+ *
  * Reduced motion needs no rules here: the global block at the end of
  * this file already neutralises every transition and never hides
- * revealed content.
+ * revealed content, and app.js never adds the grow classes at all.
  */
+.doors__panel,
+html.js .doors__panel[data-reveal] {
+    transition:
+        flex-grow 0.85s var(--ease-out-expo) 0ms,
+        opacity 1.15s var(--ease-out-expo) var(--reveal-delay, 0ms),
+        transform 1.15s var(--ease-out-expo) var(--reveal-delay, 0ms);
+}
 
-/* Photograph: slow hover zoom. */
-.doors-card__img {
+@media (min-width: 1024px) {
+    .doors__panel {
+        /* Resting grow 1: the accordion's equal thirds. Without this
+           the basis-0 panels collapse to zero width (flex-grow
+           defaults to 0) — the active/dimmed rules below only
+           override the resting value. */
+        flex-grow: 1;
+        flex-basis: 0;
+    }
+}
+
+.doors__panel.door--active {
+    flex-grow: 2.1;
+}
+
+.doors__panel.door--dimmed {
+    flex-grow: 0.82;
+}
+
+html.js .doors__panel[data-reveal] {
+    transform: translateY(44px);
+}
+
+html.js .doors__panel[data-reveal].is-visible {
+    transform: none;
+}
+
+/* Photograph: slow hover zoom, arrow: small nudge. */
+.doors__img {
     transition: transform 1.8s var(--ease-out-expo);
 }
 
-.doors-card:hover .doors-card__img,
-.doors-card:focus-visible .doors-card__img {
-    transform: scale(1.05);
+.doors__link:hover .doors__img,
+.doors__link:focus-visible .doors__img {
+    transform: scale(1.06);
 }
 
-/* Single bottom-up brand gradient so the white text reads over any
-   photograph. Borak brand #0F298F, not the reference's ERA #0e2856.
-   No top scrim: the kicker sits inside the content block, low on the
-   card, where the gradient is darkest. */
-.doors-card__overlay {
-    background: linear-gradient(0deg, rgba(15, 41, 143, 0.88) 0%, rgba(15, 41, 143, 0.1) 70%);
+.doors__arrow {
+    transition: transform 0.5s var(--ease-out-expo);
 }
 
-/* Pill button: the site's fill-rise hover (Featured "View all" /
-   Architecture "Book a call"). Brand-blue fill rises from below over
-   0.7s with the domed radius flattening to 0; the label rolls and
-   flips to cream. The button is a span — the whole card is the link —
-   so the hover is driven by the card. */
-.doors-card__btn {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 48px;
-    padding: 0 32px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    overflow: hidden;
-    color: #fff;
-    text-decoration: none;
+.doors__link:hover .doors__arrow,
+.doors__link:focus-visible .doors__arrow {
+    transform: translateX(1.5px);
 }
 
-.doors-card__btn-fill {
-    position: absolute;
-    inset: -1px;
-    background: var(--color-brand-500);
-    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
-    transform: translate3d(0, 101%, 0);
-    transition:
-        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.doors-card:hover .doors-card__btn-fill,
-.doors-card:focus-visible .doors-card__btn-fill {
-    transform: translate3d(0, 0, 0);
-    border-radius: 0;
-}
-
-.doors-card__btn-label {
-    position: relative;
-    z-index: 1;
-    display: block;
-    height: 1.4em;
-    overflow: hidden;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.048em;
+/* Mono panel label (system ui-monospace stack — Borak has no mono
+   font) and the serif headline, both at the prototype's scale. */
+.doors__eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.65625rem;
+    letter-spacing: 0.16em;
     line-height: 1.4;
     text-transform: uppercase;
-    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.doors-card__btn-label > span {
-    display: block;
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+.doors__title {
+    font-size: clamp(2.2rem, 3.6vw, 3.9rem);
+    line-height: 0.95;
 }
 
-.doors-card:hover .doors-card__btn-label,
-.doors-card:focus-visible .doors-card__btn-label {
-    color: var(--color-era-cream);
-}
-
-.doors-card:hover .doors-card__btn-label > span,
-.doors-card:focus-visible .doors-card__btn-label > span {
-    transform: translateY(-100%);
-}
+/*
+ * ERA restyle (Phase 5): the panels run full-bleed to the viewport
+ * edges — no container, no borders — with the kicker aligned to the
+ * site grid. No arch dome here, deliberately: the percentage dome
+ * (.era-arch, 50% / 100%) belongs on a short element like the search
+ * strip; on a 68vh section its vertical radius would clip the kicker
+ * and the panels' edges, and the body's surface background behind
+ * the section would make the dome invisible anyway. The arch wipe
+ * already lives at the hero → search boundary.
+ */
 
 /*
  * Final CTA clip-path reveal (ERA, Phase 5): the closing panel
@@ -1101,13 +1129,9 @@ html.js [data-reveal].is-visible .timeline-dot {
  * Amenities) flatten over the first 30% of their pin — the clone's
  * Benefits curve, so the dome lingers while the section is stuck;
  * plain sections flatten as their top travels into view. Depth is
- * 7.5rem on desktop and mobile — it must NOT exceed the -7.5rem
- * overlap: a deeper radius leaves the page background showing
- * through the dome's corners as a white triangle (the dome's edge
- * starts below the previous section's bottom edge). Capped by
- * content clearance (the Doors kicker at 144px top padding is the
- * tightest boundary; deeper would bury edge content in the
- * cutaway).
+ * 12.5rem on desktop, 7.5rem on mobile — capped by content
+ * clearance (the Doors kicker at 144px top padding is the tightest
+ * boundary; deeper would bury edge content in the cutaway).
  *
  * Stacking: z-index 20, NOT 2. The search strip above the intro is
  * `relative z-10` with a white surface (.hero-era-arch), and the
@@ -1122,8 +1146,8 @@ html.js [data-reveal].is-visible .timeline-dot {
     position: relative;
     z-index: 20;
     margin-top: -7.5rem;
-    border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
-    border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
+    border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 12.5rem);
+    border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 12.5rem);
 }
 
 @media (max-width: 768px) {
@@ -1213,16 +1237,16 @@ html.js [data-reveal].is-visible .timeline-dot {
     height: 48px;
     padding: 0 32px;
     border-radius: 999px;
-    border: 1px solid var(--color-brand-500);
+    border: 1px solid var(--color-ink);
     overflow: hidden;
-    color: var(--color-brand-500);
+    color: var(--color-ink);
     text-decoration: none;
 }
 
 .page--home .featured-era__view-all-fill {
     position: absolute;
     inset: -1px;
-    background: var(--color-brand-500);
+    background: var(--color-ink);
     border-radius: 50% 50% 0 0 / 40% 40% 0 0;
     transform: translate3d(0, 101%, 0);
     transition:
@@ -1343,13 +1367,22 @@ html.js [data-reveal].is-visible .timeline-dot {
     height: 100%;
     object-fit: cover;
     object-position: center 42%;
-    opacity: 0;
     transform: scale(calc(1.04 + var(--p, 0) * 0.1));
     transition:
         opacity 0.8s var(--ease-era),
         filter 1.4s var(--ease-era),
         transform 0.2s linear;
     will-change: transform, filter, opacity;
+}
+
+/*
+ * The hidden-until-decoded state is gated under html.js like every
+ * other hidden state: without JS the photo is simply visible. The
+ * night image keeps its own unconditional opacity: 0 below — it stacks
+ * above the day image and must stay hidden until JS turns night on.
+ */
+html.js .hero-era__img {
+    opacity: 0;
 }
 
 .hero-era__bg.is-decoded .hero-era__img--day {
@@ -1843,7 +1876,8 @@ html.js [data-reveal].is-visible .timeline-dot {
  * rise and fade with a 0.25s delay — all driven by .is-active, so
  * the motion replays on every slide change, not just on entry.
  * The pager is a progress line with prev/next arrows in Borak
- * blue. The pinned layout only applies once JS adds
+ * blue, plus a slowly rotating circular badge whose text names
+ * the reason count. The pinned layout only applies once JS adds
  * .reasons-era--js (desktop, motion allowed) — without JS, on
  * mobile, or under prefers-reduced-motion the reasons stack,
  * fully visible, and the slider nav hides. Visibility never
@@ -1901,6 +1935,18 @@ html.js [data-reveal].is-visible .timeline-dot {
 .reasons-era__arrow:disabled {
     opacity: 0.35;
     cursor: default;
+}
+
+.reasons-era__badge-text {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: reasons-badge-spin 24s linear infinite;
+}
+
+@keyframes reasons-badge-spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 @media (min-width: 1024px) {
@@ -1986,6 +2032,9 @@ html.js [data-reveal].is-visible .timeline-dot {
         transition: none;
     }
 
+    .reasons-era__badge-text {
+        animation: none;
+    }
 }
 
 /*
@@ -2541,7 +2590,8 @@ html.js [data-reveal].is-visible .timeline-dot {
     }
 }
 
-.amenities-era__book {
+.amenities-era__book,
+.architecture-era__book {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -2561,78 +2611,11 @@ html.js [data-reveal].is-visible .timeline-dot {
         border-color 0.3s var(--ease-era);
 }
 
-.amenities-era__book:hover {
+.amenities-era__book:hover,
+.architecture-era__book:hover {
     background: #fff;
     border-color: #fff;
     color: var(--color-era-navy);
-}
-
-/*
- * Architecture book button (2026-12-06): the same fill-rise + rolling-label
- * hover as the Featured "View all projects" pill — the white fill rises
- * from below over 0.7s and the label rolls up, flipping to navy. The fill
- * is white (not ink) because this pill sits on the dark-navy Architecture
- * section. Amenities keeps its own hover above; do not re-share the rule.
- */
-.architecture-era__book {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 48px;
-    padding: 0 32px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    overflow: hidden;
-    color: #fff;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.architecture-era__book-fill {
-    position: absolute;
-    inset: -1px;
-    background: var(--color-brand-500);
-    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
-    transform: translate3d(0, 101%, 0);
-    transition:
-        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.architecture-era__book:hover .architecture-era__book-fill,
-.architecture-era__book:focus-visible .architecture-era__book-fill {
-    transform: translate3d(0, 0, 0);
-    border-radius: 0;
-}
-
-.architecture-era__book-label {
-    position: relative;
-    z-index: 1;
-    display: block;
-    height: 1.4em;
-    overflow: hidden;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    line-height: 1.4;
-    text-transform: uppercase;
-    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.architecture-era__book-label > span {
-    display: block;
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.architecture-era__book:hover .architecture-era__book-label,
-.architecture-era__book:focus-visible .architecture-era__book-label {
-    color: var(--color-era-cream);
-}
-
-.architecture-era__book:hover .architecture-era__book-label > span,
-.architecture-era__book:focus-visible .architecture-era__book-label > span {
-    transform: translateY(-100%);
 }
 
 /* ---------- Interior: parallax pair + drag gallery ---------- */
@@ -2942,16 +2925,14 @@ html.js [data-reveal].is-visible .timeline-dot {
 }
 
 /*
- * The modal stops Lenis while open (app.js), but stopping Lenis also
- * swallows wheel events — so the panel carries data-lenis-prevent
- * (see the modal markup) to let its own scroll through. That removes
- * Lenis's preventDefault for wheels over the modal, so the page needs
- * this second lock, exactly like the menu overlay's
- * body[data-menu-open='true'] rule: without it a wheel over a panel
- * that cannot scroll further would natively scroll the page behind
- * the modal. app.js already sets data-book-call-open on the body.
+ * The project lightbox stops Lenis while open (see its inline script),
+ * but stopping Lenis also swallows wheel events — so the dialog carries
+ * data-lenis-prevent to let its own thumb rail scroll through. That
+ * removes Lenis's preventDefault for wheels over the viewer, so the page
+ * needs this body lock: without it a wheel over a viewer that cannot
+ * scroll further would natively scroll the page behind it.
  */
-body[data-book-call-open='true'] {
+body[data-lightbox-open='true'] {
     overflow: hidden;
 }
 
@@ -3086,6 +3067,15 @@ body[data-book-call-open='true'] {
     display: flex;
     flex-shrink: 0;
     gap: 0.5rem;
+}
+
+.cookie-banner__link {
+    align-self: center;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 /* ---------- About — ERA: Journey scroll-linked progress line ---------- */
@@ -3539,179 +3529,5 @@ body[data-book-call-open='true'] {
     .buyers-era__trust-row:hover,
     .buyers-era__step:hover {
         transform: none;
-    }
-}
-
-/*
- * Trust accordion (ERA reference, 2026-12-06): single-open, all rows
- * start closed. The panel expands with a grid-rows animation (0fr to
- * 1fr) so the height eases smoothly instead of snapping; the "+" icon
- * rotates 45deg to an "×" when its row is open (driven by the
- * button's aria-expanded, which the inline script toggles). The
- * reduced-motion block at the end of this file already neutralises
- * every transition, so no separate override is needed here.
- */
-.trust-era__panel {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows 450ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.trust-era__panel.is-open {
-    grid-template-rows: 1fr;
-}
-
-.trust-era__panel-inner {
-    overflow: hidden;
-    min-height: 0;
-}
-
-.trust-era__icon {
-    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-[data-trust-toggle][aria-expanded="true"] .trust-era__icon {
-    transform: rotate(45deg);
-}
-
-/* Trust leader "View full message" modal: no own CSS — it reuses the
- * .book-call pattern above (same host, backdrop, cream panel and
- * close button), wired by initDialog in app.js. */
-
-/* Project map (ERA restyle) — the OpenStreetMap tiles are muted so
- * the map sits in the cream/sky palette instead of shouting in
- * full colour; the pins stay brand blue. No dome on this section:
- * the notice strip above it is too short for a 7.5rem arch overlap.
- * No list below the map: with 50+ projects a full list would run
- * the section on for screens. */
-.project-map__canvas .leaflet-tile-pane {
-    filter: grayscale(0.55) sepia(0.06) saturate(0.85);
-}
-
-/* Landmarks — full-bleed showcase (ERA design, 2026-12-06). One
- * landmark per slide: meta row, HUGE Gloock category title whose
- * lower part overlaps the photograph (negative margin + z-index,
- * never an arch), full-width photograph, prev/counter/next pager
- * below the photo. The pager sits on pb-40 md:pb-48 because the
- * next section (Architecture) carries data-arch. Slides fade in on
- * activation; under reduced motion the switch is instant. */
-.landmarks-era__title {
-    position: relative;
-    z-index: 2;
-    margin-bottom: -0.32em;
-}
-
-.landmarks-era__slide {
-    display: none;
-}
-
-.landmarks-era__slide.is-active {
-    display: block;
-    animation: landmarks-fade 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes landmarks-fade {
-    from {
-        opacity: 0;
-        transform: translateY(12px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.landmarks-era__button {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 48px;
-    padding: 0 32px;
-    border-radius: 999px;
-    border: 1px solid rgba(23, 35, 59, 0.5);
-    overflow: hidden;
-    color: var(--color-era-navy);
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.landmarks-era__button-fill {
-    position: absolute;
-    inset: -1px;
-    background: var(--color-brand-500);
-    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
-    transform: translate3d(0, 101%, 0);
-    transition:
-        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.landmarks-era__button:hover .landmarks-era__button-fill,
-.landmarks-era__button:focus-visible .landmarks-era__button-fill {
-    transform: translate3d(0, 0, 0);
-    border-radius: 0;
-}
-
-.landmarks-era__button-label {
-    position: relative;
-    z-index: 1;
-    display: block;
-    height: 1.4em;
-    overflow: hidden;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    line-height: 1.4;
-    text-transform: uppercase;
-    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.landmarks-era__button-label > span {
-    display: block;
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.landmarks-era__button:hover .landmarks-era__button-label,
-.landmarks-era__button:focus-visible .landmarks-era__button-label {
-    color: var(--color-era-cream);
-}
-
-.landmarks-era__button:hover .landmarks-era__button-label > span,
-.landmarks-era__button:focus-visible .landmarks-era__button-label > span {
-    transform: translateY(-100%);
-}
-
-.landmarks-era__progress-fill {
-    position: absolute;
-    left: 0;
-    top: 0;
-    height: 100%;
-    background: var(--color-brand-500);
-    transition: width 0.6s var(--ease-era);
-}
-
-.landmarks-era__arrow {
-    width: 40px;
-    height: 40px;
-    border-radius: 9999px;
-    border: 1px solid var(--color-brand-500);
-    background: transparent;
-    color: var(--color-brand-500);
-    cursor: pointer;
-    padding: 0;
-    display: grid;
-    place-items: center;
-}
-
-.landmarks-era__arrow:hover {
-    background: var(--color-brand-500);
-    color: var(--color-era-cream);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .landmarks-era__slide.is-active {
-        animation: none;
     }
 }

@@ -121,6 +121,20 @@
         visitors without JS never see hidden content. Must run before paint. --}}
     <script>document.documentElement.classList.add('js');</script>
 
+    {{-- Bundle-failure backstop: if app.js never runs (failed build, blocked
+        script), un-hide [data-reveal] content and the hero photo after 3s
+        (see the .reveal-fallback rules in motion.css). app.js cancels this
+        timer on start by adding .js-ready, so a healthy load never
+        triggers it. A <noscript> block is unnecessary: without JS the
+        html.js gate above never applies, so nothing is hidden at all. --}}
+    <script>
+        window.__revealFallbackTimer = window.setTimeout(function () {
+            if (!document.documentElement.classList.contains('js-ready')) {
+                document.documentElement.classList.add('reveal-fallback');
+            }
+        }, 3000);
+    </script>
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen flex-col bg-surface font-sans text-ink antialiased">

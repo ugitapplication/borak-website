@@ -13,16 +13,17 @@
 
     $footerNav = app(NavigationMenu::class)->forLocation(NavigationItem::LOCATION_FOOTER);
 
-    // The footer renders five visual groups: Company, Projects, Investors,
-    // Legal and Contact. The first four are managed through the footer
-    // navigation location. Root items labelled Company/Projects/Investors/Legal
-    // provide those groups. Any unmatched root items are kept in Legal so a
+    // The footer renders six visual groups: Company, Projects, Investors,
+    // Governance, Legal and Contact. The first five are managed through the footer
+    // navigation location. Root items labelled Company/Projects/Investors/
+    // Governance/Legal provide those groups. Any unmatched root items are kept in Legal so a
     // CMS-managed link is never silently hidden. Contact comes only from
     // verified settings — never from invented defaults.
     $groups = [
         'Company' => collect(),
         'Projects' => collect(),
         'Investors' => collect(),
+        'Governance' => collect(),
         'Legal' => collect(),
     ];
 
