@@ -43,6 +43,11 @@
                 </button>
             </div>
 
+            <div class="menu-overlay__title" style="--menu-delay: 110ms" aria-hidden="true">
+                <span class="menu-overlay__title-script">The</span>
+                <span class="menu-overlay__title-main">Menu</span>
+            </div>
+
             <div class="flex flex-1 flex-col justify-center gap-10 py-8 lg:flex-row lg:items-center lg:justify-between lg:gap-20 lg:py-10">
                 <nav aria-label="Menu" class="lg:max-w-2xl lg:flex-1">
                     <ul>
@@ -98,7 +103,7 @@
                                 @if ($hasChildren)
                                     <div class="menu-overlay__children">
                                         <div class="menu-overlay__children-inner">
-                                            <div class="mb-5 ml-9 mt-1 border-l border-white/15 pl-5 sm:ml-11">
+                                            <div class="mb-5 ml-9 mt-1 sm:ml-11">
                                                 <a href="{{ $item->resolvedUrl() }}" class="menu-overlay__sublink" data-menu-close-link>Overview</a>
 
                                                 <x-site.navigation-tree :items="$item->children" variant="overlay" />

@@ -216,11 +216,11 @@ html[data-header-hidden='true'] .sticky-under-header {
 }
 
 /* --------------------------------------------------------------------------
-   Menu overlay — full-screen Borak-blue menu, wiped in with a clip-path.
-   The background is the brand blue; every accent inside stays light
-   (on-dark) so it reads on blue. The expanded expand button and the
+   Menu overlay — full-screen dark-navy menu, wiped in with a clip-path.
+   The background is the ERA navy; every accent inside stays light
+   (on-dark) so it reads on navy. The expanded expand button and the
    close hover state flip to a light circle with ink icon, which reads
-   on blue the same way it did on the old dark background.
+   on navy the same way it did on the old dark background.
    -------------------------------------------------------------------------- */
 
 .menu-overlay {
@@ -228,6 +228,14 @@ html[data-header-hidden='true'] .sticky-under-header {
     inset: 0;
     z-index: 50;
     overflow-y: auto;
+    /* Reserve the scrollbar gutter up front: the overlay is its own
+       scroll container, and without this the gutter appears only once
+       a submenu grows past the viewport height, shifting the whole
+       menu left by the scrollbar width. Both edges stay reserved so
+       the content stays centred in the overlay; the plain stable line
+       is the fallback for browsers without both-edges support. */
+    scrollbar-gutter: stable;
+    scrollbar-gutter: stable both-edges;
     /* A too-wide child (e.g. the social links row) must never make the
        full-screen menu horizontally scrollable: the overlay is exactly
        one viewport wide, and any horizontal scroll shifts the whole
@@ -235,7 +243,7 @@ html[data-header-hidden='true'] .sticky-under-header {
        guard so a future wide child can only clip, never scroll. */
     overflow-x: hidden;
     overscroll-behavior: contain;
-    background-color: var(--color-brand-500);
+    background-color: var(--color-era-navy);
     color: var(--color-on-dark);
     clip-path: inset(0 0 100% 0);
     visibility: hidden;
@@ -250,6 +258,47 @@ html[data-header-hidden='true'] .sticky-under-header {
     transition:
         clip-path 700ms var(--ease-in-out-quart),
         visibility 0s 0s;
+}
+
+/* Centred title above the nav list, following the ERA template
+ * (.menu-modal__title): a script "The" in light blue overlapping the
+ * huge Gloock "MENU" below it. The title enters with the same stagger
+ * as the nav items, just before the first one. The nav itself stays
+ * left-aligned; only the title is centred. */
+.menu-overlay__title {
+    margin-top: 0.5rem;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(2rem);
+    transition:
+        opacity 700ms var(--ease-emphasized),
+        transform 700ms var(--ease-emphasized);
+}
+
+.menu-overlay[data-open='true'] .menu-overlay__title {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: var(--menu-delay, 0ms);
+}
+
+.menu-overlay__title-script {
+    display: block;
+    margin-bottom: -0.2em;
+    color: var(--color-brand-300);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(2rem, 4.5vw, 3.5rem);
+    line-height: 1;
+}
+
+.menu-overlay__title-main {
+    display: block;
+    color: var(--color-on-dark);
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 9vw, 7rem);
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
 }
 
 .menu-overlay__close {
@@ -405,6 +454,12 @@ a:hover .roll__t--2,
     padding: 0;
 }
 
+/* Groups in the top-level list get breathing room between rows; the
+   nested link lists keep their own tighter spacing. */
+.menu-overlay__sublist:not(.menu-overlay__sublist--nested) {
+    row-gap: 1.25rem;
+}
+
 @media (min-width: 40rem) {
     .menu-overlay__sublist {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -414,16 +469,28 @@ a:hover .roll__t--2,
 
 .menu-overlay__sublist--nested {
     grid-template-columns: minmax(0, 1fr);
-    margin-left: 1rem;
-    padding-left: 1rem;
-    border-left: 1px solid color-mix(in oklab, var(--color-on-dark) 15%, transparent);
+    /* No file-tree border or indent: the group children sit cleanly
+       under their label, grouped by spacing alone. */
+    margin-top: 0.5rem;
+}
+
+/* Group titles are small-caps labels, not links: same language as the
+ * aside labels, so a group reads as a heading for the links below it
+ * instead of one more link in a nested list. */
+.menu-overlay__subgroup-label {
+    display: block;
+    color: color-mix(in oklab, var(--color-on-dark) 50%, transparent);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
 }
 
 .menu-overlay__sublink {
     display: block;
-    padding-block: 0.375rem;
+    padding-block: 0.5rem;
     color: color-mix(in oklab, var(--color-on-dark) 80%, transparent);
-    font-size: 14.5px;
+    font-size: 16px;
     line-height: 1.4;
     text-decoration: none;
     transition: color 300ms var(--ease-standard);
@@ -472,10 +539,10 @@ a:hover .roll__t--2,
 
 .menu-overlay__aside-label {
     margin: 0 0 0.5rem;
-    /* 50% on-dark: the same contrast the 40% treatment had on the old
-       dark background — blue is lighter than the old navy, so the
-       label needs more white to stay as readable. */
-    color: color-mix(in oklab, var(--color-on-dark) 50%, transparent);
+    /* 40% on-dark: the original treatment on the dark navy — the
+       lighter blue build needed 50% to keep the same contrast, navy
+       does not. */
+    color: color-mix(in oklab, var(--color-on-dark) 40%, transparent);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.26em;
@@ -489,10 +556,9 @@ a:hover .roll__t--2,
     flex-shrink: 0;
     border-top: 1px solid color-mix(in oklab, var(--color-on-dark) 10%, transparent);
     padding-block: 1.5rem;
-    /* 50% on-dark: same reason as the aside label — blue is lighter
-       than the old dark background, so the footer line needs more
-       white to stay as readable. */
-    color: color-mix(in oklab, var(--color-on-dark) 50%, transparent);
+    /* 40% on-dark: same reason as the aside label — the lighter blue
+       build needed 50%, navy does not. */
+    color: color-mix(in oklab, var(--color-on-dark) 40%, transparent);
     font-size: 10.5px;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -742,6 +808,7 @@ body[data-menu-open='true'] {
 @media (prefers-reduced-motion: reduce) {
     .menu-overlay,
     .menu-overlay__item,
+    .menu-overlay__title,
     .menu-overlay__aside,
     .site-header__menu-icon > span::before,
     .site-header__menu-icon > span::after,

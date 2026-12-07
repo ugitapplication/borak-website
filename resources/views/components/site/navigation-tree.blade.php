@@ -19,25 +19,31 @@
 @if ($items->isNotEmpty())
     <ul class="menu-overlay__sublist {{ $depth > 0 ? 'menu-overlay__sublist--nested' : '' }}">
         @foreach ($items as $item)
+            @php
+                $hasChildren = $item->children->isNotEmpty();
+            @endphp
+
             <li>
-                <a
-                    href="{{ $item->resolvedUrl() }}"
-                    @if ($item->isCurrent()) aria-current="page" @endif
-                    @if ($item->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
-                    class="menu-overlay__sublink"
-                >
-                    {{ $item->label }}
+                @if ($hasChildren)
+                    <span class="menu-overlay__subgroup-label">{{ $item->label }}</span>
 
-                    @if ($item->opensInNewTab())
-                        <span class="sr-only"> (opens in a new tab)</span>
-                    @endif
-                </a>
-
-                @if ($item->children->isNotEmpty())
                     <x-site.navigation-tree
                         :items="$item->children"
                         :depth="$depth + 1"
                     />
+                @else
+                    <a
+                        href="{{ $item->resolvedUrl() }}"
+                        @if ($item->isCurrent()) aria-current="page" @endif
+                        @if ($item->opensInNewTab()) target="_blank" rel="noopener noreferrer" @endif
+                        class="menu-overlay__sublink"
+                    >
+                        {{ $item->label }}
+
+                        @if ($item->opensInNewTab())
+                            <span class="sr-only"> (opens in a new tab)</span>
+                        @endif
+                    </a>
                 @endif
             </li>
         @endforeach
