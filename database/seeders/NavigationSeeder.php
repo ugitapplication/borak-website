@@ -76,6 +76,8 @@ class NavigationSeeder extends Seeder
         $this->item('Board of Directors', '/company/leadership#board-of-directors', NavigationItem::LOCATION_HEADER, 10, $leadership);
         $this->item('Management Team', '/company/leadership#executive-leadership', NavigationItem::LOCATION_HEADER, 20, $leadership);
         $this->item('Projects', '/projects', NavigationItem::LOCATION_HEADER, 20);
+        $this->item('Buyers', '/buyers', NavigationItem::LOCATION_HEADER, 21);
+        $this->item('Landowners', '/landowners', NavigationItem::LOCATION_HEADER, 22);
         // Investors and Governance group their children the same way About
         // does: a child with children becomes a titled column in the mega
         // menu. The groups only regroup the existing routes — no new pages
@@ -101,14 +103,17 @@ class NavigationSeeder extends Seeder
         $boardCommittees = $this->item('Board Committees', '/governance', NavigationItem::LOCATION_HEADER, 10, $governance);
         $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_HEADER, 10, $boardCommittees);
         $codeOfConduct = $this->item('Code of Conduct', '/governance', NavigationItem::LOCATION_HEADER, 20, $governance);
+        $this->item('Code of Conduct', '/governance/code-of-conduct', NavigationItem::LOCATION_HEADER, 5, $codeOfConduct);
         $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_HEADER, 10, $codeOfConduct);
         $corporateGovernance = $this->item('Corporate Governance', '/governance', NavigationItem::LOCATION_HEADER, 30, $governance);
         $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_HEADER, 10, $corporateGovernance);
+        $this->item('Careers', '/careers', NavigationItem::LOCATION_HEADER, 27);
         $this->item('Contact', '/contact', NavigationItem::LOCATION_HEADER, 30);
 
         $footerCompany = $this->item('Company', '/about-us', NavigationItem::LOCATION_FOOTER, 10);
         $this->item('Company profile', '/about-us', NavigationItem::LOCATION_FOOTER, 10, $footerCompany);
         $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_FOOTER, 20, $footerCompany);
+        $this->item('Careers', '/careers', NavigationItem::LOCATION_FOOTER, 30, $footerCompany);
         $this->item('Projects', '/projects', NavigationItem::LOCATION_FOOTER, 20);
         $footerInvestors = $this->item('Investors', '/investors', NavigationItem::LOCATION_FOOTER, 30);
         $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_FOOTER, 10, $footerInvestors);
@@ -121,6 +126,7 @@ class NavigationSeeder extends Seeder
         $this->item('Contact', '/investors/contact', NavigationItem::LOCATION_FOOTER, 80, $footerInvestors);
         $footerGovernance = $this->item('Governance', '/governance', NavigationItem::LOCATION_FOOTER, 40);
         $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_FOOTER, 10, $footerGovernance);
+        $this->item('Code of Conduct', '/governance/code-of-conduct', NavigationItem::LOCATION_FOOTER, 15, $footerGovernance);
         $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_FOOTER, 20, $footerGovernance);
         $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_FOOTER, 30, $footerGovernance);
 
