@@ -216,7 +216,11 @@ html[data-header-hidden='true'] .sticky-under-header {
 }
 
 /* --------------------------------------------------------------------------
-   Menu overlay — full-screen dark menu, wiped in with a clip-path.
+   Menu overlay — full-screen Borak-blue menu, wiped in with a clip-path.
+   The background is the brand blue; every accent inside stays light
+   (on-dark) so it reads on blue. The expanded expand button and the
+   close hover state flip to a light circle with ink icon, which reads
+   on blue the same way it did on the old dark background.
    -------------------------------------------------------------------------- */
 
 .menu-overlay {
@@ -231,7 +235,7 @@ html[data-header-hidden='true'] .sticky-under-header {
        guard so a future wide child can only clip, never scroll. */
     overflow-x: hidden;
     overscroll-behavior: contain;
-    background-color: var(--color-surface-dark);
+    background-color: var(--color-brand-500);
     color: var(--color-on-dark);
     clip-path: inset(0 0 100% 0);
     visibility: hidden;
@@ -306,6 +310,47 @@ html[data-header-hidden='true'] .sticky-under-header {
     opacity: 1;
     transform: translateY(0);
     transition-delay: var(--menu-delay, 0ms);
+}
+
+/* Text roll — the ERA signature hover for the big menu labels. The
+ * label is written twice: the second copy is aria-hidden and starts
+ * below the wrapper. On hover both copies translate up 110% over
+ * 0.75s, so the first rolls out the top and the second rolls in from
+ * below. The rolled-in copy is brand-300, so the hover also shifts
+ * colour. Ported from the ERA template (ui.tsx Roll + index.css
+ * .roll); the curve is the sites --ease-emphasized, which equals the
+ * templates --ease. The bottom padding gives descenders (Governance,
+ * Projects) room inside the overflow clip; the negative margin keeps
+ * the item spacing unchanged. */
+.roll {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+}
+
+.roll__t {
+    display: block;
+    transition: transform 0.75s var(--ease-emphasized);
+}
+
+.roll__t--2 {
+    position: absolute;
+    inset: 0;
+    color: var(--color-brand-300);
+    transform: translate3d(0, 110%, 0);
+}
+
+a:hover .roll__t,
+.roll:hover .roll__t {
+    transform: translate3d(0, -110%, 0);
+}
+
+a:hover .roll__t--2,
+.roll:hover .roll__t--2 {
+    transform: translate3d(0, 0, 0);
 }
 
 .menu-overlay__expand {
@@ -427,7 +472,10 @@ html[data-header-hidden='true'] .sticky-under-header {
 
 .menu-overlay__aside-label {
     margin: 0 0 0.5rem;
-    color: color-mix(in oklab, var(--color-on-dark) 40%, transparent);
+    /* 50% on-dark: the same contrast the 40% treatment had on the old
+       dark background — blue is lighter than the old navy, so the
+       label needs more white to stay as readable. */
+    color: color-mix(in oklab, var(--color-on-dark) 50%, transparent);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.26em;
@@ -441,7 +489,10 @@ html[data-header-hidden='true'] .sticky-under-header {
     flex-shrink: 0;
     border-top: 1px solid color-mix(in oklab, var(--color-on-dark) 10%, transparent);
     padding-block: 1.5rem;
-    color: color-mix(in oklab, var(--color-on-dark) 40%, transparent);
+    /* 50% on-dark: same reason as the aside label — blue is lighter
+       than the old dark background, so the footer line needs more
+       white to stay as readable. */
+    color: color-mix(in oklab, var(--color-on-dark) 50%, transparent);
     font-size: 10.5px;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -694,8 +745,21 @@ body[data-menu-open='true'] {
     .menu-overlay__aside,
     .site-header__menu-icon > span::before,
     .site-header__menu-icon > span::after,
-    .site-footer__link {
+    .site-footer__link,
+    .roll__t,
+    .roll__t--2 {
         transition: none;
+    }
+
+    /* No roll under reduced motion: the label stays put on hover. */
+    a:hover .roll__t,
+    .roll:hover .roll__t {
+        transform: none;
+    }
+
+    a:hover .roll__t--2,
+    .roll:hover .roll__t--2 {
+        transform: translate3d(0, 110%, 0);
     }
 }
 
