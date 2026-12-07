@@ -104,9 +104,7 @@
                                     <div class="menu-overlay__children">
                                         <div class="menu-overlay__children-inner">
                                             <div class="mb-5 ml-9 mt-1 sm:ml-11">
-                                                <a href="{{ $item->resolvedUrl() }}" class="menu-overlay__sublink" data-menu-close-link>Overview</a>
-
-                                                <x-site.navigation-tree :items="$item->children" variant="overlay" />
+                                                <x-site.navigation-tree :items="$item->children" />
                                             </div>
                                         </div>
                                     </div>

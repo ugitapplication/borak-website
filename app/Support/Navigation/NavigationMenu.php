@@ -71,7 +71,9 @@ final class NavigationMenu
      * "Type" filter shows, so the menu and the filter always agree — no
      * category name or slug is hard-coded anywhere, and an admin rename
      * of the Projects item cannot break the match because it is made on
-     * the resolved URL path, never the label.
+     * the item system key first, never the label. A root without a key
+     * falls back to its resolved URL path, so an admin-added link to
+     * /projects keeps working exactly as it did before keys existed.
      *
      * When no category has a published project the Projects item keeps
      * exactly the children it already had (usually none), so it renders
@@ -80,6 +82,8 @@ final class NavigationMenu
     private function attachProjectCategories(Collection $roots): void
     {
         $projects = $roots->first(
+            static fn (NavigationItem $item): bool => $item->key === 'projects',
+        ) ?? $roots->first(
             static fn (NavigationItem $item): bool => trim(
                 (string) parse_url($item->resolvedUrl(), PHP_URL_PATH),
                 '/',

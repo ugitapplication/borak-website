@@ -482,9 +482,9 @@ a:hover .roll__t--2,
     margin-top: 0.5rem;
 }
 
-/* Group titles are small-caps labels, not links: same language as the
+/* Group titles are links styled as small-caps labels: same language as the
  * aside labels, so a group reads as a heading for the links below it
- * instead of one more link in a nested list. */
+ * while still opening its own page. */
 .menu-overlay__subgroup-label {
     display: block;
     color: color-mix(in oklab, var(--color-on-dark) 50%, transparent);
