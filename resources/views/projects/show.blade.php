@@ -752,7 +752,7 @@
         :whatsapp-url="$settings->whatsappUrl('Hello BORAK, I am interested in '.$project->name.'.')"
     />
 
-    <dialog id="project-lightbox" class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface-dark p-0 text-on-dark backdrop:bg-black/85" aria-label="Image viewer">
+    <dialog id="project-lightbox" data-lenis-prevent class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface-dark p-0 text-on-dark backdrop:bg-black/85" aria-label="Image viewer">
         <div class="flex h-full flex-col">
             <div class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
                 <p class="flex min-w-0 items-baseline gap-3">
@@ -846,7 +846,26 @@
                 function open(index) {
                     show(index);
                     dialog.showModal();
+                    // Lenis smooth-scrolls the page by hijacking wheel
+                    // events: stop it while the lightbox is open, or a
+                    // wheel over the viewer scrolls the page underneath
+                    // instead of the image. window.__lenis is null
+                    // under reduced motion, where there is no Lenis.
+                    // data-lenis-prevent (on the dialog) lets the thumb
+                    // rail scroll natively, so the body lock below keeps
+                    // the page behind it frozen.
+                    window.__lenis?.stop();
+                    document.body.setAttribute('data-lightbox-open', 'true');
                 }
+
+                // The close event fires on every close path (Close
+                // button, backdrop click, Escape), so Lenis restarts
+                // exactly when the viewer closes — a stuck-stopped
+                // Lenis would freeze the whole page's scrolling.
+                dialog.addEventListener('close', function () {
+                    document.body.removeAttribute('data-lightbox-open');
+                    window.__lenis?.start();
+                });
 
                 links.forEach(function (link, index) {
                     link.addEventListener('click', function (event) {

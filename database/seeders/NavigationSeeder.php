@@ -12,9 +12,12 @@ use Illuminate\Database\Seeder;
  * Menus are database-backed: this seeder is the initial deployment state, not
  * a second source of truth. It replaces the legacy page links that pointed at
  * `/company-profile` and `/land-owners`, and the retired `/company` address,
- * with the About page at `/about-us`. Sustainability, company sub-pages and legal pages are
+ * with the About page at `/about-us`. Sustainability and company sub-pages are
  * intentionally absent until their pages are published: a URL menu item
  * would render even while its page is a draft, which would be a dead link.
+ * Legal pages are seeded, but linked to their CMS pages rather than by URL:
+ * a page-linked item only renders once its page is published, so the
+ * footer never shows a dead link while the pages are still drafts.
  * Investors and Governance are seeded because their routes render honest
  * empty states even before any document or committee is published.
  */
@@ -71,7 +74,7 @@ class NavigationSeeder extends Seeder
         $this->item('Message from the Managing Director', '/about-us#message-md', NavigationItem::LOCATION_HEADER, 60, $whoWeAre);
         $leadership = $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_HEADER, 20, $company);
         $this->item('Board of Directors', '/company/leadership#board-of-directors', NavigationItem::LOCATION_HEADER, 10, $leadership);
-        $this->item('Management Team', '/company/leadership#management-team', NavigationItem::LOCATION_HEADER, 20, $leadership);
+        $this->item('Management Team', '/company/leadership#executive-leadership', NavigationItem::LOCATION_HEADER, 20, $leadership);
         $this->item('Projects', '/projects', NavigationItem::LOCATION_HEADER, 20);
         // Investors and Governance group their children the same way About
         // does: a child with children becomes a titled column in the mega
@@ -120,6 +123,31 @@ class NavigationSeeder extends Seeder
         $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_FOOTER, 10, $footerGovernance);
         $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_FOOTER, 20, $footerGovernance);
         $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_FOOTER, 30, $footerGovernance);
+
+        // Legal pages are linked to their CMS pages, not custom URLs: a
+        // page-linked item only renders once its page is published, so
+        // the footer never shows a dead link while the pages are still
+        // drafts. The Legal root links to the Privacy page — it only
+        // ever renders as a group heading, never as a link, because it
+        // always has a published child whenever it renders.
+        $legalPages = Page::query()
+            ->whereIn('slug', ['privacy', 'terms', 'cookies', 'accessibility'])
+            ->pluck('id', 'slug');
+
+        if ($legalPages->has('privacy')) {
+            $footerLegal = $this->item('Legal', '/privacy', NavigationItem::LOCATION_FOOTER, 50, null, $legalPages['privacy']);
+
+            foreach ([
+                'Privacy' => ['privacy', 10],
+                'Terms' => ['terms', 20],
+                'Cookies' => ['cookies', 30],
+                'Accessibility' => ['accessibility', 40],
+            ] as $label => [$slug, $sortOrder]) {
+                if ($legalPages->has($slug)) {
+                    $this->item($label, '/'.$slug, NavigationItem::LOCATION_FOOTER, $sortOrder, $footerLegal, $legalPages[$slug]);
+                }
+            }
+        }
     }
 
     /**

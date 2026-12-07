@@ -7,6 +7,13 @@
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
+// The bundle is running: mark the document so the <head>
+// reveal-fallback timer (layouts/site.blade.php) never fires on a
+// healthy load. If this line never executes, the timer un-hides
+// [data-reveal] content and the hero photo after 3s instead.
+document.documentElement.classList.add('js-ready');
+window.clearTimeout(window.__revealFallbackTimer);
+
 const header = document.querySelector('[data-site-header]');
 const isOverlayHeader = header?.classList.contains('site-header--overlay') ?? false;
 

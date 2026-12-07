@@ -14,6 +14,7 @@
     </p>
 
     <div class="cookie-banner__actions">
+        <a href="{{ route('legal.cookies') }}" class="cookie-banner__link">Cookie policy</a>
         <button type="button" class="btn btn--primary btn--sm" data-cookie-accept>Accept</button>
         <button type="button" class="btn btn--outline btn--sm" data-cookie-decline>Decline</button>
     </div>

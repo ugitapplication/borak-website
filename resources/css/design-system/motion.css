@@ -123,6 +123,28 @@ html.js [data-reveal].is-visible {
 }
 
 /*
+ * Bundle-failure backstop: if app.js never runs (failed build, blocked
+ * script), the inline <head> timer (layouts/site.blade.php) adds
+ * .reveal-fallback after 3s and this rule un-hides every [data-reveal]
+ * element plus the hero day photo. app.js adds .js-ready on start,
+ * which cancels the timer, so a healthy load never triggers this.
+ * The hero photo is scoped to --day on purpose: the night image stacks
+ * above the day image and must stay hidden until JS turns night on.
+ */
+html.js.reveal-fallback [data-reveal] {
+    opacity: 1;
+    transform: none;
+}
+
+html.js.reveal-fallback [data-reveal='blur'] {
+    filter: none;
+}
+
+html.js.reveal-fallback .hero-era__img--day {
+    opacity: 1;
+}
+
+/*
  * Directional reveals: the element glides in from its own side, so two
  * columns enter from opposite edges and settle in the middle (editorial
  * sections: image from its side, copy from the other). The longer
@@ -1345,13 +1367,22 @@ html.js [data-reveal].is-visible .timeline-dot {
     height: 100%;
     object-fit: cover;
     object-position: center 42%;
-    opacity: 0;
     transform: scale(calc(1.04 + var(--p, 0) * 0.1));
     transition:
         opacity 0.8s var(--ease-era),
         filter 1.4s var(--ease-era),
         transform 0.2s linear;
     will-change: transform, filter, opacity;
+}
+
+/*
+ * The hidden-until-decoded state is gated under html.js like every
+ * other hidden state: without JS the photo is simply visible. The
+ * night image keeps its own unconditional opacity: 0 below — it stacks
+ * above the day image and must stay hidden until JS turns night on.
+ */
+html.js .hero-era__img {
+    opacity: 0;
 }
 
 .hero-era__bg.is-decoded .hero-era__img--day {
@@ -2893,6 +2924,18 @@ html.js [data-reveal].is-visible .timeline-dot {
     padding: 1rem;
 }
 
+/*
+ * The project lightbox stops Lenis while open (see its inline script),
+ * but stopping Lenis also swallows wheel events — so the dialog carries
+ * data-lenis-prevent to let its own thumb rail scroll through. That
+ * removes Lenis's preventDefault for wheels over the viewer, so the page
+ * needs this body lock: without it a wheel over a viewer that cannot
+ * scroll further would natively scroll the page behind it.
+ */
+body[data-lightbox-open='true'] {
+    overflow: hidden;
+}
+
 .book-call__backdrop {
     position: absolute;
     inset: 0;
@@ -3024,6 +3067,15 @@ html.js [data-reveal].is-visible .timeline-dot {
     display: flex;
     flex-shrink: 0;
     gap: 0.5rem;
+}
+
+.cookie-banner__link {
+    align-self: center;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 /* ---------- About — ERA: Journey scroll-linked progress line ---------- */
