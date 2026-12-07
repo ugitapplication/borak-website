@@ -15,13 +15,14 @@ enum PublicationStatus: string
             self::Draft => 'Draft',
             self::Scheduled => 'Scheduled',
             self::Published => 'Published',
-            self::Changed => 'Changed',
+            self::Changed => 'Edits pending',
         };
     }
 
     /**
-     * Plain-language explanation shown in the publication panel. A Changed
-     * record is still live — only its latest edits are waiting.
+     * Plain-language explanation shown in the publication panel. An
+     * "Edits pending" record is still live — only its latest edits are
+     * waiting.
      */
     public function description(): string
     {

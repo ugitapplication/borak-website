@@ -34,6 +34,9 @@ use Illuminate\Support\Str;
     'settings',
     'og_image_id',
     'published_at',
+    'requires_review',
+    'approved_by',
+    'approved_at',
     'created_by',
     'updated_by',
 ])]
@@ -71,7 +74,26 @@ class Page extends Model
             'published_at' => 'datetime',
             'content_version' => 'integer',
             'settings' => 'array',
+            'requires_review' => 'boolean',
+            'approved_at' => 'datetime',
         ];
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /**
+     * Whether an approver has stamped this record — either by
+     * approving a flagged submission, or by publishing it directly
+     * (approver-publish). The stamp is voided whenever new edits are
+     * saved on a live record.
+     */
+    public function isApproved(): bool
+    {
+        return $this->approved_by !== null
+            && $this->approved_at !== null;
     }
 
     protected static function booted(): void

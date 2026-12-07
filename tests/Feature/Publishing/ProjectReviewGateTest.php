@@ -30,11 +30,13 @@ class ProjectReviewGateTest extends TestCase
         $this->seedAccessControl();
     }
 
-    public function test_reviewed_project_without_matching_approval_is_blocked_from_publishing(): void
+    public function test_flagged_project_without_matching_approval_is_blocked_from_publishing(): void
     {
         $author = $this->userWithRole(Roles::CONTENT_MANAGER);
         $approver = $this->userWithRole(Roles::SUPER_ADMIN);
-        $project = Project::factory()->create();
+        // Only a record with "requires review" switched on is gated into
+        // the review workflow — review history alone never blocks.
+        $project = Project::factory()->create(['requires_review' => true]);
 
         app(ContentRevisionRecorder::class)->record($project, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($project, $author);
@@ -52,11 +54,11 @@ class ProjectReviewGateTest extends TestCase
         }
     }
 
-    public function test_approved_project_publishes(): void
+    public function test_flagged_approved_project_publishes(): void
     {
         $author = $this->userWithRole(Roles::CONTENT_MANAGER);
         $approver = $this->userWithRole(Roles::SUPER_ADMIN);
-        $project = Project::factory()->create();
+        $project = Project::factory()->create(['requires_review' => true]);
 
         app(ContentRevisionRecorder::class)->record($project, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($project, $author);
@@ -71,7 +73,7 @@ class ProjectReviewGateTest extends TestCase
         $this->assertTrue($project->fresh()->isPublished());
     }
 
-    public function test_project_without_review_history_publishes_as_before(): void
+    public function test_project_without_review_flag_publishes_by_permission(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
         $project = Project::factory()->create();

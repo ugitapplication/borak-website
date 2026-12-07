@@ -25,12 +25,11 @@ class CommitteePolicy
 
     public function update(User $actor, Committee $committee): bool
     {
-        if (! $actor->can(Permissions::COMMITTEES_UPDATE)) {
-            return false;
-        }
-
-        // Without the publish capability, an editor may only change drafts.
-        return $actor->can(Permissions::COMMITTEES_PUBLISH) || $committee->isDraft();
+        // Anyone holding the update permission may edit a live committee:
+        // saving never publishes — edits on a live record are held as
+        // pending (Changed) until someone with the publish permission
+        // publishes them. The publish gate lives at publish time only.
+        return $actor->can(Permissions::COMMITTEES_UPDATE);
     }
 
     public function delete(User $actor, Committee $committee): bool

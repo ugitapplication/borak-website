@@ -5,6 +5,7 @@ namespace Tests\Feature\Dashboard;
 use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
 use App\Filament\Widgets\DraftsAwaitingApprovalWidget;
+use App\Filament\Widgets\LiveEditsAwaitingPublicationWidget;
 use App\Filament\Widgets\NewEnquiriesWidget;
 use App\Filament\Widgets\PublishingHealthWidget;
 use App\Filament\Widgets\ScheduledItemsWidget;
@@ -64,6 +65,9 @@ class WorkFirstDashboardTest extends TestCase
         $scheduledPage = Page::factory()->create([
             'status' => PageStatus::Scheduled,
             'published_at' => now()->addDay(),
+            // Only a flagged record needs approval: an unflagged
+            // scheduled page publishes by permission.
+            'requires_review' => true,
         ]);
         app(ReviewService::class)->submit($scheduledPage, $admin);
 
@@ -115,6 +119,37 @@ class WorkFirstDashboardTest extends TestCase
             ->assertSee('Pages published')
             ->assertSee('Draft 0 · Scheduled 2')
             ->assertSee('Draft 1 · Scheduled 1');
+    }
+
+    public function test_live_edits_widget_counts_changed_records_and_drafts_widget_does_not(): void
+    {
+        $admin = $this->userWithRole(Roles::SUPER_ADMIN);
+
+        // A Changed page with a pending review submission.
+        $page = Page::factory()->create();
+        app(ReviewService::class)->submit($page, $admin);
+        $page->forceFill(['status' => PageStatus::Changed, 'published_at' => now()->subDay()])->save();
+
+        // A Changed investor document with no approval stamped.
+        InvestorDocument::factory()->create([
+            'publication_status' => PublicationStatus::Changed,
+            'published_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($admin);
+
+        // The drafts widget must not count live records with pending edits.
+        $this->assertFalse(DraftsAwaitingApprovalWidget::canView());
+
+        // The live-edits widget counts them, linking to the Changed filter.
+        $this->assertTrue(LiveEditsAwaitingPublicationWidget::canView());
+
+        Livewire::test(LiveEditsAwaitingPublicationWidget::class)
+            ->assertSee('Live records with unpublished edits')
+            ->assertSee('Pages')
+            ->assertSee('Investor documents')
+            ->assertSee('/admin/pages?tableFilters%5Bstatus%5D%5Bvalue%5D=changed')
+            ->assertSee('/admin/investor-documents?tableFilters%5Bpublication_status%5D%5Bvalue%5D=changed');
     }
 
     public function test_empty_dashboard_hides_all_queue_widgets(): void

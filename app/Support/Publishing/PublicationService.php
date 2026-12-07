@@ -48,10 +48,9 @@ final class PublicationService
         if ($record instanceof Page) {
             // The review gate used to run on the form save that published
             // a page; saving never publishes any more, so the gate has to
-            // run here, on the publish path itself. A page that entered
-            // review may only go live when the content going live matches
-            // an approval exactly; a page with no review history keeps
-            // the legacy behaviour.
+            // run here, on the publish path itself. Only a page with
+            // "requires review" switched on is gated — and then only when
+            // the content going live matches an approval exactly.
             return array_merge(
                 $this->validatorBlockers(
                     fn () => app(ReviewIntegrity::class)->assertPublishable($record, 'data.content'),
@@ -64,10 +63,9 @@ final class PublicationService
             // The review gate used to run on the form save that published
             // a project; saving never publishes any more, so the gate has
             // to run here, on the publish path itself — exactly as it
-            // does for pages. A project that entered review may only go
-            // live when the content going live matches an approval
-            // exactly; a project with no review history keeps the legacy
-            // behaviour.
+            // does for pages. Only a project with "requires review"
+            // switched on is gated — and then only when the content
+            // going live matches an approval exactly.
             $description = $record->isChanged()
                 ? (PendingChanges::effectiveSnapshot($record)['fields']['short_description'] ?? null)
                 : $record->short_description;
@@ -125,16 +123,8 @@ final class PublicationService
         }
 
         // Publishing by an approver IS the approval: record it, so the
-        // published document, committee or governance page is never left
-        // unapproved.
-        if (($record instanceof InvestorDocument || $record instanceof Committee || $record instanceof GovernanceContent)
-            && ! $record->isApproved()
-            && $actor->can($this->approvePermission($record))) {
-            $record->forceFill([
-                'approved_by' => $actor->getKey(),
-                'approved_at' => now(),
-            ])->save();
-        }
+        // published record is never left unapproved.
+        $this->stampApprovalIfApprover($record, $actor);
 
         $this->transition($record, true, $actor);
     }
@@ -143,9 +133,10 @@ final class PublicationService
      * Publish the pending edits of a Changed record: apply the pending
      * revision to the live row, keep the original publication date, and
      * return the status to Published. Approval is gated on the pending
-     * content (see readiness): an Editor's unapproved edits stay blocked,
-     * and an approver publishing stamps the approval, exactly as a
-     * first-time publish does.
+     * content (see readiness): only a record with "requires review"
+     * switched on stays blocked without an approval, and an approver
+     * publishing stamps the approval, exactly as a first-time publish
+     * does.
      *
      * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
      *
@@ -177,14 +168,7 @@ final class PublicationService
 
         // Publishing by an approver IS the approval: record it, so the
         // published edits are never left unapproved.
-        if (($record instanceof InvestorDocument || $record instanceof Committee || $record instanceof GovernanceContent)
-            && ! $record->isApproved()
-            && $actor->can($this->approvePermission($record))) {
-            $record->forceFill([
-                'approved_by' => $actor->getKey(),
-                'approved_at' => now(),
-            ])->save();
-        }
+        $this->stampApprovalIfApprover($record, $actor);
 
         $beforeStatus = $this->statusValue($record);
         $beforePublishedAt = $record->published_at;
@@ -418,9 +402,37 @@ final class PublicationService
         return null;
     }
 
-    private function approvePermission(InvestorDocument|Committee|GovernanceContent $record): string
+    /**
+     * Publishing by an approver IS the approval: stamp it on the record
+     * so the published content is never left unapproved. The gate is
+     * purely permission-based — any user holding the type's approve
+     * permission stamps the approval, whatever role they hold — and a
+     * record that already carries an approval is left untouched.
+     *
+     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent  $record
+     */
+    private function stampApprovalIfApprover(Model $record, User $actor): void
+    {
+        if (! method_exists($record, 'isApproved') || $record->isApproved()) {
+            return;
+        }
+
+        if (! $actor->can($this->approvePermission($record))) {
+            return;
+        }
+
+        $record->forceFill([
+            'approved_by' => $actor->getKey(),
+            'approved_at' => now(),
+        ])->save();
+    }
+
+    private function approvePermission(Page|Project|Person|InvestorDocument|Committee|GovernanceContent $record): string
     {
         return match (true) {
+            $record instanceof Page => Permissions::PAGES_APPROVE,
+            $record instanceof Project => Permissions::PROJECTS_APPROVE,
+            $record instanceof Person => Permissions::PEOPLE_APPROVE,
             $record instanceof InvestorDocument => Permissions::INVESTOR_DOCUMENTS_APPROVE,
             $record instanceof Committee => Permissions::COMMITTEES_APPROVE,
             $record instanceof GovernanceContent => Permissions::GOVERNANCE_CONTENTS_APPROVE,
