@@ -52,6 +52,26 @@ class InvestorDocumentDownloadTest extends TestCase
         $this->get($document->downloadUrl())->assertNotFound();
     }
 
+    public function test_private_file_on_published_document_is_forbidden_for_guests(): void
+    {
+        Storage::fake('local');
+
+        $document = $this->documentWithFile([], false);
+
+        $this->get($document->downloadUrl())->assertForbidden();
+    }
+
+    public function test_private_file_on_published_document_is_forbidden_for_signed_in_users(): void
+    {
+        Storage::fake('local');
+
+        $document = $this->documentWithFile([], false);
+
+        $this->actingAs(User::factory()->create());
+
+        $this->get($document->downloadUrl())->assertForbidden();
+    }
+
     public function test_published_document_without_a_file_returns_404(): void
     {
         $document = InvestorDocument::factory()->published()->create([
@@ -66,7 +86,7 @@ class InvestorDocumentDownloadTest extends TestCase
     {
         Storage::fake('local');
 
-        $media = Media::factory()->document()->create();
+        $media = Media::factory()->document()->state(['visibility' => Media::VISIBILITY_PUBLIC])->create();
 
         $document = InvestorDocument::factory()->published()->create([
             'category' => InvestorDocumentCategory::Financials,
@@ -80,9 +100,11 @@ class InvestorDocumentDownloadTest extends TestCase
     /**
      * @param  array<string, mixed>  $overrides
      */
-    private function documentWithFile(array $overrides = []): InvestorDocument
+    private function documentWithFile(array $overrides = [], bool $publicFile = true): InvestorDocument
     {
-        $media = Media::factory()->document()->create();
+        $media = Media::factory()->document()->state([
+            'visibility' => $publicFile ? Media::VISIBILITY_PUBLIC : Media::VISIBILITY_PRIVATE,
+        ])->create();
 
         Storage::disk('local')->put($media->path, 'fake pdf content');
 

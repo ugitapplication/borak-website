@@ -76,7 +76,8 @@ class InvestorDocumentForm
                                 name: 'file',
                                 titleAttribute: 'title',
                                 modifyQueryUsing: fn (Builder $query): Builder => $query
-                                    ->where('category', Media::CATEGORY_DOCUMENT),
+                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
                             )
                             ->getOptionLabelFromRecordUsing(fn (Media $record): string => self::fileOptionLabel($record))
                             ->searchable()
@@ -88,9 +89,10 @@ class InvestorDocumentForm
                                 column: 'id',
                                 modifyRuleUsing: fn (Exists $rule): Exists => $rule
                                     ->where('category', Media::CATEGORY_DOCUMENT)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
                                     ->whereNull('deleted_at'),
                             )
-                            ->helperText('Only documents from the Media Library are available. A document without a file still lists on the public page as “to be published”.'),
+                            ->helperText('Only public documents from the Media Library are available. A private document cannot be attached here — mark it public in the Media Library first.'),
                         Placeholder::make('selected_file_details')
                             ->label('Selected file')
                             ->content(function (Get $get): HtmlString|string {
