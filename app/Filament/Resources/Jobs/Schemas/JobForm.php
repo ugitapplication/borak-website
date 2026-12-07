@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Jobs\Schemas;
 
 use App\Enums\JobType;
+use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Support\Permissions;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\RichEditor;
@@ -90,11 +91,7 @@ class JobForm
                         RichEditor::make('summary')
                             ->label('Summary')
                             ->fileAttachments(false)
-                            ->toolbarButtons([
-                                ['bold', 'italic', 'link'],
-                                ['bulletList', 'orderedList'],
-                                ['undo', 'redo'],
-                            ])
+                            ->plugins([MediaImagePlugin::make()])
                             ->maxLength(2000)
                             ->required()
                             ->columnSpanFull()
@@ -102,11 +99,7 @@ class JobForm
                         RichEditor::make('responsibilities')
                             ->label('What you will do')
                             ->fileAttachments(false)
-                            ->toolbarButtons([
-                                ['bold', 'italic', 'link'],
-                                ['bulletList', 'orderedList'],
-                                ['undo', 'redo'],
-                            ])
+                            ->plugins([MediaImagePlugin::make()])
                             ->maxLength(10000)
                             ->required()
                             ->columnSpanFull()
@@ -114,11 +107,7 @@ class JobForm
                         RichEditor::make('requirements')
                             ->label('What you will bring')
                             ->fileAttachments(false)
-                            ->toolbarButtons([
-                                ['bold', 'italic', 'link'],
-                                ['bulletList', 'orderedList'],
-                                ['undo', 'redo'],
-                            ])
+                            ->plugins([MediaImagePlugin::make()])
                             ->maxLength(10000)
                             ->required()
                             ->columnSpanFull()
@@ -126,11 +115,7 @@ class JobForm
                         RichEditor::make('nice_to_have')
                             ->label('Nice to have')
                             ->fileAttachments(false)
-                            ->toolbarButtons([
-                                ['bold', 'italic', 'link'],
-                                ['bulletList', 'orderedList'],
-                                ['undo', 'redo'],
-                            ])
+                            ->plugins([MediaImagePlugin::make()])
                             ->maxLength(10000)
                             ->columnSpanFull()
                             ->helperText('Optional. Use the numbered list button for items. Each list item appears as a numbered point on the public page.'),
