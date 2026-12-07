@@ -156,7 +156,10 @@ class InvestorController extends Controller
     /**
      * Stream a published investor document. Gated documents require a
      * signed-in user; the file itself is streamed from storage and the
-     * underlying path is never revealed.
+     * underlying path is never revealed. A Private file is never
+     * downloadable through this route, even when the document itself is
+     * published — visibility is the only thing standing between a
+     * private upload and the public internet.
      */
     public function download(InvestorDocument $document): StreamedResponse
     {
@@ -166,6 +169,7 @@ class InvestorController extends Controller
         $media = $document->file;
 
         abort_unless($media !== null, 404);
+        abort_unless($media->isPublic(), 403);
 
         $disk = Storage::disk($media->disk);
 

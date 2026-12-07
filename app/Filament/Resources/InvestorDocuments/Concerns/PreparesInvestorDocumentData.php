@@ -230,11 +230,12 @@ trait PreparesInvestorDocumentData
         $exists = Media::query()
             ->whereKey((int) $mediaId)
             ->where('category', Media::CATEGORY_DOCUMENT)
+            ->where('visibility', Media::VISIBILITY_PUBLIC)
             ->exists();
 
         if (! $exists) {
             throw ValidationException::withMessages([
-                'data.media_id' => 'Choose a document from the Media Library.',
+                'data.media_id' => 'Choose a public document from the Media Library. Private documents cannot be attached to an investor document.',
             ]);
         }
     }
