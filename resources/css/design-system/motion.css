@@ -3410,6 +3410,21 @@ body[data-lightbox-open='true'] {
     letter-spacing: -0.01em;
 }
 
+/*
+ * Projects list (ERA rebuild, 2026-12-07): the same Gloock hero
+ * title as the buyers and contact pages, word-masked on entrance
+ * (the buyers word-mask system, same delays). The hero keeps the
+ * dark photographic treatment of the other main pages; only the
+ * type is new.
+ */
+.projects-era__hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    color: var(--color-on-dark);
+}
+
 .buyers-era__section-title {
     font-family: var(--font-display);
     font-size: clamp(2rem, 4.5vw, 3rem);
