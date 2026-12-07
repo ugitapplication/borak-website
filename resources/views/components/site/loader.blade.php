@@ -5,11 +5,12 @@
     The exit is an arch wipe — the stage slides up with an arched bottom
     edge. The entrance is one finite 2.2s run, so the tower, wordmark and
     bar all finish before the lift starts. It shows on every homepage
-    load and on the first load of a tab session elsewhere (sessionStorage
-    gate), never on draft previews. The inline script must stay in this
-    partial: it runs while the page is parsing, before first paint, so a
-    gated visit never flashes the loader and scrolling is locked from
-    the start.
+    entry (refresh, direct visit, external link) and on the first load
+    of a tab session elsewhere (sessionStorage gate); it never replays
+    on in-app navigation to home, and never on draft previews. The
+    inline script must stay in this partial: it runs while the page is
+    parsing, before first paint, so a gated visit never flashes the
+    loader and scrolling is locked from the start.
 --}}
 {{-- Without JS no script ever hides the overlay, so it would trap the
      visitor behind a brand screen on a page whose content is otherwise
@@ -161,12 +162,76 @@ c-27 0 -56 3 -64 6 -10 4 -16 -4 -20 -28z"/>
             return;
         }
 
-        /* Homepage shows the loader on every load; inner pages show it
-           only on the first load of the tab session. The template is an
-           SPA, so its every-refresh preloader never replays on in-app
-           navigation — on this multi-page site the gate is the
-           equivalent for inner pages. */
+        /* Homepage shows the loader on a real entry (refresh, direct
+           visit, external link); inner pages show it only on the first
+           load of the tab session. The template is an SPA, so its
+           every-refresh preloader never replays on in-app navigation —
+           on this multi-page site a Home click is a full load of /,
+           so the script must tell a nav click apart from a refresh. */
         var alwaysShow = loader.dataset.alwaysShow === 'true';
+
+        /* Whether an earlier page of this site already ran in this
+           tab. This site sends Referrer-Policy: no-referrer, so
+           document.referrer is empty on every navigation and cannot
+           tell a Home click apart from a direct visit — this flag,
+           set by this same script on every page load, is the signal
+           that survives. Read before it is written below. */
+        var visitedBefore = false;
+
+        try {
+            visitedBefore = Boolean(window.sessionStorage.getItem('bre-visited'));
+        } catch (error) {
+            /* Storage unavailable (private mode): fall back to showing. */
+        }
+
+        try {
+            window.sessionStorage.setItem('bre-visited', '1');
+        } catch (error) {
+            /* Ignore storage failures; the loader still decides below. */
+        }
+
+        /* In-app navigation to home: Navigation Timing says the load
+           was a navigate/back-forward and either the referrer is
+           same-origin or this tab already visited the site, so the
+           loader is removed before first paint, exactly like the
+           gated path below. A refresh (reload), a direct visit and
+           an external referrer all show it. An unreadable timing
+           entry falls back to showing the loader. */
+        var isInAppNavigation = function () {
+            var navType = '';
+
+            try {
+                var entries = window.performance && window.performance.getEntriesByType
+                    ? window.performance.getEntriesByType('navigation')
+                    : [];
+
+                if (entries.length > 0) {
+                    navType = entries[0].type || '';
+                }
+            } catch (error) {
+                return false;
+            }
+
+            if (navType !== 'navigate' && navType !== 'back_forward') {
+                return false;
+            }
+
+            try {
+                if (document.referrer) {
+                    return new URL(document.referrer).origin === window.location.origin;
+                }
+            } catch (error) {
+                /* Malformed referrer: fall through to the flag. */
+            }
+
+            return visitedBefore;
+        };
+
+        if (alwaysShow && isInAppNavigation()) {
+            loader.remove();
+
+            return;
+        }
 
         try {
             if (! alwaysShow && window.sessionStorage.getItem('bre-loader-shown')) {
