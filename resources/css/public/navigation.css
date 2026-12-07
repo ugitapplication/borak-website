@@ -215,6 +215,13 @@ html[data-header-hidden='true'] .sticky-under-header {
     opacity: 1;
 }
 
+/* The header flips between light text over the hero and ink once
+   solid, so the rolled-in copy inherits the link colour instead of
+   taking the overlay brand-300. */
+.header-nav__link .roll__t--2 {
+    color: inherit;
+}
+
 /* --------------------------------------------------------------------------
    Menu overlay — full-screen dark-navy menu, wiped in with a clip-path.
    The background is the ERA navy; every accent inside stays light
@@ -894,22 +901,99 @@ body[data-menu-open='true'] {
     }
 }
 
-/* Book a call — ERA header text link, same micro-uppercase treatment
-   as the primary links. */
+/* Book a call — the D6 pill: 48px high, 999px radius, brand-blue
+   fill rises from below on hover and the label rolls, flipping to
+   cream. Same pattern as the Doors and Architecture pills. The text
+   and border inherit the header colour, so the pill reads over the
+   hero photo (light) and once solid (ink) alike. Display is owned by
+   the Tailwind hidden sm:inline-flex classes, not set here. */
 .site-header__book {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, currentColor 60%, transparent);
+    overflow: hidden;
     color: inherit;
     font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.22em;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
     text-transform: uppercase;
     text-decoration: none;
-    opacity: 0.85;
-    transition: opacity 300ms var(--ease-standard);
+    white-space: nowrap;
 }
 
-.site-header__book:hover,
-.site-header__book:focus-visible {
-    opacity: 1;
+.site-header__book-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-header__book:hover .site-header__book-fill,
+.site-header__book:focus-visible .site-header__book-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.site-header__book-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-header__book-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-header__book:hover .site-header__book-label,
+.site-header__book:focus-visible .site-header__book-label {
+    color: var(--color-era-cream);
+}
+
+.site-header__book:hover .site-header__book-label > span,
+.site-header__book:focus-visible .site-header__book-label > span {
+    transform: translateY(-100%);
+}
+
+/* Reduced motion for the pill: this block sits after the pill rules
+   above so it wins at equal specificity. No fill rise or label roll:
+   the fill stays down, the label stays put, and the label keeps the
+   inherited header colour (cream on the solid light header would be
+   unreadable). */
+@media (prefers-reduced-motion: reduce) {
+    .site-header__book-fill,
+    .site-header__book-label,
+    .site-header__book-label > span {
+        transition: none;
+    }
+
+    .site-header__book:hover .site-header__book-fill,
+    .site-header__book:focus-visible .site-header__book-fill {
+        transform: translate3d(0, 101%, 0);
+        border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    }
+
+    .site-header__book:hover .site-header__book-label,
+    .site-header__book:focus-visible .site-header__book-label {
+        color: inherit;
+    }
+
+    .site-header__book:hover .site-header__book-label > span,
+    .site-header__book:focus-visible .site-header__book-label > span {
+        transform: none;
+    }
 }
 
 /* --------------------------------------------------------------------------
