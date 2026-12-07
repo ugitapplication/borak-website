@@ -288,7 +288,7 @@ html[data-header-hidden='true'] .sticky-under-header {
     margin-bottom: -0.2em;
     color: var(--color-on-dark);
     font-family: var(--font-script);
-    font-size: clamp(44px, 16vw, 230px);
+    font-size: clamp(32px, 11vw, 41px);
     line-height: 1;
 }
 
@@ -296,7 +296,7 @@ html[data-header-hidden='true'] .sticky-under-header {
     display: block;
     color: var(--color-on-dark);
     font-family: var(--font-display);
-    font-size: clamp(44px, 33.5vw, 482px);
+    font-size: clamp(64px, 22vw, 85px);
     line-height: 0.875;
     letter-spacing: -0.024em;
     text-transform: uppercase;
