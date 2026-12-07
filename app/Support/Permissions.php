@@ -216,6 +216,35 @@ final class Permissions
 
     public const ENQUIRIES_DELETE = 'enquiries.delete';
 
+    public const JOBS_VIEW = 'jobs.view';
+
+    public const JOBS_CREATE = 'jobs.create';
+
+    public const JOBS_UPDATE = 'jobs.update';
+
+    public const JOBS_DELETE = 'jobs.delete';
+
+    /**
+     * Two-tier publish (D1): an actor holding this publishes a job
+     * directly. Without it, HR can create and edit a job but the job
+     * stays unpublished until an approver publishes it.
+     */
+    public const JOBS_PUBLISH = 'jobs.publish';
+
+    public const JOB_APPLICATIONS_VIEW = 'job_applications.view';
+
+    public const JOB_APPLICATIONS_UPDATE = 'job_applications.update';
+
+    public const JOB_APPLICATIONS_DELETE = 'job_applications.delete';
+
+    public const CAREER_CONTENTS_VIEW = 'career_contents.view';
+
+    public const CAREER_CONTENTS_CREATE = 'career_contents.create';
+
+    public const CAREER_CONTENTS_UPDATE = 'career_contents.update';
+
+    public const CAREER_CONTENTS_DELETE = 'career_contents.delete';
+
     /**
      * @return array<string, string>
      */
@@ -323,6 +352,18 @@ final class Permissions
             self::ENQUIRIES_CREATE => 'Create enquiries',
             self::ENQUIRIES_UPDATE => 'Update enquiries and mark them handled',
             self::ENQUIRIES_DELETE => 'Delete enquiries',
+            self::JOBS_VIEW => 'View jobs',
+            self::JOBS_CREATE => 'Create jobs',
+            self::JOBS_UPDATE => 'Update jobs',
+            self::JOBS_DELETE => 'Delete jobs',
+            self::JOBS_PUBLISH => 'Publish and unpublish jobs',
+            self::JOB_APPLICATIONS_VIEW => 'View job applications',
+            self::JOB_APPLICATIONS_UPDATE => 'Update job applications and mark them reviewed',
+            self::JOB_APPLICATIONS_DELETE => 'Delete job applications',
+            self::CAREER_CONTENTS_VIEW => 'View Careers copy',
+            self::CAREER_CONTENTS_CREATE => 'Create Careers copy',
+            self::CAREER_CONTENTS_UPDATE => 'Update Careers copy',
+            self::CAREER_CONTENTS_DELETE => 'Delete Careers copy',
         ];
     }
 
@@ -359,6 +400,9 @@ final class Permissions
             'Committees' => self::committeeOptions(),
             'Committee Types' => self::committeeTypeOptions(),
             'Enquiries' => self::enquiryOptions(),
+            'Jobs' => self::jobOptions(),
+            'Job Applications' => self::jobApplicationOptions(),
+            'Careers Content' => self::careerContentOptions(),
             'Revisions' => self::revisionOptions(),
         ];
     }
@@ -575,6 +619,42 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'enquiries.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function jobOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'jobs.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function jobApplicationOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'job_applications.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function careerContentOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'career_contents.'),
             ARRAY_FILTER_USE_KEY,
         );
     }
