@@ -243,7 +243,7 @@ html[data-header-hidden='true'] .sticky-under-header {
        guard so a future wide child can only clip, never scroll. */
     overflow-x: hidden;
     overscroll-behavior: contain;
-    background-color: var(--color-era-navy);
+    background-color: var(--color-era-navy-deep);
     color: var(--color-on-dark);
     clip-path: inset(0 0 100% 0);
     visibility: hidden;
@@ -261,8 +261,10 @@ html[data-header-hidden='true'] .sticky-under-header {
 }
 
 /* Centred title above the nav list, following the ERA template
- * (.menu-modal__title): a script "The" in light blue overlapping the
- * huge Gloock "MENU" below it. The title enters with the same stagger
+ * (.menu-modal__title): a Great Vibes script "The" in cream overlapping
+ * the huge Gloock "MENU" below it. Sizes follow the live reference
+ * proportion: the script is 0.48 of the MENU size, and MENU spans about
+ * 70 percent of the overlay width on desktop. The title enters with the
  * as the nav items, just before the first one. The nav itself stays
  * left-aligned; only the title is centred. */
 .menu-overlay__title {
@@ -284,10 +286,9 @@ html[data-header-hidden='true'] .sticky-under-header {
 .menu-overlay__title-script {
     display: block;
     margin-bottom: -0.2em;
-    color: var(--color-brand-300);
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-size: clamp(2rem, 4.5vw, 3.5rem);
+    color: var(--color-on-dark);
+    font-family: var(--font-script);
+    font-size: clamp(44px, 16vw, 230px);
     line-height: 1;
 }
 
@@ -295,9 +296,9 @@ html[data-header-hidden='true'] .sticky-under-header {
     display: block;
     color: var(--color-on-dark);
     font-family: var(--font-display);
-    font-size: clamp(3rem, 9vw, 7rem);
-    line-height: 0.9;
-    letter-spacing: -0.02em;
+    font-size: clamp(44px, 33.5vw, 482px);
+    line-height: 0.875;
+    letter-spacing: -0.024em;
     text-transform: uppercase;
 }
 
