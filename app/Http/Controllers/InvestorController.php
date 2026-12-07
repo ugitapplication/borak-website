@@ -50,6 +50,7 @@ class InvestorController extends Controller
             'counts' => $counts,
             'latestFinancials' => $latestFinancials,
             'latestAnnualReport' => $latestAnnualReport,
+            'heroImage' => $this->heroImage(),
             'ipoStatus' => (string) config('site.ipo_status'),
             'seo' => $seo,
         ]);
@@ -149,6 +150,7 @@ class InvestorController extends Controller
         )->toArray();
 
         return view('investors.contact', [
+            'heroImage' => $this->heroImage(),
             'seo' => $seo,
         ]);
     }
@@ -220,7 +222,7 @@ class InvestorController extends Controller
         )->toArray();
 
         $isLibrary = $category->usesDocumentLibrary();
-        $heroImage = $isLibrary ? $this->heroImage() : null;
+        $heroImage = $this->heroImage();
 
         return view('investors.category', [
             'category' => $category,
