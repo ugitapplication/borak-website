@@ -4931,3 +4931,158 @@ body[data-lightbox-open='true'] {
     }
 }
 
+/*
+ * Landowners page — ERA restyle.
+ *
+ * The page is a fixed-code page (LandownerController), so its ERA
+ * treatment lives in one `.landowners-era` scope here instead of a block
+ * type (the Contact pattern). Display headings use the Gloock token, the
+ * same as the homepage hero and the contact page; the form card is cream
+ * like the contact hub and the book-a-call modal. Motion is
+ * transform/opacity only; the hero photo reuses the Direction B
+ * decode-gated kenburns (`.hero-photo--ready`, added by app.js) and the
+ * word-masked headline (`.word-mask__inner`, same system).
+ */
+
+.landowners-era__hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+}
+
+.landowners-era__section-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.08;
+    color: var(--color-ink);
+    margin: 0.75rem 0 0;
+    text-wrap: balance;
+}
+
+.landowners-era__section-title--on-dark {
+    color: var(--color-on-dark);
+}
+
+/* Numbered rows (trust) and steps: Gloock numerals in brand blue. */
+.landowners-era__num {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1;
+}
+
+.landowners-era__step-num {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 5vw, 3.25rem);
+    line-height: 1;
+}
+
+.landowners-era__item-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 400;
+    line-height: 1.25;
+}
+
+.landowners-era__trust-row,
+.landowners-era__step {
+    transition: transform 0.32s var(--ease-out-expo);
+}
+
+.landowners-era__trust-row:hover,
+.landowners-era__step:hover {
+    transform: translateY(-2px);
+}
+
+/* Enquiry channels: Gloock, like the contact hub channels. */
+.landowners-era__channel {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+/* The form card: cream, like the book-a-call modal panel and the
+ * contact hub card. The card sits inside the dark hub section, so the
+ * heading must set its own ink colour — without it the light inherited
+ * on-dark text vanishes against the cream card (the Contact lesson). */
+.landowners-era__form-card {
+    background-color: var(--color-era-cream);
+}
+
+.landowners-era__form-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3vw, 2rem);
+    line-height: 1.15;
+    color: var(--color-ink);
+}
+
+.landowners-era__form-card form input[type='text'],
+.landowners-era__form-card form input[type='tel'],
+.landowners-era__form-card form input[type='email'],
+.landowners-era__form-card form input[type='number'],
+.landowners-era__form-card form textarea {
+    border-color: rgb(35 31 32 / 0.25);
+    background-color: var(--color-surface);
+    border-radius: 2px;
+}
+
+.landowners-era__form-card form input:focus-visible,
+.landowners-era__form-card form textarea:focus-visible {
+    outline-color: var(--color-brand-500);
+}
+
+.landowners-era__form-card form button[type='submit'] {
+    background-color: var(--color-brand-500);
+    border-color: var(--color-brand-500);
+    color: var(--color-surface);
+}
+
+.landowners-era__form-card form button[type='submit']:hover {
+    background-color: var(--color-brand-600);
+    color: var(--color-surface);
+}
+
+/* FAQ: native <details>, ERA-styled. The marker is a CSS plus that
+ * becomes a cross when open — no JavaScript involved. */
+.landowners-era__faq-item summary {
+    list-style: none;
+}
+
+.landowners-era__faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.landowners-era__faq-question {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.landowners-era__faq-question::after {
+    content: '+';
+    flex: none;
+    font-family: var(--font-era-sans);
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--color-brand-500);
+    transition: transform 0.32s var(--ease-out-expo);
+}
+
+.landowners-era__faq-item[open] .landowners-era__faq-question::after {
+    transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landowners-era__trust-row:hover,
+    .landowners-era__step:hover {
+        transform: none;
+    }
+}
