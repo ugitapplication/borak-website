@@ -13,7 +13,7 @@
         @foreach ($chips as $chip)
             <a
                 href="{{ $chip['url'] }}"
-                class="inline-flex min-h-9 items-center gap-2 border border-line bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                class="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 aria-label="Remove filter {{ $chip['label'] }}"
             >
                 {{ $chip['label'] }}
@@ -53,13 +53,12 @@
         @endif
     </div>
 @else
-    <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-12">
         @foreach ($projects as $project)
-            {{-- No excerpt on the listing: the cover carries the
-                 card, backed by name, location and facts. The
-                 description's home is the project page itself —
-                 on a scanning grid it only unbalances the rows. --}}
-            @include('projects.partials.card', ['project' => $project, 'index' => $loop->index, 'showExcerpt' => false])
+            {{-- The card carries the description, like the template's
+                 project card: on a scanning grid the 13px line is
+                 what tells one project from the next. --}}
+            @include('projects.partials.card', ['project' => $project, 'index' => $loop->index, 'showExcerpt' => true])
         @endforeach
     </div>
 
