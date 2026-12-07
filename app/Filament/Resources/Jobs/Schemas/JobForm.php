@@ -90,6 +90,11 @@ class JobForm
                         RichEditor::make('summary')
                             ->label('Summary')
                             ->fileAttachments(false)
+                            ->toolbarButtons([
+                                ['bold', 'italic', 'link'],
+                                ['bulletList', 'orderedList'],
+                                ['undo', 'redo'],
+                            ])
                             ->maxLength(2000)
                             ->required()
                             ->columnSpanFull()
@@ -97,6 +102,11 @@ class JobForm
                         RichEditor::make('responsibilities')
                             ->label('What you will do')
                             ->fileAttachments(false)
+                            ->toolbarButtons([
+                                ['bold', 'italic', 'link'],
+                                ['bulletList', 'orderedList'],
+                                ['undo', 'redo'],
+                            ])
                             ->maxLength(10000)
                             ->required()
                             ->columnSpanFull()
@@ -104,6 +114,11 @@ class JobForm
                         RichEditor::make('requirements')
                             ->label('What you will bring')
                             ->fileAttachments(false)
+                            ->toolbarButtons([
+                                ['bold', 'italic', 'link'],
+                                ['bulletList', 'orderedList'],
+                                ['undo', 'redo'],
+                            ])
                             ->maxLength(10000)
                             ->required()
                             ->columnSpanFull()
@@ -111,6 +126,11 @@ class JobForm
                         RichEditor::make('nice_to_have')
                             ->label('Nice to have')
                             ->fileAttachments(false)
+                            ->toolbarButtons([
+                                ['bold', 'italic', 'link'],
+                                ['bulletList', 'orderedList'],
+                                ['undo', 'redo'],
+                            ])
                             ->maxLength(10000)
                             ->columnSpanFull()
                             ->helperText('Optional. Use the numbered list button for items. Each list item appears as a numbered point on the public page.'),
@@ -154,6 +174,7 @@ class JobForm
                             ->helperText('Lower numbers appear first on the public page.'),
                     ])
                     ->columns(2),
-            ]);
+            ])
+            ->columns(1);
     }
 }
