@@ -63,50 +63,43 @@ class CompanySeedingTest extends TestCase
         $this->assertSame(6, $home->blocks()->count());
     }
 
-    public function test_navigation_seeder_replaces_legacy_company_links_without_duplicating_menus(): void
+    public function test_navigation_seeder_never_deletes_or_overwrites_existing_rows_and_does_not_duplicate_on_rerun(): void
     {
         $legacyPage = Page::factory()->published()->create([
             'slug' => 'about-us',
             'title' => 'About Us',
         ]);
 
-        NavigationItem::factory()->forPage($legacyPage)->create(['label' => 'About Us']);
-        NavigationItem::factory()->external('/company-profile')->create(['label' => 'Legacy company profile']);
+        $existingAbout = NavigationItem::factory()->forPage($legacyPage)->create(['label' => 'About Us']);
+        $legacyLink = NavigationItem::factory()->external('/company-profile')->create(['label' => 'Legacy company profile']);
 
         $this->seed(NavigationSeeder::class);
 
-        $this->assertDatabaseMissing('navigation_items', ['label' => 'About Us']);
-        $this->assertDatabaseMissing('navigation_items', ['url' => '/company-profile']);
+        // Pre-existing rows survive the seeder: it never deletes a row
+        // and never overwrites one, so an admin edit is never reverted.
+        $this->assertDatabaseHas('navigation_items', ['id' => $existingAbout->getKey()]);
+        $this->assertDatabaseHas('navigation_items', ['id' => $legacyLink->getKey()]);
 
-        $headerCompany = NavigationItem::query()
-            ->where('location', NavigationItem::LOCATION_HEADER)
-            ->where('label', 'Company')
-            ->sole();
+        // The seeded structure is created with stable keys.
+        $this->assertDatabaseHas('navigation_items', [
+            'key' => 'about-us',
+            'location' => NavigationItem::LOCATION_HEADER,
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('navigation_items', [
+            'key' => 'projects',
+            'location' => NavigationItem::LOCATION_HEADER,
+            'is_active' => true,
+        ]);
 
-        $this->assertSame('/company', $headerCompany->url);
-        $this->assertNull($headerCompany->page_id);
-        $this->assertTrue($headerCompany->children()->where('label', 'Leadership')->where('url', '/company/leadership')->exists());
-
-        foreach (['Projects' => '/projects', 'Contact' => '/contact'] as $label => $url) {
-            $this->assertDatabaseHas('navigation_items', [
-                'label' => $label,
-                'url' => $url,
-                'location' => NavigationItem::LOCATION_HEADER,
-                'is_active' => true,
-            ]);
-        }
-
-        $this->assertDatabaseMissing('navigation_items', ['label' => 'Sustainability']);
+        $headerCount = NavigationItem::query()->where('location', NavigationItem::LOCATION_HEADER)->count();
+        $footerCount = NavigationItem::query()->where('location', NavigationItem::LOCATION_FOOTER)->count();
 
         $this->seed(NavigationSeeder::class);
 
-        $this->assertSame(
-            4,
-            NavigationItem::query()->where('location', NavigationItem::LOCATION_HEADER)->count(),
-        );
-        $this->assertSame(
-            4,
-            NavigationItem::query()->where('location', NavigationItem::LOCATION_FOOTER)->count(),
-        );
+        $this->assertSame($headerCount, NavigationItem::query()->where('location', NavigationItem::LOCATION_HEADER)->count());
+        $this->assertSame($footerCount, NavigationItem::query()->where('location', NavigationItem::LOCATION_FOOTER)->count());
+        $this->assertSame(1, NavigationItem::query()->where('key', 'about-us')->count());
+        $this->assertDatabaseHas('navigation_items', ['id' => $legacyLink->getKey()]);
     }
 }

@@ -1,7 +1,6 @@
 @php
     use App\Models\NavigationItem;
     use App\Support\Navigation\NavigationMenu;
-    use Illuminate\Support\Str;
 
     $settings = app(\App\Support\Settings\SettingsService::class);
     $siteName = $settings->companyName();
@@ -15,9 +14,9 @@
 
     // The footer renders six visual groups: Company, Projects, Investors,
     // Governance, Legal and Contact. The first five are managed through the footer
-    // navigation location. Root items labelled Company/Projects/Investors/
-    // Governance/Legal provide those groups. Any unmatched root items are kept in Legal so a
-    // CMS-managed link is never silently hidden. Contact comes only from
+    // navigation location. Root items carrying the matching system key
+    // provide those groups. Any root item without a key is kept in Legal
+    // so a CMS-managed link is never silently hidden. Contact comes only from
     // verified settings — never from invented defaults.
     $groups = [
         'Company' => collect(),
@@ -27,13 +26,21 @@
         'Legal' => collect(),
     ];
 
+    $keyToGroup = [
+        'company' => 'Company',
+        'footer-projects' => 'Projects',
+        'footer-investors' => 'Investors',
+        'footer-governance' => 'Governance',
+        'legal' => 'Legal',
+    ];
+
     $unmatched = collect();
 
     foreach ($footerNav as $item) {
-        $key = (string) Str::of($item->label)->trim()->lower()->ucfirst();
+        $group = $keyToGroup[$item->key ?? ''] ?? null;
 
-        if (array_key_exists($key, $groups)) {
-            $groups[$key] = $item->children->isNotEmpty() ? collect($item->children) : collect([$item]);
+        if ($group !== null) {
+            $groups[$group] = $item->children->isNotEmpty() ? collect($item->children) : collect([$item]);
         } else {
             $unmatched->push($item);
         }

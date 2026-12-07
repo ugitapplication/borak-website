@@ -10,45 +10,24 @@ use Illuminate\Database\Seeder;
  * Seeds the primary and footer menus.
  *
  * Menus are database-backed: this seeder is the initial deployment state, not
- * a second source of truth. It replaces the legacy page links that pointed at
- * `/company-profile` and `/land-owners`, and the retired `/company` address,
- * with the About page at `/about-us`. Sustainability and company sub-pages are
- * intentionally absent until their pages are published: a URL menu item
- * would render even while its page is a draft, which would be a dead link.
- * Legal pages are seeded, but linked to their CMS pages rather than by URL:
- * a page-linked item only renders once its page is published, so the
- * footer never shows a dead link while the pages are still drafts.
- * Investors and Governance are seeded because their routes render honest
- * empty states even before any document or committee is published.
+ * a second source of truth. It only ever adds rows that are missing. It
+ * never updates an existing row, so an admin disable, reorder, or rename
+ * survives a re-run, and it never deletes a row, so an admin-added row is
+ * never removed. One-time cleanups do not belong here: if a seeded label
+ * ever needs correcting, that is a data-fix migration or an admin edit.
+ * Sustainability and company sub-pages are intentionally absent until
+ * their pages are published: a URL menu item would render even while its
+ * page is a draft, which would be a dead link. Legal pages are seeded,
+ * but linked to their CMS pages rather than by URL: a page-linked item
+ * only renders once its page is published, so the footer never shows a
+ * dead link while the pages are still drafts. Investors and Governance
+ * are seeded because their routes render honest empty states even before
+ * any document or committee is published.
  */
 class NavigationSeeder extends Seeder
 {
     public function run(): void
     {
-        NavigationItem::query()
-            ->whereNull('page_id')
-            ->whereIn('url', ['/company-profile', '/land-owners'])
-            ->delete();
-
-        $legacyPageIds = Page::query()
-            ->whereIn('slug', ['company-profile', 'land-owners'])
-            ->pluck('id');
-
-        NavigationItem::query()
-            ->whereIn('page_id', $legacyPageIds)
-            ->delete();
-
-        // `/company` retired into the About page: drop every item that
-        // still points at it (and their children) before the About Us
-        // items below are (re)created.
-        $retiredCompanyIds = NavigationItem::query()
-            ->whereNull('page_id')
-            ->where('url', '/company')
-            ->pluck('id');
-
-        NavigationItem::query()->whereIn('parent_id', $retiredCompanyIds)->delete();
-        NavigationItem::query()->whereIn('id', $retiredCompanyIds)->delete();
-
         // About Us groups its children the way the mega menu renders
         // them: a child with children becomes a titled column. "Who We
         // Are" links to the About page's own sections (every anchor is
@@ -64,7 +43,7 @@ class NavigationSeeder extends Seeder
         // NavigationSeeder runs after it (see DatabaseSeeder), and on an
         // existing database the lookup below finds the page.
         $aboutPageId = Page::query()->where('slug', 'about-us')->value('id');
-        $company = $this->item('About Us', '/about-us', NavigationItem::LOCATION_HEADER, 10, null, $aboutPageId);
+        $company = $this->item('About Us', '/about-us', NavigationItem::LOCATION_HEADER, 10, null, $aboutPageId, 'about-us');
         $whoWeAre = $this->item('Who We Are', '/about-us', NavigationItem::LOCATION_HEADER, 10, $company);
         $this->item('Company Profile', '/about-us', NavigationItem::LOCATION_HEADER, 10, $whoWeAre);
         $this->item('Vision & Mission', '/about-us#vision-mission', NavigationItem::LOCATION_HEADER, 20, $whoWeAre);
@@ -75,7 +54,7 @@ class NavigationSeeder extends Seeder
         $leadership = $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_HEADER, 20, $company);
         $this->item('Board of Directors', '/company/leadership#board-of-directors', NavigationItem::LOCATION_HEADER, 10, $leadership);
         $this->item('Management Team', '/company/leadership#executive-leadership', NavigationItem::LOCATION_HEADER, 20, $leadership);
-        $this->item('Projects', '/projects', NavigationItem::LOCATION_HEADER, 20);
+        $this->item('Projects', '/projects', NavigationItem::LOCATION_HEADER, 20, null, null, 'projects');
         $this->item('Buyers', '/buyers', NavigationItem::LOCATION_HEADER, 21);
         $this->item('Landowners', '/landowners', NavigationItem::LOCATION_HEADER, 22);
         // Investors and Governance group their children the same way About
@@ -83,8 +62,7 @@ class NavigationSeeder extends Seeder
         // menu. The groups only regroup the existing routes — no new pages
         // or content. A group title links to its section hub (/investors,
         // /governance); the leaf links are unchanged.
-        $investors = $this->item('Investors', '/investors', NavigationItem::LOCATION_HEADER, 25);
-        $this->dropFlatChildren($investors, ['Financial Results', 'Annual Reports', 'Annual General Meetings', 'Dividends', 'Shareholding', 'IPO', 'Disclosures', 'Contact']);
+        $investors = $this->item('Investors', '/investors', NavigationItem::LOCATION_HEADER, 25, null, null, 'investors');
         $financialInformation = $this->item('Financial Information', '/investors', NavigationItem::LOCATION_HEADER, 10, $investors);
         $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_HEADER, 10, $financialInformation);
         $this->item('Annual Reports', '/investors/annual-reports', NavigationItem::LOCATION_HEADER, 20, $financialInformation);
@@ -98,8 +76,7 @@ class NavigationSeeder extends Seeder
         $this->item('IPO', '/investors/ipo', NavigationItem::LOCATION_HEADER, 10, $ipo);
         $investorsRelation = $this->item('Investors Relation', '/investors', NavigationItem::LOCATION_HEADER, 50, $investors);
         $this->item('Contact', '/investors/contact', NavigationItem::LOCATION_HEADER, 10, $investorsRelation);
-        $governance = $this->item('Governance', '/governance', NavigationItem::LOCATION_HEADER, 26);
-        $this->dropFlatChildren($governance, ['Committees', 'Policies', 'Compliance']);
+        $governance = $this->item('Governance', '/governance', NavigationItem::LOCATION_HEADER, 26, null, null, 'governance');
         $boardCommittees = $this->item('Board Committees', '/governance', NavigationItem::LOCATION_HEADER, 10, $governance);
         $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_HEADER, 10, $boardCommittees);
         $codeOfConduct = $this->item('Code of Conduct', '/governance', NavigationItem::LOCATION_HEADER, 20, $governance);
@@ -110,12 +87,12 @@ class NavigationSeeder extends Seeder
         $this->item('Careers', '/careers', NavigationItem::LOCATION_HEADER, 27);
         $this->item('Contact', '/contact', NavigationItem::LOCATION_HEADER, 30);
 
-        $footerCompany = $this->item('Company', '/about-us', NavigationItem::LOCATION_FOOTER, 10);
+        $footerCompany = $this->item('Company', '/about-us', NavigationItem::LOCATION_FOOTER, 10, null, null, 'company');
         $this->item('Company profile', '/about-us', NavigationItem::LOCATION_FOOTER, 10, $footerCompany);
         $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_FOOTER, 20, $footerCompany);
         $this->item('Careers', '/careers', NavigationItem::LOCATION_FOOTER, 30, $footerCompany);
-        $this->item('Projects', '/projects', NavigationItem::LOCATION_FOOTER, 20);
-        $footerInvestors = $this->item('Investors', '/investors', NavigationItem::LOCATION_FOOTER, 30);
+        $this->item('Projects', '/projects', NavigationItem::LOCATION_FOOTER, 20, null, null, 'footer-projects');
+        $footerInvestors = $this->item('Investors', '/investors', NavigationItem::LOCATION_FOOTER, 30, null, null, 'footer-investors');
         $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_FOOTER, 10, $footerInvestors);
         $this->item('Annual Reports', '/investors/annual-reports', NavigationItem::LOCATION_FOOTER, 20, $footerInvestors);
         $this->item('Annual General Meetings', '/investors/agm', NavigationItem::LOCATION_FOOTER, 30, $footerInvestors);
@@ -124,7 +101,7 @@ class NavigationSeeder extends Seeder
         $this->item('IPO', '/investors/ipo', NavigationItem::LOCATION_FOOTER, 60, $footerInvestors);
         $this->item('Disclosures', '/investors/disclosures', NavigationItem::LOCATION_FOOTER, 70, $footerInvestors);
         $this->item('Contact', '/investors/contact', NavigationItem::LOCATION_FOOTER, 80, $footerInvestors);
-        $footerGovernance = $this->item('Governance', '/governance', NavigationItem::LOCATION_FOOTER, 40);
+        $footerGovernance = $this->item('Governance', '/governance', NavigationItem::LOCATION_FOOTER, 40, null, null, 'footer-governance');
         $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_FOOTER, 10, $footerGovernance);
         $this->item('Code of Conduct', '/governance/code-of-conduct', NavigationItem::LOCATION_FOOTER, 15, $footerGovernance);
         $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_FOOTER, 20, $footerGovernance);
@@ -141,7 +118,7 @@ class NavigationSeeder extends Seeder
             ->pluck('id', 'slug');
 
         if ($legalPages->has('privacy')) {
-            $footerLegal = $this->item('Legal', '/privacy', NavigationItem::LOCATION_FOOTER, 50, null, $legalPages['privacy']);
+            $footerLegal = $this->item('Legal', '/privacy', NavigationItem::LOCATION_FOOTER, 50, null, $legalPages['privacy'], 'legal');
 
             foreach ([
                 'Privacy' => ['privacy', 10],
@@ -157,32 +134,17 @@ class NavigationSeeder extends Seeder
     }
 
     /**
-     * Drop the pre-grouping flat children of a menu item, so the leaves do
-     * not render twice once their group owns them. Only childless rows are
-     * removed: a group row has children, so re-running the seeder never
-     * deletes a group (and never orphans its leaves into top-level items —
-     * parent_id is nullOnDelete).
+     * Create a menu item only when it is missing, and never touch it
+     * again afterwards. Keyed rows are matched by their system key;
+     * unkeyed rows are matched by label, location, and parent. The
+     * create array holds the full row and there is no update array at
+     * all, so a re-run can only add a missing row.
      *
-     * The ids are plucked first and the delete runs on those ids alone:
-     * MySQL refuses a DELETE whose WHERE clause subqueries the same
-     * table (error 1093), so the childless check must not live inside
-     * the delete itself. SQLite allows it, which is why the tests —
-     * which run on SQLite — never caught the MySQL failure.
-     *
-     * @param  array<int, string>  $labels
+     * A soft-deleted match is restored instead of duplicated: a plain
+     * lookup cannot see trashed rows, but the unique key still blocks
+     * an insert, so without this a re-run after an admin delete would
+     * fail. Nothing else about the row is changed on restore.
      */
-    private function dropFlatChildren(NavigationItem $parent, array $labels): void
-    {
-        $flatIds = NavigationItem::query()
-            ->where('location', NavigationItem::LOCATION_HEADER)
-            ->where('parent_id', $parent->getKey())
-            ->whereIn('label', $labels)
-            ->whereDoesntHave('children')
-            ->pluck('id');
-
-        NavigationItem::query()->whereIn('id', $flatIds)->delete();
-    }
-
     private function item(
         string $label,
         string $url,
@@ -190,22 +152,42 @@ class NavigationSeeder extends Seeder
         int $sortOrder,
         ?NavigationItem $parent = null,
         ?int $pageId = null,
+        ?string $key = null,
     ): NavigationItem {
-        return NavigationItem::query()->updateOrCreate(
-            [
+        $values = [
+            'label' => $label,
+            'location' => $location,
+            'parent_id' => $parent?->getKey(),
+            // The model allows a CMS page OR a custom URL, never both:
+            // a page-linked item resolves its URL from the page.
+            'page_id' => $pageId,
+            'url' => $pageId !== null ? null : $url,
+            'sort_order' => $sortOrder,
+            'is_active' => true,
+            'target' => NavigationItem::TARGET_SELF,
+        ];
+
+        if ($key !== null) {
+            $values['key'] = $key;
+            $match = ['key' => $key];
+        } else {
+            $match = [
                 'label' => $label,
                 'location' => $location,
                 'parent_id' => $parent?->getKey(),
-            ],
-            [
-                // The model allows a CMS page OR a custom URL, never both:
-                // a page-linked item resolves its URL from the page.
-                'page_id' => $pageId,
-                'url' => $pageId !== null ? null : $url,
-                'sort_order' => $sortOrder,
-                'is_active' => true,
-                'target' => NavigationItem::TARGET_SELF,
-            ],
-        );
+            ];
+        }
+
+        $existing = NavigationItem::query()->withTrashed()->where($match)->first();
+
+        if ($existing !== null) {
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+
+            return $existing;
+        }
+
+        return NavigationItem::query()->create($values);
     }
 }

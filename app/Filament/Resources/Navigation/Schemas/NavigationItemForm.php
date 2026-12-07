@@ -17,7 +17,12 @@ use Illuminate\Validation\Rules\Exists;
 
 class NavigationItemForm
 {
-    public static function configure(Schema $schema): Schema
+    /**
+     * The tree editor passes $withOrderField as false: drag owns the
+     * order there, so the number field is hidden. The flat create and
+     * edit pages keep the default true and are unchanged.
+     */
+    public static function configure(Schema $schema, bool $withOrderField = true): Schema
     {
         return $schema
             ->components([
@@ -112,6 +117,7 @@ class NavigationItemForm
                             ->integer()
                             ->minValue(0)
                             ->default(0)
+                            ->visible($withOrderField)
                             ->helperText('Lower numbers appear first. You can also drag rows in the list.'),
                     ])
                     ->columns(2),
