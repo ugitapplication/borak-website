@@ -13,6 +13,7 @@ use App\Models\ProjectCategory;
 use App\Support\Permissions;
 use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\ReviewService;
+use App\Support\Reviews\ReviewStatusResolver;
 use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Revisions\PendingChanges;
 use App\Support\Roles;
@@ -246,6 +247,61 @@ class ApproverPublishTest extends TestCase
         $this->assertSame('<p>Updated by the admin</p>', $page->content);
         $this->assertTrue($page->isApproved());
         $this->assertSame($admin->getKey(), $page->approved_by);
+    }
+
+    /**
+     * A direct publish IS an approval of the exact content going live, so
+     * the Saved-state panel must show it as current — not "Approval
+     * outdated". Before the fix, the publish stamped the approval on the
+     * record columns but never wrote a review event, so the panel (which
+     * reads only the event log) kept reporting the older approval as
+     * outdated even though the publisher had just approved this content.
+     */
+    public function test_direct_publish_after_changed_content_does_not_show_approval_outdated(): void
+    {
+        $author = $this->userWithRole(Roles::EDITOR);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $admin = $this->userWithRole(Roles::SUPER_ADMIN);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 't-direct-outdated', 'content' => '<p>Original</p>', 'template' => 'default']);
+
+        app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
+        app(ReviewService::class)->submit($page, $author);
+        app(ReviewService::class)->approve($page, $manager);
+
+        $this->actingAs($manager);
+
+        app(PublicationService::class)->publish($page, $manager);
+
+        $this->actingAs($admin);
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'T',
+                'slug' => 't-direct-outdated',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Updated by the admin</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->callAction('publish_changes')
+            ->assertHasNoErrors();
+
+        $page->refresh();
+
+        $this->assertSame(PageStatus::Published, $page->status);
+        $this->assertSame('<p>Updated by the admin</p>', $page->content);
+        $this->assertTrue($page->isApproved());
+        $this->assertSame($admin->getKey(), $page->approved_by);
+
+        $summary = app(ReviewStatusResolver::class)->forRecord($page);
+
+        $this->assertSame(ReviewStatusResolver::APPROVED, $summary['status']);
+        $this->assertTrue($summary['current']);
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->assertDontSee('Approval outdated');
     }
 
     public function test_changed_status_label_is_edits_pending(): void
