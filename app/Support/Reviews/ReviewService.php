@@ -151,6 +151,64 @@ final class ReviewService
     }
 
     /**
+     * Record the approval a direct publish stamps: publishing by an
+     * approver IS the approval of the exact content going live, so the
+     * event log must say so. Without this, the Saved-state panel — which
+     * reads only the event log, never the record's approval columns —
+     * keeps reporting the older approval as outdated right after a
+     * direct publish, even though the publisher just approved this
+     * content. The event is bound to the revision being published: the
+     * pending revision while the record is Changed, otherwise the live
+     * revision. Returns null when a current approval already covers
+     * this content (no duplicate event) or when no revision exists.
+     */
+    public function recordDirectPublishApproval(Page|Project|Person $record, User $actor): ?ContentReview
+    {
+        // A current approval already covers this exact content — the
+        // panel already shows it as approved, so record nothing.
+        if ($this->integrity->currentMatchesApproval($record)) {
+            return null;
+        }
+
+        // The content being approved: the pending edits while Changed,
+        // otherwise the live content.
+        $pending = PendingChanges::pendingRevisionFor($record);
+
+        if ($pending !== null && method_exists($record, 'isChanged') && $record->isChanged()) {
+            $revision = $pending;
+        } else {
+            $revision = $this->revisions->record(
+                $record,
+                $actor,
+                null,
+                ContentRevision::ORIGIN_SAVE,
+            ) ?? ContentRevision::query()
+                ->where('revisionable_type', $record->getMorphClass())
+                ->where('revisionable_id', $record->getKey())
+                ->orderByDesc('revision_number')
+                ->first();
+        }
+
+        if ($revision === null) {
+            return null;
+        }
+
+        $isSelfApproval = $revision->author_id === $actor->getKey();
+
+        return ContentReview::query()->create([
+            'revision_id' => $revision->getKey(),
+            'reviewable_type' => $record->getMorphClass(),
+            'reviewable_id' => $record->getKey(),
+            'reviewer_id' => $actor->getKey(),
+            'decision' => ReviewDecision::Approved,
+            'comments' => 'Approved by direct publish.',
+            'self_approval' => $isSelfApproval,
+            'approval_authority' => $isSelfApproval ? $this->selfApprovalAuthority($actor) : null,
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
      * Centralized, explicit self-approval authorization decision.
      *
      * An ordinary user cannot self-approve. Self-approval is permitted when
