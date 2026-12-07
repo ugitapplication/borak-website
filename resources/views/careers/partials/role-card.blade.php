@@ -17,7 +17,7 @@
         </h3>
         <p class="careers-era__role-meta">{{ $job->department }} · {{ $job->location }} · {{ $job->type->label() }}</p>
         @if (filled($job->summary))
-            <p class="careers-era__role-summary">{{ $job->summary }}</p>
+            <p class="careers-era__role-summary">{{ strip_tags($job->summary) }}</p>
         @endif
     </div>
     <div class="careers-era__role-side">

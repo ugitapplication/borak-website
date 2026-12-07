@@ -4571,30 +4571,73 @@ body[data-lightbox-open='true'] {
     margin-top: 0;
 }
 
-.careers-era__numbered-list {
+/* RichEditor HTML on the job detail page. The editor stores lists as
+   plain ol/ul, so the numbering is applied here with the same CSS
+   counters the old numbered list used. */
+.careers-era__rich-content {
+    margin-top: 1.5rem;
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+}
+
+.careers-era__rich-content p {
+    margin: 0 0 1rem;
+}
+
+.careers-era__rich-content p:last-child {
+    margin-bottom: 0;
+}
+
+.careers-era__rich-content ol {
     list-style: none;
     counter-reset: careers-step;
-    margin: 1.5rem 0 0;
+    margin: 0;
     padding: 0;
     display: grid;
     gap: 1rem;
 }
 
-.careers-era__numbered-list li {
+.careers-era__rich-content ol li {
     counter-increment: careers-step;
     display: grid;
     grid-template-columns: 2.5rem 1fr;
     gap: 1rem;
-    line-height: 1.6;
-    color: var(--color-ink-soft);
 }
 
-.careers-era__numbered-list li::before {
+.careers-era__rich-content ol li::before {
     content: counter(careers-step, decimal-leading-zero);
     font-family: var(--font-display);
     font-size: 1.25rem;
     line-height: 1.4;
     color: var(--color-brand-500);
+}
+
+.careers-era__rich-content ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+}
+
+.careers-era__rich-content ul li {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: 1rem;
+}
+
+.careers-era__rich-content ul li::before {
+    content: "";
+    width: 1.5rem;
+    height: 2px;
+    margin-top: 0.7em;
+    background: var(--color-brand-500);
+}
+
+.careers-era__rich-content a {
+    color: var(--color-brand-500);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 
 .careers-era__sidebar {
