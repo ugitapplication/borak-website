@@ -34,9 +34,12 @@
         @endif
     </div>
 @else
-    <div class="container container--wide page--home">
-        @include('pages.partials.article', ['page' => $page])
-    </div>
+    {{-- The article partial owns its layout (full-bleed hero + section
+         containers), so no .container wrapper here — one would box the hero.
+         The page--home scope is dropped with it: this branch renders an
+         HTML-mode page, not the homepage, so homepage-scoped rules must
+         not apply to the article. --}}
+    @include('pages.partials.article', ['page' => $page])
 
     @include('projects.partials.featured', ['featuredProjects' => $featuredProjects ?? collect()])
 @endif
