@@ -31,6 +31,10 @@ class NavigationItem extends Model
 
     protected $fillable = [
         'label',
+        // System key: a stable identifier the header and footer use to
+        // find structural menu roots. It is never a display label and
+        // is never shown to visitors; most rows have no key.
+        'key',
         'parent_id',
         'location',
         'page_id',

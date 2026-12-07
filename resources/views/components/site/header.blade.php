@@ -5,10 +5,13 @@
     (plan §2), so Investors / Governance / Landowners / Buyers / Careers
     / Contact are one MENU tap away, grouped like the old mega menu.
 
-    The two inline links resolve from the CMS header menu by label, never
-    from hard-coded URLs: an admin who renames or removes the Projects or
-    About Us menu item changes this header with it. BOOK A CALL opens the
-    book-a-call modal (Phase 5, real form → enquiries inbox); its href
+    The two inline links resolve from the CMS header menu by system
+    key first, never from hard-coded URLs or labels: an admin who renames
+    the Projects or About Us menu item changes its label in this
+    header with it, and the link itself keeps working. A root without a
+    key falls back to its resolved URL path, so an admin-added link to
+    /projects or /about-us works exactly as it did before keys existed.
+    BOOK A CALL opens the book-a-call modal (Phase 5, real form → enquiries inbox); its href
     stays as the no-JS fallback to the contact page.
 --}}
 @props(['overlay' => false])
@@ -23,10 +26,14 @@
     $hasNavigation = $navigation->isNotEmpty();
 
     $projectsItem = $navigation->first(
-        fn ($item): bool => mb_strtolower((string) $item->label) === 'projects'
+        fn ($item): bool => $item->key === 'projects'
+    ) ?? $navigation->first(
+        fn ($item): bool => trim((string) parse_url($item->resolvedUrl(), PHP_URL_PATH), '/') === 'projects'
     );
     $aboutItem = $navigation->first(
-        fn ($item): bool => str_contains(mb_strtolower((string) $item->label), 'about')
+        fn ($item): bool => $item->key === 'about-us'
+    ) ?? $navigation->first(
+        fn ($item): bool => trim((string) parse_url($item->resolvedUrl(), PHP_URL_PATH), '/') === 'about-us'
     );
     $hasPrimaryLinks = $projectsItem !== null || $aboutItem !== null;
 

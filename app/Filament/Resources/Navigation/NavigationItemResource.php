@@ -4,7 +4,7 @@ namespace App\Filament\Resources\Navigation;
 
 use App\Filament\Resources\Navigation\Pages\CreateNavigationItem;
 use App\Filament\Resources\Navigation\Pages\EditNavigationItem;
-use App\Filament\Resources\Navigation\Pages\ListNavigationItems;
+use App\Filament\Resources\Navigation\Pages\ManageNavigation;
 use App\Filament\Resources\Navigation\Schemas\NavigationItemForm;
 use App\Filament\Resources\Navigation\Tables\NavigationItemsTable;
 use App\Models\NavigationItem;
@@ -53,7 +53,7 @@ class NavigationItemResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListNavigationItems::route('/'),
+            'index' => ManageNavigation::route('/'),
             'create' => CreateNavigationItem::route('/create'),
             'edit' => EditNavigationItem::route('/{record}/edit'),
         ];

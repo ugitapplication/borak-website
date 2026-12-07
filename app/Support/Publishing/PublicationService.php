@@ -15,6 +15,7 @@ use App\Support\Documents\PageDocumentValidator;
 use App\Support\Permissions;
 use App\Support\Reviews\MakerCheckerGate;
 use App\Support\Reviews\ReviewIntegrity;
+use App\Support\Reviews\ReviewService;
 use App\Support\Revisions\ContentRevisionRestorer;
 use App\Support\Revisions\PendingChanges;
 use Filament\Notifications\Notification;
@@ -413,7 +414,7 @@ final class PublicationService
      */
     private function stampApprovalIfApprover(Model $record, User $actor): void
     {
-        if (! method_exists($record, 'isApproved') || $record->isApproved()) {
+        if (! method_exists($record, 'isApproved')) {
             return;
         }
 
@@ -421,10 +422,23 @@ final class PublicationService
             return;
         }
 
-        $record->forceFill([
-            'approved_by' => $actor->getKey(),
-            'approved_at' => now(),
-        ])->save();
+        if (! $record->isApproved()) {
+            $record->forceFill([
+                'approved_by' => $actor->getKey(),
+                'approved_at' => now(),
+            ])->save();
+        }
+
+        // The column stamp alone leaves the review event log stale: the
+        // Saved-state panel reads the log, never the columns, so without
+        // an event for this content it keeps reporting the older approval
+        // as outdated right after a direct publish. Record the approval
+        // the publisher just gave, bound to the exact revision going
+        // live. The maker-checker trio has no review event log — its
+        // panel reads the columns — so it is skipped here.
+        if ($record instanceof Page || $record instanceof Project || $record instanceof Person) {
+            app(ReviewService::class)->recordDirectPublishApproval($record, $actor);
+        }
     }
 
     private function approvePermission(Page|Project|Person|InvestorDocument|Committee|GovernanceContent $record): string
