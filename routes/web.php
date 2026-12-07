@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BuyersController;
+use App\Http\Controllers\CareersController;
 use App\Http\Controllers\CompanyLeadershipController;
 use App\Http\Controllers\CompanySubpageController;
 use App\Http\Controllers\ContactController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\GovernanceController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\InvestorController;
+use App\Http\Controllers\JobApplicationCvController;
 use App\Http\Controllers\LandownerController;
 use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MediaFileController;
@@ -207,6 +209,28 @@ Route::get('/landowners', LandownerController::class)->name('landowners.index');
 
 Route::get('/buyers', BuyersController::class)->name('buyers.index');
 
+/*
+|--------------------------------------------------------------------------
+| Careers (D3)
+|--------------------------------------------------------------------------
+|
+| A fixed page built in code — layout and section order in Blade, roles
+| and Principles / Benefits / FAQ copy dynamic from the admin. `careers`
+| is a reserved slug (config/pages.php), so no CMS page can claim it.
+| The general-application routes come before the {job:slug} route, or
+| "general-application" would be read as a job slug.
+*/
+
+Route::get('/careers', [CareersController::class, 'index'])->name('careers.index');
+Route::get('/careers/general-application', [CareersController::class, 'generalApplication'])->name('careers.general-application');
+Route::post('/careers/general-application', [CareersController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('careers.apply-general');
+Route::get('/careers/{job:slug}', [CareersController::class, 'show'])->name('careers.show');
+Route::post('/careers/{job:slug}/apply', [CareersController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('careers.apply');
+
 Route::post('/enquiries', [EnquiryController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('enquiries.store');
@@ -234,6 +258,21 @@ Route::get('/admin/projects/{project}/preview', ProjectPreviewController::class)
         FilamentAuthenticate::class,
     ])
     ->name('admin.projects.preview');
+
+/*
+| Job application CV download — the CV lives on the private local disk,
+| so there is no public URL for it. This route is the only way to reach
+| it, and the controller gates it on the job_applications.view
+| permission. The {application} segment never collides with the
+| Filament resource routes, which are all one segment deep.
+*/
+
+Route::get('/admin/job-applications/{application}/cv', JobApplicationCvController::class)
+    ->middleware([
+        EnsureUserIsActive::class,
+        FilamentAuthenticate::class,
+    ])
+    ->name('admin.job-applications.cv');
 
 /*
 |--------------------------------------------------------------------------

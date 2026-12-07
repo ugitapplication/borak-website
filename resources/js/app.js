@@ -682,6 +682,48 @@ document.querySelectorAll('[data-read-more]').forEach((button) => {
 });
 
 /*
+ * Landowners FAQ: smooth open. The closing direction already animates
+ * through the CSS grid-rows transition, but opening cannot — the
+ * browser does not render closed <details> content, so there is no
+ * starting frame to transition from. This handler renders the answer
+ * at 0 rows, forces a reflow, then lets the stylesheet take it to 1
+ * row in the next frame so the transition animates. Without JS the
+ * native <details> toggle still works (it just snaps open). Reduced
+ * motion is left to the native toggle: the CSS disables the
+ * transition there, so the answer appears instantly.
+ */
+document.querySelectorAll('.landowners-era__faq-item').forEach((item) => {
+    const summary = item.querySelector('summary');
+    const answer = item.querySelector('.landowners-era__faq-answer');
+
+    if (!summary || !answer) {
+        return;
+    }
+
+    summary.addEventListener('click', (event) => {
+        if (prefersReducedMotion) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (item.open) {
+            item.removeAttribute('open');
+            return;
+        }
+
+        item.setAttribute('open', '');
+        answer.style.gridTemplateRows = '0fr';
+        // Force a reflow so the 0-row state is painted before the
+        // switch to 1 row below animates from it.
+        void answer.offsetHeight;
+        requestAnimationFrame(() => {
+            answer.style.gridTemplateRows = '';
+        });
+    });
+});
+
+/*
  * Subtle parallax: [data-parallax] elements drift against the scroll
  * (desktop fine pointers only). One rAF-throttled scroll listener for
  * the whole page; elements outside the viewport are skipped. The inner

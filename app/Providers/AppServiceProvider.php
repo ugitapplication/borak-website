@@ -3,11 +3,14 @@
 namespace App\Providers;
 
 use App\Models\Amenity;
+use App\Models\CareerContent;
 use App\Models\Committee;
 use App\Models\CommitteeType;
 use App\Models\CompanyProfile;
 use App\Models\Enquiry;
 use App\Models\InvestorDocument;
+use App\Models\Job;
+use App\Models\JobApplication;
 use App\Models\LeadershipGroup;
 use App\Models\NavigationItem;
 use App\Models\Office;
@@ -17,11 +20,14 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\SiteSetting;
 use App\Policies\AmenityPolicy;
+use App\Policies\CareerContentPolicy;
 use App\Policies\CommitteePolicy;
 use App\Policies\CommitteeTypePolicy;
 use App\Policies\CompanyProfilePolicy;
 use App\Policies\EnquiryPolicy;
 use App\Policies\InvestorDocumentPolicy;
+use App\Policies\JobApplicationPolicy;
+use App\Policies\JobPolicy;
 use App\Policies\LeadershipGroupPolicy;
 use App\Policies\NavigationItemPolicy;
 use App\Policies\OfficePolicy;
@@ -170,6 +176,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(CommitteeType::class, CommitteeTypePolicy::class);
         Gate::policy(LeadershipGroup::class, LeadershipGroupPolicy::class);
         Gate::policy(Enquiry::class, EnquiryPolicy::class);
+        Gate::policy(Job::class, JobPolicy::class);
+        Gate::policy(JobApplication::class, JobApplicationPolicy::class);
+        Gate::policy(CareerContent::class, CareerContentPolicy::class);
 
         FilamentAsset::register([
             Js::make('borak-media-image', resource_path('js/filament/borak-media-image.js'))->module(),

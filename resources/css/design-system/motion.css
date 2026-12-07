@@ -202,108 +202,102 @@ html.js [data-reveal='blur'].is-visible {
 }
 
 /*
- * Three doors (homepage): the flex-grow accordion.
+ * Partners & Buyers (homepage, ERA Connect): two photographic panels
+ * in a plain grid — Buyers left, Landowners right — on a cream
+ * section under a centred serif headline. No accordion: the reference
+ * is a calm two-column grid, and the accordion's flex-grow is
+ * mutually exclusive with it. Each card is one link; the photograph
+ * zooms slowly on hover and the pill button floods with brand blue.
  *
- * Panels grow 1 → 2.1 on hover/focus while siblings shrink to 0.82,
- * over 0.85s on the shared expo curve; the class toggle lives in
- * app.js and is skipped entirely under reduced motion. The transition
- * list repeats the shared reveal's opacity/transform entries (with the
- * same per-panel --reveal-delay stagger) because the shared
- * `html.js [data-reveal]` rule would otherwise own `transition` and
- * the grow would snap: this selector outranks it, and the flex-grow
- * entry carries a 0ms delay of its own so hovering never waits for
- * the entrance stagger. The doors rise 44px like the prototype, not
- * the shared 34px.
- *
- * flex-basis is 0 only on desktop, where the row is: that is what
- * makes the grow distribute the row's width. On mobile the row stacks
- * and each panel keeps its 50vh height (basis auto); the prototype
- * sets basis 0 unconditionally, which would collapse the mobile
- * panels to their 360px minimum instead.
- *
+ * The section keeps its arch dome (data-arch in the blade). The
+ * eyebrow and headline carry the shared reveal; the cards have none.
  * Reduced motion needs no rules here: the global block at the end of
  * this file already neutralises every transition and never hides
- * revealed content, and app.js never adds the grow classes at all.
+ * revealed content.
  */
-.doors__panel,
-html.js .doors__panel[data-reveal] {
-    transition:
-        flex-grow 0.85s var(--ease-out-expo) 0ms,
-        opacity 1.15s var(--ease-out-expo) var(--reveal-delay, 0ms),
-        transform 1.15s var(--ease-out-expo) var(--reveal-delay, 0ms);
-}
 
-@media (min-width: 1024px) {
-    .doors__panel {
-        /* Resting grow 1: the accordion's equal thirds. Without this
-           the basis-0 panels collapse to zero width (flex-grow
-           defaults to 0) — the active/dimmed rules below only
-           override the resting value. */
-        flex-grow: 1;
-        flex-basis: 0;
-    }
-}
-
-.doors__panel.door--active {
-    flex-grow: 2.1;
-}
-
-.doors__panel.door--dimmed {
-    flex-grow: 0.82;
-}
-
-html.js .doors__panel[data-reveal] {
-    transform: translateY(44px);
-}
-
-html.js .doors__panel[data-reveal].is-visible {
-    transform: none;
-}
-
-/* Photograph: slow hover zoom, arrow: small nudge. */
-.doors__img {
+/* Photograph: slow hover zoom. */
+.doors-card__img {
     transition: transform 1.8s var(--ease-out-expo);
 }
 
-.doors__link:hover .doors__img,
-.doors__link:focus-visible .doors__img {
-    transform: scale(1.06);
+.doors-card:hover .doors-card__img,
+.doors-card:focus-visible .doors-card__img {
+    transform: scale(1.05);
 }
 
-.doors__arrow {
-    transition: transform 0.5s var(--ease-out-expo);
+/* Single bottom-up brand gradient so the white text reads over any
+   photograph. Borak brand #0F298F, not the reference's ERA #0e2856.
+   No top scrim: the kicker sits inside the content block, low on the
+   card, where the gradient is darkest. */
+.doors-card__overlay {
+    background: linear-gradient(0deg, rgba(15, 41, 143, 0.88) 0%, rgba(15, 41, 143, 0.1) 70%);
 }
 
-.doors__link:hover .doors__arrow,
-.doors__link:focus-visible .doors__arrow {
-    transform: translateX(1.5px);
+/* Pill button: the site's fill-rise hover (Featured "View all" /
+   Architecture "Book a call"). Brand-blue fill rises from below over
+   0.7s with the domed radius flattening to 0; the label rolls and
+   flips to cream. The button is a span — the whole card is the link —
+   so the hover is driven by the card. */
+.doors-card__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    overflow: hidden;
+    color: #fff;
+    text-decoration: none;
 }
 
-/* Mono panel label (system ui-monospace stack — Borak has no mono
-   font) and the serif headline, both at the prototype's scale. */
-.doors__eyebrow {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.65625rem;
-    letter-spacing: 0.16em;
+.doors-card__btn-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.doors-card:hover .doors-card__btn-fill,
+.doors-card:focus-visible .doors-card__btn-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.doors-card__btn-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.048em;
     line-height: 1.4;
     text-transform: uppercase;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.doors__title {
-    font-size: clamp(2.2rem, 3.6vw, 3.9rem);
-    line-height: 0.95;
+.doors-card__btn-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/*
- * ERA restyle (Phase 5): the panels run full-bleed to the viewport
- * edges — no container, no borders — with the kicker aligned to the
- * site grid. No arch dome here, deliberately: the percentage dome
- * (.era-arch, 50% / 100%) belongs on a short element like the search
- * strip; on a 68vh section its vertical radius would clip the kicker
- * and the panels' edges, and the body's surface background behind
- * the section would make the dome invisible anyway. The arch wipe
- * already lives at the hero → search boundary.
- */
+.doors-card:hover .doors-card__btn-label,
+.doors-card:focus-visible .doors-card__btn-label {
+    color: var(--color-era-cream);
+}
+
+.doors-card:hover .doors-card__btn-label > span,
+.doors-card:focus-visible .doors-card__btn-label > span {
+    transform: translateY(-100%);
+}
 
 /*
  * Final CTA clip-path reveal (ERA, Phase 5): the closing panel
@@ -1129,9 +1123,13 @@ html.js [data-reveal].is-visible .timeline-dot {
  * Amenities) flatten over the first 30% of their pin — the clone's
  * Benefits curve, so the dome lingers while the section is stuck;
  * plain sections flatten as their top travels into view. Depth is
- * 12.5rem on desktop, 7.5rem on mobile — capped by content
- * clearance (the Doors kicker at 144px top padding is the tightest
- * boundary; deeper would bury edge content in the cutaway).
+ * 7.5rem on desktop and mobile — it must NOT exceed the -7.5rem
+ * overlap: a deeper radius leaves the page background showing
+ * through the dome's corners as a white triangle (the dome's edge
+ * starts below the previous section's bottom edge). Capped by
+ * content clearance (the Doors kicker at 144px top padding is the
+ * tightest boundary; deeper would bury edge content in the
+ * cutaway).
  *
  * Stacking: z-index 20, NOT 2. The search strip above the intro is
  * `relative z-10` with a white surface (.hero-era-arch), and the
@@ -1146,8 +1144,8 @@ html.js [data-reveal].is-visible .timeline-dot {
     position: relative;
     z-index: 20;
     margin-top: -7.5rem;
-    border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 12.5rem);
-    border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 12.5rem);
+    border-top-left-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
+    border-top-right-radius: calc(var(--arch) * 50%) calc(var(--arch) * 7.5rem);
 }
 
 @media (max-width: 768px) {
@@ -1237,16 +1235,16 @@ html.js [data-reveal].is-visible .timeline-dot {
     height: 48px;
     padding: 0 32px;
     border-radius: 999px;
-    border: 1px solid var(--color-ink);
+    border: 1px solid var(--color-brand-500);
     overflow: hidden;
-    color: var(--color-ink);
+    color: var(--color-brand-500);
     text-decoration: none;
 }
 
 .page--home .featured-era__view-all-fill {
     position: absolute;
     inset: -1px;
-    background: var(--color-ink);
+    background: var(--color-brand-500);
     border-radius: 50% 50% 0 0 / 40% 40% 0 0;
     transform: translate3d(0, 101%, 0);
     transition:
@@ -1876,8 +1874,7 @@ html.js .hero-era__img {
  * rise and fade with a 0.25s delay — all driven by .is-active, so
  * the motion replays on every slide change, not just on entry.
  * The pager is a progress line with prev/next arrows in Borak
- * blue, plus a slowly rotating circular badge whose text names
- * the reason count. The pinned layout only applies once JS adds
+ * blue. The pinned layout only applies once JS adds
  * .reasons-era--js (desktop, motion allowed) — without JS, on
  * mobile, or under prefers-reduced-motion the reasons stack,
  * fully visible, and the slider nav hides. Visibility never
@@ -1935,18 +1932,6 @@ html.js .hero-era__img {
 .reasons-era__arrow:disabled {
     opacity: 0.35;
     cursor: default;
-}
-
-.reasons-era__badge-text {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: reasons-badge-spin 24s linear infinite;
-}
-
-@keyframes reasons-badge-spin {
-    to {
-        transform: rotate(360deg);
-    }
 }
 
 @media (min-width: 1024px) {
@@ -2032,9 +2017,6 @@ html.js .hero-era__img {
         transition: none;
     }
 
-    .reasons-era__badge-text {
-        animation: none;
-    }
 }
 
 /*
@@ -2590,8 +2572,7 @@ html.js .hero-era__img {
     }
 }
 
-.amenities-era__book,
-.architecture-era__book {
+.amenities-era__book {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -2611,11 +2592,78 @@ html.js .hero-era__img {
         border-color 0.3s var(--ease-era);
 }
 
-.amenities-era__book:hover,
-.architecture-era__book:hover {
+.amenities-era__book:hover {
     background: #fff;
     border-color: #fff;
     color: var(--color-era-navy);
+}
+
+/*
+ * Architecture book button (2026-12-06): the same fill-rise + rolling-label
+ * hover as the Featured "View all projects" pill — the white fill rises
+ * from below over 0.7s and the label rolls up, flipping to navy. The fill
+ * is white (not ink) because this pill sits on the dark-navy Architecture
+ * section. Amenities keeps its own hover above; do not re-share the rule.
+ */
+.architecture-era__book {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    overflow: hidden;
+    color: #fff;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.architecture-era__book-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.architecture-era__book:hover .architecture-era__book-fill,
+.architecture-era__book:focus-visible .architecture-era__book-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.architecture-era__book-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.architecture-era__book-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.architecture-era__book:hover .architecture-era__book-label,
+.architecture-era__book:focus-visible .architecture-era__book-label {
+    color: var(--color-era-cream);
+}
+
+.architecture-era__book:hover .architecture-era__book-label > span,
+.architecture-era__book:focus-visible .architecture-era__book-label > span {
+    transform: translateY(-100%);
 }
 
 /* ---------- Interior: parallax pair + drag gallery ---------- */
@@ -2922,6 +2970,20 @@ html.js .hero-era__img {
     align-items: center;
     justify-content: center;
     padding: 1rem;
+}
+
+/*
+ * The modal stops Lenis while open (app.js), but stopping Lenis also
+ * swallows wheel events — so the panel carries data-lenis-prevent
+ * (see the modal markup) to let its own scroll through. That removes
+ * the Lenis preventDefault for wheels over the modal, so the page needs
+ * this second lock, exactly like the menu overlay's
+ * body[data-menu-open='true'] rule: without it a wheel over a panel
+ * that cannot scroll further would natively scroll the page behind
+ * the modal. app.js already sets data-book-call-open on the body.
+ */
+body[data-book-call-open='true'] {
+    overflow: hidden;
 }
 
 /*
@@ -3528,6 +3590,1531 @@ body[data-lightbox-open='true'] {
 @media (prefers-reduced-motion: reduce) {
     .buyers-era__trust-row:hover,
     .buyers-era__step:hover {
+        transform: none;
+    }
+}
+
+/*
+ * Trust accordion (ERA reference, 2026-12-06): single-open, all rows
+ * start closed. The panel expands with a grid-rows animation (0fr to
+ * 1fr) so the height eases smoothly instead of snapping; the "+" icon
+ * rotates 45deg to an "×" when its row is open (driven by the
+ * button's aria-expanded, which the inline script toggles). The
+ * reduced-motion block at the end of this file already neutralises
+ * every transition, so no separate override is needed here.
+ */
+.trust-era__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trust-era__panel.is-open {
+    grid-template-rows: 1fr;
+}
+
+.trust-era__panel-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.trust-era__icon {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-trust-toggle][aria-expanded="true"] .trust-era__icon {
+    transform: rotate(45deg);
+}
+
+/* Trust leader "View full message" modal: no own CSS — it reuses the
+ * .book-call pattern above (same host, backdrop, cream panel and
+ * close button), wired by initDialog in app.js. */
+
+/* Project map (ERA restyle) — the OpenStreetMap tiles are muted so
+ * the map sits in the cream/sky palette instead of shouting in
+ * full colour; the pins stay brand blue. No dome on this section:
+ * the notice strip above it is too short for a 7.5rem arch overlap.
+ * No list below the map: with 50+ projects a full list would run
+ * the section on for screens. */
+.project-map__canvas .leaflet-tile-pane {
+    filter: grayscale(0.55) sepia(0.06) saturate(0.85);
+}
+
+/* Landmarks — full-bleed showcase (ERA design, 2026-12-06). One
+ * landmark per slide: meta row, HUGE Gloock category title whose
+ * lower part overlaps the photograph (negative margin + z-index,
+ * never an arch), full-width photograph, prev/counter/next pager
+ * below the photo. The pager sits on pb-40 md:pb-48 because the
+ * next section (Architecture) carries data-arch. Slides fade in on
+ * activation; under reduced motion the switch is instant. */
+.landmarks-era__title {
+    position: relative;
+    z-index: 2;
+    margin-bottom: -0.32em;
+}
+
+.landmarks-era__slide {
+    display: none;
+}
+
+.landmarks-era__slide.is-active {
+    display: block;
+    animation: landmarks-fade 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes landmarks-fade {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.landmarks-era__button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(23, 35, 59, 0.5);
+    overflow: hidden;
+    color: var(--color-era-navy);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.landmarks-era__button-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landmarks-era__button:hover .landmarks-era__button-fill,
+.landmarks-era__button:focus-visible .landmarks-era__button-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.landmarks-era__button-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landmarks-era__button-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landmarks-era__button:hover .landmarks-era__button-label,
+.landmarks-era__button:focus-visible .landmarks-era__button-label {
+    color: var(--color-era-cream);
+}
+
+.landmarks-era__button:hover .landmarks-era__button-label > span,
+.landmarks-era__button:focus-visible .landmarks-era__button-label > span {
+    transform: translateY(-100%);
+}
+
+.landmarks-era__progress-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background: var(--color-brand-500);
+    transition: width 0.6s var(--ease-era);
+}
+
+.landmarks-era__arrow {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-brand-500);
+    background: transparent;
+    color: var(--color-brand-500);
+    cursor: pointer;
+    padding: 0;
+    display: grid;
+    place-items: center;
+}
+
+.landmarks-era__arrow:hover {
+    background: var(--color-brand-500);
+    color: var(--color-era-cream);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landmarks-era__slide.is-active {
+        animation: none;
+    }
+}
+
+/*
+ * Careers (D3, 2026-12-07): a fixed page built in code. The pill is
+ * the site single button language — 48px high, 999px radius, brand
+ * fill rising from below over 0.7s with the domed radius flattening
+ * to 0, the label rolling and flipping to cream. The fill is always
+ * Borak brand #0F298F, never ink and never white. Motion uses the
+ * 150/200/320ms tokens and the shared expo curve; transform and
+ * opacity only. The reduced-motion block at the end of this file
+ * neutralises every transition, and the inline scripts skip the
+ * ticker, the FLIP and the gallery drag when motion is reduced.
+ */
+
+.careers-era__hero {
+    padding: 10rem 0 5rem;
+}
+
+.careers-era__hero-inner {
+    position: relative;
+    max-width: 56rem;
+}
+
+.careers-era__hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    color: var(--color-on-dark);
+    margin: 1rem 0 0;
+    text-wrap: balance;
+}
+
+.careers-era__hero-sub {
+    margin-top: 1.25rem;
+    max-width: 38rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__ticker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-top: 2rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__ticker-label {
+    font-weight: 700;
+    color: var(--color-on-dark);
+}
+
+.careers-era__ticker-viewport {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    text-transform: none;
+    letter-spacing: normal;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.4;
+    color: var(--color-on-dark);
+}
+
+.careers-era__ticker-word {
+    display: inline-block;
+    transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+}
+
+.careers-era__ticker-word.is-exiting {
+    transform: translateY(-105%);
+}
+
+.careers-era__ticker-word.is-entering {
+    transform: translateY(105%);
+}
+
+.careers-era__hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+}
+
+/* Pill button: the site fill-rise hover, scoped to Careers. The
+ * label is written twice in the markup (two spans for the roll) and
+ * relies on the fixed height + overflow to show only one. */
+.careers-era__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid var(--color-brand-500);
+    overflow: hidden;
+    color: var(--color-brand-500);
+    background: transparent;
+    text-decoration: none;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+}
+
+.careers-era__btn--sm {
+    height: 40px;
+    padding: 0 24px;
+}
+
+.careers-era__btn--block {
+    width: 100%;
+}
+
+.careers-era__btn--light {
+    border-color: rgb(255 255 255 / 0.6);
+    color: #fff;
+}
+
+.careers-era__btn--ghost-light {
+    border-color: rgb(255 255 255 / 0.35);
+    color: #fff;
+}
+
+.careers-era__btn-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.careers-era__btn:hover .careers-era__btn-fill,
+.careers-era__btn:focus-visible .careers-era__btn-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.careers-era__btn-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    line-height: 1.4;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.careers-era__btn-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.careers-era__btn:hover .careers-era__btn-label,
+.careers-era__btn:focus-visible .careers-era__btn-label {
+    color: var(--color-era-cream);
+}
+
+.careers-era__btn:hover .careers-era__btn-label > span,
+.careers-era__btn:focus-visible .careers-era__btn-label > span {
+    transform: translateY(-100%);
+}
+
+.careers-era__btn:focus-visible {
+    outline: 2px solid var(--color-brand-300);
+    outline-offset: 2px;
+}
+
+/* Sections */
+.careers-era__section {
+    padding: clamp(3.5rem, 8vw, 5rem) 0;
+}
+
+.careers-era__section--dark {
+    background: var(--color-surface-dark);
+    color: var(--color-on-dark);
+}
+
+.careers-era__section--cta {
+    background: var(--color-era-cream);
+}
+
+.careers-era__section-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.08;
+    color: var(--color-ink);
+    margin: 0.75rem 0 0;
+    text-wrap: balance;
+}
+
+.careers-era__section-title--on-dark {
+    color: var(--color-on-dark);
+}
+
+/* Filters */
+.careers-era__filters {
+    margin-top: 2.5rem;
+}
+
+.careers-era__filters-grid {
+    display: grid;
+    gap: 1rem;
+    align-items: end;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .careers-era__filters-grid {
+        grid-template-columns: 2fr 1fr 1fr auto;
+    }
+}
+
+.careers-era__filters-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+/* Form fields (shared by the filters and the apply form). */
+.careers-era__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.careers-era__field--full {
+    grid-column: 1 / -1;
+}
+
+.careers-era__field label,
+.careers-era__label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink);
+}
+
+.careers-era__field input[type='text'],
+.careers-era__field input[type='email'],
+.careers-era__field input[type='tel'],
+.careers-era__field input[type='number'],
+.careers-era__field input[type='url'],
+.careers-era__field input[type='search'],
+.careers-era__field textarea,
+.careers-era__field select {
+    width: 100%;
+    border: 1px solid rgb(35 31 32 / 0.25);
+    background-color: var(--color-surface);
+    border-radius: 2px;
+    padding: 0.625rem 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--color-ink);
+}
+
+.careers-era__field input:focus-visible,
+.careers-era__field textarea:focus-visible,
+.careers-era__field select:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 1px;
+}
+
+.careers-era__field input[aria-invalid='true'],
+.careers-era__field textarea[aria-invalid='true'] {
+    border-color: var(--color-danger);
+}
+
+.careers-era__field-error {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-danger);
+}
+
+.careers-era__optional {
+    font-weight: 400;
+    color: var(--color-muted);
+}
+
+/* Role list */
+.careers-era__roles-count {
+    margin-top: 2rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.careers-era__roles {
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-line);
+}
+
+.careers-era__role {
+    display: grid;
+    gap: 1rem;
+    padding: 1.75rem 0;
+    border-bottom: 1px solid var(--color-line);
+}
+
+@media (min-width: 768px) {
+    .careers-era__role {
+        grid-template-columns: 1fr 16rem;
+        gap: 2rem;
+    }
+}
+
+.careers-era__role-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.375rem, 2.5vw, 1.75rem);
+    font-weight: 400;
+    line-height: 1.15;
+    margin: 0;
+}
+
+.careers-era__role-title a {
+    color: var(--color-ink);
+    text-decoration: none;
+}
+
+.careers-era__role-title a:hover {
+    color: var(--color-brand-500);
+}
+
+.careers-era__role-meta {
+    margin: 0.5rem 0 0;
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+    color: var(--color-muted);
+}
+
+.careers-era__role-summary {
+    margin: 0.75rem 0 0;
+    max-width: 42rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__role-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.careers-era__role-salary {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--color-ink);
+}
+
+.careers-era__role-deadline,
+.careers-era__role-openings {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+}
+
+.careers-era__badge {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.careers-era__badge--warning {
+    background: #fdf3e3;
+    color: var(--color-warning);
+}
+
+.careers-era__role-link {
+    margin-top: 0.5rem;
+}
+
+.careers-era__empty {
+    padding: 2.5rem 0;
+    max-width: 38rem;
+}
+
+.careers-era__empty-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.375rem, 2.5vw, 1.75rem);
+    line-height: 1.2;
+    color: var(--color-ink);
+    margin: 0;
+}
+
+.careers-era__empty p {
+    margin: 0.75rem 0 0;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__empty .careers-era__btn,
+.careers-era__empty .link-arrow {
+    margin-top: 1.5rem;
+}
+
+/* Principles: dark accordion, native details. */
+.careers-era__accordion {
+    margin-top: 2.5rem;
+    border-top: 1px solid rgb(255 255 255 / 0.15);
+}
+
+.careers-era__accordion-item {
+    border-bottom: 1px solid rgb(255 255 255 / 0.15);
+    padding: 1.25rem 0;
+}
+
+.careers-era__accordion-item summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.careers-era__accordion-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.careers-era__accordion-question {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--color-on-dark);
+}
+
+.careers-era__accordion-question::after {
+    content: '+';
+    flex: none;
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--color-brand-300);
+    transition: transform 0.32s var(--ease-era);
+}
+
+.careers-era__accordion-item[open] .careers-era__accordion-question::after {
+    transform: rotate(45deg);
+}
+
+.careers-era__accordion-answer {
+    margin: 0.75rem 0 0;
+    max-width: 44rem;
+    line-height: 1.7;
+    color: var(--color-on-dark-muted);
+}
+
+/* Benefits payslip */
+.careers-era__payslip {
+    margin: 2.5rem 0 0;
+    max-width: 48rem;
+}
+
+.careers-era__payslip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 2rem;
+    justify-content: space-between;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.careers-era__payslip-row dt {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    color: var(--color-ink);
+}
+
+.careers-era__payslip-row dd {
+    margin: 0;
+    max-width: 32rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+/* Hiring steps */
+.careers-era__steps {
+    list-style: none;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .careers-era__steps {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .careers-era__steps {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.careers-era__step-num {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 5vw, 3.25rem);
+    line-height: 1;
+    color: var(--color-brand-500);
+}
+
+.careers-era__step-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.25;
+    margin: 1rem 0 0;
+    color: var(--color-ink);
+}
+
+.careers-era__step p {
+    margin: 0.5rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+/* Gallery: draggable horizontal strip. */
+.careers-era__gallery-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.careers-era__gallery-nav {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.careers-era__gallery-arrow {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-brand-500);
+    background: transparent;
+    color: var(--color-brand-500);
+    cursor: pointer;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font-size: 1.125rem;
+    line-height: 1;
+}
+
+.careers-era__gallery-arrow:hover {
+    background: var(--color-brand-500);
+    color: var(--color-era-cream);
+}
+
+.careers-era__gallery {
+    margin-top: 2.5rem;
+}
+
+.careers-era__gallery-track {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 0 max(1rem, calc((100vw - 80rem) / 2));
+    cursor: grab;
+}
+
+.careers-era__gallery-track::-webkit-scrollbar {
+    display: none;
+}
+
+.careers-era__gallery-track.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+}
+
+.careers-era__gallery-item {
+    flex: none;
+    width: min(72vw, 34rem);
+    scroll-snap-align: start;
+    margin: 0;
+}
+
+.careers-era__gallery-item img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    display: block;
+    border-radius: 2px;
+}
+
+/* General CTA */
+.careers-era__cta-text {
+    margin: 1rem 0 0;
+    max-width: 38rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__cta-text + .careers-era__btn {
+    margin-top: 2rem;
+}
+
+.careers-era__cta-contact {
+    margin: 1.5rem 0 0;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__cta-contact a {
+    color: var(--color-brand-500);
+}
+
+/* FAQ: same native details pattern as the Landowners page. */
+.careers-era__faq-grid {
+    display: grid;
+    gap: 2.5rem;
+}
+
+@media (min-width: 1024px) {
+    .careers-era__faq-grid {
+        grid-template-columns: repeat(12, 1fr);
+    }
+
+    .careers-era__faq-grid > div:first-child {
+        grid-column: span 4;
+    }
+
+    .careers-era__faq-grid > div:last-child {
+        grid-column: span 8;
+    }
+}
+
+.careers-era__faq-item {
+    border-top: 1px solid var(--color-line);
+    padding: 1.25rem 0;
+}
+
+.careers-era__faq-item:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.careers-era__faq-item summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.careers-era__faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.careers-era__faq-question {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--color-ink);
+}
+
+.careers-era__faq-question::after {
+    content: '+';
+    flex: none;
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--color-brand-500);
+    transition: transform 0.32s var(--ease-era);
+}
+
+.careers-era__faq-item[open] .careers-era__faq-question::after {
+    transform: rotate(45deg);
+}
+
+.careers-era__faq-answer {
+    margin: 0.5rem 0 0;
+    max-width: 42rem;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--color-muted);
+}
+
+/* Detail hero */
+.careers-era__detail-hero {
+    padding: 8rem 0 3.5rem;
+}
+
+.careers-era__breadcrumb {
+    margin-bottom: 2rem;
+}
+
+.careers-era__breadcrumb .breadcrumb__link,
+.careers-era__breadcrumb .breadcrumb__current {
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__breadcrumb .breadcrumb__separator {
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__detail-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: var(--color-on-dark);
+    margin: 1rem 0 0;
+    text-wrap: balance;
+}
+
+.careers-era__detail-summary {
+    margin: 1.25rem 0 0;
+    max-width: 44rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__detail-contact {
+    margin: 1.5rem 0 0;
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__detail-contact a {
+    color: var(--color-on-dark);
+}
+
+.careers-era__meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 2.5rem;
+    margin: 2.5rem 0 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgb(255 255 255 / 0.15);
+}
+
+.careers-era__meta-item dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__meta-item dd {
+    margin: 0.25rem 0 0;
+    font-size: 1rem;
+    color: var(--color-on-dark);
+}
+
+/* Detail layout + sticky sidebar */
+.careers-era__detail-grid {
+    display: grid;
+    gap: 3rem;
+}
+
+@media (min-width: 1024px) {
+    .careers-era__detail-grid {
+        grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+}
+
+.careers-era__detail-heading {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3vw, 1.875rem);
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--color-ink);
+    margin: 2.5rem 0 0;
+}
+
+.careers-era__detail-heading:first-child {
+    margin-top: 0;
+}
+
+/* RichEditor HTML on the job detail page. The editor stores lists as
+   plain ol/ul, so the numbering is applied here with the same CSS
+   counters the old numbered list used. */
+.careers-era__rich-content {
+    margin-top: 1.5rem;
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+}
+
+.careers-era__rich-content p {
+    margin: 0 0 1rem;
+}
+
+.careers-era__rich-content p:last-child {
+    margin-bottom: 0;
+}
+
+.careers-era__rich-content ol {
+    list-style: none;
+    counter-reset: careers-step;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+}
+
+.careers-era__rich-content ol li {
+    counter-increment: careers-step;
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: 1rem;
+}
+
+.careers-era__rich-content ol li::before {
+    content: counter(careers-step, decimal-leading-zero);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.4;
+    color: var(--color-brand-500);
+}
+
+.careers-era__rich-content ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+}
+
+.careers-era__rich-content ul li {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: 1rem;
+}
+
+.careers-era__rich-content ul li::before {
+    content: "";
+    width: 1.5rem;
+    height: 2px;
+    margin-top: 0.7em;
+    background: var(--color-brand-500);
+}
+
+.careers-era__rich-content a {
+    color: var(--color-brand-500);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.careers-era__sidebar {
+    min-width: 0;
+}
+
+@media (min-width: 1024px) {
+    .careers-era__sidebar {
+        position: sticky;
+        top: 6.25rem;
+        align-self: start;
+    }
+}
+
+.careers-era__sidebar-card {
+    border: 1px solid var(--color-line);
+    border-radius: 2px;
+    padding: 1.5rem;
+    background: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.careers-era__sidebar-label {
+    margin: 0.75rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.careers-era__sidebar-label:first-child {
+    margin-top: 0;
+}
+
+.careers-era__countdown {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    line-height: 1.2;
+    color: var(--color-brand-500);
+}
+
+.careers-era__sidebar-value {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--color-ink);
+}
+
+.careers-era__sidebar-card .careers-era__btn {
+    margin-top: 1.5rem;
+}
+
+.careers-era__copy-link {
+    margin-top: 0.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--color-brand-500);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    align-self: flex-start;
+}
+
+/* Apply form */
+.careers-era__section--apply .careers-era__section-title {
+    margin-bottom: 2.5rem;
+}
+
+.careers-era__form-grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .careers-era__form-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.careers-era__form > .careers-era__field,
+.careers-era__form > fieldset {
+    margin-top: 1.25rem;
+}
+
+.careers-era__form legend {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    padding: 0;
+}
+
+.careers-era__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.careers-era__chip {
+    cursor: pointer;
+}
+
+.careers-era__chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.careers-era__chip span {
+    display: inline-flex;
+    align-items: center;
+    height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid rgb(35 31 32 / 0.25);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    color: var(--color-ink);
+    transition:
+        background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+        color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.careers-era__chip:hover span {
+    border-color: var(--color-brand-500);
+}
+
+.careers-era__chip input:checked + span {
+    background: var(--color-brand-500);
+    border-color: var(--color-brand-500);
+    color: var(--color-surface);
+}
+
+.careers-era__chip input:focus-visible + span {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+}
+
+.careers-era__counter {
+    margin: 0.375rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+    text-align: right;
+}
+
+.careers-era__dropzone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 2rem 1rem;
+    border: 1px dashed rgb(35 31 32 / 0.35);
+    border-radius: 2px;
+    background: var(--color-surface-subtle);
+    cursor: pointer;
+    text-align: center;
+    transition:
+        border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.careers-era__dropzone:hover,
+.careers-era__dropzone.is-dragover {
+    border-color: var(--color-brand-500);
+    background: var(--color-brand-50);
+}
+
+.careers-era__dropzone input[type='file'] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.careers-era__dropzone-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--color-ink);
+}
+
+.careers-era__dropzone-browse {
+    color: var(--color-brand-500);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.careers-era__dropzone-help {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+}
+
+.careers-era__dropzone-file {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-brand-500);
+}
+
+.careers-era__consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--color-ink);
+    cursor: pointer;
+}
+
+.careers-era__consent input[type='checkbox'] {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.125rem;
+    accent-color: var(--color-brand-500);
+}
+
+.careers-era__success {
+    border: 1px solid var(--color-line);
+    border-radius: 2px;
+    background: var(--color-brand-50);
+    padding: 2rem;
+    max-width: 40rem;
+}
+
+.careers-era__success-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3vw, 1.875rem);
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--color-ink);
+    margin: 0;
+}
+
+.careers-era__success-ref {
+    margin: 1rem 0 0;
+    font-size: 1rem;
+    color: var(--color-ink);
+}
+
+.careers-era__success-ref code {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    color: var(--color-brand-500);
+}
+
+.careers-era__success p {
+    margin: 0.75rem 0 0;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__success .link-arrow {
+    margin-top: 1rem;
+    display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .careers-era__ticker-word,
+    .careers-era__btn-fill,
+    .careers-era__btn-label,
+    .careers-era__btn-label > span,
+    .careers-era__accordion-question::after,
+    .careers-era__faq-question::after,
+    .careers-era__chip span,
+    .careers-era__dropzone {
+        transition: none;
+    }
+
+    .careers-era__gallery-track {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        overflow: visible;
+        cursor: default;
+        padding: 0 max(1rem, calc((100vw - 80rem) / 2));
+    }
+
+    .careers-era__gallery-item {
+        width: auto;
+    }
+
+    .careers-era__gallery-nav {
+        display: none;
+    }
+}
+
+/*
+ * Landowners page — ERA restyle.
+ *
+ * The page is a fixed-code page (LandownerController), so its ERA
+ * treatment lives in one `.landowners-era` scope here instead of a block
+ * type (the Contact pattern). Display headings use the Gloock token, the
+ * same as the homepage hero and the contact page; the form card is cream
+ * like the contact hub and the book-a-call modal. Motion is
+ * transform/opacity only; the hero photo reuses the Direction B
+ * decode-gated kenburns (`.hero-photo--ready`, added by app.js) and the
+ * word-masked headline (`.word-mask__inner`, same system).
+ */
+
+.landowners-era__hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+}
+
+.landowners-era__section-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.08;
+    color: var(--color-ink);
+    margin: 0.75rem 0 0;
+    text-wrap: balance;
+}
+
+.landowners-era__section-title--on-dark {
+    color: var(--color-on-dark);
+}
+
+/* Numbered rows (trust) and steps: Gloock numerals in brand blue. */
+.landowners-era__num {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1;
+}
+
+.landowners-era__step-num {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 5vw, 3.25rem);
+    line-height: 1;
+}
+
+.landowners-era__item-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 400;
+    line-height: 1.25;
+}
+
+.landowners-era__trust-row,
+.landowners-era__step {
+    transition: transform 0.32s var(--ease-out-expo);
+}
+
+.landowners-era__trust-row:hover,
+.landowners-era__step:hover {
+    transform: translateY(-2px);
+}
+
+/* Enquiry channels: Gloock, like the contact hub channels. */
+.landowners-era__channel {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+/* The form card: cream, like the book-a-call modal panel and the
+ * contact hub card. The card sits inside the dark hub section, so the
+ * heading must set its own ink colour — without it the light inherited
+ * on-dark text vanishes against the cream card (the Contact lesson). */
+.landowners-era__form-card {
+    background-color: var(--color-era-cream);
+}
+
+.landowners-era__form-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3vw, 2rem);
+    line-height: 1.15;
+    color: var(--color-ink);
+}
+
+.landowners-era__form-card form input[type='text'],
+.landowners-era__form-card form input[type='tel'],
+.landowners-era__form-card form input[type='email'],
+.landowners-era__form-card form input[type='number'],
+.landowners-era__form-card form textarea {
+    border-color: rgb(35 31 32 / 0.25);
+    background-color: var(--color-surface);
+    border-radius: 2px;
+}
+
+.landowners-era__form-card form input:focus-visible,
+.landowners-era__form-card form textarea:focus-visible {
+    outline-color: var(--color-brand-500);
+}
+
+.landowners-era__form-card form button[type='submit'] {
+    background-color: var(--color-brand-500);
+    border-color: var(--color-brand-500);
+    color: var(--color-surface);
+}
+
+.landowners-era__form-card form button[type='submit']:hover {
+    background-color: var(--color-brand-600);
+    color: var(--color-surface);
+}
+
+/* FAQ: native <details>, ERA-styled. The marker is a CSS plus that
+ * becomes a cross when open — no JavaScript involved. */
+.landowners-era__faq-item summary {
+    list-style: none;
+}
+
+.landowners-era__faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.landowners-era__faq-question {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.landowners-era__faq-question::after {
+    content: '+';
+    flex: none;
+    font-family: var(--font-era-sans);
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--color-brand-500);
+    transition: transform 0.32s var(--ease-out-expo);
+}
+
+.landowners-era__faq-item[open] .landowners-era__faq-question::after {
+    transform: rotate(45deg);
+}
+
+/* FAQ answer: smooth open/close via the grid-rows trick. The answer
+ * wrapper collapses to 0 rows when closed and expands to 1 row when
+ * open; the inner wrapper clips the content while it animates and
+ * fades the text in just behind the expansion. */
+.landowners-era__faq-answer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.45s var(--ease-out-expo);
+}
+
+.landowners-era__faq-item[open] .landowners-era__faq-answer {
+    grid-template-rows: 1fr;
+}
+
+.landowners-era__faq-answer-inner {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease 0.1s;
+}
+
+.landowners-era__faq-item[open] .landowners-era__faq-answer-inner {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landowners-era__faq-answer,
+    .landowners-era__faq-answer-inner {
+        transition: none;
+    }
+    .landowners-era__faq-answer-inner {
+        opacity: 1;
+    }
+    .landowners-era__trust-row:hover,
+    .landowners-era__step:hover {
         transform: none;
     }
 }
