@@ -140,9 +140,9 @@ class HomepageHeroEraTest extends TestCase
         // container within it.
         $searchBlade = (string) file_get_contents(base_path('resources/views/pages/blocks/property-search.blade.php'));
 
-        $this->assertStringContainsString('bg-brand', $searchBlade);
+        $this->assertStringContainsString('bg-era-navy-deep', $searchBlade);
         $this->assertStringContainsString('<div class="site-container">', $searchBlade);
-        $this->assertMatchesRegularExpression('/<section[^>]*bg-brand[^>]*>/', $html);
+        $this->assertMatchesRegularExpression('/<section[^>]*bg-era-navy-deep[^>]*>/', $html);
 
         // Spacing since 2026-12-05: pb-40 balances the navy above
         // (40px, pt-10) and below (160px minus the intro's 120px
