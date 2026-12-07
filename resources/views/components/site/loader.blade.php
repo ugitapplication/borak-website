@@ -6,6 +6,10 @@
     must stay in this partial: it runs while the page is parsing, before
     first paint, so a repeat visit never flashes the loader.
 --}}
+{{-- Without JS no script ever hides the overlay, so it would trap the
+     visitor behind a brand screen on a page whose content is otherwise
+     fully visible (see the html.js gating in motion.css). --}}
+<noscript><style>#bre-loader { display: none; }</style></noscript>
 <div id="bre-loader" role="status" aria-label="Loading">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
         <defs>
