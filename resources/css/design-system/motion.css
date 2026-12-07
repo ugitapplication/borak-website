@@ -3767,3 +3767,1124 @@ body[data-lightbox-open='true'] {
         animation: none;
     }
 }
+
+/*
+ * Careers (D3, 2026-12-07): a fixed page built in code. The pill is
+ * the site single button language — 48px high, 999px radius, brand
+ * fill rising from below over 0.7s with the domed radius flattening
+ * to 0, the label rolling and flipping to cream. The fill is always
+ * Borak brand #0F298F, never ink and never white. Motion uses the
+ * 150/200/320ms tokens and the shared expo curve; transform and
+ * opacity only. The reduced-motion block at the end of this file
+ * neutralises every transition, and the inline scripts skip the
+ * ticker, the FLIP and the gallery drag when motion is reduced.
+ */
+
+.careers-era__hero {
+    padding: 10rem 0 5rem;
+}
+
+.careers-era__hero-inner {
+    position: relative;
+    max-width: 56rem;
+}
+
+.careers-era__hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    color: var(--color-on-dark);
+    margin: 1rem 0 0;
+    text-wrap: balance;
+}
+
+.careers-era__hero-sub {
+    margin-top: 1.25rem;
+    max-width: 38rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__ticker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-top: 2rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__ticker-label {
+    font-weight: 700;
+    color: var(--color-on-dark);
+}
+
+.careers-era__ticker-viewport {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    text-transform: none;
+    letter-spacing: normal;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.4;
+    color: var(--color-on-dark);
+}
+
+.careers-era__ticker-word {
+    display: inline-block;
+    transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+}
+
+.careers-era__ticker-word.is-exiting {
+    transform: translateY(-105%);
+}
+
+.careers-era__ticker-word.is-entering {
+    transform: translateY(105%);
+}
+
+.careers-era__hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+}
+
+/* Pill button: the site fill-rise hover, scoped to Careers. The
+ * label is written twice in the markup (two spans for the roll) and
+ * relies on the fixed height + overflow to show only one. */
+.careers-era__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid var(--color-brand-500);
+    overflow: hidden;
+    color: var(--color-brand-500);
+    background: transparent;
+    text-decoration: none;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+}
+
+.careers-era__btn--sm {
+    height: 40px;
+    padding: 0 24px;
+}
+
+.careers-era__btn--block {
+    width: 100%;
+}
+
+.careers-era__btn--light {
+    border-color: rgb(255 255 255 / 0.6);
+    color: #fff;
+}
+
+.careers-era__btn--ghost-light {
+    border-color: rgb(255 255 255 / 0.35);
+    color: #fff;
+}
+
+.careers-era__btn-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.careers-era__btn:hover .careers-era__btn-fill,
+.careers-era__btn:focus-visible .careers-era__btn-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.careers-era__btn-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    line-height: 1.4;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.careers-era__btn-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.careers-era__btn:hover .careers-era__btn-label,
+.careers-era__btn:focus-visible .careers-era__btn-label {
+    color: var(--color-era-cream);
+}
+
+.careers-era__btn:hover .careers-era__btn-label > span,
+.careers-era__btn:focus-visible .careers-era__btn-label > span {
+    transform: translateY(-100%);
+}
+
+.careers-era__btn:focus-visible {
+    outline: 2px solid var(--color-brand-300);
+    outline-offset: 2px;
+}
+
+/* Sections */
+.careers-era__section {
+    padding: clamp(3.5rem, 8vw, 5rem) 0;
+}
+
+.careers-era__section--dark {
+    background: var(--color-surface-dark);
+    color: var(--color-on-dark);
+}
+
+.careers-era__section--cta {
+    background: var(--color-era-cream);
+}
+
+.careers-era__section-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.08;
+    color: var(--color-ink);
+    margin: 0.75rem 0 0;
+    text-wrap: balance;
+}
+
+.careers-era__section-title--on-dark {
+    color: var(--color-on-dark);
+}
+
+/* Filters */
+.careers-era__filters {
+    margin-top: 2.5rem;
+}
+
+.careers-era__filters-grid {
+    display: grid;
+    gap: 1rem;
+    align-items: end;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .careers-era__filters-grid {
+        grid-template-columns: 2fr 1fr 1fr auto;
+    }
+}
+
+.careers-era__filters-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+/* Form fields (shared by the filters and the apply form). */
+.careers-era__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.careers-era__field--full {
+    grid-column: 1 / -1;
+}
+
+.careers-era__field label,
+.careers-era__label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink);
+}
+
+.careers-era__field input[type='text'],
+.careers-era__field input[type='email'],
+.careers-era__field input[type='tel'],
+.careers-era__field input[type='number'],
+.careers-era__field input[type='url'],
+.careers-era__field input[type='search'],
+.careers-era__field textarea,
+.careers-era__field select {
+    width: 100%;
+    border: 1px solid rgb(35 31 32 / 0.25);
+    background-color: var(--color-surface);
+    border-radius: 2px;
+    padding: 0.625rem 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--color-ink);
+}
+
+.careers-era__field input:focus-visible,
+.careers-era__field textarea:focus-visible,
+.careers-era__field select:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 1px;
+}
+
+.careers-era__field input[aria-invalid='true'],
+.careers-era__field textarea[aria-invalid='true'] {
+    border-color: var(--color-danger);
+}
+
+.careers-era__field-error {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-danger);
+}
+
+.careers-era__optional {
+    font-weight: 400;
+    color: var(--color-muted);
+}
+
+/* Role list */
+.careers-era__roles-count {
+    margin-top: 2rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.careers-era__roles {
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-line);
+}
+
+.careers-era__role {
+    display: grid;
+    gap: 1rem;
+    padding: 1.75rem 0;
+    border-bottom: 1px solid var(--color-line);
+}
+
+@media (min-width: 768px) {
+    .careers-era__role {
+        grid-template-columns: 1fr 16rem;
+        gap: 2rem;
+    }
+}
+
+.careers-era__role-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.375rem, 2.5vw, 1.75rem);
+    font-weight: 400;
+    line-height: 1.15;
+    margin: 0;
+}
+
+.careers-era__role-title a {
+    color: var(--color-ink);
+    text-decoration: none;
+}
+
+.careers-era__role-title a:hover {
+    color: var(--color-brand-500);
+}
+
+.careers-era__role-meta {
+    margin: 0.5rem 0 0;
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+    color: var(--color-muted);
+}
+
+.careers-era__role-summary {
+    margin: 0.75rem 0 0;
+    max-width: 42rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__role-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.careers-era__role-salary {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--color-ink);
+}
+
+.careers-era__role-deadline,
+.careers-era__role-openings {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+}
+
+.careers-era__badge {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.careers-era__badge--warning {
+    background: #fdf3e3;
+    color: var(--color-warning);
+}
+
+.careers-era__role-link {
+    margin-top: 0.5rem;
+}
+
+.careers-era__empty {
+    padding: 2.5rem 0;
+    max-width: 38rem;
+}
+
+.careers-era__empty-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.375rem, 2.5vw, 1.75rem);
+    line-height: 1.2;
+    color: var(--color-ink);
+    margin: 0;
+}
+
+.careers-era__empty p {
+    margin: 0.75rem 0 0;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__empty .careers-era__btn,
+.careers-era__empty .link-arrow {
+    margin-top: 1.5rem;
+}
+
+/* Principles: dark accordion, native details. */
+.careers-era__accordion {
+    margin-top: 2.5rem;
+    border-top: 1px solid rgb(255 255 255 / 0.15);
+}
+
+.careers-era__accordion-item {
+    border-bottom: 1px solid rgb(255 255 255 / 0.15);
+    padding: 1.25rem 0;
+}
+
+.careers-era__accordion-item summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.careers-era__accordion-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.careers-era__accordion-question {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--color-on-dark);
+}
+
+.careers-era__accordion-question::after {
+    content: '+';
+    flex: none;
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--color-brand-300);
+    transition: transform 0.32s var(--ease-era);
+}
+
+.careers-era__accordion-item[open] .careers-era__accordion-question::after {
+    transform: rotate(45deg);
+}
+
+.careers-era__accordion-answer {
+    margin: 0.75rem 0 0;
+    max-width: 44rem;
+    line-height: 1.7;
+    color: var(--color-on-dark-muted);
+}
+
+/* Benefits payslip */
+.careers-era__payslip {
+    margin: 2.5rem 0 0;
+    max-width: 48rem;
+}
+
+.careers-era__payslip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 2rem;
+    justify-content: space-between;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.careers-era__payslip-row dt {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    color: var(--color-ink);
+}
+
+.careers-era__payslip-row dd {
+    margin: 0;
+    max-width: 32rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+/* Hiring steps */
+.careers-era__steps {
+    list-style: none;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .careers-era__steps {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .careers-era__steps {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.careers-era__step-num {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 5vw, 3.25rem);
+    line-height: 1;
+    color: var(--color-brand-500);
+}
+
+.careers-era__step-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.25;
+    margin: 1rem 0 0;
+    color: var(--color-ink);
+}
+
+.careers-era__step p {
+    margin: 0.5rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+/* Gallery: draggable horizontal strip. */
+.careers-era__gallery-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.careers-era__gallery-nav {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.careers-era__gallery-arrow {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-brand-500);
+    background: transparent;
+    color: var(--color-brand-500);
+    cursor: pointer;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font-size: 1.125rem;
+    line-height: 1;
+}
+
+.careers-era__gallery-arrow:hover {
+    background: var(--color-brand-500);
+    color: var(--color-era-cream);
+}
+
+.careers-era__gallery {
+    margin-top: 2.5rem;
+}
+
+.careers-era__gallery-track {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 0 max(1rem, calc((100vw - 80rem) / 2));
+    cursor: grab;
+}
+
+.careers-era__gallery-track::-webkit-scrollbar {
+    display: none;
+}
+
+.careers-era__gallery-track.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+}
+
+.careers-era__gallery-item {
+    flex: none;
+    width: min(72vw, 34rem);
+    scroll-snap-align: start;
+    margin: 0;
+}
+
+.careers-era__gallery-item img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    display: block;
+    border-radius: 2px;
+}
+
+/* General CTA */
+.careers-era__cta-text {
+    margin: 1rem 0 0;
+    max-width: 38rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__cta-text + .careers-era__btn {
+    margin-top: 2rem;
+}
+
+.careers-era__cta-contact {
+    margin: 1.5rem 0 0;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__cta-contact a {
+    color: var(--color-brand-500);
+}
+
+/* FAQ: same native details pattern as the Landowners page. */
+.careers-era__faq-grid {
+    display: grid;
+    gap: 2.5rem;
+}
+
+@media (min-width: 1024px) {
+    .careers-era__faq-grid {
+        grid-template-columns: repeat(12, 1fr);
+    }
+
+    .careers-era__faq-grid > div:first-child {
+        grid-column: span 4;
+    }
+
+    .careers-era__faq-grid > div:last-child {
+        grid-column: span 8;
+    }
+}
+
+.careers-era__faq-item {
+    border-top: 1px solid var(--color-line);
+    padding: 1.25rem 0;
+}
+
+.careers-era__faq-item:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.careers-era__faq-item summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.careers-era__faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.careers-era__faq-question {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--color-ink);
+}
+
+.careers-era__faq-question::after {
+    content: '+';
+    flex: none;
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--color-brand-500);
+    transition: transform 0.32s var(--ease-era);
+}
+
+.careers-era__faq-item[open] .careers-era__faq-question::after {
+    transform: rotate(45deg);
+}
+
+.careers-era__faq-answer {
+    margin: 0.5rem 0 0;
+    max-width: 42rem;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--color-muted);
+}
+
+/* Detail hero */
+.careers-era__detail-hero {
+    padding: 8rem 0 3.5rem;
+}
+
+.careers-era__breadcrumb {
+    margin-bottom: 2rem;
+}
+
+.careers-era__breadcrumb .breadcrumb__link,
+.careers-era__breadcrumb .breadcrumb__current {
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__breadcrumb .breadcrumb__separator {
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__detail-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: var(--color-on-dark);
+    margin: 1rem 0 0;
+    text-wrap: balance;
+}
+
+.careers-era__detail-summary {
+    margin: 1.25rem 0 0;
+    max-width: 44rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__detail-contact {
+    margin: 1.5rem 0 0;
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__detail-contact a {
+    color: var(--color-on-dark);
+}
+
+.careers-era__meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 2.5rem;
+    margin: 2.5rem 0 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgb(255 255 255 / 0.15);
+}
+
+.careers-era__meta-item dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-on-dark-muted);
+}
+
+.careers-era__meta-item dd {
+    margin: 0.25rem 0 0;
+    font-size: 1rem;
+    color: var(--color-on-dark);
+}
+
+/* Detail layout + sticky sidebar */
+.careers-era__detail-grid {
+    display: grid;
+    gap: 3rem;
+}
+
+@media (min-width: 1024px) {
+    .careers-era__detail-grid {
+        grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+}
+
+.careers-era__detail-heading {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3vw, 1.875rem);
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--color-ink);
+    margin: 2.5rem 0 0;
+}
+
+.careers-era__detail-heading:first-child {
+    margin-top: 0;
+}
+
+.careers-era__numbered-list {
+    list-style: none;
+    counter-reset: careers-step;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+}
+
+.careers-era__numbered-list li {
+    counter-increment: careers-step;
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: 1rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__numbered-list li::before {
+    content: counter(careers-step, decimal-leading-zero);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.4;
+    color: var(--color-brand-500);
+}
+
+.careers-era__sidebar {
+    min-width: 0;
+}
+
+@media (min-width: 1024px) {
+    .careers-era__sidebar {
+        position: sticky;
+        top: 6.25rem;
+        align-self: start;
+    }
+}
+
+.careers-era__sidebar-card {
+    border: 1px solid var(--color-line);
+    border-radius: 2px;
+    padding: 1.5rem;
+    background: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.careers-era__sidebar-label {
+    margin: 0.75rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.careers-era__sidebar-label:first-child {
+    margin-top: 0;
+}
+
+.careers-era__countdown {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    line-height: 1.2;
+    color: var(--color-brand-500);
+}
+
+.careers-era__sidebar-value {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--color-ink);
+}
+
+.careers-era__sidebar-card .careers-era__btn {
+    margin-top: 1.5rem;
+}
+
+.careers-era__copy-link {
+    margin-top: 0.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--color-brand-500);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    align-self: flex-start;
+}
+
+/* Apply form */
+.careers-era__section--apply .careers-era__section-title {
+    margin-bottom: 2.5rem;
+}
+
+.careers-era__form-grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .careers-era__form-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.careers-era__form > .careers-era__field,
+.careers-era__form > fieldset {
+    margin-top: 1.25rem;
+}
+
+.careers-era__form legend {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    padding: 0;
+}
+
+.careers-era__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.careers-era__chip {
+    cursor: pointer;
+}
+
+.careers-era__chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.careers-era__chip span {
+    display: inline-flex;
+    align-items: center;
+    height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid rgb(35 31 32 / 0.25);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    color: var(--color-ink);
+    transition:
+        background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+        color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.careers-era__chip:hover span {
+    border-color: var(--color-brand-500);
+}
+
+.careers-era__chip input:checked + span {
+    background: var(--color-brand-500);
+    border-color: var(--color-brand-500);
+    color: var(--color-surface);
+}
+
+.careers-era__chip input:focus-visible + span {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+}
+
+.careers-era__counter {
+    margin: 0.375rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+    text-align: right;
+}
+
+.careers-era__dropzone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 2rem 1rem;
+    border: 1px dashed rgb(35 31 32 / 0.35);
+    border-radius: 2px;
+    background: var(--color-surface-subtle);
+    cursor: pointer;
+    text-align: center;
+    transition:
+        border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.careers-era__dropzone:hover,
+.careers-era__dropzone.is-dragover {
+    border-color: var(--color-brand-500);
+    background: var(--color-brand-50);
+}
+
+.careers-era__dropzone input[type='file'] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.careers-era__dropzone-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--color-ink);
+}
+
+.careers-era__dropzone-browse {
+    color: var(--color-brand-500);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.careers-era__dropzone-help {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+}
+
+.careers-era__dropzone-file {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-brand-500);
+}
+
+.careers-era__consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--color-ink);
+    cursor: pointer;
+}
+
+.careers-era__consent input[type='checkbox'] {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.125rem;
+    accent-color: var(--color-brand-500);
+}
+
+.careers-era__success {
+    border: 1px solid var(--color-line);
+    border-radius: 2px;
+    background: var(--color-brand-50);
+    padding: 2rem;
+    max-width: 40rem;
+}
+
+.careers-era__success-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3vw, 1.875rem);
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--color-ink);
+    margin: 0;
+}
+
+.careers-era__success-ref {
+    margin: 1rem 0 0;
+    font-size: 1rem;
+    color: var(--color-ink);
+}
+
+.careers-era__success-ref code {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    color: var(--color-brand-500);
+}
+
+.careers-era__success p {
+    margin: 0.75rem 0 0;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+}
+
+.careers-era__success .link-arrow {
+    margin-top: 1rem;
+    display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .careers-era__ticker-word,
+    .careers-era__btn-fill,
+    .careers-era__btn-label,
+    .careers-era__btn-label > span,
+    .careers-era__accordion-question::after,
+    .careers-era__faq-question::after,
+    .careers-era__chip span,
+    .careers-era__dropzone {
+        transition: none;
+    }
+
+    .careers-era__gallery-track {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        overflow: visible;
+        cursor: default;
+        padding: 0 max(1rem, calc((100vw - 80rem) / 2));
+    }
+
+    .careers-era__gallery-item {
+        width: auto;
+    }
+
+    .careers-era__gallery-nav {
+        display: none;
+    }
+}
+
