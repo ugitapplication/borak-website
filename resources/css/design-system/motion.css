@@ -1640,19 +1640,31 @@ html.js .hero-era__img {
     background: transparent;
     cursor: pointer;
     pointer-events: auto;
-    color: var(--color-era-navy);
+    color: #fff;
 }
 
+/*
+ * Live ERA reference: the pin is a transparent ring, not a filled disc.
+ * The template clone used a solid white disc; the live site shows the
+ * photograph through the middle of the ring, with only a thin white
+ * outline and a small white mark at the centre. The soft shadow keeps
+ * the ring and the mark readable over bright sky without filling the disc.
+ */
 .hero-era__pin-dot {
     position: absolute;
     inset: 2px;
     border-radius: 50%;
-    background: #fff;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
     display: grid;
     place-items: center;
     font-size: 16px;
     line-height: 1;
-    transition: transform 0.6s var(--ease-era);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    transition:
+        transform 0.6s var(--ease-era),
+        background 0.45s var(--ease-era);
     z-index: 2;
 }
 
@@ -1660,6 +1672,7 @@ html.js .hero-era__img {
 .hero-era__pin.is-active .hero-era__pin-dot,
 .hero-era__pin:focus-visible .hero-era__pin-dot {
     transform: scale(1.18);
+    background: rgba(255, 255, 255, 0.15);
 }
 
 .hero-era__pin-pulse {
@@ -5170,3 +5183,4 @@ body[data-lightbox-open='true'] {
         transform: none;
     }
 }
+
