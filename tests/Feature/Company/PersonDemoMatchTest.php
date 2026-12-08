@@ -158,6 +158,48 @@ class PersonDemoMatchTest extends TestCase
         $this->assertStringNotContainsString('displayFormat: \'MM/DD/YYYY\'', $html);
     }
 
+    public function test_edit_form_is_a_single_column_with_sections_in_reading_order(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+        $person = Person::factory()->board()->published()->create();
+
+        $html = html_entity_decode($this->editPersonHtml($person, $admin), ENT_QUOTES);
+
+        // The second rejection on this page was the empty right column:
+        // Filament's 2-column default put short Committees alone on the
+        // right, leaving a void below it. Sections must stack in reading
+        // order, Committees directly under Teams & memberships.
+        $headings = ['Identity', 'Teams & memberships', 'Committees', 'Portrait', 'Biography', 'Message', 'Message document', 'Publication'];
+        $positions = [];
+
+        foreach ($headings as $heading) {
+            // Match the section heading markup, not the bare word: a
+            // bare 'Message' also matches a Select's JS config
+            // ('errorMessage:'), which renders before the section.
+            $matched = preg_match('/'.preg_quote($heading, '/').'\s+<\/h2>/', $html, $matches, PREG_OFFSET_CAPTURE);
+            $this->assertSame(1, $matched, "Missing section heading: {$heading}");
+            $positions[] = $matches[0][1];
+        }
+
+        $sorted = $positions;
+        sort($sorted);
+        $this->assertSame($sorted, $positions, 'Sections are not in reading order');
+
+        // The root form schema is a single column: its grid repeats one
+        // column at the lg breakpoint. The old two-column default
+        // repeated two. (There is also a 'content' wrapper schema on the
+        // page — target the 'form' schema specifically.)
+        $root = strpos($html, "schemaKey: 'form'");
+        $this->assertNotFalse($root, 'Form schema not rendered');
+        $tagStart = strrpos(substr($html, 0, $root), '<div');
+        $this->assertNotFalse($tagStart, 'Root form schema tag not found');
+        $tagEnd = strpos($html, '>', $root);
+        $this->assertNotFalse($tagEnd, 'Root form schema tag never closes');
+        $tag = substr($html, $tagStart, $tagEnd - $tagStart);
+        $this->assertStringContainsString('--cols-lg: repeat(1, minmax(0, 1fr))', $tag, "Root schema tag: {$tag}");
+        $this->assertStringNotContainsString('--cols-lg: repeat(2, minmax(0, 1fr))', $tag, "Root schema tag: {$tag}");
+    }
+
     public function test_create_page_renders_shared_styles_and_a_pill_save(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
