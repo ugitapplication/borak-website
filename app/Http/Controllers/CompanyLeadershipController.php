@@ -147,6 +147,26 @@ class CompanyLeadershipController extends Controller
         $memberships = $person->groups;
         $committees = $this->personCommittees($person);
 
+        // The neighbours in the person's primary team, in team order
+        // (display order, then id). A person with no team, or the only
+        // person in it, has no neighbours and the pager stays hidden.
+        $previous = null;
+        $next = null;
+
+        if (($primaryGroup = $person->primaryGroup()) !== null) {
+            $peers = Person::query()
+                ->published()
+                ->ofType($primaryGroup)
+                ->ordered()
+                ->get();
+            $position = $peers->search(fn (Person $peer): bool => $peer->is($person));
+
+            if ($position !== false) {
+                $previous = $peers->get($position - 1);
+                $next = $peers->get($position + 1);
+            }
+        }
+
         $title = $person->name.' — '.$person->position_title;
         // Biographies are RichEditor HTML now — strip tags first so raw
         // markup never leaks into the meta description.
@@ -189,6 +209,8 @@ class CompanyLeadershipController extends Controller
             'person' => $person,
             'memberships' => $memberships,
             'committees' => $committees,
+            'previous' => $previous,
+            'next' => $next,
             'seo' => $seoData,
         ]);
     }
