@@ -89,7 +89,11 @@ class Phase3OneEditorTest extends TestCase
         $this->assertStringContainsString('Page preview', $html);
         $this->assertStringContainsString(route('admin.pages.preview', ['page' => $page]).'?embed=1', $html);
         $this->assertStringNotContainsString('Visual editor', $html);
-        $this->assertStringNotContainsString('visual-editor', $html);
+        // The retired React editor must not be offered. The media picker
+        // legitimately uses /api/visual-editor/* endpoints (Phase 5a), so
+        // assert the retired editor ROUTES, not the bare substring.
+        $this->assertStringNotContainsString(route('admin.pages.visual-editor', $page), $html);
+        $this->assertStringNotContainsString('/builder', $html);
     }
 
     public function test_preview_tab_refresh_shows_unsaved_edits_without_saving(): void

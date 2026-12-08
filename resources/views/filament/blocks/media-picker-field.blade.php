@@ -93,7 +93,12 @@
         .mpick-trigger-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .mpick-trigger-meta { font-size: .72rem; color: var(--mp-muted); margin-top: .15rem; }
         .mpick-trigger-caret { margin-left: auto; color: var(--mp-muted); font-size: .7rem; flex: 0 0 auto; }
-        .mpick-trigger-empty { border-style: dashed; color: var(--mp-muted); justify-content: center; padding: .9rem .6rem; }
+        .mpick-trigger-empty { border-style: dashed; padding: .7rem .6rem; }
+        .mpick-trigger-empty-icon { width: 3.5rem; height: 3.5rem; flex: 0 0 auto; border: 1px dashed #d1d5db; border-radius: .375rem; background: #f3f4f6; color: #9ca3af; display: flex; align-items: center; justify-content: center; }
+        .mpick-trigger-empty-icon svg { display: block; }
+        .mpick-trigger:hover .mpick-trigger-empty-icon { border-color: var(--mp-accent); color: var(--mp-accent); background: #f5f7ff; }
+        .mpick-trigger-empty-title { display: block; font-weight: 600; color: var(--mp-ink); }
+        .mpick-trigger-empty-sub { display: block; font-size: .72rem; color: var(--mp-muted); margin-top: .15rem; }
         .mpick-remove { margin-top: .4rem; border: 0; background: none; padding: 0; font-size: .72rem; color: #b91c1c; cursor: pointer; text-decoration: underline; }
         .mpick-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 1rem; }
         .mpick-backdrop { position: absolute; inset: 0; background: rgb(17 24 39 / .55); }
@@ -157,7 +162,13 @@
             </span>
             <span class="mpick-trigger-caret">▾</span>
         @else
-            <span>Choose an image…</span>
+            <span class="mpick-trigger-empty-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 20" /></svg>
+            </span>
+            <span style="min-width: 0;">
+                <span class="mpick-trigger-empty-title">Choose an image</span>
+                <span class="mpick-trigger-empty-sub">Opens the media picker — upload or pick from the library</span>
+            </span>
             <span class="mpick-trigger-caret">▾</span>
         @endif
     </button>

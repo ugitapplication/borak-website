@@ -126,7 +126,11 @@ class Phase4HistoryViewListTest extends TestCase
         $this->get(PageResource::getUrl('view', ['record' => $page]))
             ->assertOk()
             ->assertSee('Page details')
-            ->assertSee('Draft body words here')
+            // Content is isolated in a preview iframe (Phase 6), never
+            // injected raw into the admin document.
+            ->assertDontSee('Draft body words here')
+            ->assertSee('Page content preview')
+            ->assertSee(route('admin.pages.preview', ['page' => $page, 'embed' => 1]))
             ->assertSee('Requires review')
             ->assertSee('Yes');
     }
@@ -150,11 +154,15 @@ class Phase4HistoryViewListTest extends TestCase
         $this->actingAs($admin);
 
         // Block pages store NULL in `content`, so the old entry showed
-        // its "No content yet" placeholder for every block page.
+        // its "No content yet" placeholder for every block page. Content
+        // is now isolated in a preview iframe (Phase 6), never injected
+        // raw into the admin document.
         $this->get(PageResource::getUrl('view', ['record' => $page]))
             ->assertOk()
-            ->assertSee('Blocks body words here')
-            ->assertDontSee('No content yet');
+            ->assertDontSee('Blocks body words here')
+            ->assertDontSee('No content yet')
+            ->assertSee('Page content preview')
+            ->assertSee(route('admin.pages.preview', ['page' => $page, 'embed' => 1]));
     }
 
     public function test_edit_header_has_no_view_action(): void
