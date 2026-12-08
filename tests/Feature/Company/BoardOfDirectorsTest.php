@@ -332,6 +332,24 @@ class BoardOfDirectorsTest extends TestCase
             ->assertSee('--reveal-delay: 0ms', false);
     }
 
+    public function test_leadership_section_containers_carry_no_reveal_so_tall_sections_stay_visible(): void
+    {
+        // A data-reveal container taller than the observer can ever reveal
+        // (threshold 0.15 needs 15% of it visible at once) stays at
+        // opacity 0 forever on mobile, hiding every card inside it.
+        // The heading and cards reveal individually; the container must not.
+        Person::factory()->published()->board()->create(['name' => 'Board Person']);
+        Person::factory()->published()->executive()->create(['name' => 'Executive Person']);
+
+        $response = $this->get('/company/leadership')->assertOk();
+
+        $response->assertDontSee('<div class="site-container" data-reveal>', false);
+        $this->assertMatchesRegularExpression(
+            '/class="person-card"[^>]*data-reveal/',
+            $response->getContent()
+        );
+    }
+
     public function test_detail_page_pager_links_to_the_neighbours_in_team_order(): void
     {
         $first = Person::factory()->published()->board()->create([
