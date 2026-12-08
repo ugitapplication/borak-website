@@ -6,14 +6,18 @@
      *
      * Day photograph resolution: this block's background image → the
      * Media Library image titled "Homepage — Hero Day" → the bundled
-     * Park Valley photograph (2400px). Night is a dusk filter + tint +
-     * glow over the day photograph unless a Media Library image titled
-     * "Homepage — Hero Night" exists, in which case the two photographs
-     * crossfade. The .refs day/night pair from the Arena template is
-     * NOT used — it shows the ERA Residence renders in Spain, not
-     * Park Valley.
+     * Park Valley photograph (2400px). Night photograph resolution:
+     * this block's night image → the Media Library image titled
+     * "Homepage — Hero Night" → no image, in which case a dusk filter
+     * + tint + glow over the day photograph stands in and the two
+     * photographs crossfade only when a night photograph exists. The
+     * .refs day/night pair from the Arena template is NOT used — it
+     * shows the ERA Residence renders in Spain, not Park Valley.
      *
-     * Hotspot pins: template copy (site.ts HERO_TIPS), positions in %.
+     * Hotspot pins: the block's `tips` repeater (title, text, x/y in %),
+     * falling back to the template trio below when the block was saved
+     * before the repeater existed. Pins with no title or text are
+     * dropped, and positions are clamped to 0-100 defensively.
      * No .decor element anywhere — the template's opaque ::after
      * painted over the card text (template bug #2).
      *
@@ -38,17 +42,57 @@
         ->where('visibility', Media::VISIBILITY_PUBLIC)
         ->first();
 
-    $nightMedia = Media::query()
+    $nightMedia = null;
+
+    if (filled($config['night_media_id'] ?? null)) {
+        $nightMedia = Media::query()
+            ->whereKey((int) $config['night_media_id'])
+            ->where('category', Media::CATEGORY_IMAGE)
+            ->where('visibility', Media::VISIBILITY_PUBLIC)
+            ->first();
+    }
+
+    $nightMedia ??= Media::query()
         ->where('title', 'Homepage — Hero Night')
         ->where('category', Media::CATEGORY_IMAGE)
         ->where('visibility', Media::VISIBILITY_PUBLIC)
         ->first();
 
-    $tips = [
+    $defaultTips = [
         ['id' => 'crafted', 'x' => 68, 'y' => 46, 'title' => 'Crafted to Endure', 'text' => 'Super structures engineered to the Bangladesh National Building Code, with high thermal and sound insulation — architecture that ages beautifully over time.'],
         ['id' => 'light', 'x' => 33, 'y' => 60, 'title' => 'Light & Flow', 'text' => 'Rooftop pools, gardens and expansive openings maximise natural light while creating a seamless indoor–outdoor lifestyle.'],
         ['id' => 'sanctuary', 'x' => 52, 'y' => 78, 'title' => 'Your Private Sanctuary', 'text' => 'Almost 50% open space for green and water bodies — making each Borak address feel closer to a group of private homes than a standard building.'],
     ];
+
+    // A saved `tips` list wins — even an empty one, which means the
+    // editor deliberately cleared the pins. Only rows saved before the
+    // repeater existed (no `tips` key at all) get the default trio.
+    $tips = [];
+
+    if (! array_key_exists('tips', $config ?? []) || ! is_array($config['tips'])) {
+        $tips = $defaultTips;
+    } else {
+        foreach (array_values($config['tips']) as $index => $tip) {
+            if (! is_array($tip)) {
+                continue;
+            }
+
+            $title = trim((string) ($tip['title'] ?? ''));
+            $text = trim((string) ($tip['text'] ?? ''));
+
+            if ($title === '' || $text === '') {
+                continue;
+            }
+
+            $tips[] = [
+                'id' => isset($tip['id']) && trim((string) $tip['id']) !== '' ? (string) $tip['id'] : 'pin-'.($index + 1),
+                'x' => max(0, min(100, (int) ($tip['x'] ?? 50))),
+                'y' => max(0, min(100, (int) ($tip['y'] ?? 50))),
+                'title' => $title,
+                'text' => $text,
+            ];
+        }
+    }
 @endphp
 
 <section id="hero-era" class="hero-era" data-hero-era data-pinned-progress data-header-theme="dark" data-section data-block-uuid="{{ $block->uuid }}">
@@ -91,7 +135,7 @@
             </p>
             <div class="hero-era__logo">
                 <h1 class="hero-era__h1" data-word-reveal aria-label="Borak Real Estate"><span class="block"><span class="word-mask"><span class="word-mask__inner" style="--word-delay: 340ms">BORAK</span></span></span> <span class="block"><span class="word-mask"><span class="word-mask__inner" style="--word-delay: 410ms">REAL</span></span> <span class="word-mask"><span class="word-mask__inner" style="--word-delay: 480ms">ESTATE</span></span></span></h1>
-                <p class="hero-era__script" data-reveal style="--reveal-delay: 350ms">Dhaka</p>
+                <p class="hero-era__script" data-reveal style="--reveal-delay: 350ms">Bangladesh</p>
             </div>
             <h2 class="hero-era__sub" data-reveal style="--reveal-delay: 500ms">
                 <span>A place</span>
@@ -111,3 +155,4 @@
         </div>
     </div>
 </section>
+
