@@ -31,7 +31,7 @@
     </div>
 
     <div class="person-card__body">
-        <h3 class="person-card__name">{{ $person->displayName() }}</h3>
+        <h3 class="person-card__name"><span class="roll"><span class="roll__t">{{ $person->displayName() }}</span><span class="roll__t roll__t--2" aria-hidden="true">{{ $person->displayName() }}</span></span></h3>
         <p class="person-card__role">{{ $displayRole }}</p>
 
         @if (filled($person->representing))
