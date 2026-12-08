@@ -39,7 +39,7 @@ class HomepageHeroEraTest extends TestCase
         $this->assertStringContainsString('>BORAK<', $html);
         $this->assertStringContainsString('>REAL<', $html);
         $this->assertStringContainsString('>ESTATE<', $html);
-        $this->assertStringContainsString('>Dhaka<', $html);
+        $this->assertStringContainsString('>Bangladesh<', $html);
         $this->assertStringContainsString('A place', $html);
         $this->assertStringContainsString('to call your own', $html);
         $this->assertStringContainsString('data-header-theme="dark"', $html);
@@ -263,3 +263,4 @@ class HomepageHeroEraTest extends TestCase
         ]);
     }
 }
+
