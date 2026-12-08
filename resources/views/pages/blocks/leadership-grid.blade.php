@@ -69,7 +69,7 @@
                     data-reveal
                 >
                     <div class="{{ $single ? 'lg:col-span-5' : 'lg:col-span-4' }} {{ $flip ? 'lg:order-2' : '' }}">
-                        <div class="aspect-[4/5] overflow-hidden bg-surface-subtle">
+                        <figure class="media-frame" data-clip-reveal style="--enter-y: 24px">
                             @if ($photoUrl !== null)
                                 <img
                                     src="{{ $photoUrl }}"
@@ -78,28 +78,29 @@
                                     height="{{ $person->photo->height }}"
                                     loading="lazy"
                                     decoding="async"
-                                    class="h-full w-full object-cover object-top"
+                                    class="aspect-[4/5] w-full object-cover object-top"
+                                    data-parallax="0.04"
                                 >
                             @else
-                                <span class="flex h-full items-center justify-center font-serif text-7xl text-muted" aria-hidden="true">{{ $person->initials() }}</span>
+                                <span class="flex aspect-[4/5] items-center justify-center font-serif text-7xl text-muted" aria-hidden="true">{{ $person->initials() }}</span>
                             @endif
-                        </div>
+                        </figure>
                     </div>
 
                     <div class="{{ $single ? 'lg:col-span-7' : 'lg:col-span-8' }} {{ $flip ? 'lg:order-1' : '' }}">
                         <p class="u-eyebrow">Message from the {{ $person->position_title }}</p>
 
                         @if (filled($person->quote))
-                            <blockquote class="mt-5 font-serif text-balance text-ink {{ $single ? 'text-[2.4rem] leading-[1.18] lg:text-[2.9rem]' : 'text-[1.8rem] leading-snug lg:text-[2.1rem]' }}">
+                            <blockquote class="mt-5 font-serif text-balance text-ink {{ $single ? 'text-[2.4rem] leading-[1.18] lg:text-[2.9rem]' : 'text-[1.8rem] leading-snug lg:text-[2.1rem]' }}" data-reveal style="--reveal-delay: 120ms">
                                 &ldquo;{{ $person->quote }}&rdquo;
                             </blockquote>
                         @endif
 
-                        <h3 class="mt-7 font-serif text-[1.6rem] leading-tight text-ink">{{ $person->name }}</h3>
+                        <h3 data-reveal="blur" class="mt-7 font-serif text-[1.6rem] leading-tight text-ink">{{ $person->name }}</h3>
                         <p class="mt-1 text-[15px] font-medium text-muted">{{ $person->position_title }}</p>
 
                         @if (filled($excerpt))
-                            <p class="mt-4 max-w-2xl leading-relaxed text-muted">{{ $excerpt }}</p>
+                            <p class="mt-4 max-w-2xl leading-relaxed text-muted" data-reveal style="--reveal-delay: 240ms">{{ $excerpt }}</p>
                         @endif
 
                         @if ($hasMessage)

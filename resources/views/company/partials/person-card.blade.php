@@ -5,12 +5,15 @@
     // this team, or the committee role) — otherwise the person's own
     // position. No tag is ever derived here.
     $displayRole = $role ?? $person->position_title;
+    // Stagger delay in ms, set by the parent grid (About paragraph
+    // pattern: index capped at 5, 120ms apart).
+    $delay = (int) ($delay ?? 0);
 @endphp
 
 @if ($person->slug !== null)
-    <a class="person-card" href="{{ $person->publicUrl() }}">
+    <a class="person-card" href="{{ $person->publicUrl() }}" data-reveal style="--reveal-delay: {{ $delay }}ms">
 @else
-    <article class="person-card">
+    <article class="person-card" data-reveal style="--reveal-delay: {{ $delay }}ms">
 @endif
     <div class="person-card__media">
         @if ($photoUrl !== null)
@@ -32,7 +35,7 @@
         <p class="person-card__role">{{ $displayRole }}</p>
 
         @if (filled($person->representing))
-            <p class="text-sm text-muted">{{ $person->representing }}</p>
+            <p class="person-card__representing">{{ $person->representing }}</p>
         @endif
     </div>
 @if ($person->slug !== null)

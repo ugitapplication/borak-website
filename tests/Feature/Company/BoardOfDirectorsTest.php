@@ -125,7 +125,8 @@ class BoardOfDirectorsTest extends TestCase
 
         $response = $this->get('/company/leadership')->assertOk();
 
-        $response->assertSee('>Leadership</h1>', false);
+        $response->assertSee('data-word-reveal', false);
+        $response->assertSee('Leadership');
         $response->assertDontSee('BOARD COMPOSITION');
         $response->assertDontSee('Corporate Governance');
         $response->assertDontSee('Annual reports');
@@ -139,7 +140,7 @@ class BoardOfDirectorsTest extends TestCase
 
         $this->get('/company/leadership')
             ->assertOk()
-            ->assertSee('<a class="person-card" href="'.$person->publicUrl().'">', false);
+            ->assertSee('<a class="person-card" href="'.$person->publicUrl().'"', false);
     }
 
     public function test_board_of_directors_address_redirects_to_the_leadership_page(): void
@@ -234,7 +235,8 @@ class BoardOfDirectorsTest extends TestCase
 
         $this->get('/company/leadership')
             ->assertOk()
-            ->assertSee('>Leadership</h1>', false)
+            ->assertSee('data-word-reveal', false)
+            ->assertSee('Leadership')
             ->assertSee('data-reveal', false)
             ->assertDontSee('/storage/media/variants/medium/', false);
     }
@@ -316,5 +318,131 @@ class BoardOfDirectorsTest extends TestCase
         $this->get('/company/leadership/'.$withImage->slug)
             ->assertOk()
             ->assertDontSee('View Message PDF');
+    }
+
+    public function test_leadership_hero_rises_word_by_word_and_cards_stagger(): void
+    {
+        Person::factory()->published()->board()->create(['name' => 'Board Person']);
+
+        $this->get('/company/leadership')
+            ->assertOk()
+            ->assertSee('data-header-theme="dark"', false)
+            ->assertSee('data-word-reveal', false)
+            ->assertSee('word-mask__inner', false)
+            ->assertSee('--reveal-delay: 0ms', false);
+    }
+
+    public function test_detail_page_pager_links_to_the_neighbours_in_team_order(): void
+    {
+        $first = Person::factory()->published()->board()->create([
+            'name' => 'First Director',
+            'display_order' => 10,
+            'bio' => null,
+            'message' => null,
+        ]);
+        $middle = Person::factory()->published()->board()->create([
+            'name' => 'Middle Director',
+            'display_order' => 20,
+            'bio' => null,
+            'message' => null,
+        ]);
+        $last = Person::factory()->published()->board()->create([
+            'name' => 'Last Director',
+            'display_order' => 30,
+            'bio' => null,
+            'message' => null,
+        ]);
+
+        $response = $this->get('/company/leadership/'.$middle->slug)->assertOk();
+
+        $response->assertSee('Previous');
+        $response->assertSee('Next');
+        $response->assertSeeInOrder([$first->publicUrl(), $last->publicUrl()]);
+        $response->assertSee('href="'.$first->publicUrl().'"', false);
+        $response->assertSee('href="'.$last->publicUrl().'"', false);
+
+        // The first person has a next neighbour but no previous one.
+        $this->get('/company/leadership/'.$first->slug)
+            ->assertOk()
+            ->assertDontSee('Previous')
+            ->assertSee('Next');
+    }
+
+    public function test_detail_page_pager_is_absent_for_a_single_person_team(): void
+    {
+        $only = Person::factory()->published()->board()->create([
+            'name' => 'Only Director',
+            'bio' => null,
+            'message' => null,
+        ]);
+
+        $this->get('/company/leadership/'.$only->slug)
+            ->assertOk()
+            ->assertDontSee('Previous')
+            ->assertDontSee('Next')
+            ->assertDontSee('director-pager', false);
+    }
+
+    public function test_detail_page_hides_biography_and_message_sections_when_empty(): void
+    {
+        $person = Person::factory()->published()->board()->create([
+            'name' => 'Quiet Director',
+            'bio' => null,
+            'message' => null,
+            'quote' => null,
+        ]);
+
+        $this->get('/company/leadership/'.$person->slug)
+            ->assertOk()
+            ->assertDontSee('Biography')
+            ->assertDontSee('Message')
+            ->assertDontSee('View Message PDF');
+
+        // A stored "<p></p>" is not a biography either: the section
+        // stays hidden when the bio carries no visible text.
+        $emptyBio = Person::factory()->published()->board()->create([
+            'name' => 'Empty Bio Director',
+            'bio' => '<p></p>',
+            'message' => null,
+            'quote' => null,
+        ]);
+
+        $this->get('/company/leadership/'.$emptyBio->slug)
+            ->assertOk()
+            ->assertDontSee('Biography')
+            ->assertDontSee('Message');
+    }
+
+    public function test_detail_page_falls_back_to_a_monogram_without_a_photo(): void
+    {
+        $person = Person::factory()->published()->board()->create([
+            'name' => 'Ayesha Rahman',
+            'bio' => null,
+            'message' => null,
+        ]);
+
+        $this->get('/company/leadership/'.$person->slug)
+            ->assertOk()
+            ->assertSee('>AR<', false);
+    }
+
+    public function test_detail_page_renders_the_stored_message_and_quote_verbatim(): void
+    {
+        // The stored Chairperson message carries the "DO GOOD AND DO
+        // WELL" sentence and the quote carries the phrase too. That is
+        // the company's data decision: the detail page renders both
+        // verbatim and never filters them (unlike the About page).
+        $person = Person::factory()->published()->board()->create([
+            'name' => 'Salina Ali',
+            'position_title' => 'Chairperson',
+            'bio' => null,
+            'message' => '<p>Following our philosophy of \'DO GOOD AND DO WELL\', we build for life.</p>',
+            'quote' => 'Do good and do well, in everything we build.',
+        ]);
+
+        $response = $this->get('/company/leadership/'.$person->slug)->assertOk();
+
+        $response->assertSee('DO GOOD AND DO WELL');
+        $response->assertSee('Do good and do well, in everything we build.');
     }
 }
