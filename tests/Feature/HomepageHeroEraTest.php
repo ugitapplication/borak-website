@@ -164,7 +164,50 @@ class HomepageHeroEraTest extends TestCase
         $this->assertStringContainsString('hero-era__img--night', $html);
     }
 
-    private function createHomepageWithHeroEra(): void
+    public function test_night_photograph_from_the_block_config_wins_over_the_titled_library_image(): void
+    {
+        $configured = Media::factory()->public()->create(['title' => 'Night picked in the hero block']);
+        $titled = Media::factory()->public()->create(['title' => 'Homepage — Hero Night']);
+
+        $this->createHomepageWithHeroEra(['night_media_id' => $configured->getKey()]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('has-night-image', $html);
+        $this->assertStringContainsString('hero-era__img--night', $html);
+        // Variant URLs carry the media uuid, so the picked photo wins
+        // over the titled library image.
+        $this->assertStringContainsString($configured->uuid, $html);
+        $this->assertStringNotContainsString($titled->uuid, $html);
+    }
+
+    public function test_hotspot_pins_come_from_the_block_config(): void
+    {
+        $this->createHomepageWithHeroEra(['tips' => [
+            ['id' => 'edited', 'x' => 20, 'y' => 30, 'title' => 'Edited pin title', 'text' => 'Edited pin text.'],
+        ]]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-hero-pin="edited"', $html);
+        $this->assertStringContainsString('data-hero-tip="edited"', $html);
+        $this->assertStringContainsString('Edited pin title', $html);
+        $this->assertStringContainsString('Edited pin text.', $html);
+        $this->assertStringContainsString('left: 20%; top: 30%;', $html);
+        $this->assertStringNotContainsString('Crafted to Endure', $html);
+    }
+
+    public function test_empty_tips_renders_no_pins(): void
+    {
+        $this->createHomepageWithHeroEra(['tips' => []]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-hero-pin=', $html);
+        $this->assertStringNotContainsString('data-hero-tip=', $html);
+    }
+
+    private function createHomepageWithHeroEra(array $heroConfig = []): void
     {
         $page = Page::factory()->create([
             'title' => 'BORAK',
@@ -179,10 +222,11 @@ class HomepageHeroEraTest extends TestCase
             'block_type' => 'hero-era',
             'sort_order' => 0,
             'schema_version' => 1,
-            'config' => [
+            'config' => array_merge([
                 'background_media_id' => null,
+                'night_media_id' => null,
                 'note' => null,
-            ],
+            ], $heroConfig),
             'label' => 'hero-era',
             'is_enabled' => true,
         ]);
