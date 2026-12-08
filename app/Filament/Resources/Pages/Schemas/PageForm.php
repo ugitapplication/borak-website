@@ -318,7 +318,7 @@ class PageForm
             return $schema
                 ->columns(3)
                 ->components([
-                    View::make('filament.resources.pages.partials.page-editor-styles')
+                    View::make('filament.partials.editor-styles')
                         ->columnSpanFull(),
                     ...$editComponents,
                 ]);
@@ -333,7 +333,7 @@ class PageForm
         return $schema
             ->columns(3)
             ->components([
-                View::make('filament.resources.pages.partials.page-editor-styles')
+                View::make('filament.partials.editor-styles')
                     ->columnSpanFull(),
                 Tabs::make()
                     ->persistTabInQueryString('tab')

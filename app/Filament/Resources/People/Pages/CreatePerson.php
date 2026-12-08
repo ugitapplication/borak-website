@@ -10,7 +10,10 @@ use App\Models\Person;
 use App\Models\User;
 use App\Support\Publishing\PublicationRecorder;
 use App\Support\Revisions\ContentRevisionRecorder;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +27,38 @@ class CreatePerson extends CreateRecord
     protected static string $resource = PersonResource::class;
 
     public static bool $formActionsAreSticky = true;
+
+    /**
+     * On a narrow screen the sticky bar fits in one row: Save draft
+     * stays visible and the secondary actions move into a "More
+     * actions" overflow menu — the same treatment as the Pages editor.
+     * The primary action is a pill.
+     *
+     * @return array<Action | ActionGroup>
+     */
+    protected function getFormActions(): array
+    {
+        $secondary = [];
+
+        if ($this->canCreateAnother()) {
+            $secondary[] = $this->getCreateAnotherFormAction()->name('create_another_overflow');
+        }
+
+        $secondary[] = $this->getCancelFormAction()->name('cancel_overflow');
+
+        return [
+            $this->getCreateFormAction()->extraAttributes(['class' => 'borak-pill-btn']),
+            ...($this->canCreateAnother() ? [$this->getCreateAnotherFormAction()->extraAttributes(['class' => 'max-sm:hidden'])] : []),
+            $this->getCancelFormAction()
+                ->extraAttributes(['class' => 'max-sm:hidden']),
+            ActionGroup::make($secondary)
+                ->label('More actions')
+                ->icon(Heroicon::OutlinedEllipsisHorizontal)
+                ->color('gray')
+                ->button()
+                ->extraDropdownAttributes(['class' => 'sm:hidden']),
+        ];
+    }
 
     /**
      * @param  array<string, mixed>  $data

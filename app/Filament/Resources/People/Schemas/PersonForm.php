@@ -4,6 +4,7 @@ namespace App\Filament\Resources\People\Schemas;
 
 use App\Enums\PublicationStatus;
 use App\Filament\Blocks\Components\MediaPickerField;
+use App\Filament\Resources\Committees\CommitteeResource;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Filament\Schemas\PublicationPanel;
 use App\Models\Committee;
@@ -26,6 +27,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -40,6 +42,11 @@ class PersonForm
 
         return $schema
             ->components([
+                // Shared editor styles (status card, pills) — the same
+                // partial Pages renders; without it the card HTML renders
+                // unstyled.
+                View::make('filament.partials.editor-styles')
+                    ->columnSpanFull(),
                 ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Section::make('Identity')
                     ->description('Use the person’s verified professional name, role and approved biography.')
@@ -66,6 +73,10 @@ class PersonForm
                             ->label('Position')
                             ->required()
                             ->maxLength(150)
+                            // Full width: long titles ("CONSULTANT DIRECTOR
+                            // BUSINESS") were cut off mid-word in the
+                            // half-width input.
+                            ->columnSpanFull()
                             ->helperText('The public role, for example “Chairman” or “Director”.'),
                         TextInput::make('credentials')
                             ->label('Credentials')
@@ -88,6 +99,9 @@ class PersonForm
                                     ->label('Designation in this team')
                                     ->maxLength(150)
                                     ->placeholder('Same as the Position above')
+                                    // Full width: long designations were cut
+                                    // off mid-word in the half-width input.
+                                    ->columnSpanFull()
                                     ->helperText('The title shown for this team, for example “Managing Director”. Leave blank to use the Position above.'),
                                 TextInput::make('display_order')
                                     ->label('Order in this team')
@@ -143,6 +157,13 @@ class PersonForm
                             ->helperText('Lower numbers appear first. The public list orders people by their order in each team first — this number only breaks ties between people with the same order in a team.'),
                         DatePicker::make('appointed_on')
                             ->label('Appointed on')
+                            // Non-native, so the format below is honoured:
+                            // a native date input renders in the browser's
+                            // own locale (mm/dd/yyyy), ignoring it.
+                            ->native(false)
+                            // Bangladesh format, not the browser's US
+                            // mm/dd/yyyy placeholder.
+                            ->displayFormat('d/m/Y')
                             ->helperText('The date the director joined the board. Leave blank when it is not verified.'),
                         RichEditor::make('bio')
                             ->label('Biography')
@@ -212,6 +233,15 @@ class PersonForm
                 Section::make('Committees')
                     ->description('The committees this person sits on, with the role held in each.')
                     ->schema([
+                        // Live records keep their committees read-only
+                        // here (the pending snapshot carries no committees
+                        // yet), but the editor still needs to SEE them —
+                        // the disabled repeater alone showed no list at
+                        // all. Display only: this view submits nothing.
+                        View::make('filament.resources.people.partials.committees-readonly')
+                            ->viewData(['committees' => $record !== null ? self::committeeListRows($record) : []])
+                            ->visible(fn (): bool => $record !== null && ($record->isPublished() || $record->isChanged()))
+                            ->columnSpanFull(),
                         Repeater::make('committees')
                             ->label('Committees')
                             ->schema([
@@ -537,12 +567,12 @@ class PersonForm
 
         if ($fresh->publication_status === PublicationStatus::Changed) {
             return self::canPublish()
-                ? 'This record is live with pending edits. Saving updates the pending edits — publish them from the Publish changes button at the top once saved.'
+                ? 'This record is live with pending edits. Saving updates the pending edits — publish them from the Publish changes button at the top.'
                 : 'This record is live with pending edits. Saving updates the pending edits — a user with publish permission must publish them.';
         }
 
         return self::canPublish()
-            ? 'This record is published. Saving holds your edits as pending changes — they go live only when you publish them from the Publish changes button at the top once saved.'
+            ? 'This record is published. Saving holds your edits as pending changes — a Publish changes button will appear at the top once you have saved edits to publish.'
             : 'This record is published. Saving holds your edits as pending changes — a user with publish permission must publish them.';
     }
 
@@ -577,6 +607,28 @@ class PersonForm
                 'committee_id' => $committee->getKey(),
                 'role' => filled($committee->pivot->role) ? (string) $committee->pivot->role : 'Member',
                 'display_order' => (int) $committee->pivot->display_order,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The read-only committee list for a live record: name, role, and a
+     * link to the committee itself (where memberships are changed while
+     * the record is live). Display only — nothing here submits.
+     *
+     * @return array<int, array{name: string, role: string, url: string}>
+     */
+    private static function committeeListRows(Person $record): array
+    {
+        return $record->committees()
+            ->orderByPivot('display_order')
+            ->orderBy('committees.name')
+            ->get()
+            ->map(fn (Committee $committee): array => [
+                'name' => $committee->name,
+                'role' => filled($committee->pivot->role) ? (string) $committee->pivot->role : 'Member',
+                'url' => CommitteeResource::getUrl('edit', ['record' => $committee]),
             ])
             ->values()
             ->all();
