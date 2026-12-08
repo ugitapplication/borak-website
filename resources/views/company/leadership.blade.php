@@ -3,16 +3,23 @@
 @section('content')
     {{-- A photographic hero like the projects listing: a published
          project's cover under the dark gradient (deep navy when no
-         cover exists), breadcrumbs, and the page intro. --}}
-    <section class="relative overflow-hidden bg-surface-dark text-on-dark">
+         cover exists), breadcrumbs, and the page intro. The cover
+         uses the homepage Direction B treatment — decode-gated
+         kenburns (data-hero-photo + .hero-photo, motion.css) with a
+         slow parallax drift — and the headline rises word by word
+         through the mask (data-word-reveal). --}}
+    <section class="leadership-hero relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark">
         @if (($heroImage ?? null) !== null)
-            <div class="absolute inset-0" aria-hidden="true">
+            <div data-parallax="0.08" class="absolute inset-0 overflow-hidden" aria-hidden="true">
                 <x-ui.image
                     :media="$heroImage"
                     :alt="''"
                     sizes="100vw"
                     :placeholder="false"
-                    class="h-full w-full object-cover"
+                    loading="eager"
+                    fetchpriority="high"
+                    data-hero-photo
+                    class="hero-photo h-full w-full object-cover"
                 />
                 <div class="absolute inset-0 bg-gradient-to-r from-surface-dark/90 via-surface-dark/50 to-surface-dark/10"></div>
                 <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-surface-dark/75 to-transparent"></div>
@@ -27,8 +34,8 @@
                     ['label' => 'Leadership'],
                 ]" />
 
-                <p class="kicker kicker--on-dark mt-7">Company</p>
-                <h1 class="mt-3 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl">Leadership</h1>
+                <p class="u-eyebrow u-eyebrow--on-dark mt-7">Company</p>
+                <h1 class="mt-3 font-serif text-hero font-normal text-balance" data-word-reveal><span class="block"><span class="word-mask"><span class="word-mask__inner" style="--word-delay: 340ms">Leadership</span></span></span></h1>
                 <p class="mt-5 max-w-xl text-lg leading-8 text-on-dark-muted">
                     The board, executives and management teams leading the company.
                 </p>
@@ -62,7 +69,7 @@
                 <div class="company-section__header">
                     <div>
                         <p class="kicker">{{ $boardGroup?->name ?? 'Board of Directors' }}</p>
-                        <h2 class="company-section__title" id="board-heading">{{ $boardGroup?->name ?? 'Board of Directors' }}</h2>
+                        <h2 data-reveal="blur" class="mt-4 font-serif text-display font-normal text-balance text-ink" id="board-heading">{{ $boardGroup?->name ?? 'Board of Directors' }}</h2>
 
                         @if (filled($boardGroup?->description))
                             <p class="company-section__intro">{{ $boardGroup->description }}</p>
@@ -75,7 +82,7 @@
                 @else
                     <div class="leadership-grid">
                         @foreach ($board as $member)
-                            @include('company.partials.person-card', ['person' => $member['person'], 'role' => $member['designation']])
+                            @include('company.partials.person-card', ['person' => $member['person'], 'role' => $member['designation'], 'delay' => min($loop->index, 5) * 120])
                         @endforeach
                     </div>
                 @endif
@@ -88,7 +95,7 @@
                     <div class="company-section__header">
                         <div>
                             <p class="kicker">Executive Leadership</p>
-                            <h2 class="company-section__title" id="executives-heading">Executive Leadership</h2>
+                            <h2 data-reveal="blur" class="mt-4 font-serif text-display font-normal text-balance text-ink" id="executives-heading">Executive Leadership</h2>
                         </div>
                     </div>
 
@@ -102,7 +109,7 @@
 
                             <div class="leadership-grid mt-8">
                                 @foreach ($group['members'] as $member)
-                                    @include('company.partials.person-card', ['person' => $member['person'], 'role' => $member['designation']])
+                                    @include('company.partials.person-card', ['person' => $member['person'], 'role' => $member['designation'], 'delay' => min($loop->index, 5) * 120])
                                 @endforeach
                             </div>
                         </div>
