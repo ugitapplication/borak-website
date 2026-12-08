@@ -68,8 +68,11 @@ final class PublicationPanel
      */
     private static function statusCard(Page $page): Section
     {
-        return Section::make('Status')
+        // No heading: the demo card is the text and the button, and the
+        // card carries the demo-match scope class for its styling.
+        return Section::make('')
             ->columnSpanFull()
+            ->extraAttributes(['class' => 'borak-status-card'])
             ->schema([
                 Placeholder::make('status_card')
                     ->hiddenLabel()
@@ -87,23 +90,41 @@ final class PublicationPanel
     }
 
     /**
-     * The card sentence, as HTML: the state name, then one line per
-     * half of the truth (what visitors see / what is not live yet),
-     * then the who-can-publish note when the editor cannot publish.
+     * The card sentence, as HTML: a dot, then one bold sentence (the
+     * state name joined to the first line), then the remaining lines as
+     * sub-sentences. Nothing the state machine says is lost — the lines
+     * only move from separate paragraphs into the demo layout. States
+     * that need someone to act (draft, in review, approval outdated)
+     * carry the amber mark; the rest are green.
      *
      * @param  array{state: string, lines: array<int, string>, note: ?string}  $state
      */
     private static function cardHtml(array $state): string
     {
-        $html = '<p class="font-semibold">'.e($state['state']).'</p>';
+        $title = $state['state'];
 
-        foreach ($state['lines'] as $line) {
-            $html .= '<p>'.e($line).'</p>';
+        $lines = $state['lines'];
+
+        if ($lines !== []) {
+            $title .= ' — '.array_shift($lines);
         }
 
         if ($state['note'] !== null) {
-            $html .= '<p>'.e($state['note']).'</p>';
+            $lines[] = $state['note'];
         }
+
+        $warn = in_array($state['state'], ['Draft', 'In review', 'Approval outdated'], true);
+
+        $html = '<div class="borak-status'.($warn ? ' borak-status--warn' : '').'">';
+        $html .= '<span class="borak-status-dot"></span>';
+        $html .= '<div class="borak-status-text">';
+        $html .= '<p class="borak-status-title">'.e($title).'</p>';
+
+        foreach ($lines as $line) {
+            $html .= '<p class="borak-status-sub">'.e($line).'</p>';
+        }
+
+        $html .= '</div></div>';
 
         return $html;
     }
@@ -390,7 +411,7 @@ final class PublicationPanel
             // with "Publish now", a draft with "Publish".
             ->label(fn (): string => $page->isScheduled() ? 'Publish now' : 'Publish')
             ->icon(Heroicon::OutlinedRocketLaunch)
-            ->color('success')
+            ->color('primary')
             ->requiresConfirmation()
             ->modalDescription(fn (): string => $page->isScheduled()
                 ? 'This page is scheduled. Publishing now ignores the scheduled time and makes it public immediately. Unsaved changes will be saved first.'
@@ -422,7 +443,7 @@ final class PublicationPanel
         return Action::make('publish_changes')
             ->label('Publish changes')
             ->icon(Heroicon::OutlinedRocketLaunch)
-            ->color('success')
+            ->color('primary')
             ->requiresConfirmation()
             ->modalDescription('The pending edits will replace the live content immediately. The previous version stays in History. Unsaved changes will be saved first.')
             ->action(function ($livewire): void {
