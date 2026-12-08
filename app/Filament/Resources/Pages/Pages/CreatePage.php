@@ -13,8 +13,11 @@ use App\Support\Blocks\Block;
 use App\Support\Permissions;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Revisions\ContentRevisionRecorder;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -59,6 +62,49 @@ class CreatePage extends CreateRecord
     }
 
     /**
+     * After creating, land back in the editor instead of the read-only
+     * View page, so the author can keep building the page they started.
+     */
+    protected function getRedirectUrl(): string
+    {
+        return PageResource::getUrl('edit', ['record' => $this->getRecord()]);
+    }
+
+    /**
+     * On a narrow screen the sticky bar fits in one row: Save draft
+     * stays visible and the secondary actions move into a "More
+     * actions" overflow menu. The standalone buttons are hidden below
+     * the sm breakpoint and the menu is hidden from it, so each action
+     * exists exactly once at any width (the grouped copies are
+     * renamed, so they never collide with the standalone ones).
+     *
+     * @return array<Action | ActionGroup>
+     */
+    protected function getFormActions(): array
+    {
+        $secondary = [];
+
+        if ($this->canCreateAnother()) {
+            $secondary[] = $this->getCreateAnotherFormAction()->name('create_another_overflow');
+        }
+
+        $secondary[] = $this->getCancelFormAction()->name('cancel_overflow');
+
+        return [
+            $this->getCreateFormAction(),
+            ...($this->canCreateAnother() ? [$this->getCreateAnotherFormAction()->extraAttributes(['class' => 'max-sm:hidden'])] : []),
+            $this->getCancelFormAction()
+                ->extraAttributes(['class' => 'max-sm:hidden']),
+            ActionGroup::make($secondary)
+                ->label('More actions')
+                ->icon(Heroicon::OutlinedEllipsisHorizontal)
+                ->color('gray')
+                ->button()
+                ->extraDropdownAttributes(['class' => 'sm:hidden']),
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -68,7 +114,11 @@ class CreatePage extends CreateRecord
 
         abort_unless($actor instanceof User, 403);
 
+        $data = $this->resolveScheduleChoice($data);
+
         [$slug, $status] = $this->normalizeSlugAndStatus($data);
+
+        $this->guardPublicationViaSave($actor, $status);
 
         $this->guardHomepageIdentity($actor, $slug);
 

@@ -94,6 +94,6 @@ final class IconBlock extends Block
     {
         $label = trim((string) ($config['label'] ?? ''));
 
-        return $label !== '' ? $label : 'Icon ('.(string) ($config['icon'] ?? 'check').')';
+        return $label !== '' ? $label : null;
     }
 }

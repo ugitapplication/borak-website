@@ -33,7 +33,7 @@ final class LocationBlock extends Block
 
     public function label(): string
     {
-        return 'Location — ERA';
+        return 'Location';
     }
 
     public function category(): string
@@ -43,7 +43,7 @@ final class LocationBlock extends Block
 
     public function description(): string
     {
-        return 'ERA horizontal scroll: concept, Dhaka addresses and a coastline path that draws as you scroll.';
+        return 'The Dhaka story: concept and addresses along a coastline path.';
     }
 
     public function icon(): Heroicon
@@ -77,6 +77,6 @@ final class LocationBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return 'Location horizontal scroll';
+        return null;
     }
 }

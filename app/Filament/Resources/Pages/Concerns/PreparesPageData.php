@@ -34,6 +34,63 @@ trait PreparesPageData
     protected ?array $pendingBlockMediaIds = null;
 
     /**
+     * Derive the save status from the "Publish at" time, now that no
+     * status radio exists to choose Scheduled with. Only the time the
+     * editor actually saw may change the status: when the picker was
+     * hidden (an editor without publish permission, or a live page) its
+     * key is absent from the data, and a scheduled page keeps its
+     * schedule instead of silently dropping back to draft.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function resolveScheduleChoice(array $data, ?Page $original = null): array
+    {
+        $live = $original !== null && ($original->isPublished() || $original->isChanged());
+
+        if ($live) {
+            return $data;
+        }
+
+        if (! array_key_exists('scheduled_for', $data)) {
+            return $data;
+        }
+
+        if (filled($data['scheduled_for'])) {
+            $data['status'] = PageStatus::Scheduled->value;
+        } elseif (($data['status'] ?? null) === PageStatus::Scheduled->value) {
+            $data['status'] = PageStatus::Draft->value;
+        }
+
+        return $data;
+    }
+
+    /**
+     * Saving never publishes, and scheduling is a publish permission:
+     * the hidden status field carries the current status, so a value
+     * that would newly expose the page can only arrive by tampering —
+     * reject it with a form error on the field, not a 403. A live page
+     * keeps its status (Published/Changed carry through the save), and
+     * a page that is already scheduled stays scheduled.
+     */
+    protected function guardPublicationViaSave(User $actor, PageStatus $status, ?Page $original = null): void
+    {
+        $alreadyLive = $original !== null && in_array($original->status, [PageStatus::Published, PageStatus::Changed], true);
+
+        if ($status === PageStatus::Published && ! $alreadyLive) {
+            throw ValidationException::withMessages([
+                'data.status' => 'Saving never publishes. Publish from the status card once the page is saved.',
+            ]);
+        }
+
+        if ($status === PageStatus::Scheduled && $original?->status !== PageStatus::Scheduled && ! $actor->can(Permissions::PAGES_PUBLISH)) {
+            throw ValidationException::withMessages([
+                'data.scheduled_for' => 'Only a user with publish permission can schedule a page.',
+            ]);
+        }
+    }
+
+    /**
      * Normalise the slug and status coming from the form.
      *
      * The form generates a slug from the title, but a server-side fallback and

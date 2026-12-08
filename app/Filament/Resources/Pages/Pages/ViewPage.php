@@ -8,10 +8,16 @@ use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ViewPage extends ViewRecord
 {
     protected static string $resource = PageResource::class;
+
+    public function getTitle(): string|Htmlable
+    {
+        return 'Page details';
+    }
 
     protected function getHeaderActions(): array
     {

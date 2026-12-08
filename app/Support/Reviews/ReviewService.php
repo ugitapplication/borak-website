@@ -98,6 +98,42 @@ final class ReviewService
         });
     }
 
+    /**
+     * Withdraw a pending review submission: the page leaves "In review"
+     * and returns to draft, as a new immutable event on the same
+     * revision — the submission itself is never deleted from the log.
+     * Only the person who sent it (or a Super Admin) may withdraw it.
+     *
+     * @throws ReviewWorkflowException
+     */
+    public function withdraw(Page|Project|Person|CompanyProfile $record, User $actor): ContentReview
+    {
+        abort_unless($actor->can('submitReview', $record), 403);
+
+        return DB::transaction(function () use ($record, $actor): ContentReview {
+            $submission = $this->pendingSubmissionFor($record);
+
+            if ($submission === null) {
+                throw new ReviewWorkflowException('There is no pending review submission to withdraw.');
+            }
+
+            if ($submission->reviewer_id !== $actor->getKey() && ! $actor->hasRole(Roles::SUPER_ADMIN)) {
+                throw new ReviewWorkflowException('Only the person who submitted this for review can withdraw it.');
+            }
+
+            return ContentReview::query()->create([
+                'revision_id' => $submission->revision_id,
+                'reviewable_type' => $record->getMorphClass(),
+                'reviewable_id' => $record->getKey(),
+                'reviewer_id' => $actor->getKey(),
+                'decision' => ReviewDecision::Withdrawn,
+                'comments' => 'Withdrawn from review.',
+                'self_approval' => false,
+                'created_at' => now(),
+            ]);
+        });
+    }
+
     public function approve(Page|Project|Person|CompanyProfile $record, User $actor, ?string $comments = null): ContentReview
     {
         abort_unless($actor->can('approveReview', $record), 403);

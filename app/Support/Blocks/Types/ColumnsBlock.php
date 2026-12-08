@@ -90,6 +90,6 @@ final class ColumnsBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return (int) ($config['columns'] ?? 2).' columns';
+        return null;
     }
 }

@@ -59,7 +59,7 @@ final class IntroEraBlock extends Block
 
     public function label(): string
     {
-        return 'Company intro — ERA';
+        return 'Company introduction (homepage)';
     }
 
     public function category(): string
@@ -69,7 +69,7 @@ final class IntroEraBlock extends Block
 
     public function description(): string
     {
-        return 'The homepage company introduction in the ERA design: cream band with arch dome, image pair beside a headline, copy and two links.';
+        return 'The homepage company introduction: image pair beside a headline, copy and two links.';
     }
 
     public function icon(): Heroicon

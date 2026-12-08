@@ -97,7 +97,7 @@ class PageEditorSaveTest extends TestCase
     {
         $author = $this->userWithRole(Roles::EDITOR);
         $reviewer = $this->userWithRole(Roles::CONTENT_MANAGER);
-        $page = Page::factory()->create(['title' => 'T', 'slug' => 'approved-edit-ui', 'content' => '<p>Body</p>']);
+        $page = Page::factory()->create(['title' => 'T', 'slug' => 'approved-edit-ui', 'content' => '<p>Body</p>', 'requires_review' => true]);
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $reviewer);
@@ -117,8 +117,17 @@ class PageEditorSaveTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
 
+        // Phase 2: the old "Saved state" panel is gone; the status card
+        // says the edits are not live yet and that they need a
+        // reviewer's OK again, and the approval stamp is voided.
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->assertSee('Approval outdated');
+            ->assertSee('Your edits are not live yet.')
+            ->assertSee('These edits need a reviewer’s OK before they can go live.');
+
+        $page->refresh();
+
+        $this->assertFalse($page->isApproved());
+        $this->assertNull($page->approved_by);
     }
 
     public function test_homepage_cannot_be_unpublished_from_the_service(): void

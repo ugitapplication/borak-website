@@ -50,7 +50,7 @@ final class TrustBlock extends Block
 
     public function label(): string
     {
-        return 'Trust & Leader — ERA';
+        return 'Trust & leadership';
     }
 
     public function category(): string
@@ -60,7 +60,7 @@ final class TrustBlock extends Block
 
     public function description(): string
     {
-        return 'ERA trust accordion (reference design) with one featured leader below it. Add, remove and reorder the accordion items — the section works with 1 to 6 items.';
+        return 'Trust points with one featured leader below. Add, remove and reorder the items — the section works with 1 to 6 items.';
     }
 
     public function icon(): Heroicon

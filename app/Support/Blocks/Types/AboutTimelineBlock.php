@@ -27,7 +27,7 @@ final class AboutTimelineBlock extends Block
 
     public function label(): string
     {
-        return 'Timeline — About (ERA)';
+        return 'Company journey';
     }
 
     public function category(): string
@@ -37,7 +37,7 @@ final class AboutTimelineBlock extends Block
 
     public function description(): string
     {
-        return 'The About page journey: verified milestones on a scroll-linked progress line.';
+        return 'The About page journey: verified milestones in order.';
     }
 
     public function icon(): Heroicon

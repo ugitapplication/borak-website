@@ -89,6 +89,6 @@ final class SectionBlock extends Block
     {
         $anchor = trim((string) ($config['anchor_id'] ?? ''));
 
-        return $anchor !== '' ? '#'.$anchor : 'Section ('.(string) ($config['background'] ?? 'none').')';
+        return $anchor !== '' ? '#'.$anchor : null;
     }
 }

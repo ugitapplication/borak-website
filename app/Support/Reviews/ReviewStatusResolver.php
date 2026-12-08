@@ -65,6 +65,7 @@ final class ReviewStatusResolver
             ReviewDecision::Submitted => self::IN_REVIEW,
             ReviewDecision::Approved => self::APPROVED,
             ReviewDecision::ChangesRequested => self::CHANGES_REQUESTED,
+            ReviewDecision::Withdrawn => self::DRAFT,
         };
 
         $reference = $latest->decision === ReviewDecision::ChangesRequested

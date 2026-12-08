@@ -28,7 +28,7 @@ final class MasterPlanBlock extends Block
 
     public function label(): string
     {
-        return 'Master Plan — ERA';
+        return 'Master Plan';
     }
 
     public function category(): string
@@ -38,7 +38,7 @@ final class MasterPlanBlock extends Block
 
     public function description(): string
     {
-        return 'ERA draggable Dhaka aerial with drifting cloud marquee layers.';
+        return 'An aerial view of Dhaka with the master plan.';
     }
 
     public function icon(): Heroicon
@@ -72,6 +72,6 @@ final class MasterPlanBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return 'Master Plan draggable aerial';
+        return null;
     }
 }

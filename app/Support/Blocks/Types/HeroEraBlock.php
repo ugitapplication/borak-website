@@ -41,7 +41,7 @@ final class HeroEraBlock extends Block
 
     public function label(): string
     {
-        return 'Hero — ERA pinned';
+        return 'Homepage hero';
     }
 
     public function category(): string
@@ -51,7 +51,7 @@ final class HeroEraBlock extends Block
 
     public function description(): string
     {
-        return 'ERA pinned hero: Borak Real Estate headline, day/night photograph, hotspot pins and an Explore projects button.';
+        return 'The homepage hero: Borak Real Estate headline, day and night photographs, hotspot pins and an Explore projects button.';
     }
 
     public function icon(): Heroicon
@@ -164,7 +164,7 @@ final class HeroEraBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return 'BORAK REAL ESTATE — ERA pinned hero';
+        return null;
     }
 
     /**
@@ -182,4 +182,5 @@ final class HeroEraBlock extends Block
         ];
     }
 }
+
 
