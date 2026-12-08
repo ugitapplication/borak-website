@@ -66,20 +66,22 @@
                 @endif
 
                 <div class="mt-7 flex flex-wrap items-center gap-3 md:mt-9">
-                    @if ($isBookCall)
-                        <x-ui.button :href="$config['button_url']" variant="light" size="lg" data-book-call-open>
-                            {{ $config['button_label'] }}
-                        </x-ui.button>
-                    @else
-                        <x-ui.button :href="$config['button_url']" variant="light" size="lg">
-                            {{ $config['button_label'] }}
-                        </x-ui.button>
-                    @endif
+                    <a href="{{ $config['button_url'] }}" class="cta-era__btn" @if ($isBookCall) data-book-call-open @endif>
+                        <span class="cta-era__btn-fill" aria-hidden="true"></span>
+                        <span class="cta-era__btn-label">
+                            <span>{{ $config['button_label'] }}</span>
+                            <span aria-hidden="true">{{ $config['button_label'] }}</span>
+                        </span>
+                    </a>
 
                     @if ($hasSecondaryButton)
-                        <x-ui.button :href="$config['secondary_button_url']" variant="outline-light" size="lg">
-                            {{ $config['secondary_button_label'] }}
-                        </x-ui.button>
+                        <a href="{{ $config['secondary_button_url'] }}" class="cta-era__btn cta-era__btn--ghost-light">
+                            <span class="cta-era__btn-fill" aria-hidden="true"></span>
+                            <span class="cta-era__btn-label">
+                                <span>{{ $config['secondary_button_label'] }}</span>
+                                <span aria-hidden="true">{{ $config['secondary_button_label'] }}</span>
+                            </span>
+                        </a>
                     @endif
                 </div>
             </div>
@@ -154,3 +156,4 @@
         </div>
     </section>
 @endif
+
