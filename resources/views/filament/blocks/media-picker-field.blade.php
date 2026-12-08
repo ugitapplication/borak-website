@@ -2,6 +2,7 @@
     /** @var \App\Filament\Blocks\Components\MediaPickerField $field */
     $card = $field->selectedCard();
     $canUpload = $field->canUpload();
+    $maxMb = (int) (config('media.max_file_size', 50 * 1024 * 1024) / 1024 / 1024);
 @endphp
 
 <?php ob_start(); ?>
@@ -55,7 +56,7 @@
         xhr.upload.onprogress = (e) => { if (e.lengthComputable) { this.uploadProgress = Math.round((e.loaded / e.total) * 100); } };
         xhr.onload = async () => {
             let data = null; try { data = JSON.parse(xhr.responseText); } catch (e) {}
-            if (xhr.status < 200 || xhr.status >= 300) { this.uploadError = this.errorMessage(data, 'The upload failed. Try a JPG, PNG, WebP or GIF under 10 MB.'); this.uploading = false; return; }
+            if (xhr.status < 200 || xhr.status >= 300) { this.uploadError = this.errorMessage(data, 'The upload failed. Try a JPG, PNG, WebP or GIF under {{ $maxMb }} MB.'); this.uploading = false; return; }
             const id = data?.media?.id;
             if (!id) { this.uploadError = 'The upload succeeded but no image came back. Try again.'; this.uploading = false; return; }
             this.filter = 'all'; this.query = ''; this.page = 1;
@@ -206,7 +207,7 @@
                         <template x-if="!uploading">
                             <span>
                                 <b>Drop an image here</b>
-                                <span class="mpick-drop-sub">or click to browse — JPG, PNG, WebP or GIF, up to 10 MB. It is saved to the Media Library as a public image.</span>
+                                <span class="mpick-drop-sub">or click to browse — JPG, PNG, WebP or GIF, up to {{ $maxMb }} MB. It is saved to the Media Library as a public image.</span>
                             </span>
                         </template>
                         <template x-if="uploading">

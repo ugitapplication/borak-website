@@ -15,7 +15,7 @@ class MediaForm
     public static function configure(Schema $schema): Schema
     {
         $acceptedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
-        $maxKilobytes = (int) ceil(config('media.max_file_size', 10 * 1024 * 1024) / 1024);
+        $maxKilobytes = (int) ceil(config('media.max_file_size', 50 * 1024 * 1024) / 1024);
 
         return $schema
             ->components([

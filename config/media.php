@@ -31,7 +31,7 @@ return [
     |
     */
 
-    'max_file_size' => (int) env('MEDIA_MAX_FILE_SIZE', 10 * 1024 * 1024), // 10 MB
+    'max_file_size' => (int) env('MEDIA_MAX_FILE_SIZE', 50 * 1024 * 1024), // 50 MB
 
     'max_dimensions' => [
         'width' => (int) env('MEDIA_MAX_WIDTH', 8000),

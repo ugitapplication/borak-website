@@ -50,8 +50,12 @@ final class MediaUploadController extends Controller
     {
         abort_unless($request->user()->can(Permissions::MEDIA_UPLOAD), 403);
 
+        // Same cap as the Media Library (config/media.php) — the storage
+        // service enforces it again, this keeps the 422 message honest.
+        $maxKilobytes = (int) ceil(config('media.max_file_size', 50 * 1024 * 1024) / 1024);
+
         $validated = $request->validate([
-            'file' => ['required', 'file', 'image', 'max:10240'],
+            'file' => ['required', 'file', 'image', 'max:'.$maxKilobytes],
         ]);
 
         /** @var UploadedFile $file */
@@ -91,7 +95,8 @@ final class MediaUploadController extends Controller
 
         $this->assertFetchableUrl($url);
 
-        $maxBytes = (int) config('media.max_file_size', 10 * 1024 * 1024);
+        $maxBytes = (int) config('media.max_file_size', 50 * 1024 * 1024);
+        $maxLabel = number_format($maxBytes / 1024 / 1024, 1).' MB';
 
         $tempPath = tempnam(sys_get_temp_dir(), 'borak-media-');
 
@@ -141,7 +146,7 @@ final class MediaUploadController extends Controller
             @unlink($tempPath);
 
             return response()->json([
-                'message' => 'That image exceeds the maximum allowed size of 10 MB.',
+                'message' => 'That image exceeds the maximum allowed size of '.$maxLabel.'.',
             ], 422);
         }
 
@@ -151,7 +156,7 @@ final class MediaUploadController extends Controller
             @unlink($tempPath);
 
             return response()->json([
-                'message' => 'That image exceeds the maximum allowed size of 10 MB.',
+                'message' => 'That image exceeds the maximum allowed size of '.$maxLabel.'.',
             ], 422);
         }
 

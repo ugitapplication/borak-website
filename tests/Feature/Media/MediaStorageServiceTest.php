@@ -200,10 +200,24 @@ class MediaStorageServiceTest extends TestCase
 
     public function test_oversized_file_is_rejected_before_processing(): void
     {
-        $file = UploadedFile::fake()->image('huge.jpg', 100, 100)->size(10241); // 10 MB + 1 KB
+        config()->set('media.max_file_size', 50 * 1024 * 1024);
+
+        $file = UploadedFile::fake()->image('huge.jpg', 100, 100)->size(51201); // 50 MB + 1 KB
 
         $this->assertValidationFails(fn () => $this->service()->store($file));
         $this->assertDatabaseCount('media', 0);
+    }
+
+    public function test_file_under_the_raised_limit_is_accepted(): void
+    {
+        config()->set('media.max_file_size', 50 * 1024 * 1024);
+
+        $file = UploadedFile::fake()->image('large.jpg', 100, 100)->size(20480); // 20 MB
+
+        $media = $this->service()->store($file);
+
+        $this->assertSame('jpg', $media->extension);
+        $this->assertDatabaseCount('media', 1);
     }
 
     public function test_pixel_limit_rejects_decompression_bombs(): void
