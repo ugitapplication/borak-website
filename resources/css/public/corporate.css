@@ -418,9 +418,11 @@
     text-decoration: none;
 }
 
-a.person-card:hover .person-card__name {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+/* Name rolls on card hover (navigation.css .roll, 0.75s) — the roll
+   replaces the old underline hover. The rolled-in copy is brand blue
+   on the light card: the menu roll's brand-300 only reads on dark. */
+.person-card__name .roll__t--2 {
+    color: var(--color-brand-500);
 }
 
 a.person-card:focus-visible {
