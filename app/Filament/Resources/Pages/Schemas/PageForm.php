@@ -3,14 +3,15 @@
 namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Enums\PageStatus;
+use App\Filament\Blocks\Components\MediaPickerField;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Filament\Schemas\PublicationPanel;
 use App\Models\Page;
 use App\Models\User;
 use App\Rules\ValidPageSlug;
+use App\Rules\ValidPublicImage;
 use App\Support\Blocks\Block;
 use App\Support\Blocks\BlockRegistry;
-use App\Support\Pages\HomepageSections;
 use App\Support\Permissions;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Builder;
@@ -18,17 +19,21 @@ use Filament\Forms\Components\Builder\Block as BuilderBlock;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
-use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 class PageForm
@@ -43,171 +48,277 @@ class PageForm
         $isHomepage = fn (Get $get): bool => $isHomepageRecord
             || $get('slug') === Page::homeSlug();
 
-        return $schema
-            ->columns(3)
-            ->components([
-                ...($record !== null ? [PublicationPanel::section($record)] : []),
-                Section::make('Content')
-                    ->description('The page title, public address, and body content.')
-                    ->columnSpan(2)
-                    ->schema([
-                        TextInput::make('title')
-                            ->required()
-                            ->maxLength(255)
-                            ->autofocus()
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
-                                // Only seed the slug while it is still empty, so a
-                                // manually edited address is never overwritten.
-                                if (blank($get('slug')) && filled($state)) {
-                                    $set('slug', Str::slug($state));
-                                }
-                            }),
-                        TextInput::make('slug')
-                            ->required()
-                            ->maxLength(255)
-                            ->unique(ignoreRecord: true)
-                            ->rule(new ValidPageSlug)
-                            ->disabled($isHomepageRecord)
-                            ->dehydrated()
-                            ->live(onBlur: true)
-                            ->helperText(fn (Get $get): string => match (true) {
-                                blank($get('slug')) => 'The public URL will appear here.',
-                                $get('slug') === Page::homeSlug() => 'Public URL: '.url('/').' (site homepage; /home is not used).',
-                                default => 'Public URL: '.url('/'.$get('slug')),
-                            }),
+        // The edit form, shared by the Edit tab. On create there is no
+        // record and no preview, so the form renders without tabs.
+        $editComponents = [
+            ...($record !== null ? [PublicationPanel::section($record)] : []),
+            Section::make('Content')
+                ->description('The page title, web address, and body content.')
+                ->columnSpan(2)
+                ->schema([
+                    TextInput::make('title')
+                        ->required()
+                        ->maxLength(255)
+                        ->autofocus()
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                            // Only seed the slug while it is still empty, so a
+                            // manually edited address is never overwritten.
+                            if (blank($get('slug')) && filled($state)) {
+                                $set('slug', Str::slug($state));
+                            }
+                        }),
+                    // The web address is locked on edit: changing it breaks
+                    // the current link, and the app creates no redirect
+                    // when it changes, so the edit sits behind an explicit
+                    // "Change address" step with a warning that says so.
+                    Hidden::make('slug_unlocked')
+                        ->default(false)
+                        ->dehydrated(false),
+                    TextInput::make('slug')
+                        ->label('Web address')
+                        ->prefix('/')
+                        ->required()
+                        ->maxLength(255)
+                        ->unique(ignoreRecord: true)
+                        ->rule(new ValidPageSlug)
+                        ->disabled(fn (Get $get): bool => $record !== null && ! $isHomepageRecord && ! $get('slug_unlocked'))
+                        ->dehydrated()
+                        ->live(onBlur: true)
+                        // A hint action, not a suffix action: affix
+                        // actions render icon-only, and an icon with no
+                        // words is not discoverable. The hint renders as
+                        // visible "Change address" text beside the label.
+                        ->hintAction(
+                            Action::make('change_address')
+                                ->label('Change address')
+                                ->visible(fn (Get $get): bool => $record !== null && ! $isHomepageRecord && ! $get('slug_unlocked'))
+                                ->action(function (Set $set): void {
+                                    $set('slug_unlocked', true);
+                                }),
+                        )
+                        ->helperText(fn (Get $get): string => match (true) {
+                            $record !== null && ! $isHomepageRecord && $get('slug_unlocked') => 'Changing this breaks the current link — bookmarks, search results and links from other pages will stop working. No redirect is created automatically, so add one under Redirects if the old address was shared anywhere.',
+                            blank($get('slug')) => 'The public URL will appear here.',
+                            $get('slug') === Page::homeSlug() => 'Public URL: '.url('/').' (site homepage; /home is not used).',
+                            $record !== null => 'Public URL: '.url('/'.$get('slug')).' — press Change address to edit it.',
+                            default => 'Public URL: '.url('/'.$get('slug')),
+                        }),
+                    // Asked once, at creation: "What kind of page is
+                    // this?" On edit the mode is never a dropdown again —
+                    // it is a small tag, and the value travels through a
+                    // hidden field so the save keeps the page's kind.
+                    ...($record === null ? [
                         Select::make('content_type')
-                            ->label('Composition mode')
+                            ->label('What kind of page is this?')
                             ->options([
-                                Page::CONTENT_TYPE_HTML => 'Rich text',
-                                Page::CONTENT_TYPE_BLOCKS => 'Page Builder',
+                                Page::CONTENT_TYPE_HTML => 'A simple text page',
+                                Page::CONTENT_TYPE_BLOCKS => 'A designed page with sections',
                             ])
                             ->default(Page::CONTENT_TYPE_HTML)
                             ->required()
                             ->native(false)
                             ->live()
-                            ->helperText('Switching modes never deletes the other mode’s content — both are kept.')
-                            // The homepage is always built from sections; the
-                            // mode switch is a developer setting that does
-                            // not belong in front of the editor here.
-                            ->visible(fn (): bool => ! $isHomepageRecord)
-                            ->dehydrated(fn (): bool => ! $isHomepageRecord)
+                            ->helperText('Choose once — after the page is created, this stays as it is.')
                             ->columnSpanFull(),
-                        Textarea::make('excerpt')
-                            ->rows(3)
-                            ->maxLength(500)
-                            ->live(debounce: 400)
-                            ->helperText(fn (Get $get): string => self::characterGuidance(
-                                $get('excerpt'),
-                                500,
-                                'Short summary used in listings and search results.',
+                    ] : [
+                        Hidden::make('content_type')
+                            ->dehydrated(fn (): bool => ! $isHomepageRecord),
+                        Placeholder::make('content_type_tag')
+                            ->label('Page kind')
+                            ->content(fn (Get $get): HtmlString => new HtmlString(
+                                '<span style="display: inline-flex; align-items: center; border-radius: 9999px; background-color: rgb(245 245 244); padding: 0.125rem 0.625rem; font-size: 0.75rem; font-weight: 500; color: rgb(68 64 60);">'.e(self::contentTypeTag($get('content_type'))).'</span>',
                             ))
                             ->columnSpanFull(),
-                        RichEditor::make('content')
-                            ->fileAttachments(false)
-                            ->plugins([MediaImagePlugin::make()])
-                            ->helperText('Page body (rich text mode).')
-                            ->visible(fn (Get $get): bool => self::isHtmlMode($get))
-                            ->dehydrated(fn (Get $get): bool => self::isHtmlMode($get))
-                            ->columnSpanFull(),
-                        Builder::make('blocks')
-                            ->label('Sections on this page')
-                            ->blocks(self::blockComponents())
-                            ->collapsible()
-                            ->cloneable()
-                            ->maxItems(50)
-                            ->addActionLabel('Add a section')
-                            ->helperText(fn (Get $get): ?string => $isHomepage($get)
-                                ? 'Sections always appear in a fixed order on the homepage: '.HomepageSections::orderLabels().'. Dragging them here does not change that order — use “Visible on the page” on a section to turn it on or off. Project Grid only shows currently published projects, and the image picker lists public library images only.'
-                                : 'Each section is a part of the page. Turn a section off to hide it without deleting it.')
-                            ->deleteAction(fn (Action $action) => $action->requiresConfirmation())
-                            ->visible(fn (Get $get): bool => self::isBlocksMode($get))
-                            ->dehydrated(fn (Get $get): bool => self::isBlocksMode($get))
-                            ->columnSpanFull(),
-                        Placeholder::make('blocks_empty_hint')
-                            ->hiddenLabel()
-                            ->content('No sections yet. Use “Add a section” to start building this page.')
-                            ->visible(fn (Get $get): bool => self::isBlocksMode($get)
-                                && count((array) ($get('blocks') ?? [])) === 0)
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(2),
-                Section::make('Publishing')
-                    ->description('Who can see this page, and when it goes live.')
-                    ->columnSpan(1)
-                    ->schema([
-                        Radio::make('status')
-                            ->label('Status')
-                            ->options(fn (?Page $record): array => self::publishOptions($record))
-                            ->descriptions([
-                                PageStatus::Draft->value => 'Only you can see it. Visitors keep seeing the live page.',
-                                PageStatus::Published->value => 'Everyone can see it at the public URL.',
-                                PageStatus::Changed->value => 'Live, but your latest edits are not live yet — press Publish changes.',
-                                PageStatus::Scheduled->value => 'Goes live automatically at the time you choose below.',
-                            ])
-                            ->disableOptionWhen(fn (string $value, ?Page $record): bool => ! in_array($value, self::allowedStatuses($record), true))
-                            ->default(PageStatus::Draft->value)
-                            ->required()
-                            ->live()
-                            ->helperText(fn (): string => match (true) {
-                                $isHomepageRecord => 'The homepage must stay published — it is the front door of the site.',
-                                ! self::canPublish() => 'You can save drafts. A user with publish permission must publish or schedule the page.',
-                                default => 'Saving never publishes. Drafts and scheduled pages go live from the Publish button at the top.',
-                            }),
-                        DateTimePicker::make('scheduled_for')
-                            ->label('Publish at')
-                            ->seconds(false)
-                            ->native(false)
-                            ->displayFormat('d M Y, H:i')
-                            ->required(fn (Get $get): bool => $get('status') === PageStatus::Scheduled->value)
-                            ->visible(fn (Get $get): bool => $get('status') === PageStatus::Scheduled->value)
-                            ->helperText('Entered in '.config('publishing.timezone').' and must be in the future.'),
-                        Select::make('template')
-                            ->options(config('pages.templates', []))
-                            ->default(config('pages.default_template', 'default'))
-                            ->required(fn (Get $get): bool => ! $isHomepage($get))
-                            ->native(false)
-                            ->visible(fn (Get $get): bool => ! $isHomepage($get))
-                            ->dehydrated(fn (Get $get): bool => ! $isHomepage($get))
-                            ->helperText('Controls the public rendering layout.'),
-                        Toggle::make('requires_review')
-                            ->label('Requires review')
-                            ->helperText('When on, this page must be submitted and approved by a reviewer before it can be published. When off, anyone with publish permission publishes it directly.')
-                            ->visible(fn (): bool => self::canApprove()),
-                    ])
-                    ->columns(1),
-                Section::make('SEO')
-                    ->description('Optional metadata used by search engines and social previews.')
+                    ]),
+                    Textarea::make('excerpt')
+                        ->label('Short summary')
+                        ->rows(3)
+                        ->maxLength(500)
+                        ->live(debounce: 400)
+                        ->helperText(fn (Get $get): string => self::characterGuidance(
+                            $get('excerpt'),
+                            500,
+                            'Used in page listings. Keep it to one or two sentences.',
+                        ))
+                        ->columnSpanFull(),
+                    RichEditor::make('content')
+                        ->fileAttachments(false)
+                        ->plugins([MediaImagePlugin::make()])
+                        ->helperText('Page body (rich text mode).')
+                        ->visible(fn (Get $get): bool => self::isHtmlMode($get))
+                        ->dehydrated(fn (Get $get): bool => self::isHtmlMode($get))
+                        ->columnSpanFull(),
+                    Builder::make('blocks')
+                        ->label('Sections on this page')
+                        ->blocks(self::blockComponents())
+                        ->searchable()
+                        ->searchPrompt('Type to find a section…')
+                        ->collapsible()
+                        ->cloneable()
+                        ->maxItems(50)
+                        ->reorderableWithDragAndDrop(fn (Get $get): bool => ! $isHomepage($get))
+                        ->addActionLabel('Add a section')
+                        ->helperText(fn (Get $get): ?string => $isHomepage($get)
+                            ? 'The homepage order is fixed — turn sections on or off below. Project Grid only shows currently published projects, and the image picker lists public library images only.'
+                            : 'Each section is a part of the page. Turn a section off to hide it without deleting it.')
+                        ->deleteAction(fn (Action $action) => $action->requiresConfirmation())
+                        ->visible(fn (Get $get): bool => self::isBlocksMode($get))
+                        ->dehydrated(fn (Get $get): bool => self::isBlocksMode($get))
+                        ->columnSpanFull(),
+                    Placeholder::make('blocks_empty_hint')
+                        ->hiddenLabel()
+                        ->content('No sections yet. Use “Add a section” to start building this page.')
+                        ->visible(fn (Get $get): bool => self::isBlocksMode($get)
+                            && count((array) ($get('blocks') ?? [])) === 0)
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
+            Section::make('Publishing')
+                ->description('Who can see this page, and when it goes live.')
+                ->columnSpan(1)
+                ->schema([
+                    // Status is shown in the status card above and
+                    // changed only by its single action — never by a
+                    // field on this form. The hidden value carries the
+                    // current status through the save, so saving a live
+                    // page keeps it live (as pending edits) and saving
+                    // a draft keeps it a draft.
+                    Hidden::make('status')
+                        ->default(PageStatus::Draft->value)
+                        ->dehydrated(),
+                    DateTimePicker::make('scheduled_for')
+                        ->label('Publish at')
+                        ->seconds(false)
+                        ->native(false)
+                        ->displayFormat('d M Y, H:i')
+                        ->visible(fn (Get $get): bool => self::canPublish() && in_array($get('status'), [PageStatus::Draft->value, PageStatus::Scheduled->value], true))
+                        ->helperText('Optional. Leave blank to publish manually from the status card — choose a time to go live automatically instead. Entered in '.config('publishing.timezone').' and must be in the future.'),
+                    Select::make('template')
+                        ->label('Page layout')
+                        ->options(config('pages.templates', []))
+                        ->default(config('pages.default_template', 'default'))
+                        ->required(fn (Get $get): bool => ! $isHomepage($get))
+                        ->native(false)
+                        ->visible(fn (Get $get): bool => ! $isHomepage($get))
+                        ->dehydrated(fn (Get $get): bool => ! $isHomepage($get))
+                        ->helperText('How the page is laid out on the public site.'),
+                    Toggle::make('requires_review')
+                        ->label('Needs a reviewer’s OK before it can go live')
+                        ->helperText('When on, this page cannot go live until a reviewer approves it.')
+                        ->visible(fn (): bool => self::canApprove()),
+                ])
+                ->columns(1),
+            Section::make('Search & sharing')
+                ->description('How this page appears in search results and when it is shared.')
+                ->columnSpanFull()
+                // Breathing room above the sticky save bar, so the last
+                // field can always be scrolled fully into view.
+                ->extraAttributes(['class' => 'pb-24'])
+                ->schema([
+                    TextInput::make('meta_title')
+                        ->label('Search title')
+                        ->maxLength(60)
+                        ->live(debounce: 400)
+                        ->helperText(fn (Get $get): string => self::characterGuidance(
+                            $get('meta_title'),
+                            60,
+                            'Falls back to the page title.',
+                        )),
+                    TextInput::make('meta_description')
+                        ->label('Search description')
+                        ->maxLength(320)
+                        ->live(debounce: 400)
+                        ->helperText(fn (Get $get): string => self::characterGuidance(
+                            $get('meta_description'),
+                            160,
+                            'Falls back to the short summary. Google usually shows about 160 characters.',
+                        )),
+                    // A live Google-result preview: title, address and
+                    // description exactly as a search result would show
+                    // them, updating as the editor types. No new
+                    // dependencies — the fields above are live, so this
+                    // placeholder re-renders with them.
+                    Placeholder::make('search_preview')
+                        ->label('How this page looks in search')
+                        ->content(fn (Get $get): HtmlString => self::searchPreview($get))
+                        ->columnSpanFull(),
+                    TextInput::make('canonical_url')
+                        ->label('Preferred web address (usually leave blank)')
+                        ->url()
+                        ->maxLength(255)
+                        ->helperText('Leave blank to use this page’s web address.')
+                        ->columnSpanFull(),
+                    MediaPickerField::make('og_image_id')
+                        ->label('Share image')
+                        ->helperText('Shown when the page is shared on Facebook, WhatsApp and LinkedIn. Leave blank and the first hero image is used instead, if the page has one.')
+                        ->rule(new ValidPublicImage)
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
+        ];
+
+        if ($record === null) {
+            return $schema
+                ->columns(3)
+                ->components($editComponents);
+        }
+
+        // Phase 3 (One editor): the Filament form editor is the only
+        // editor. The React visual editor is its Preview tab — a
+        // read-only render of the page exactly as visitors see it, via
+        // the draft-aware preview route. Tab switching is client-side
+        // only, so switching tabs never loses unsaved form state, and
+        // the sticky Save bar stays available on both tabs.
+        return $schema
+            ->columns(3)
+            ->components([
+                Tabs::make()
+                    ->persistTabInQueryString('tab')
                     ->columnSpanFull()
-                    // Breathing room above the sticky save bar, so the last
-                    // field can always be scrolled fully into view.
-                    ->extraAttributes(['class' => 'pb-24'])
-                    ->schema([
-                        TextInput::make('meta_title')
-                            ->maxLength(60)
-                            ->live(debounce: 400)
-                            ->helperText(fn (Get $get): string => self::characterGuidance(
-                                $get('meta_title'),
-                                60,
-                                'Falls back to the page title. Recommended: up to 60 characters.',
-                            )),
-                        TextInput::make('meta_description')
-                            ->maxLength(320)
-                            ->live(debounce: 400)
-                            ->helperText(fn (Get $get): string => self::characterGuidance(
-                                $get('meta_description'),
-                                160,
-                                'Falls back to the excerpt. Recommended: up to 160 characters. Fill this in before launch — every published page needs its own description; an empty field falls back to the site tagline, which is not unique to this page.',
-                            )),
-                        TextInput::make('canonical_url')
-                            ->label('Canonical URL')
-                            ->url()
-                            ->maxLength(255)
-                            ->helperText('Leave blank to use the page public URL.')
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(2),
+                    ->tabs([
+                        Tab::make('Edit')
+                            ->key('edit')
+                            ->schema([
+                                Grid::make(3)->schema($editComponents),
+                            ]),
+                        Tab::make('Preview')
+                            ->key('preview')
+                            ->schema([
+                                View::make('filament.resources.pages.pages.edit-page-preview')
+                                    ->viewData(fn (View $view): array => self::previewTabData($view, $record)),
+                            ]),
+                    ]),
             ]);
+    }
+
+    /**
+     * Data for the Preview tab: the read-only embed of the page as
+     * visitors see it. Without a nonce the last saved version is shown;
+     * after "Preview my unsaved edits" the tab shows the draft snapshot
+     * built from the current form state instead.
+     *
+     * @return array{previewUrl: string, showingUnsaved: bool}
+     */
+    private static function previewTabData(View $view, Page $record): array
+    {
+        $nonce = $view->getLivewire()->previewNonce ?? null;
+
+        $parameters = ['page' => $record, 'embed' => 1];
+
+        if (is_string($nonce) && $nonce !== '') {
+            $parameters['state'] = $nonce;
+
+            return [
+                'previewUrl' => route('admin.pages.preview', $parameters),
+                'showingUnsaved' => true,
+            ];
+        }
+
+        return [
+            'previewUrl' => route('admin.pages.preview', $parameters),
+            'showingUnsaved' => false,
+        ];
     }
 
     private static function isHtmlMode(Get $get): bool
@@ -221,45 +332,105 @@ class PageForm
     }
 
     /**
-     * Build the native Filament Builder block definitions from the registry.
-     * Each block carries its administrative label/visibility toggles, then
-     * the schema the registry defines — no type conditionals anywhere.
+     * Build the native Filament Builder block definitions from the registry,
+     * grouped by the registry categories with a search box on top. Within
+     * each group the common blocks come first, then the rest alphabetically
+     * — the registry's own order (ERA-specific blocks first) is the reverse
+     * of what a new editor needs. Each block carries its content fields
+     * first; the administrative fields live in a collapsed "Section
+     * settings" disclosure at the bottom. No type conditionals anywhere.
      *
-     * @return array<int, BuilderBlock>
+     * @return array<string, array<int, BuilderBlock>>
      */
     private static function blockComponents(): array
     {
-        $components = [];
+        $grouped = [];
 
-        foreach (app(BlockRegistry::class)->all() as $definition) {
-            $schema = [
-                Hidden::make('_key')
-                    ->default(fn (): string => (string) Str::uuid()),
-                TextInput::make('_label')
-                    ->label('Administrative label')
-                    ->placeholder('Optional — helps you find this block')
-                    ->maxLength(80)
-                    ->columnSpan(2),
-                Toggle::make('_enabled')
-                    ->label('Visible on the page')
-                    ->default(true)
-                    ->inline(false)
-                    ->columnSpan(1),
-            ];
+        foreach (app(BlockRegistry::class)->grouped() as $category => $definitions) {
+            $definitions = collect($definitions)
+                ->sort(function (Block $a, Block $b) use ($category): int {
+                    $priority = self::blockPickerPriorityFor($category, $a->type())
+                        <=> self::blockPickerPriorityFor($category, $b->type());
 
-            $components[] = BuilderBlock::make($definition->type())
-                ->label(fn (?array $state): string => self::blockLabel($definition, $state))
-                ->icon($definition->icon())
-                ->schema(array_merge($schema, $definition->formSchema()))
-                ->columns(3);
+                    return $priority !== 0 ? $priority : $a->label() <=> $b->label();
+                })
+                ->values()
+                ->all();
+
+            $grouped[$category] = array_map(
+                fn (Block $definition): BuilderBlock => self::blockComponent($definition),
+                $definitions,
+            );
         }
 
-        return $components;
+        return $grouped;
+    }
+
+    /**
+     * One Builder block definition: content fields first, then the
+     * administrative fields in a collapsed disclosure at the bottom.
+     */
+    private static function blockComponent(Block $definition): BuilderBlock
+    {
+        $schema = [
+            Hidden::make('_key')
+                ->default(fn (): string => (string) Str::uuid()),
+            ...$definition->formSchema(),
+            Section::make('Section settings')
+                ->collapsed()
+                ->schema([
+                    TextInput::make('_label')
+                        ->label('Section name (only you see this)')
+                        ->placeholder('e.g. Hero, Company story')
+                        ->maxLength(80)
+                        ->columnSpan(2),
+                    Toggle::make('_enabled')
+                        ->label('Visible on the page')
+                        ->default(true)
+                        ->inline(false)
+                        ->columnSpan(1),
+                ])
+                ->columns(3),
+        ];
+
+        return BuilderBlock::make($definition->type())
+            ->label(fn (?array $state): string => self::blockLabel($definition, $state))
+            ->icon($definition->icon())
+            ->schema($schema)
+            ->columns(3);
+    }
+
+    /**
+     * Picker order within a category: the blocks an editor reaches for
+     * most often first, the specialised ones after. Anything not listed
+     * here sorts alphabetically after the listed blocks.
+     *
+     * @return array<string, array<int, string>>
+     */
+    private static function blockPickerPriority(): array
+    {
+        return [
+            'Content' => ['heading', 'rich_text', 'editorial', 'quote', 'faq', 'list', 'statistics', 'notice', 'leadership_grid', 'timeline', 'feature_list', 'leader_message', 'company_intro', 'icon', 'intro-era', 'about-editorial', 'about-feature-list', 'about-timeline', 'about-leader-message'],
+            'Layout' => ['hero', 'hero-era', 'columns', 'section', 'group', 'divider', 'spacer', 'doors', 'reasons', 'trust', 'landmarks', 'architecture', 'amenities', 'interior', 'location', 'masterplan', 'quote-era', 'column'],
+            'Media' => ['image', 'gallery', 'video', 'map', 'project_map'],
+            'Conversion' => ['cta', 'button', 'button_group', 'enquiry_form'],
+            'Projects' => ['project_grid'],
+            'Real estate' => ['property_search', 'mortgage_calculator'],
+        ];
+    }
+
+    private static function blockPickerPriorityFor(string $category, string $type): int
+    {
+        $position = array_search($type, self::blockPickerPriority()[$category] ?? [], true);
+
+        return $position === false ? PHP_INT_MAX : $position;
     }
 
     /**
      * Item header label: the administrative label when set, otherwise the
-     * block type with its summary (e.g. "Hero — Our first development").
+     * block label with an automatic name from its first content field
+     * (e.g. "Rich Text — 'A company with a long history…'"), so two
+     * sections of the same type are never indistinguishable in the list.
      *
      * @param  array<string, mixed>|null  $state
      */
@@ -274,98 +445,8 @@ class PageForm
         $summary = $definition->summary($state ?? []);
 
         return $summary !== null
-            ? $definition->label().' — '.$summary
+            ? $definition->label()." — '".$summary."'"
             : $definition->label();
-    }
-
-    /**
-     * The statuses the editor may choose. Saving never publishes: the
-     * only choosable statuses are Draft and Scheduled, and publishing
-     * happens through the Publish action in the header. The current
-     * status is always shown (disabled when it cannot be chosen), so the
-     * field never renders with nothing selected.
-     *
-     * @return array<string, string>
-     */
-    private static function publishOptions(?Page $record = null): array
-    {
-        $options = self::canPublish()
-            ? [
-                PageStatus::Draft->value => PageStatus::Draft->label(),
-                PageStatus::Scheduled->value => PageStatus::Scheduled->label(),
-            ]
-            : [PageStatus::Draft->value => PageStatus::Draft->label()];
-
-        if ($record !== null && ! array_key_exists($record->status->value, $options)) {
-            $options = [$record->status->value => $record->status->label()] + $options;
-        }
-
-        // A Changed record is live: the form may still hold "Published"
-        // from before the save that flipped it to Changed. Published must
-        // stay a valid option, or the next save (Publish changes saves
-        // first) fails validation on the stale value.
-        if ($record !== null && $record->status === PageStatus::Changed && ! array_key_exists(PageStatus::Published->value, $options)) {
-            $options[PageStatus::Published->value] = PageStatus::Published->label();
-        }
-
-        return $options;
-    }
-
-    /**
-     * The statuses the editor is actually allowed to pick. The current
-     * status is always allowed: Filament rejects a form whose saved value
-     * is a disabled option, so a live record must be able to save while
-     * its status still reads Published or Changed. A live homepage can
-     * never be taken down; a homepage that has never been published yet
-     * can still be a draft while it is being built. Without publish
-     * permission the only move is staying a draft (or keeping the current
-     * status).
-     *
-     * @return array<int, string>
-     */
-    private static function allowedStatuses(?Page $record): array
-    {
-        $isHomepageRecord = $record instanceof Page && $record->isHomepage();
-
-        if ($isHomepageRecord && $record !== null && in_array($record->status, [PageStatus::Published, PageStatus::Scheduled, PageStatus::Changed], true)) {
-            return self::liveStatuses($record, [$record->status->value]);
-        }
-
-        if (self::canPublish()) {
-            $allowed = [PageStatus::Draft->value, PageStatus::Scheduled->value];
-
-            if ($record !== null && ! in_array($record->status->value, $allowed, true)) {
-                $allowed[] = $record->status->value;
-            }
-
-            return self::liveStatuses($record, $allowed);
-        }
-
-        if ($record !== null && $record->status !== PageStatus::Draft) {
-            return self::liveStatuses($record, [$record->status->value]);
-        }
-
-        return [PageStatus::Draft->value];
-    }
-
-    /**
-     * The statuses a live record's form may hold. A Changed record is
-     * live, and its form may still hold "Published" from before the
-     * save that flipped it to Changed — Published must stay enabled,
-     * or the next save (Publish changes saves first) fails validation
-     * on the stale value. Selecting Published for a Changed record just
-     * keeps it Changed: saving never publishes.
-     *
-     * @param  array<int, string>  $allowed
-     * @return array<int, string>
-     */
-    private static function liveStatuses(?Page $record, array $allowed = []): array
-    {
-        if ($record !== null && $record->status === PageStatus::Changed && ! in_array(PageStatus::Published->value, $allowed, true)) {
-            $allowed[] = PageStatus::Published->value;
-        }
-
-        return $allowed;
     }
 
     private static function canPublish(): bool
@@ -382,10 +463,48 @@ class PageForm
         return $actor instanceof User && $actor->can(Permissions::PAGES_APPROVE);
     }
 
+    private static function contentTypeTag(mixed $contentType): string
+    {
+        return $contentType === Page::CONTENT_TYPE_BLOCKS
+            ? 'A designed page with sections'
+            : 'A simple text page';
+    }
+
+    /**
+     * The Google-result preview for the Search & sharing section: the
+     * search title (or page title), the public address, and the search
+     * description (or short summary), rendered the way Google shows
+     * them. Over-long values are cut the way Google cuts them, and
+     * empty values say so instead of rendering a blank result.
+     */
+    private static function searchPreview(Get $get): HtmlString
+    {
+        $title = trim((string) ($get('meta_title') ?? '')) ?: trim((string) ($get('title') ?? ''));
+        $description = trim((string) ($get('meta_description') ?? '')) ?: trim((string) ($get('excerpt') ?? ''));
+        $slug = trim((string) ($get('slug') ?? ''));
+
+        $url = $slug === '' || $slug === Page::homeSlug()
+            ? rtrim(url('/'), '/')
+            : url('/'.$slug);
+
+        $titleText = $title !== '' ? mb_strimwidth($title, 0, 60, '…') : 'Untitled page';
+        $descriptionText = $description !== ''
+            ? mb_strimwidth($description, 0, 160, '…')
+            : 'No description yet — add a search description above.';
+
+        return new HtmlString(
+            '<div style="font-family: Arial, sans-serif;">'
+            .'<div style="font-size: 14px; line-height: 1.3; color: #4d5156;">'.e($url).'</div>'
+            .'<div style="font-size: 20px; line-height: 1.3; color: #1a0dab; overflow-wrap: anywhere;">'.e($titleText).'</div>'
+            .'<div style="font-size: 14px; line-height: 1.6; color: #4d5156;">'.e($descriptionText).'</div>'
+            .'</div>',
+        );
+    }
+
     private static function characterGuidance(mixed $value, int $recommended, string $hint): string
     {
         $length = mb_strlen(trim((string) $value));
 
-        return $hint.' ('.$length.' characters)';
+        return $hint.' ('.$length.'/'.$recommended.' characters)';
     }
 }

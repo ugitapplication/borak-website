@@ -14,6 +14,7 @@ use App\Filament\Resources\Pages\Tables\PagesTable;
 use App\Filament\Widgets\WorkQueueStatsWidget;
 use App\Models\Page;
 use BackedEnum;
+use Filament\Navigation\NavigationItem;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -53,6 +54,30 @@ class PageResource extends Resource
     public static function getNavigationBadgeColor(): string|array|null
     {
         return 'info';
+    }
+
+    /**
+     * @return array<NavigationItem>
+     */
+    public static function getNavigationItems(): array
+    {
+        $items = parent::getNavigationItems();
+
+        // Filament v5 has no per-badge URL — the badge is rendered inside
+        // the nav item link — so while pages await review the sidebar
+        // item itself points at the filtered list (audit §4.5: "1 page
+        // waiting for review" goes to the pages waiting for review).
+        // With no badge the item is the plain list, and breadcrumbs are
+        // untouched because they use getNavigationUrl(), not this. The
+        // query key is "filters": Filament v5 syncs the table filters
+        // to ?filters[...] (ListRecords #[Url(as: 'filters')]).
+        if (static::awaitingReviewCount() > 0 && isset($items[0])) {
+            $items[0]->url(static::getUrl('index', [
+                'filters' => ['awaiting_review' => ['isActive' => true]],
+            ]));
+        }
+
+        return $items;
     }
 
     private static function awaitingReviewCount(): int

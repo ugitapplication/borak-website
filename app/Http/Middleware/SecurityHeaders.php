@@ -20,7 +20,10 @@ use Symfony\Component\HttpFoundation\Response;
  *   itself ships: the Google Maps JavaScript API and its tile/font
  *   hosts (homepage project map, when an API key is set), the Google
  *   Maps embed frame (project pages), and OpenStreetMap tiles (the
- *   project map's no-key engine). Hosts are named exactly — no
+ *   project map's no-key engine). The admin avatar host
+ *   (ui-avatars.com, Filament's default avatar provider) is allowed
+ *   for images only, so the top-right user avatar loads instead of
+ *   breaking on every admin screen. Hosts are named exactly — no
  *   wildcards — so the policy stays closed to everything else.
  * - X-Content-Type-Options: nosniff blocks MIME-type sniffing.
  * - Referrer-Policy: no-referrer prevents leaking URLs in referrer headers.
@@ -36,7 +39,7 @@ final class SecurityHeaders
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-            "img-src 'self' data: blob: https://tile.openstreetmap.org https://maps.googleapis.com https://maps.gstatic.com",
+            "img-src 'self' data: blob: https://tile.openstreetmap.org https://maps.googleapis.com https://maps.gstatic.com https://ui-avatars.com",
             "font-src 'self' https://fonts.gstatic.com",
             "connect-src 'self' https://maps.googleapis.com",
             "frame-src 'self' https://www.google.com",

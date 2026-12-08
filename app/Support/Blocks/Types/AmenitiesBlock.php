@@ -30,7 +30,7 @@ final class AmenitiesBlock extends Block
 
     public function label(): string
     {
-        return 'Amenities — ERA';
+        return 'Amenities';
     }
 
     public function category(): string
@@ -40,7 +40,7 @@ final class AmenitiesBlock extends Block
 
     public function description(): string
     {
-        return 'ERA pinned amenity tabs: the background photograph swaps per tab.';
+        return 'Amenity tabs: one photograph per amenity.';
     }
 
     public function icon(): Heroicon
@@ -74,6 +74,6 @@ final class AmenitiesBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return 'Amenities pinned tabs';
+        return null;
     }
 }

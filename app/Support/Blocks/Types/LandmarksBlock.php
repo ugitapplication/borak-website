@@ -53,7 +53,7 @@ final class LandmarksBlock extends Block
 
     public function description(): string
     {
-        return 'Full-bleed landmark showcase: one landmark per slide, huge category title over the photograph, prev/counter/next pager.';
+        return 'A showcase of Borak landmarks, one per slide, with a large title over each photograph.';
     }
 
     public function icon(): Heroicon

@@ -29,7 +29,7 @@ final class QuoteEraBlock extends Block
 
     public function label(): string
     {
-        return 'Quote — ERA';
+        return 'Founder quote';
     }
 
     public function category(): string
@@ -39,7 +39,7 @@ final class QuoteEraBlock extends Block
 
     public function description(): string
     {
-        return 'ERA founder quote with a short Who We Are introduction and a link to the About page.';
+        return 'A founder quote with a short introduction to the company and a link to the About page.';
     }
 
     public function icon(): Heroicon
@@ -85,6 +85,6 @@ final class QuoteEraBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return 'Exceeding today\u2019s blueprint is our passion.';
+        return null;
     }
 }

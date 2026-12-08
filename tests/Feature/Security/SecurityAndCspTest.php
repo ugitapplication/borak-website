@@ -76,8 +76,29 @@ class SecurityAndCspTest extends TestCase
         $this->assertStringNotContainsString('*', $csp);
     }
 
-    public function test_editor_page_has_frame_restrictions(): void
+    public function test_csp_allows_the_admin_avatar_host(): void
     {
+        // Phase 5b: the admin avatar is Filament's default ui-avatars.com
+        // image, which the CSP blocked on every admin screen. The host
+        // is allow-listed for images only — the policy stays host-exact.
+        Page::factory()->published()->create([
+            'title' => 'Avatar Hosts Page',
+            'slug' => 'avatar-hosts-page',
+            'content' => '<p>Body copy.</p>',
+        ]);
+
+        $csp = $this->get('/avatar-hosts-page')->assertOk()
+            ->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString('https://ui-avatars.com', $csp);
+        $this->assertStringNotContainsString('*', $csp);
+    }
+
+    public function test_page_preview_embed_has_frame_restrictions(): void
+    {
+        // The Preview tab embeds the draft-aware preview, so the frame
+        // restrictions live on the preview response now that the
+        // standalone visual-editor route redirects (Phase 3, one editor).
         $editor = $this->userWithRole(Roles::EDITOR);
         $page = Page::factory()->create([
             'title' => 'Editor Page',
@@ -88,7 +109,7 @@ class SecurityAndCspTest extends TestCase
 
         $this->actingAs($editor);
 
-        $response = $this->get(route('admin.pages.visual-editor', $page));
+        $response = $this->get(route('admin.pages.preview', ['page' => $page, 'embed' => 1]));
 
         $response->assertOk();
         $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -160,7 +181,7 @@ class SecurityAndCspTest extends TestCase
 
     /* ========== Authorization boundaries ========== */
 
-    public function test_viewer_cannot_access_editor(): void
+    public function test_viewer_is_redirected_from_retired_editor(): void
     {
         $viewer = $this->userWithRole(Roles::VIEWER);
         $page = Page::factory()->create([
@@ -171,8 +192,12 @@ class SecurityAndCspTest extends TestCase
 
         $this->actingAs($viewer);
 
-        // Viewers can open the editor (view permission) but cannot write.
-        $this->get(route('admin.pages.visual-editor', $page))->assertOk();
+        // Viewers can view the page, so the retired editor route
+        // redirects them to the single editor (Phase 3, one editor) —
+        // the Edit page itself is what refuses them, not this route.
+        // They still cannot write through the editor APIs.
+        $this->get(route('admin.pages.visual-editor', $page))
+            ->assertRedirect(route('filament.admin.resources.pages.edit', ['record' => $page, 'tab' => 'preview']));
         $this->postJson(route('api.visual-editor.save', $page), [
             'blocks' => [],
         ])->assertForbidden();

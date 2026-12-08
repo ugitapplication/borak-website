@@ -9,44 +9,64 @@
     open: false,
     tab: 'library',
     query: '',
+    filter: 'all',
+    filters: [],
     page: 1,
     perPage: 24,
     lastPage: 1,
     total: 0,
     items: [],
     existing: [],
+    pendingId: null,
+    pendingTitle: '',
     fetching: false,
     saving: false,
     canUpload: {{ \Illuminate\Support\Js::from($canUpload) }},
     uploadUrl: {{ \Illuminate\Support\Js::from($field->uploadUrl()) }},
     fromUrlEndpoint: {{ \Illuminate\Support\Js::from($field->fromUrlEndpoint()) }},
+    initialSelected: {{ \Illuminate\Support\Js::from($card['id'] ?? null) }},
+    initialTitle: {{ \Illuminate\Support\Js::from($card['title'] ?? '') }},
     uploadError: '',
     uploading: false,
+    uploadProgress: 0,
+    uploadName: '',
+    dragOver: false,
     urlInput: '',
     urlError: '',
     fetchingUrl: false,
     call: $callSchemaComponentMethod,
     csrf() { return document.querySelector('meta[name=csrf-token]')?.getAttribute('content') ?? ''; },
-    openModal() { this.open = true; this.tab = 'library'; this.query = ''; this.page = 1; this.uploadError = ''; this.urlError = ''; this.urlInput = ''; this.fetchLibrary(); },
-    async fetchLibrary() { this.fetching = true; try { const r = await this.call('searchLibrary', { query: this.query, page: this.page }, { async: true }); this.items = r?.items ?? []; this.total = r?.total ?? 0; this.page = r?.page ?? 1; this.perPage = r?.perPage ?? this.perPage; this.lastPage = r?.lastPage ?? 1; this.existing = r?.existing ?? []; } finally { this.fetching = false; } },
-    async pickMedia(id) { if (this.saving) { return; } this.saving = true; try { await this.call('selectMedia', { mediaId: id }, { async: true }); this.open = false; } finally { this.saving = false; } },
+    openModal() { this.open = true; this.tab = 'library'; this.query = ''; this.filter = 'all'; this.page = 1; this.pendingId = this.initialSelected; this.pendingTitle = this.initialTitle; this.uploadError = ''; this.urlError = ''; this.urlInput = ''; this.uploadProgress = 0; this.fetchLibrary(); },
+    async fetchLibrary() { this.fetching = true; try { const r = await this.call('searchLibrary', { query: this.query, page: this.page, filter: this.filter }, { async: true }); this.items = r?.items ?? []; this.total = r?.total ?? 0; this.page = r?.page ?? 1; this.perPage = r?.perPage ?? this.perPage; this.lastPage = r?.lastPage ?? 1; this.filter = r?.filter ?? this.filter; this.filters = r?.filters ?? []; this.existing = r?.existing ?? []; } finally { this.fetching = false; } },
+    selectTile(item) { this.pendingId = item.id; this.pendingTitle = item.title; },
+    async applySelection() { if (this.saving || !this.pendingId) { return; } this.saving = true; try { await this.call('selectMedia', { mediaId: this.pendingId }, { async: true }); this.open = false; } finally { this.saving = false; } },
     async removeMedia() { await this.call('clearMedia', {}, { async: true }); },
     errorMessage(data, fallback) { if (!data) { return fallback; } if (data.errors) { const first = Object.values(data.errors).flat()[0]; if (first) { return first; } } return data.message || fallback; },
-    async uploadFile() {
-        const input = this.$refs.fileInput;
-        if (!input || !input.files || input.files.length === 0) { this.uploadError = 'Choose an image file first.'; return; }
-        this.uploading = true; this.uploadError = '';
-        try {
-            const form = new FormData();
-            form.append('file', input.files[0]);
-            const res = await fetch(this.uploadUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': this.csrf(), 'Accept': 'application/json' }, body: form, credentials: 'same-origin' });
-            const data = await res.json().catch(() => null);
-            if (!res.ok) { this.uploadError = this.errorMessage(data, 'The upload failed. Try a JPG, PNG, WebP or GIF under 10 MB.'); return; }
+    uploadFiles(fileList) {
+        if (!fileList || fileList.length === 0) { return; }
+        const file = fileList[0];
+        this.uploading = true; this.uploadError = ''; this.uploadProgress = 0; this.uploadName = file.name;
+        const form = new FormData();
+        form.append('file', file);
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', this.uploadUrl, true);
+        xhr.setRequestHeader('X-CSRF-TOKEN', this.csrf());
+        xhr.setRequestHeader('Accept', 'application/json');
+        xhr.upload.onprogress = (e) => { if (e.lengthComputable) { this.uploadProgress = Math.round((e.loaded / e.total) * 100); } };
+        xhr.onload = async () => {
+            let data = null; try { data = JSON.parse(xhr.responseText); } catch (e) {}
+            if (xhr.status < 200 || xhr.status >= 300) { this.uploadError = this.errorMessage(data, 'The upload failed. Try a JPG, PNG, WebP or GIF under 10 MB.'); this.uploading = false; return; }
             const id = data?.media?.id;
-            if (!id) { this.uploadError = 'The upload succeeded but no image came back. Try again.'; return; }
-            await this.pickMedia(id);
-        } catch (e) { this.uploadError = 'The upload failed. Check your connection and try again.'; }
-        finally { this.uploading = false; }
+            if (!id) { this.uploadError = 'The upload succeeded but no image came back. Try again.'; this.uploading = false; return; }
+            this.filter = 'all'; this.query = ''; this.page = 1;
+            await this.fetchLibrary();
+            this.pendingId = String(id);
+            this.pendingTitle = data.media.title || data.media.original_name || this.uploadName;
+            this.uploading = false; this.uploadProgress = 0;
+            if (this.$refs.fileInput) { this.$refs.fileInput.value = ''; }
+        };
+        xhr.onerror = () => { this.uploadError = 'The upload failed. Check your connection and try again.'; this.uploading = false; };
+        xhr.send(form);
     },
     async fetchFromUrl() {
         const url = (this.urlInput || '').trim();
@@ -62,6 +82,7 @@
         } catch (e) { this.urlError = 'That URL could not be reached. Try another one.'; }
         finally { this.fetchingUrl = false; }
     },
+    async pickMedia(id) { if (this.saving) { return; } this.saving = true; try { await this.call('selectMedia', { mediaId: id }, { async: true }); this.open = false; } finally { this.saving = false; } },
 }">
     <style>
         .mpick { --mp-line: #e4e1dc; --mp-ink: #231f20; --mp-muted: #77706f; --mp-accent: #0F298F; --mp-bg: #fff; }
@@ -84,18 +105,25 @@
         .mpick-tab-active { color: var(--mp-ink); border-bottom-color: var(--mp-accent); }
         .mpick-dialog-body { padding: .75rem .9rem; overflow-y: auto; flex: 1 1 auto; }
         .mpick-search { width: 100%; border: 1px solid var(--mp-line); border-radius: .375rem; padding: .45rem .6rem; font-size: .8rem; margin-bottom: .6rem; box-sizing: border-box; }
+        .mpick-chips { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .6rem; }
+        .mpick-chip { border: 1px solid #d1d5db; background: #fff; border-radius: 9999px; padding: .3rem .7rem; font-size: .72rem; font-weight: 600; color: #374151; cursor: pointer; }
+        .mpick-chip:hover { border-color: var(--mp-accent); }
+        .mpick-chip-on { background: var(--mp-accent); border-color: var(--mp-accent); color: #fff; }
         .mpick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .6rem; }
         .mpick-card { position: relative; border: 2px solid transparent; border-radius: .5rem; overflow: hidden; background: #f3f4f6; cursor: pointer; padding: 0; text-align: left; display: flex; flex-direction: column; }
         .mpick-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
         .mpick-card-name { font-size: .65rem; padding: .3rem .35rem 0; background: #fff; color: var(--mp-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
         .mpick-card-meta { font-size: .62rem; padding: 0 .35rem .3rem; background: #fff; color: var(--mp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
-        .mpick-card-selected { border-color: var(--mp-accent); }
+        .mpick-card-selected { border-color: var(--mp-accent); box-shadow: 0 0 0 3px rgb(15 41 143 / .15); }
         .mpick-check { position: absolute; top: .3rem; right: .3rem; width: 1.4rem; height: 1.4rem; border-radius: 9999px; background: var(--mp-accent); color: #fff; display: none; align-items: center; justify-content: center; font-size: .8rem; }
         .mpick-card-selected .mpick-check { display: flex; }
+        .mpick-current { position: absolute; top: .3rem; left: .3rem; font-size: .6rem; font-weight: 700; letter-spacing: .04em; background: rgb(255 255 255 / .92); color: var(--mp-ink); border-radius: 9999px; padding: .15rem .45rem; }
         .mpick-empty { border: 1px dashed var(--mp-line); border-radius: .5rem; padding: 1rem; text-align: center; font-size: .78rem; color: var(--mp-muted); background: #fafafa; }
         .mpick-spinner { width: 1.1rem; height: 1.1rem; border: 2px solid #d1d5db; border-top-color: var(--mp-accent); border-radius: 9999px; animation: mpick-spin .7s linear infinite; display: inline-block; }
         @keyframes mpick-spin { to { transform: rotate(360deg); } }
         .mpick-dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem 0 0; flex-wrap: wrap; }
+        .mpick-confirm-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .7rem 0 0; margin-top: .7rem; border-top: 1px solid var(--mp-line); flex-wrap: wrap; }
+        .mpick-selected-label { font-size: .75rem; color: var(--mp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
         .mpick-page-info { font-size: .72rem; color: var(--mp-muted); }
         .mpick-btn { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 600; border-radius: .375rem; padding: .4rem .75rem; border: 1px solid transparent; cursor: pointer; }
         .mpick-btn-primary { background: var(--mp-accent); color: #fff; }
@@ -105,12 +133,18 @@
         .mpick-icon-btn { border: 1px solid var(--mp-line); background: #fff; color: var(--mp-ink); border-radius: .375rem; min-width: 1.75rem; height: 1.75rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0 .35rem; font-size: .8rem; }
         .mpick-icon-btn:hover { background: #f3f4f6; }
         .mpick-hint { font-size: .72rem; color: var(--mp-muted); margin-top: .6rem; }
-        .mpick-hint a { color: var(--mp-accent); }
         .mpick-field-row { display: flex; gap: .5rem; align-items: flex-start; }
         .mpick-field-row input[type='url'], .mpick-field-row input[type='text'] { flex: 1 1 auto; min-width: 0; border: 1px solid var(--mp-line); border-radius: .375rem; padding: .45rem .6rem; font-size: .8rem; box-sizing: border-box; }
         .mpick-error { font-size: .75rem; color: #b91c1c; margin-top: .5rem; }
-        .mpick-drop { border: 1px dashed var(--mp-line); border-radius: .5rem; padding: 1.25rem 1rem; text-align: center; }
-        .mpick-drop input[type='file'] { font-size: .78rem; }
+        .mpick-dropzone { border: 1.5px dashed #c3cad6; border-radius: .625rem; padding: 1rem; text-align: center; cursor: pointer; margin-bottom: .6rem; background: #f8fafc; }
+        .mpick-dropzone:hover { border-color: var(--mp-accent); background: #f5f7ff; }
+        .mpick-dropzone-over { border-color: var(--mp-accent); background: #eef2ff; }
+        .mpick-dropzone b { display: block; font-size: .8rem; color: var(--mp-ink); }
+        .mpick-drop-sub { display: block; font-size: .72rem; color: var(--mp-muted); margin-top: .15rem; }
+        .mpick-file-input { display: none; }
+        .mpick-progress-wrap { display: flex; flex-direction: column; gap: .5rem; align-items: stretch; font-size: .75rem; font-weight: 600; color: var(--mp-ink); }
+        .mpick-progress { display: block; height: .35rem; background: #dbe2f0; border-radius: 9999px; overflow: hidden; }
+        .mpick-progress i { display: block; height: 100%; background: var(--mp-accent); border-radius: 9999px; transition: width .2s ease; }
     </style>
 
     {{-- Current selection --}}
@@ -144,21 +178,46 @@
             <div class="mpick-tabs">
                 <button type="button" class="mpick-tab" :class="{ 'mpick-tab-active': tab === 'library' }" x-on:click="tab = 'library'; fetchLibrary()">Media Library</button>
                 <template x-if="canUpload">
-                    <button type="button" class="mpick-tab" :class="{ 'mpick-tab-active': tab === 'upload' }" x-on:click="tab = 'upload'">Upload image</button>
-                </template>
-                <template x-if="canUpload">
                     <button type="button" class="mpick-tab" :class="{ 'mpick-tab-active': tab === 'url' }" x-on:click="tab = 'url'">Insert from URL</button>
                 </template>
             </div>
 
             <div class="mpick-dialog-body">
                 <div x-show="tab === 'library'">
+                    <div class="mpick-dropzone" :class="{ 'mpick-dropzone-over': dragOver }" x-show="canUpload"
+                        role="button" tabindex="0"
+                        x-on:click="$refs.fileInput.click()"
+                        x-on:keydown.enter.prevent="$refs.fileInput.click()"
+                        x-on:dragover.prevent="dragOver = true"
+                        x-on:dragleave="dragOver = false"
+                        x-on:drop.prevent="dragOver = false; uploadFiles($event.dataTransfer.files)">
+                        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" x-ref="fileInput" class="mpick-file-input" x-on:change="uploadFiles($event.target.files)" aria-label="Choose an image to upload">
+                        <template x-if="!uploading">
+                            <span>
+                                <b>Drop an image here</b>
+                                <span class="mpick-drop-sub">or click to browse — JPG, PNG, WebP or GIF, up to 10 MB. It is saved to the Media Library as a public image.</span>
+                            </span>
+                        </template>
+                        <template x-if="uploading">
+                            <span class="mpick-progress-wrap">
+                                <span x-text="'Uploading ' + uploadName + ' — ' + uploadProgress + '%'"></span>
+                                <span class="mpick-progress"><i :style="'width: ' + uploadProgress + '%'"></i></span>
+                            </span>
+                        </template>
+                    </div>
+                    <p class="mpick-error" x-show="uploadError" x-text="uploadError"></p>
                     <input class="mpick-search" type="search" placeholder="Search by title, file name or alt text…" x-model="query" x-on:input.debounce.300ms="page = 1; fetchLibrary()" aria-label="Search media">
+                    <div class="mpick-chips" x-show="filters.length > 1">
+                        <template x-for="f in filters" :key="f.value">
+                            <button type="button" class="mpick-chip" :class="{ 'mpick-chip-on': filter === f.value }" x-on:click="filter = f.value; page = 1; fetchLibrary()" x-text="f.value === 'all' ? f.label : f.label + ' (' + f.count + ')'"></button>
+                        </template>
+                    </div>
                     <div class="mpick-grid" x-show="!fetching && items.length > 0">
                         <template x-for="item in items" :key="item.id">
-                            <button type="button" class="mpick-card" :class="{ 'mpick-card-selected': existing.includes(item.id) }" x-on:click="pickMedia(item.id)">
+                            <button type="button" class="mpick-card" :class="{ 'mpick-card-selected': pendingId === item.id }" x-on:click="selectTile(item)">
                                 <img :src="item.thumb" :alt="item.title" loading="lazy">
                                 <span class="mpick-check">✓</span>
+                                <span class="mpick-current" x-show="existing.includes(item.id) && pendingId !== item.id">Current</span>
                                 <span class="mpick-card-name" x-text="item.title" :title="item.title"></span>
                                 <span class="mpick-card-meta" x-text="item.meta" :title="item.meta"></span>
                             </button>
@@ -173,22 +232,14 @@
                             <button type="button" class="mpick-btn mpick-btn-secondary" :disabled="page >= lastPage || fetching" x-on:click="page = page + 1; fetchLibrary()">Next →</button>
                         </span>
                     </div>
-                    <p class="mpick-hint">Only public images can be used — SVG files are never accepted. Upload a new image in the <a href="{{ route('filament.admin.resources.media.index') }}" target="_blank" rel="noopener">Media Library</a> first; it appears here right away.</p>
-                </div>
-
-                <div x-show="tab === 'upload'" x-cloak>
-                    <div class="mpick-drop">
-                        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" x-ref="fileInput" aria-label="Choose an image to upload">
-                        <p class="mpick-hint">JPG, PNG, WebP or GIF, up to 10 MB. The image is saved to the Media Library as a public image.</p>
+                    <div class="mpick-confirm-row">
+                        <span class="mpick-selected-label" x-text="pendingId ? pendingTitle : 'No image selected'"></span>
+                        <span style="display:flex; gap:.5rem;">
+                            <button type="button" class="mpick-btn mpick-btn-secondary" x-on:click="open = false">Cancel</button>
+                            <button type="button" class="mpick-btn mpick-btn-primary" :disabled="!pendingId || saving" x-on:click="applySelection()">Use this image</button>
+                        </span>
                     </div>
-                    <div class="mpick-dialog-footer">
-                        <span></span>
-                        <button type="button" class="mpick-btn mpick-btn-primary" :disabled="uploading || saving" x-on:click="uploadFile()">
-                            <span x-show="uploading" class="mpick-spinner"></span>
-                            <span x-text="uploading ? 'Uploading…' : 'Upload and use this image'"></span>
-                        </button>
-                    </div>
-                    <p class="mpick-error" x-show="uploadError" x-text="uploadError"></p>
+                    <p class="mpick-hint">Only public images can be used — SVG files are never accepted.</p>
                 </div>
 
                 <div x-show="tab === 'url'" x-cloak>

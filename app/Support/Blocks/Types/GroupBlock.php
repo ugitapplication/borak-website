@@ -80,6 +80,7 @@ final class GroupBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return 'Group ('.(string) ($config['background'] ?? 'none').')';
+        return null;
     }
 }
+

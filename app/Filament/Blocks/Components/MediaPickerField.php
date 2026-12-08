@@ -15,13 +15,17 @@ use Livewire\Attributes\Renderless;
 /**
  * Visual image picker for a block.
  *
- * One modal, three tabs: the Media Library (thumbnails + search), a new
- * upload, and an image URL. The picker stores the media ID and shows the
- * chosen image as a thumbnail with its file name, type, size and
- * dimensions — never a bare file name. Uploads and URLs go through the
- * visual editor's media endpoints, so the same validation and SSRF guards
- * apply; the Library tab lists public images only, and the upload and URL
- * tabs are hidden without the media.upload permission.
+ * One modal: the Media Library as a visual thumbnail grid with search,
+ * format filter chips and a drag-and-drop upload zone at the top, plus
+ * an image-URL tab. Clicking a thumbnail selects it (ring + check);
+ * "Use this image" applies the selection. The picker stores the media
+ * ID and shows the chosen image as a thumbnail with its file name, type,
+ * size and dimensions — never a bare file name. Uploads and URLs go
+ * through the visual editor's media endpoints, so the same validation
+ * and SSRF guards apply; the Library tab lists public images only, and
+ * the upload zone and URL tab are hidden without the media.upload
+ * permission. A freshly uploaded image appears at the top of the grid
+ * and is selected right away, ready for "Use this image".
  */
 final class MediaPickerField extends Field
 {
@@ -95,11 +99,16 @@ final class MediaPickerField extends Field
     /**
      * Visual page of the Media Library eligible for a block image.
      *
-     * @return array{items: list<array<string, mixed>>, total: int, page: int, perPage: int, lastPage: int, existing: list<string>}
+     * The filter narrows the grid to one image format: "all" or one of
+     * jpg, png, webp, gif. The response also carries the filter chips
+     * (each format that has at least one match, with its count, plus
+     * "All"), counted against the same search text.
+     *
+     * @return array{items: list<array<string, mixed>>, total: int, page: int, perPage: int, lastPage: int, filter: string, filters: list<array{value: string, label: string, count: int}>, existing: list<string>}
      */
     #[Exposed]
     #[Renderless]
-    public function searchLibrary(string $query = '', int $page = 1): array
+    public function searchLibrary(string $query = '', int $page = 1, string $filter = 'all'): array
     {
         $this->authorizeLibraryAccess();
 
@@ -116,6 +125,16 @@ final class MediaPickerField extends Field
                     ->orWhere('original_name', 'like', "%{$trimmed}%")
                     ->orWhere('alt_text', 'like', "%{$trimmed}%");
             });
+        }
+
+        $filters = $this->formatFilters($base);
+
+        $filter = strtolower(trim($filter));
+
+        if ($filter === 'all' || ! array_key_exists($filter, self::formatExtensions())) {
+            $filter = 'all';
+        } else {
+            $base = $base->whereIn('extension', self::formatExtensions()[$filter]);
         }
 
         $total = (clone $base)->count();
@@ -138,7 +157,64 @@ final class MediaPickerField extends Field
             'page' => $page,
             'perPage' => $perPage,
             'lastPage' => $lastPage,
+            'filter' => $filter,
+            'filters' => $filters,
             'existing' => $existing === null ? [] : [(string) $existing],
+        ];
+    }
+
+    /**
+     * Filter chips for the picker: "All" plus every image format that
+     * has at least one match in the searched set, with its count.
+     *
+     * @return list<array{value: string, label: string, count: int}>
+     */
+    private function formatFilters(Builder $base): array
+    {
+        $counts = (clone $base)
+            ->selectRaw('extension, count(*) as aggregate')
+            ->groupBy('extension')
+            ->pluck('aggregate', 'extension')
+            ->all();
+
+        $filters = [[
+            'value' => 'all',
+            'label' => 'All',
+            'count' => array_sum(array_map('intval', $counts)),
+        ]];
+
+        foreach (self::formatExtensions() as $value => $extensions) {
+            $count = 0;
+
+            foreach ($extensions as $extension) {
+                $count += (int) ($counts[$extension] ?? 0);
+            }
+
+            if ($count > 0) {
+                $filters[] = [
+                    'value' => $value,
+                    'label' => strtoupper($value),
+                    'count' => $count,
+                ];
+            }
+        }
+
+        return $filters;
+    }
+
+    /**
+     * Image formats the picker filters by, with the stored extension
+     * spellings each one covers (JPEGs are stored as both jpg and jpeg).
+     *
+     * @return array<string, list<string>>
+     */
+    private static function formatExtensions(): array
+    {
+        return [
+            'jpg' => ['jpg', 'jpeg'],
+            'png' => ['png'],
+            'webp' => ['webp'],
+            'gif' => ['gif'],
         ];
     }
 

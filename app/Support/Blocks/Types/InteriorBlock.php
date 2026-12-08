@@ -29,7 +29,7 @@ final class InteriorBlock extends Block
 
     public function label(): string
     {
-        return 'Interior — ERA';
+        return 'Interior';
     }
 
     public function category(): string
@@ -39,7 +39,7 @@ final class InteriorBlock extends Block
 
     public function description(): string
     {
-        return 'ERA interior drag gallery: parallax photograph pair plus a draggable strip.';
+        return 'An interior gallery: a photograph pair and a strip of interior photographs.';
     }
 
     public function icon(): Heroicon
@@ -73,6 +73,6 @@ final class InteriorBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return 'Interior drag gallery';
+        return null;
     }
 }

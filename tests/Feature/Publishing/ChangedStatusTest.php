@@ -74,15 +74,18 @@ class ChangedStatusTest extends TestCase
     public function test_publication_panel_labels_a_changed_record_as_live_with_unpublished_edits(): void
     {
         // N2 regression: the panel called a Changed record "Already
-        // published", hiding that edits are waiting.
+        // published", hiding that edits are waiting. Phase 2: the old
+        // panel is replaced by the status card, which says the same
+        // thing in the editor's words — visitors see the old version,
+        // the edits are not live yet.
         $this->actingAs($this->userWithRole(Roles::SUPER_ADMIN));
 
         $page = Page::factory()->create(['status' => PageStatus::Changed, 'published_at' => now()->subDay()]);
 
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
             ->assertOk()
-            ->assertSee('Live with unpublished edits')
-            ->assertSee('Live since');
+            ->assertSee('Visitors see the version from')
+            ->assertSee('Your edits are not live yet.');
     }
 
     public function test_changed_unapproved_records_count_as_awaiting_approval(): void

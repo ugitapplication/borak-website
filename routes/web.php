@@ -299,9 +299,11 @@ Route::get('/preview/{page}', PagePreviewController::class)
 | Visual Editor
 |--------------------------------------------------------------------------
 |
-| The React Visual Editor is served at an authenticated admin route. The
-| document and manifest APIs return JSON for the React canvas. Draft content
-| is never exposed through public routes.
+| The standalone Visual Editor route is retired (Phase 3, one editor):
+| it redirects to the single editor with its Preview tab open. The route
+| name is kept so old bookmarks keep working. The document and manifest
+| APIs below return JSON for the React canvas. Draft content is never
+| exposed through public routes.
 */
 
 use App\Http\Controllers\VisualEditor\DocumentController;
@@ -313,7 +315,7 @@ use Illuminate\Support\Facades\Gate;
 Route::get('/admin/pages/{page}/visual-editor', function (Page $page) {
     abort_unless(Gate::allows(Permissions::PAGES_VIEW, $page), 403);
 
-    return view('visual-editor.editor', ['page' => $page]);
+    return redirect()->route('filament.admin.resources.pages.edit', ['record' => $page, 'tab' => 'preview']);
 })->middleware([
     EnsureUserIsActive::class,
     FilamentAuthenticate::class,

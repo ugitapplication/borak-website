@@ -36,7 +36,7 @@ final class ProjectMapBlock extends Block
 
     public function description(): string
     {
-        return 'All published projects with coordinates, pinned on a Google Map.';
+        return 'All published projects with coordinates, shown on a Google Map.';
     }
 
     public function icon(): Heroicon
