@@ -7,8 +7,12 @@ use App\Models\LeadershipGroup;
 use App\Models\Media;
 use App\Models\Person;
 use App\Models\Project;
+use App\Models\Redirect;
 use App\Support\Seo\SeoService;
 use App\Support\Settings\SettingsService;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -136,13 +140,22 @@ class CompanyLeadershipController extends Controller
         return $project?->coverReference?->media;
     }
 
-    public function show(string $slug, SeoService $seo, SettingsService $settings): View
+    public function show(string $slug, Request $request, SeoService $seo, SettingsService $settings): View|RedirectResponse
     {
         $person = Person::query()
             ->published()
             ->where('slug', $slug)
             ->with(['photo', 'groups', 'messageDocument'])
-            ->firstOrFail();
+            ->first();
+
+        // A retired address redirects instead of 404ing: the Redirect row
+        // a slug change saves is only honoured here, because the global
+        // redirect middleware defers to this route (it matches every slug).
+        // The person lookup runs first, so a stale row can never hijack an
+        // address a published person holds now.
+        if ($person === null) {
+            return $this->redirectForRetiredSlug($slug, $request);
+        }
 
         $memberships = $person->groups;
         $committees = $this->personCommittees($person);
@@ -213,6 +226,47 @@ class CompanyLeadershipController extends Controller
             'next' => $next,
             'seo' => $seoData,
         ]);
+    }
+
+    /**
+     * The redirect for a retired leadership address, or a 404 when no
+     * rule covers it. Mirrors the global HandleRedirects middleware
+     * (same hit recording, 410 handling, query passthrough and cache
+     * header) for the one case it cannot serve: this route matches
+     * every slug, so the middleware defers to it.
+     */
+    private function redirectForRetiredSlug(string $slug, Request $request): RedirectResponse
+    {
+        try {
+            $redirect = Redirect::query()
+                ->active()
+                ->where('source_path', '/company/leadership/'.$slug)
+                ->first();
+        } catch (QueryException) {
+            // The redirects table may not exist in environments where
+            // its migration has not been applied; fall through to 404.
+            abort(404);
+        }
+
+        if (! $redirect instanceof Redirect) {
+            abort(404);
+        }
+
+        $redirect->recordHit();
+
+        if ($redirect->isGone()) {
+            abort(410);
+        }
+
+        $target = $redirect->resolveTarget($request);
+
+        if ($target === null) {
+            abort(404);
+        }
+
+        return redirect()
+            ->to($target, $redirect->status_code->value)
+            ->header('Cache-Control', 'public, max-age=300');
     }
 
     /**

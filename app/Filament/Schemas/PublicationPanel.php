@@ -34,7 +34,7 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The status card at the top of a Page edit form (audit §4.3): one
+ * The status card at the top of a Page or Person edit form (audit §4.3): one
  * card, one sentence, one button. It always says both halves — what
  * visitors see, and what is not live yet — and the status changes only
  * through the card's single primary action, never through a form field.
@@ -42,7 +42,8 @@ use Illuminate\Validation\ValidationException;
  * person who can instead. The permission model itself does not change.
  *
  * The other publishable resources still use the older "Saved state"
- * panel (legacySection below) — Phase 2 rebuilds Pages only.
+ * panel (legacySection below) — Phase 2 of the Pages rebuild covered
+ * Pages; the Leadership rebuild extends the card to Person as well.
  */
 final class PublicationPanel
 {
@@ -51,7 +52,7 @@ final class PublicationPanel
      */
     public static function section(Model $record): Section
     {
-        if ($record instanceof Page) {
+        if ($record instanceof Page || $record instanceof Person) {
             return self::statusCard($record);
         }
 
@@ -59,14 +60,14 @@ final class PublicationPanel
     }
 
     /**
-     * The one-status card for a Page: the sentence, then the single
-     * primary action for the current state, the reviewer actions while
-     * the page is in review, and the text links (Withdraw, Take down,
-     * History). Saving never happens here — the Save button does that —
-     * but the publish/submit actions save the form first, so an editor
-     * never publishes something they have not saved yet.
+     * The one-status card for a Page or a Person: the sentence, then the
+     * single primary action for the current state, the reviewer actions
+     * while the record is in review, and the text links (Withdraw, Take
+     * down, History). Saving never happens here — the Save button does
+     * that — but the publish/submit actions save the form first, so an
+     * editor never publishes something they have not saved yet.
      */
-    private static function statusCard(Page $page): Section
+    private static function statusCard(Page|Person $record): Section
     {
         // No heading: the demo card is the text and the button, and the
         // card carries the demo-match scope class for its styling.
@@ -80,13 +81,13 @@ final class PublicationPanel
                     // is built before a save runs in the same request, so
                     // a state captured at build time would still show the
                     // old state right after saving.
-                    ->content(function () use ($page): HtmlString {
-                        $fresh = $page->fresh() ?? $page;
+                    ->content(function () use ($record): HtmlString {
+                        $fresh = $record->fresh() ?? $record;
 
-                        return new HtmlString(self::cardHtml(self::pageCardState($fresh)));
+                        return new HtmlString(self::cardHtml(self::cardState($fresh)));
                     }),
             ])
-            ->footer(self::cardActions($page));
+            ->footer(self::cardActions($record));
     }
 
     /**
@@ -131,17 +132,20 @@ final class PublicationPanel
 
     /**
      * The five states of the §4.3 state machine, as the card shows them.
+     * A Page is a "page"; a Person is a "record" — the sentences read
+     * the same either way, only the noun changes.
      *
      * @return array{state: string, lines: array<int, string>, note: ?string}
      */
-    private static function pageCardState(Page $page): array
+    private static function cardState(Page|Person $record): array
     {
         $actor = Auth::user();
-        $summary = app(ReviewStatusResolver::class)->forRecord($page);
+        $noun = self::recordNoun($record);
+        $summary = app(ReviewStatusResolver::class)->forRecord($record);
 
         $events = ContentReview::query()
-            ->where('reviewable_type', $page->getMorphClass())
-            ->where('reviewable_id', $page->getKey())
+            ->where('reviewable_type', $record->getMorphClass())
+            ->where('reviewable_id', $record->getKey())
             ->with('reviewer')
             ->latest('id')
             ->get();
@@ -150,12 +154,12 @@ final class PublicationPanel
         $approved = $events->first(fn (ContentReview $event): bool => $event->decision === ReviewDecision::Approved);
         $changesRequested = $events->first(fn (ContentReview $event): bool => $event->decision === ReviewDecision::ChangesRequested);
 
-        $liveAt = self::dhakaDate($page->published_at);
-        $canPublish = $actor instanceof User && $actor->can('publish', $page);
-        $publisher = $canPublish ? null : self::publisherName($actor instanceof User ? $actor : null);
+        $liveAt = self::dhakaDate($record->published_at);
+        $canPublish = $actor instanceof User && $actor->can('publish', $record);
+        $publisher = $canPublish ? null : self::publisherName($actor instanceof User ? $actor : null, $record);
 
         // Live with unpublished edits.
-        if ($page->isChanged()) {
+        if ($record->isChanged()) {
             $lines = [
                 'Visitors see the version from '.$liveAt.'.',
                 'Your edits are not live yet.',
@@ -164,7 +168,7 @@ final class PublicationPanel
             // The approval covered the live version, not these edits: say
             // plainly that the edits need a reviewer's OK again, instead
             // of leaving the editor to guess why Publish is not offered.
-            if ($page->requires_review && ! app(ReviewIntegrity::class)->publicationAllowed($page)) {
+            if ($record->requires_review && ! app(ReviewIntegrity::class)->publicationAllowed($record)) {
                 $lines[] = 'These edits need a reviewer’s OK before they can go live.';
             }
 
@@ -180,9 +184,9 @@ final class PublicationPanel
         // Waiting for a reviewer. A live page can be in review too — the
         // card says both halves instead of picking one.
         if ($summary['status'] === ReviewStatusResolver::IN_REVIEW) {
-            $lines = $page->isPublished()
+            $lines = $record->isPublished()
                 ? ['Live since '.$liveAt.'. Visitors see this version.']
-                : ['Only you can see this page.'];
+                : ['Only you can see this '.$noun.'.'];
 
             $lines[] = 'Waiting for a reviewer. '.self::sentByLine($submitted, $actor).' on '.self::dhakaDate($submitted?->created_at).'.';
 
@@ -199,7 +203,7 @@ final class PublicationPanel
         // published page would read "Approved ... Ready to go live."
         // with a bogus "Only ... can publish" note, instead of
         // "Live since ... Visitors see this version."
-        if ($page->isPublished()) {
+        if ($record->isPublished()) {
             return [
                 'state' => 'Published',
                 'lines' => [
@@ -218,13 +222,13 @@ final class PublicationPanel
                 ],
                 'note' => $publisher === null
                     ? null
-                    : 'Only '.$publisher.' can publish this page — ask them.',
+                    : 'Only '.$publisher.' can publish this '.$noun.' — ask them.',
             ];
         }
 
         // Approved once, but the content changed since — the approval no
         // longer covers what would go live.
-        if ($summary['status'] === ReviewStatusResolver::APPROVED && $page->requires_review) {
+        if ($summary['status'] === ReviewStatusResolver::APPROVED && $record->requires_review) {
             return [
                 'state' => 'Approval outdated',
                 'lines' => [
@@ -234,7 +238,7 @@ final class PublicationPanel
             ];
         }
 
-        if ($page->isScheduled()) {
+        if ($record->isScheduled()) {
             return [
                 'state' => 'Scheduled',
                 'lines' => [
@@ -242,13 +246,13 @@ final class PublicationPanel
                 ],
                 'note' => $publisher === null
                     ? null
-                    : 'Only '.$publisher.' can publish this page early — ask them.',
+                    : 'Only '.$publisher.' can publish this '.$noun.' early — ask them.',
             ];
         }
 
-        $lines = ['Only you can see this page.'];
+        $lines = ['Only you can see this '.$noun.'.'];
 
-        if ($page->requires_review) {
+        if ($record->requires_review) {
             $lines[0] .= ' It needs a reviewer’s OK before it can go live.';
         }
 
@@ -265,10 +269,19 @@ final class PublicationPanel
         return [
             'state' => 'Draft',
             'lines' => $lines,
-            'note' => ! $page->requires_review && $publisher !== null
-                ? 'Only '.$publisher.' can publish this page — ask them, or press Submit for review.'
+            'note' => ! $record->requires_review && $publisher !== null
+                ? 'Only '.$publisher.' can publish this '.$noun.' — ask them, or press Submit for review.'
                 : null,
         ];
+    }
+
+    /**
+     * The noun the card uses for the record: a Page is a "page", a
+     * Person is a "record" (the admin calls it a leadership record).
+     */
+    private static function recordNoun(Page|Person $record): string
+    {
+        return $record instanceof Page ? 'page' : 'record';
     }
 
     /**
@@ -280,27 +293,27 @@ final class PublicationPanel
      *
      * @return array<int, Action>
      */
-    private static function cardActions(Page $page): array
+    private static function cardActions(Page|Person $record): array
     {
         return [
-            self::publishAction($page)
-                ->visible(fn (): bool => in_array(self::primaryActionKind($page), ['publish', 'publish_now'], true)),
-            self::publishChangesAction($page)
-                ->visible(fn (): bool => self::primaryActionKind($page) === 'publish_changes'),
-            self::submitAction($page)
-                ->visible(fn (): bool => self::primaryActionKind($page) === 'submit'),
-            self::approveAction($page)
-                ->visible(fn (): bool => self::inReviewActionVisible($page, 'approve')),
-            self::requestChangesAction($page)
-                ->visible(fn (): bool => self::inReviewActionVisible($page, 'request_changes')),
-            self::withdrawAction($page)
-                ->visible(fn (): bool => self::inReviewActionVisible($page, 'withdraw')),
-            self::unpublishAction($page)
-                ->visible(fn (): bool => self::unpublishVisible($page)),
+            self::publishAction($record)
+                ->visible(fn (): bool => in_array(self::primaryActionKind($record), ['publish', 'publish_now'], true)),
+            self::publishChangesAction($record)
+                ->visible(fn (): bool => self::primaryActionKind($record) === 'publish_changes'),
+            self::submitAction($record)
+                ->visible(fn (): bool => self::primaryActionKind($record) === 'submit'),
+            self::approveAction($record)
+                ->visible(fn (): bool => self::inReviewActionVisible($record, 'approve')),
+            self::requestChangesAction($record)
+                ->visible(fn (): bool => self::inReviewActionVisible($record, 'request_changes')),
+            self::withdrawAction($record)
+                ->visible(fn (): bool => self::inReviewActionVisible($record, 'withdraw')),
+            self::unpublishAction($record)
+                ->visible(fn (): bool => self::unpublishVisible($record)),
             Action::make('status_history')
                 ->label('History')
                 ->link()
-                ->url(fn (): string => PageResource::getUrl('history', ['record' => $page])),
+                ->url(fn (): string => self::historyUrl($record)),
         ];
     }
 
@@ -311,9 +324,9 @@ final class PublicationPanel
      * of them. Read from a fresh record so a save in the same request
      * is reflected immediately.
      */
-    private static function primaryActionKind(Page $page): ?string
+    private static function primaryActionKind(Page|Person $record): ?string
     {
-        $fresh = $page->fresh() ?? $page;
+        $fresh = $record->fresh() ?? $record;
         $actor = Auth::user();
         $actor = $actor instanceof User ? $actor : null;
         $summary = app(ReviewStatusResolver::class)->forRecord($fresh);
@@ -370,9 +383,9 @@ final class PublicationPanel
      * The reviewer actions, visible only while the page is in review
      * and only to the people who may use them.
      */
-    private static function inReviewActionVisible(Page $page, string $which): bool
+    private static function inReviewActionVisible(Page|Person $record, string $which): bool
     {
-        $fresh = $page->fresh() ?? $page;
+        $fresh = $record->fresh() ?? $record;
         $actor = Auth::user();
 
         if (! $actor instanceof User) {
@@ -393,29 +406,31 @@ final class PublicationPanel
         };
     }
 
-    private static function unpublishVisible(Page $page): bool
+    private static function unpublishVisible(Page|Person $record): bool
     {
-        $fresh = $page->fresh() ?? $page;
+        $fresh = $record->fresh() ?? $record;
         $actor = Auth::user();
 
         return $fresh->isPublished()
-            && ! $fresh->isHomepage()
+            && ! ($fresh instanceof Page && $fresh->isHomepage())
             && $actor instanceof User
             && $actor->can('unpublish', $fresh);
     }
 
-    private static function publishAction(Page $page): Action
+    private static function publishAction(Page|Person $record): Action
     {
+        $noun = self::recordNoun($record);
+
         return Action::make('publish')
             // One action, two labels: a scheduled page publishes early
             // with "Publish now", a draft with "Publish".
-            ->label(fn (): string => $page->isScheduled() ? 'Publish now' : 'Publish')
+            ->label(fn (): string => $record->isScheduled() ? 'Publish now' : 'Publish')
             ->icon(Heroicon::OutlinedRocketLaunch)
             ->color('primary')
             ->requiresConfirmation()
-            ->modalDescription(fn (): string => $page->isScheduled()
-                ? 'This page is scheduled. Publishing now ignores the scheduled time and makes it public immediately. Unsaved changes will be saved first.'
-                : 'The page will become publicly accessible immediately. Unsaved changes will be saved first.')
+            ->modalDescription(fn (): string => $record->isScheduled()
+                ? 'This '.$noun.' is scheduled. Publishing now ignores the scheduled time and makes it public immediately. Unsaved changes will be saved first.'
+                : 'The '.$noun.' will become publicly accessible immediately. Unsaved changes will be saved first.')
             ->action(function ($livewire): void {
                 $livewire->save(shouldRedirect: false, shouldSendSavedNotification: false);
 
@@ -438,7 +453,7 @@ final class PublicationPanel
             });
     }
 
-    private static function publishChangesAction(Page $page): Action
+    private static function publishChangesAction(Page|Person $record): Action
     {
         return Action::make('publish_changes')
             ->label('Publish changes')
@@ -468,7 +483,7 @@ final class PublicationPanel
             });
     }
 
-    private static function submitAction(Page $page): Action
+    private static function submitAction(Page|Person $record): Action
     {
         return Action::make('submitForReview')
             ->label('Submit for review')
@@ -498,7 +513,7 @@ final class PublicationPanel
             });
     }
 
-    private static function approveAction(Page $page): Action
+    private static function approveAction(Page|Person $record): Action
     {
         return Action::make('approve')
             ->label('Approve')
@@ -528,7 +543,7 @@ final class PublicationPanel
             });
     }
 
-    private static function requestChangesAction(Page $page): Action
+    private static function requestChangesAction(Page|Person $record): Action
     {
         return Action::make('requestChanges')
             ->label('Request changes')
@@ -561,7 +576,7 @@ final class PublicationPanel
      * In review, the submitter takes the page back as a text link, not
      * a button — withdrawing is an undo, not the primary action.
      */
-    private static function withdrawAction(Page $page): Action
+    private static function withdrawAction(Page|Person $record): Action
     {
         return Action::make('withdraw')
             ->label('Withdraw')
@@ -587,19 +602,24 @@ final class PublicationPanel
     }
 
     /**
-     * Taking a page down is a text link, not a button next to Publish.
-     * The confirmation says what visitors will see instead: the address
-     * shows a "not found" page, because the public route 404s a page
-     * that is not published.
+     * Taking a record down is a text link, not a button next to Publish.
+     * The confirmation says what visitors will see instead: for a page
+     * the address shows a "not found" page, because the public route
+     * 404s a page that is not published; for a person the record simply
+     * leaves the public leadership module.
      */
-    private static function unpublishAction(Page $page): Action
+    private static function unpublishAction(Page|Person $record): Action
     {
+        $noun = self::recordNoun($record);
+
         return Action::make('unpublish')
-            ->label('Take this page down')
+            ->label('Take this '.$noun.' down')
             ->link()
             ->requiresConfirmation()
-            ->modalHeading('Take this page down?')
-            ->modalDescription('Visitors will no longer see this page — its address will show a "not found" page instead. The page stays saved as a draft.')
+            ->modalHeading('Take this '.$noun.' down?')
+            ->modalDescription($record instanceof Page
+                ? 'Visitors will no longer see this page — its address will show a "not found" page instead. The page stays saved as a draft.'
+                : 'Visitors will no longer see this record in the public leadership module. The record stays saved as a draft.')
             ->action(function ($livewire): void {
                 $livewire->save(shouldRedirect: false, shouldSendSavedNotification: false);
 
@@ -623,12 +643,12 @@ final class PublicationPanel
     }
 
     /**
-     * Only the person who submitted the page for review (or a Super
+     * Only the person who submitted the record for review (or a Super
      * Admin) may withdraw it — the same rule ReviewService enforces.
      */
-    private static function canWithdraw(Page $page, User $actor): bool
+    private static function canWithdraw(Page|Person $record, User $actor): bool
     {
-        if (! $actor->can('submitReview', $page)) {
+        if (! $actor->can('submitReview', $record)) {
             return false;
         }
 
@@ -637,8 +657,8 @@ final class PublicationPanel
         }
 
         $submitted = ContentReview::query()
-            ->where('reviewable_type', $page->getMorphClass())
-            ->where('reviewable_id', $page->getKey())
+            ->where('reviewable_type', $record->getMorphClass())
+            ->where('reviewable_id', $record->getKey())
             ->where('decision', ReviewDecision::Submitted)
             ->latest('id')
             ->first();
@@ -669,14 +689,17 @@ final class PublicationPanel
     }
 
     /**
-     * A person who holds the publish permission — never a role name, and
-     * never the editor themselves (they are the one who cannot publish).
-     * The permission model does not change; only its presentation does.
+     * A person who holds the publish permission for this record's
+     * resource — never a role name, and never the editor themselves
+     * (they are the one who cannot publish). The permission model does
+     * not change; only its presentation does.
      */
-    private static function publisherName(?User $actor): ?string
+    private static function publisherName(?User $actor, Page|Person $record): ?string
     {
+        $permission = $record instanceof Page ? Permissions::PAGES_PUBLISH : Permissions::PEOPLE_PUBLISH;
+
         $publisher = User::query()
-            ->permission(Permissions::PAGES_PUBLISH)
+            ->permission($permission)
             ->when($actor !== null, fn ($query) => $query->whereKeyNot($actor->getKey()))
             ->orderBy('name')
             ->first();
