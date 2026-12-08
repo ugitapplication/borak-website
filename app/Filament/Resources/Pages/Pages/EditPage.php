@@ -220,6 +220,7 @@ class EditPage extends EditRecord
             Action::make('preview')
                 ->label('Preview')
                 ->icon(Heroicon::OutlinedEye)
+                ->extraAttributes(['class' => 'borak-pill-btn'])
                 ->authorize('view')
                 ->action(function (): void {
                     $this->previewDraft();
@@ -234,7 +235,9 @@ class EditPage extends EditRecord
      */
     protected function getSaveFormAction(): Action
     {
-        return $this->traitGetSaveFormAction()->label('Save changes');
+        return $this->traitGetSaveFormAction()
+            ->label('Save changes')
+            ->extraAttributes(['class' => 'borak-pill-btn']);
     }
 
     /**

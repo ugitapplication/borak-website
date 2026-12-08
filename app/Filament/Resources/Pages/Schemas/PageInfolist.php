@@ -8,8 +8,8 @@ use App\Models\Page;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
-use Illuminate\Support\HtmlString;
 
 class PageInfolist
 {
@@ -50,18 +50,25 @@ class PageInfolist
                     ->columns(2),
                 Section::make('Content')
                     ->schema([
-                        TextEntry::make('content')
-                            ->hiddenLabel()
-                            // The state is the rendered page, not the raw
-                            // column: block pages store NULL in `content`,
-                            // and a null state makes the entry show its
-                            // placeholder instead of formatting anything —
-                            // which is why every block page (draft or not)
-                            // showed an empty Content box. Rich-text pages
-                            // render their stored HTML the same way.
-                            ->state(fn (Page $record): HtmlString => $record->renderedContent())
-                            ->html()
-                            ->placeholder('No content yet'),
+                        // Isolated render, never raw HTML: the page is
+                        // shown exactly as visitors see it inside an
+                        // iframe pointed at the same draft-aware embed
+                        // route the Preview tab uses. Injecting the
+                        // rendered blocks straight into the admin let
+                        // public-page elements escape their layout —
+                        // the Landmarks progress fill is absolutely
+                        // positioned against a Tailwind `relative`
+                        // track that has no `relative` utility in the
+                        // admin document, so it fell back to the
+                        // viewport and painted a solid brand-blue
+                        // block over the sidebar and left column.
+                        // An iframe cannot paint over admin chrome.
+                        View::make('filament.resources.pages.pages.view-page-content')
+                            ->viewData(fn (View $view): array => [
+                                'previewUrl' => $view->getRecord() instanceof Page
+                                    ? route('admin.pages.preview', ['page' => $view->getRecord(), 'embed' => 1])
+                                    : null,
+                            ]),
                     ]),
                 Section::make('SEO')
                     ->schema([

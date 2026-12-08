@@ -54,3 +54,103 @@
         letter-spacing: -0.01em;
     }
 }
+
+/*
+ * Navy sidebar, demo approved 2026-12-08.
+ *
+ * These rules are deliberately unlayered. Filament paints the sidebar
+ * background and nav text with Tailwind utilities, and utilities outrank
+ * the components layer, so a components layer rule here would lose on
+ * desktop (lg:bg-transparent) and in dark mode. Unlayered author CSS
+ * outranks every layer, which keeps this override small and contained:
+ * sidebar only, no other page is touched.
+ */
+.fi-sidebar {
+    background-color: #0e2856;
+    border-right-color: rgb(255 255 255 / 0.08);
+}
+
+.fi-sidebar .fi-sidebar-header {
+    background-color: #0e2856;
+}
+
+.fi-sidebar .fi-sidebar-header-controls::after {
+    border-top-color: rgb(255 255 255 / 0.12);
+}
+
+/* The brand logo is a dark mark on transparency, so render it white on navy. */
+.fi-sidebar .fi-logo img {
+    filter: brightness(0) invert(1);
+}
+
+.fi-sidebar .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-database-notifications-btn-label {
+    color: #c6d4ef;
+}
+
+.fi-sidebar .fi-sidebar-item-btn > .fi-icon,
+.fi-sidebar .fi-sidebar-group-btn > .fi-icon,
+.fi-sidebar .fi-sidebar-group-dropdown-trigger-btn > .fi-icon,
+.fi-sidebar .fi-sidebar-database-notifications-btn > .fi-icon {
+    color: #9db4dd;
+}
+
+.fi-sidebar .fi-sidebar-group-label {
+    color: #8ba3cf;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover,
+.fi-sidebar .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:focus-visible,
+.fi-sidebar .fi-sidebar-group-dropdown-trigger-btn:hover,
+.fi-sidebar .fi-sidebar-group-dropdown-trigger-btn:focus-visible,
+.fi-sidebar .fi-sidebar-database-notifications-btn:hover,
+.fi-sidebar .fi-sidebar-database-notifications-btn:focus-visible,
+.fi-sidebar .fi-user-menu-trigger:hover,
+.fi-sidebar .fi-user-menu-trigger:focus-visible {
+    background-color: rgb(255 255 255 / 0.08);
+}
+
+.fi-sidebar .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover > .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover > .fi-icon,
+.fi-sidebar .fi-sidebar-database-notifications-btn:hover > .fi-sidebar-database-notifications-btn-label,
+.fi-sidebar .fi-sidebar-database-notifications-btn:hover > .fi-icon {
+    color: #fff;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: #0f298f;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+    color: #fff;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-grouped-border-part {
+    background-color: #fff;
+}
+
+.fi-sidebar .fi-sidebar-group.fi-active .fi-sidebar-group-dropdown-trigger-btn > .fi-icon {
+    color: #fff;
+}
+
+.fi-sidebar .fi-sidebar-item-grouped-border-part {
+    background-color: #9db4dd;
+}
+
+.fi-sidebar .fi-sidebar-item-grouped-border-part-not-first,
+.fi-sidebar .fi-sidebar-item-grouped-border-part-not-last {
+    background-color: rgb(255 255 255 / 0.25);
+}
+
+.fi-sidebar .fi-sidebar-footer {
+    border-top-color: rgb(255 255 255 / 0.12);
+}
+
+.fi-sidebar .fi-user-menu-trigger-text {
+    color: #dbe4f5;
+}
+
+.fi-sidebar .fi-user-menu-trigger > .fi-icon {
+    color: #9db4dd;
+}

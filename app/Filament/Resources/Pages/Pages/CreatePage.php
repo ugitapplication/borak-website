@@ -91,7 +91,7 @@ class CreatePage extends CreateRecord
         $secondary[] = $this->getCancelFormAction()->name('cancel_overflow');
 
         return [
-            $this->getCreateFormAction(),
+            $this->getCreateFormAction()->extraAttributes(['class' => 'borak-pill-btn']),
             ...($this->canCreateAnother() ? [$this->getCreateAnotherFormAction()->extraAttributes(['class' => 'max-sm:hidden'])] : []),
             $this->getCancelFormAction()
                 ->extraAttributes(['class' => 'max-sm:hidden']),
