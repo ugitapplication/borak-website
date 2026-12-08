@@ -41,6 +41,12 @@ class PersonForm
         $record = $schema->getRecord();
 
         return $schema
+            // Single column: Filament's default is a 2-column grid,
+            // so Identity filled the left column while Committees -
+            // the only short section - sat alone on the right,
+            // leaving a big empty void below it. Every section now
+            // stacks full-width, in reading order.
+            ->columns(1)
             ->components([
                 // Shared editor styles (status card, pills) — the same
                 // partial Pages renders; without it the card HTML renders
@@ -86,6 +92,21 @@ class PersonForm
                             ->label('Representing')
                             ->maxLength(150)
                             ->helperText('Optional. The organisation this director represents, for example “Unique Group”. Shown on the card and detail page only when set.'),
+                        DatePicker::make('appointed_on')
+                            ->label('Appointed on')
+                            // Non-native, so the format below is honoured:
+                            // a native date input renders in the browser's
+                            // own locale (mm/dd/yyyy), ignoring it.
+                            ->native(false)
+                            // Bangladesh format, not the browser's US
+                            // mm/dd/yyyy placeholder.
+                            ->displayFormat('d/m/Y')
+                            ->helperText('The date the director joined the board. Leave blank when it is not verified.'),
+                    ])
+                    ->columns(2),
+                Section::make('Teams & memberships')
+                    ->description('The teams this person belongs to, with the designation held in each team.')
+                    ->schema([
                         Repeater::make('memberships')
                             ->label('Teams & memberships')
                             ->schema([
@@ -155,81 +176,7 @@ class PersonForm
                             ->minValue(0)
                             ->default(0)
                             ->helperText('Lower numbers appear first. The public list orders people by their order in each team first — this number only breaks ties between people with the same order in a team.'),
-                        DatePicker::make('appointed_on')
-                            ->label('Appointed on')
-                            // Non-native, so the format below is honoured:
-                            // a native date input renders in the browser's
-                            // own locale (mm/dd/yyyy), ignoring it.
-                            ->native(false)
-                            // Bangladesh format, not the browser's US
-                            // mm/dd/yyyy placeholder.
-                            ->displayFormat('d/m/Y')
-                            ->helperText('The date the director joined the board. Leave blank when it is not verified.'),
-                        RichEditor::make('bio')
-                            ->label('Biography')
-                            ->fileAttachments(false)
-                            ->plugins([MediaImagePlugin::make()])
-                            ->helperText('Formatted biography. Keep it concise (about 250 words) — facts and credentials must be verified before publication.')
-                            ->columnSpanFull(),
-                        Textarea::make('other_appointments')
-                            ->label('Other current appointments')
-                            ->rows(4)
-                            ->maxLength(2000)
-                            ->helperText('One appointment per line, for example “Director, Unique Group”. Only verified appointments.')
-                            ->columnSpanFull(),
-                        TextInput::make('quote')
-                            ->label('Pull-quote')
-                            ->maxLength(255)
-                            ->helperText('Optional. One strong line from the message, shown large beside the portrait on the homepage.')
-                            ->columnSpanFull(),
-                        RichEditor::make('message')
-                            ->label('Message')
-                            ->fileAttachments(false)
-                            ->plugins([MediaImagePlugin::make()])
-                            ->helperText('Formatted message in the leader’s own voice — separate from the biography. Shown on the director’s detail page and in the leadership messages section.')
-                            ->columnSpanFull(),
-                        Select::make('message_document_media_id')
-                            ->label('Message document (PDF)')
-                            ->relationship(
-                                name: 'messageDocument',
-                                titleAttribute: 'title',
-                                modifyQueryUsing: fn (Builder $query): Builder => $query
-                                    ->where('category', Media::CATEGORY_DOCUMENT)
-                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
-                            )
-                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => ($record->title ?: $record->original_name).' · PDF · '.$record->formattedSize())
-                            ->searchable()
-                            ->preload()
-                            ->native(false)
-                            ->nullable()
-                            ->exists(
-                                table: 'media',
-                                column: 'id',
-                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
-                                    ->where('category', Media::CATEGORY_DOCUMENT)
-                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
-                                    ->where('extension', 'pdf')
-                                    ->whereNull('deleted_at'),
-                            )
-                            ->helperText('Optional. The full message as a PDF (for example, the annual-report extract). Only public PDFs are used; the button appears on the detail page only when a PDF is attached.')
-                            ->columnSpanFull(),
-                        // The portrait picker is image-only (its library,
-                        // filters and upload endpoint accept images, never
-                        // documents), so a PDF cannot be picked through it.
-                        // Upload-in-place for PDFs is the Filament upload
-                        // beside the library select instead — the same
-                        // pairing ProjectForm uses for brochures and
-                        // documents. An upload replaces the selection above.
-                        FileUpload::make('message_document_upload')
-                            ->label('Upload a new message PDF')
-                            ->acceptedFileTypes(['application/pdf'])
-                            ->maxSize((int) ceil(config('media.max_file_size', 10 * 1024 * 1024) / 1024))
-                            ->storeFiles(false)
-                            ->visible(fn (): bool => Auth::user()?->can(Permissions::MEDIA_UPLOAD) ?? false)
-                            ->helperText('Upload a PDF here and it is added to the Media Library as a public document and attached. An upload replaces the document selected above.')
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(2),
+                    ]),
                 Section::make('Committees')
                     ->description('The committees this person sits on, with the role held in each.')
                     ->schema([
@@ -316,6 +263,81 @@ class PersonForm
                         MediaPickerField::make('photo_media_id')
                             ->label('Portrait image')
                             ->helperText('Choose from the Media Library, upload a new image, or paste an image URL. Only public images are used.'),
+                    ]),
+                Section::make('Biography')
+                    ->description('The approved biography, shown on the public detail page.')
+                    ->schema([
+                        RichEditor::make('bio')
+                            ->label('Biography')
+                            ->fileAttachments(false)
+                            ->plugins([MediaImagePlugin::make()])
+                            ->helperText('Formatted biography. Keep it concise (about 250 words) — facts and credentials must be verified before publication.')
+                            ->columnSpanFull(),
+                        Textarea::make('other_appointments')
+                            ->label('Other current appointments')
+                            ->rows(4)
+                            ->maxLength(2000)
+                            ->helperText('One appointment per line, for example “Director, Unique Group”. Only verified appointments.')
+                            ->columnSpanFull(),
+                    ]),
+                Section::make('Message')
+                    ->description('The leader’s message in their own words, shown on the detail page.')
+                    ->schema([
+                        TextInput::make('quote')
+                            ->label('Pull-quote')
+                            ->maxLength(255)
+                            ->helperText('Optional. One strong line from the message, shown large beside the portrait on the homepage.')
+                            ->columnSpanFull(),
+                        RichEditor::make('message')
+                            ->label('Message')
+                            ->fileAttachments(false)
+                            ->plugins([MediaImagePlugin::make()])
+                            ->helperText('Formatted message in the leader’s own voice — separate from the biography. Shown on the director’s detail page and in the leadership messages section.')
+                            ->columnSpanFull(),
+                    ]),
+                Section::make('Message document')
+                    ->description('Optional. The full message as a PDF, shown as a button on the detail page.')
+                    ->schema([
+                        Select::make('message_document_media_id')
+                            ->label('Message document (PDF)')
+                            ->relationship(
+                                name: 'messageDocument',
+                                titleAttribute: 'title',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query
+                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
+                            )
+                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => ($record->title ?: $record->original_name).' · PDF · '.$record->formattedSize())
+                            ->searchable()
+                            ->preload()
+                            ->native(false)
+                            ->nullable()
+                            ->exists(
+                                table: 'media',
+                                column: 'id',
+                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
+                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
+                                    ->where('extension', 'pdf')
+                                    ->whereNull('deleted_at'),
+                            )
+                            ->helperText('Optional. The full message as a PDF (for example, the annual-report extract). Only public PDFs are used; the button appears on the detail page only when a PDF is attached.')
+                            ->columnSpanFull(),
+                        // The portrait picker is image-only (its library,
+                        // filters and upload endpoint accept images, never
+                        // documents), so a PDF cannot be picked through it.
+                        // Upload-in-place for PDFs is the Filament upload
+                        // beside the library select instead — the same
+                        // pairing ProjectForm uses for brochures and
+                        // documents. An upload replaces the selection above.
+                        FileUpload::make('message_document_upload')
+                            ->label('Upload a new message PDF')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->maxSize((int) ceil(config('media.max_file_size', 10 * 1024 * 1024) / 1024))
+                            ->storeFiles(false)
+                            ->visible(fn (): bool => Auth::user()?->can(Permissions::MEDIA_UPLOAD) ?? false)
+                            ->helperText('Upload a PDF here and it is added to the Media Library as a public document and attached. An upload replaces the document selected above.')
+                            ->columnSpanFull(),
                     ]),
                 Section::make('Publication')
                     ->description('Drafts and unpublished records never appear on the public site.')
