@@ -74,6 +74,7 @@
                     <div><span class="font-medium">Fingerprint:</span> <code class="text-xs">{{ $selected->fingerprint }}</code></div>
                     <details class="mt-2">
                         <summary class="cursor-pointer font-medium">Snapshot data</summary>
+                        <p class="mt-2 text-xs text-gray-500">The complete stored snapshot for this revision, shown as JSON — every field and value exactly as recorded.</p>
                         <pre class="mt-2 max-h-96 overflow-auto rounded bg-gray-50 p-3 text-xs dark:bg-gray-900">{{ json_encode($selected->snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
                     </details>
                 </div>
@@ -113,17 +114,48 @@
                                 <p class="text-gray-500">No field-level changes.</p>
                             @else
                                 <div class="mt-2 space-y-3">
+                                    @php
+                                        // Rich-text values (bio, message, page content, …) are stored as HTML.
+                                        // The compare shows them as plain readable text instead of raw markup;
+                                        // every other value keeps its existing var_export/JSON rendering.
+                                        // Returns null for non-HTML values.
+                                        $historyPlainText = function (mixed $value): ?string {
+                                            if (! is_string($value) || $value === strip_tags($value)) {
+                                                return null;
+                                            }
+
+                                            $text = (string) preg_replace('/<\s*(br|p|div|li|h[1-6]|tr)[^>]*>/i', "\n", $value);
+                                            $text = (string) preg_replace('/<\/\s*(p|div|li|h[1-6]|tr|ul|ol|table)[^>]*>/i', "\n", $text);
+                                            $text = html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8');
+                                            $text = trim((string) preg_replace('/[ \t]+/', ' ', $text));
+                                            $text = trim((string) preg_replace("/\n{3,}/", "\n\n", $text));
+
+                                            return $text === '' ? '—' : $text;
+                                        };
+                                    @endphp
                                     @foreach($comparison['fields'] as $field)
+                                        @php
+                                            $historyFromText = $historyPlainText($field['from']);
+                                            $historyToText = $historyPlainText($field['to']);
+                                        @endphp
                                         <div class="rounded border p-3 dark:border-gray-700">
                                             <div class="font-medium">{{ $field['label'] }}</div>
                                             <div class="mt-1 grid gap-2 sm:grid-cols-2">
                                                 <div>
                                                     <div class="text-xs uppercase text-gray-500">From</div>
-                                                    <pre class="whitespace-pre-wrap text-xs">{{ is_scalar($field['from']) || $field['from'] === null ? var_export($field['from'], true) : json_encode($field['from'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+                                                    @if($historyFromText !== null)
+                                                        <div class="whitespace-pre-wrap text-xs">{{ $historyFromText }}</div>
+                                                    @else
+                                                        <pre class="whitespace-pre-wrap text-xs">{{ is_scalar($field['from']) || $field['from'] === null ? var_export($field['from'], true) : json_encode($field['from'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+                                                    @endif
                                                 </div>
                                                 <div>
                                                     <div class="text-xs uppercase text-gray-500">To</div>
-                                                    <pre class="whitespace-pre-wrap text-xs">{{ is_scalar($field['to']) || $field['to'] === null ? var_export($field['to'], true) : json_encode($field['to'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+                                                    @if($historyToText !== null)
+                                                        <div class="whitespace-pre-wrap text-xs">{{ $historyToText }}</div>
+                                                    @else
+                                                        <pre class="whitespace-pre-wrap text-xs">{{ is_scalar($field['to']) || $field['to'] === null ? var_export($field['to'], true) : json_encode($field['to'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </div>

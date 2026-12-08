@@ -330,6 +330,16 @@ trait PreparesCommitteeData
             ];
         }
 
+        // The repeater's row sequence is the order: dragging rows only
+        // changes their sequence, so the numbers are rewritten to match
+        // it on save. A typed number that disagrees with the sequence is
+        // overwritten — the form says so on the Order field.
+        $position = 0;
+
+        foreach ($rows as $personId => $row) {
+            $rows[$personId]['display_order'] = $position++;
+        }
+
         return array_values($rows);
     }
 }

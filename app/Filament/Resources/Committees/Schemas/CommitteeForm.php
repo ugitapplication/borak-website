@@ -110,10 +110,10 @@ class CommitteeForm
                                     ->integer()
                                     ->minValue(0)
                                     ->default(0)
-                                    ->helperText('Lower numbers appear first.'),
+                                    ->helperText('Lower numbers appear first. Drag rows to reorder — the numbers follow the row order when saved.'),
                             ])
                             ->columns(3)
-                            ->reorderable(false)
+                            ->reorderable(true)
                             ->addActionLabel('Add member')
                             ->default(fn (?Committee $record): array => $record !== null
                                 ? self::memberRows($record)

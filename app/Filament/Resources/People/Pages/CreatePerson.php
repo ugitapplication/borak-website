@@ -14,6 +14,7 @@ use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class CreatePerson extends CreateRecord
 {
@@ -46,31 +47,50 @@ class CreatePerson extends CreateRecord
 
         abort_unless($actor instanceof User, 403);
 
-        return DB::transaction(function () use ($data, $actor): Person {
-            /** @var Person $person */
-            $person = parent::handleRecordCreation($data);
+        // A directly-uploaded message PDF is stored before the record
+        // write (the record does not exist yet); if the write then fails,
+        // the media is discarded so no orphan is left behind.
+        $uploadedDocument = $this->storeMessageDocumentUpload($actor);
 
-            // Sync before the revision is recorded, so the snapshot's
-            // primary-team slug matches what was just saved.
-            $person->syncMemberships($data['memberships'] ?? []);
+        if ($uploadedDocument !== null) {
+            $data['message_document_media_id'] = $uploadedDocument->getKey();
+        }
 
-            app(ContentRevisionRecorder::class)->record(
-                $person,
-                $actor,
-                'Leadership record created.',
-                ContentRevision::ORIGIN_CREATE,
-            );
+        try {
+            return DB::transaction(function () use ($data, $actor): Person {
+                /** @var Person $person */
+                $person = parent::handleRecordCreation($data);
 
-            app(PublicationRecorder::class)->recordStatusChange(
-                $person,
-                null,
-                $person->publication_status->value,
-                null,
-                $person->published_at,
-                $actor,
-            );
+                // Sync before the revision is recorded, so the snapshot's
+                // primary-team slug matches what was just saved.
+                $person->syncMemberships($data['memberships'] ?? []);
 
-            return $person;
-        });
+                if (($data['committees'] ?? null) !== null) {
+                    $this->syncPersonCommittees($person, $data['committees']);
+                }
+
+                app(ContentRevisionRecorder::class)->record(
+                    $person,
+                    $actor,
+                    'Leadership record created.',
+                    ContentRevision::ORIGIN_CREATE,
+                );
+
+                app(PublicationRecorder::class)->recordStatusChange(
+                    $person,
+                    null,
+                    $person->publication_status->value,
+                    null,
+                    $person->published_at,
+                    $actor,
+                );
+
+                return $person;
+            });
+        } catch (Throwable $exception) {
+            $this->discardUploadedMedia($uploadedDocument);
+
+            throw $exception;
+        }
     }
 }

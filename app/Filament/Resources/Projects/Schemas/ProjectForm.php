@@ -42,7 +42,7 @@ class ProjectForm
         $record = $schema->getRecord();
         $imageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
         $documentTypes = ['application/pdf'];
-        $maxKilobytes = (int) ceil(config('media.max_file_size', 10 * 1024 * 1024) / 1024);
+        $maxKilobytes = (int) ceil(config('media.max_file_size', 50 * 1024 * 1024) / 1024);
 
         return $schema
             ->components([

@@ -397,7 +397,7 @@ final class MediaStorageService
     {
         $errors = [];
 
-        $maxBytes = (int) config('media.max_file_size', 10 * 1024 * 1024);
+        $maxBytes = (int) config('media.max_file_size', 50 * 1024 * 1024);
         $size = (int) $file->getSize();
 
         if ($size < 1) {
