@@ -38,7 +38,7 @@ final class ReasonsBlock extends Block
 
     public function label(): string
     {
-        return 'Three Reasons — ERA';
+        return 'Three reasons';
     }
 
     public function category(): string
@@ -48,7 +48,7 @@ final class ReasonsBlock extends Block
 
     public function description(): string
     {
-        return 'ERA pinned slider: reasons to choose Borak, swapped by scroll. Add, remove and reorder reasons — the pin, pager and badge follow the count.';
+        return 'Reasons to choose Borak. Add, remove and reorder reasons.';
     }
 
     public function icon(): Heroicon

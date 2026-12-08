@@ -2,8 +2,10 @@
     @php
         $status = $this->reviewStatus();
         $revisions = $this->historyRevisions();
+        $log = $this->historyLog();
         $selected = $this->selectedRevision();
         $comparison = $this->comparison();
+        $comparedFields = $this->comparedFields();
         $events = $this->reviewEvents();
         $approved = $this->approvedRevisionNumber();
         $canUpdate = auth()->user()?->can('update', $this->getRecord());
@@ -23,7 +25,7 @@
         </x-filament::section>
 
         <x-filament::section heading="Revision history">
-            @if($revisions->isEmpty())
+            @if(empty($log))
                 <p class="text-sm text-gray-500">No revisions recorded yet.</p>
             @else
                 <div class="overflow-x-auto">
@@ -31,27 +33,30 @@
                         <thead>
                             <tr class="border-b text-left">
                                 <th class="py-2 pr-3">#</th>
+                                <th class="py-2 pr-3">What happened</th>
                                 <th class="py-2 pr-3">When</th>
-                                <th class="py-2 pr-3">Author</th>
-                                <th class="py-2 pr-3">Summary</th>
-                                <th class="py-2 pr-3">Origin</th>
-                                <th class="py-2 pr-3">Latest review on revision</th>
+                                <th class="py-2 pr-3">By</th>
+                                <th class="py-2 pr-3">Review</th>
                                 <th class="py-2 pr-3">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($revisions as $revision)
-                                <tr class="border-b align-top" wire:key="rev-{{ $revision->id }}">
-                                    <td class="py-2 pr-3 font-medium">#{{ $revision->revision_number }}</td>
-                                    <td class="py-2 pr-3 whitespace-nowrap">{{ $revision->created_at?->format('Y-m-d H:i') }}</td>
-                                    <td class="py-2 pr-3">{{ $revision->author?->name ?? 'System' }}</td>
-                                    <td class="py-2 pr-3">{{ $revision->summary ?? '—' }}</td>
-                                    <td class="py-2 pr-3">{{ str($revision->origin)->replace('_', ' ')->title() }}</td>
-                                    <td class="py-2 pr-3">{{ $this->latestReviewStatusFor($revision) ?? '—' }}</td>
-                                    <td class="py-2 pr-3 space-x-2 whitespace-nowrap">
-                                        <button type="button" class="text-primary-600 underline" wire:click="viewRevision({{ $revision->id }})">Detail</button>
+                            @foreach($log as $row)
+                                <tr class="border-b align-top" wire:key="rev-{{ $row['revision']->id }}">
+                                    <td class="py-2 pr-3 font-medium">#{{ $row['revision']->revision_number }}</td>
+                                    <td class="py-2 pr-3">
+                                        <div class="font-medium">{{ $row['verb'] }}</div>
+                                        @if($row['change'])
+                                            <div class="text-xs text-gray-500">{{ $row['change'] }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="py-2 pr-3 whitespace-nowrap">{{ $row['when'] }}</td>
+                                    <td class="py-2 pr-3">{{ $row['actor'] }}</td>
+                                    <td class="py-2 pr-3">{{ $row['review'] ?? '—' }}</td>
+                                    <td class="py-2 pr-3 whitespace-nowrap">
+                                        <button type="button" class="text-primary-600 underline" wire:click="viewRevision({{ $row['revision']->id }})">Detail</button>
                                         @if($canUpdate)
-                                            <button type="button" class="text-danger-600 underline" wire:click="restoreRevision({{ $revision->id }})" wire:confirm="Restore revision #{{ $revision->revision_number }}? This will replace current content, media and structured relations with this snapshot and create a new revision. Publication state will not change.">Restore</button>
+                                            <button type="button" class="ml-2 rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700" wire:click="restoreRevision({{ $row['revision']->id }})" wire:confirm="{{ $this->restoreConfirmation($row['revision']) }}">Restore</button>
                                         @endif
                                     </td>
                                 </tr>
@@ -67,10 +72,13 @@
                 <p class="text-sm text-gray-500">Select a revision to view its snapshot.</p>
             @else
                 <div class="space-y-2 text-sm">
-                    <div><span class="font-medium">Revision:</span> #{{ $selected->revision_number }} ({{ $selected->created_at?->format('Y-m-d H:i') }})</div>
-                    <div><span class="font-medium">Author:</span> {{ $selected->author?->name ?? 'System' }}</div>
-                    <div><span class="font-medium">Summary:</span> {{ $selected->summary ?? '—' }}</div>
-                    <div><span class="font-medium">Origin:</span> {{ $selected->origin }}</div>
+                    <div><span class="font-medium">Revision:</span> #{{ $selected->revision_number }} ({{ $this->formatWhen($selected->created_at) }})</div>
+                    <div><span class="font-medium">By:</span> {{ $this->actorLabel($selected->author) }}</div>
+                    <div><span class="font-medium">What happened:</span> {{ $this->revisionVerb($selected) }}</div>
+                    @php $selectedChange = $this->revisionChange($selected); @endphp
+                    @if($selectedChange)
+                        <div><span class="font-medium">Change:</span> {{ $selectedChange }}</div>
+                    @endif
                     <div><span class="font-medium">Fingerprint:</span> <code class="text-xs">{{ $selected->fingerprint }}</code></div>
                     <details class="mt-2">
                         <summary class="cursor-pointer font-medium">Snapshot data</summary>
@@ -89,7 +97,7 @@
                         <label class="text-sm font-medium">From</label>
                         <select wire:model.live="compareFrom" class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-900">
                             @foreach($revisions as $revision)
-                                <option value="{{ $revision->id }}">#{{ $revision->revision_number }} — {{ $revision->created_at?->format('Y-m-d H:i') }} — {{ $revision->summary ?? $revision->origin }}</option>
+                                <option value="{{ $revision->id }}">#{{ $revision->revision_number }} — {{ $this->formatWhen($revision->created_at) }} — {{ $this->revisionVerb($revision) }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -97,72 +105,78 @@
                         <label class="text-sm font-medium">To</label>
                         <select wire:model.live="compareTo" class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-900">
                             @foreach($revisions as $revision)
-                                <option value="{{ $revision->id }}">#{{ $revision->revision_number }} — {{ $revision->created_at?->format('Y-m-d H:i') }} — {{ $revision->summary ?? $revision->origin }}</option>
+                                <option value="{{ $revision->id }}">#{{ $revision->revision_number }} — {{ $this->formatWhen($revision->created_at) }} — {{ $this->revisionVerb($revision) }}</option>
                             @endforeach
                         </select>
                     </div>
                 </div>
 
                 @if($comparison)
+                    @php $blocks = $comparison['blocks'] ?? []; @endphp
                     <div class="mt-4 space-y-4 text-sm">
                         <div class="font-medium">Comparing #{{ $comparison['from']['revision_number'] }} → #{{ $comparison['to']['revision_number'] }}</div>
 
-                        <div>
-                            <h4 class="font-medium">Changed fields</h4>
-                            @if(empty($comparison['fields']))
-                                <p class="text-gray-500">No field-level changes.</p>
-                            @else
-                                <div class="mt-2 space-y-3">
-                                    @foreach($comparison['fields'] as $field)
-                                        <div class="rounded border p-3 dark:border-gray-700">
-                                            <div class="font-medium">{{ $field['label'] }}</div>
-                                            <div class="mt-1 grid gap-2 sm:grid-cols-2">
-                                                <div>
-                                                    <div class="text-xs uppercase text-gray-500">From</div>
-                                                    <pre class="whitespace-pre-wrap text-xs">{{ is_scalar($field['from']) || $field['from'] === null ? var_export($field['from'], true) : json_encode($field['from'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
-                                                </div>
-                                                <div>
-                                                    <div class="text-xs uppercase text-gray-500">To</div>
-                                                    <pre class="whitespace-pre-wrap text-xs">{{ is_scalar($field['to']) || $field['to'] === null ? var_export($field['to'], true) : json_encode($field['to'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+                        @if(empty($comparedFields) && empty($blocks['added']) && empty($blocks['removed']) && empty($blocks['modified']) && empty($blocks['reordered']) && !($blocks['order_changed'] ?? false))
+                            <p class="text-gray-500">Nothing changed between these revisions.</p>
+                        @else
+                            <div>
+                                <h4 class="font-medium">Changed fields</h4>
+                                @if(empty($comparedFields))
+                                    <p class="text-gray-500">No field-level changes.</p>
+                                @else
+                                    <div class="mt-2 space-y-3">
+                                        @foreach($comparedFields as $field)
+                                            <div class="rounded border p-3 dark:border-gray-700">
+                                                <div class="font-medium">{{ $field['label'] }}</div>
+                                                <div class="mt-1 grid gap-2 sm:grid-cols-2">
+                                                    <div>
+                                                        <div class="text-xs uppercase text-gray-500">From</div>
+                                                        <p class="whitespace-pre-wrap text-sm">@forelse($field['from'] as $segment)@if($segment['changed'])<span class="rounded bg-amber-200 px-0.5 dark:bg-amber-900">{{ $segment['text'] }}</span>@else{{ $segment['text'] }}@endif @empty—@endforelse</p>
+                                                    </div>
+                                                    <div>
+                                                        <div class="text-xs uppercase text-gray-500">To</div>
+                                                        <p class="whitespace-pre-wrap text-sm">@forelse($field['to'] as $segment)@if($segment['changed'])<span class="rounded bg-amber-200 px-0.5 dark:bg-amber-900">{{ $segment['text'] }}</span>@else{{ $segment['text'] }}@endif @empty—@endforelse</p>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @endif
-                            <p class="mt-2 text-xs text-gray-500">{{ $comparison['unchanged_fields'] }} field(s) unchanged.</p>
-                        </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                                @if($comparison['unchanged_fields'] > 0)
+                                    <p class="mt-2 text-xs text-gray-500">Nothing else changed.</p>
+                                @endif
+                            </div>
 
-                        <div>
-                            <h4 class="font-medium">Block changes</h4>
-                            @php $blocks = $comparison['blocks'] ?? []; @endphp
-                            @if(empty($blocks['added']) && empty($blocks['removed']) && empty($blocks['modified']) && empty($blocks['reordered']) && !($blocks['order_changed'] ?? false))
-                                <p class="text-gray-500">No block changes.</p>
-                            @else
-                                @if(!empty($blocks['added']))
-                                    <div class="mt-2"><span class="font-medium text-success-700">Added:</span>
-                                        <ul class="list-disc pl-5">@foreach($blocks['added'] as $b)<li>{{ $b['block_type'] ?? 'block' }} {{ $b['label'] ? '— '.$b['label'] : '' }} {{ ($b['is_enabled'] ?? true) ? '' : '(disabled)' }}</li>@endforeach</ul>
-                                    </div>
+                            <div>
+                                <h4 class="font-medium">Block changes</h4>
+                                @if(empty($blocks['added']) && empty($blocks['removed']) && empty($blocks['modified']) && empty($blocks['reordered']) && !($blocks['order_changed'] ?? false))
+                                    <p class="text-gray-500">No block changes.</p>
+                                @else
+                                    @if(!empty($blocks['added']))
+                                        <div class="mt-2"><span class="font-medium text-success-700">Added:</span>
+                                            <ul class="list-disc pl-5">@foreach($blocks['added'] as $b)<li>{{ $b['block_type'] ?? 'block' }} {{ $b['label'] ? '— '.$b['label'] : '' }} {{ ($b['is_enabled'] ?? true) ? '' : '(disabled)' }}</li>@endforeach</ul>
+                                        </div>
+                                    @endif
+                                    @if(!empty($blocks['removed']))
+                                        <div class="mt-2"><span class="font-medium text-danger-700">Removed:</span>
+                                            <ul class="list-disc pl-5">@foreach($blocks['removed'] as $b)<li>{{ $b['block_type'] ?? 'block' }} {{ $b['label'] ? '— '.$b['label'] : '' }}</li>@endforeach</ul>
+                                        </div>
+                                    @endif
+                                    @if(!empty($blocks['modified']))
+                                        <div class="mt-2"><span class="font-medium text-warning-700">Modified:</span>
+                                            <ul class="list-disc pl-5">@foreach($blocks['modified'] as $m)<li>{{ $m['after']['block_type'] ?? 'block' }} {{ $m['after']['label'] ? '— '.$m['after']['label'] : '' }}</li>@endforeach</ul>
+                                        </div>
+                                    @endif
+                                    @if(!empty($blocks['reordered']))
+                                        <div class="mt-2"><span class="font-medium">Reordered:</span>
+                                            <ul class="list-disc pl-5">@foreach($blocks['reordered'] as $r)<li>{{ $r['block_type'] ?? 'block' }} {{ $r['label'] ? '— '.$r['label'] : '' }}: position {{ $r['from_position'] }} → {{ $r['to_position'] }}</li>@endforeach</ul>
+                                        </div>
+                                    @elseif(($blocks['order_changed'] ?? false))
+                                        <div class="mt-2"><span class="font-medium">Block order changed.</span></div>
+                                    @endif
                                 @endif
-                                @if(!empty($blocks['removed']))
-                                    <div class="mt-2"><span class="font-medium text-danger-700">Removed:</span>
-                                        <ul class="list-disc pl-5">@foreach($blocks['removed'] as $b)<li>{{ $b['block_type'] ?? 'block' }} {{ $b['label'] ? '— '.$b['label'] : '' }}</li>@endforeach</ul>
-                                    </div>
-                                @endif
-                                @if(!empty($blocks['modified']))
-                                    <div class="mt-2"><span class="font-medium text-warning-700">Modified:</span>
-                                        <ul class="list-disc pl-5">@foreach($blocks['modified'] as $m)<li>{{ $m['after']['block_type'] ?? 'block' }} {{ $m['after']['label'] ? '— '.$m['after']['label'] : '' }}</li>@endforeach</ul>
-                                    </div>
-                                @endif
-                                @if(!empty($blocks['reordered']))
-                                    <div class="mt-2"><span class="font-medium">Reordered:</span>
-                                        <ul class="list-disc pl-5">@foreach($blocks['reordered'] as $r)<li>{{ $r['block_type'] ?? 'block' }} {{ $r['label'] ? '— '.$r['label'] : '' }}: position {{ $r['from_position'] }} → {{ $r['to_position'] }}</li>@endforeach</ul>
-                                    </div>
-                                @elseif(($blocks['order_changed'] ?? false))
-                                    <div class="mt-2"><span class="font-medium">Block order changed.</span></div>
-                                @endif
-                            @endif
-                        </div>
+                            </div>
+                        @endif
                     </div>
                 @endif
             @endif
@@ -172,30 +186,11 @@
             @if($events->isEmpty())
                 <p class="text-sm text-gray-500">No review events yet.</p>
             @else
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr class="border-b text-left">
-                                <th class="py-2 pr-3">When</th>
-                                <th class="py-2 pr-3">Decision</th>
-                                <th class="py-2 pr-3">Revision</th>
-                                <th class="py-2 pr-3">Reviewer</th>
-                                <th class="py-2 pr-3">Comments</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($events as $event)
-                                <tr class="border-b align-top">
-                                    <td class="py-2 pr-3 whitespace-nowrap">{{ $event->created_at?->format('Y-m-d H:i') }}</td>
-                                    <td class="py-2 pr-3">{{ $event->decision?->label() }}</td>
-                                    <td class="py-2 pr-3">#{{ $event->revision?->revision_number ?? '—' }}</td>
-                                    <td class="py-2 pr-3">{{ $event->reviewer?->name ?? '—' }}</td>
-                                    <td class="py-2 pr-3">{{ $event->comments ?? '—' }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                <ul class="space-y-1 text-sm">
+                    @foreach($events as $event)
+                        <li>{{ $this->actorLabel($event->reviewer) }} {{ $this->reviewVerb($event) }} revision #{{ $event->revision?->revision_number ?? '—' }} · {{ $this->formatWhen($event->created_at) }}@if($event->comments) — {{ $event->comments }}@endif</li>
+                    @endforeach
+                </ul>
             @endif
         </x-filament::section>
     </div>

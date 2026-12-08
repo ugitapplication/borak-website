@@ -43,7 +43,7 @@ final class ArchitectureBlock extends Block
 
     public function label(): string
     {
-        return 'Architecture — ERA';
+        return 'Architecture';
     }
 
     public function category(): string
@@ -53,7 +53,7 @@ final class ArchitectureBlock extends Block
 
     public function description(): string
     {
-        return 'ERA pinned ARCHITECTURE big type over a parallax photograph, with a CMS-driven quote.';
+        return 'A large Architecture heading over a photograph, with a quote.';
     }
 
     public function icon(): Heroicon
@@ -133,6 +133,6 @@ final class ArchitectureBlock extends Block
     {
         $eyebrow = trim((string) ($config['eyebrow'] ?? ''));
 
-        return $eyebrow !== '' ? $eyebrow : 'Architecture pinned big type';
+        return $eyebrow !== '' ? $eyebrow : null;
     }
 }

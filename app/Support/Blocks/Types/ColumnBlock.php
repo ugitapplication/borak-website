@@ -77,6 +77,6 @@ final class ColumnBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return 'Column';
+        return null;
     }
 }

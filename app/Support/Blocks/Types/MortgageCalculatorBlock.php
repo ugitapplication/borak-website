@@ -69,6 +69,6 @@ final class MortgageCalculatorBlock extends Block
     {
         $heading = trim((string) ($config['heading'] ?? ''));
 
-        return $heading !== '' ? $heading : 'Mortgage calculator';
+        return $heading !== '' ? $heading : null;
     }
 }

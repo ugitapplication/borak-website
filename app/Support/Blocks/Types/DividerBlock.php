@@ -66,6 +66,6 @@ final class DividerBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return 'Divider ('.(string) ($config['spacing'] ?? 'medium').')';
+        return null;
     }
 }

@@ -10,16 +10,16 @@ use Filament\Resources\Pages\Page as ResourcePage;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
- * Visual editor — the merged block editor as a Filament page.
+ * Visual editor — retired (Phase 3, one editor).
  *
  * URL: /admin/pages/{record}/builder (registered in PageResource).
- * The page embeds the React visual editor (the same app served by the
- * standalone /admin/pages/{page}/visual-editor route) inside the Filament
- * shell, so auth, permissions and navigation stay in one stack. The React
- * root is wire:ignored so Livewire never touches the editor DOM.
  *
- * Only users who may edit the page may open its builder; the editor's own
- * API endpoints enforce save/review/publish permissions separately.
+ * The Filament form editor is the only editor now, so this page no
+ * longer renders the React visual editor: it redirects to the Edit page
+ * with its Preview tab open, so old bookmarks land on the single
+ * editor. The route is kept (never deleted) so those bookmarks keep
+ * working. Only users who may edit the page are redirected; everyone
+ * else still gets a 403.
  */
 class EditPageVisually extends ResourcePage
 {
@@ -37,6 +37,8 @@ class EditPageVisually extends ResourcePage
             auth()->user()?->can(Permissions::PAGES_UPDATE, $this->record) ?? false,
             403,
         );
+
+        $this->redirect(PageResource::getUrl('edit', ['record' => $this->record]).'?tab=preview');
     }
 
     public function getTitle(): string|Htmlable

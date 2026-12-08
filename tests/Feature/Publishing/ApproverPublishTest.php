@@ -85,8 +85,10 @@ class ApproverPublishTest extends TestCase
         $this->actingAs($editor);
 
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->assertActionVisible('publish')
-            ->callAction('publish')
+            // Phase 2: Publish lives in the status card, not the header —
+            // the card action is mounted with its schema context.
+            ->call('mountAction', 'publish', [], ['schemaComponent' => 'form'])
+            ->callMountedAction()
             ->assertHasNoErrors();
 
         $this->assertSame(PageStatus::Published, $page->fresh()->status);
@@ -126,10 +128,10 @@ class ApproverPublishTest extends TestCase
         $this->assertSame('<p>Original</p>', $page->content);
         $this->assertTrue(PendingChanges::hasPendingChanges($page));
 
-        // But publishing is still gated: the action is hidden and the
-        // service refuses.
+        // But publishing is still gated: the card offers no Publish
+        // changes button and the service refuses.
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->assertActionHidden('publish_changes');
+            ->assertDontSee('Publish changes');
 
         $this->expectException(AuthorizationException::class);
 
@@ -238,7 +240,8 @@ class ApproverPublishTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors()
             ->assertSee('Save changes')
-            ->callAction('publish_changes')
+            ->call('mountAction', 'publish_changes', [], ['schemaComponent' => 'form'])
+            ->callMountedAction()
             ->assertHasNoErrors();
 
         $page->refresh();
@@ -285,7 +288,8 @@ class ApproverPublishTest extends TestCase
             ])
             ->call('save')
             ->assertHasNoFormErrors()
-            ->callAction('publish_changes')
+            ->call('mountAction', 'publish_changes', [], ['schemaComponent' => 'form'])
+            ->callMountedAction()
             ->assertHasNoErrors();
 
         $page->refresh();
@@ -310,7 +314,12 @@ class ApproverPublishTest extends TestCase
         $this->assertSame('Edits pending', PublicationStatus::Changed->label());
     }
 
-    public function test_save_button_reads_save_changes_on_live_records(): void
+    /**
+     * Phase 2: the Save button says "Save changes" on every edit page —
+     * saving never publishes, on a draft or on a live page, so the button
+     * never promises a draft it is not making.
+     */
+    public function test_save_button_reads_save_changes(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
         $draft = Page::factory()->create(['title' => 'D', 'slug' => 't-save-draft', 'content' => '<p>Body</p>', 'template' => 'default']);
@@ -326,7 +335,7 @@ class ApproverPublishTest extends TestCase
         $this->actingAs($manager);
 
         Livewire::test(EditPage::class, ['record' => $draft->getRouteKey()])
-            ->assertSee('Save draft');
+            ->assertSee('Save changes');
 
         Livewire::test(EditPage::class, ['record' => $live->getRouteKey()])
             ->assertSee('Save changes');

@@ -43,13 +43,23 @@ class PageInfolist
                         TextEntry::make('excerpt')
                             ->placeholder('No summary')
                             ->columnSpanFull(),
+                        TextEntry::make('requires_review')
+                            ->label('Requires review')
+                            ->formatStateUsing(fn (?bool $state): string => $state ? 'Yes — a reviewer must approve it before it can go live' : 'No'),
                     ])
                     ->columns(2),
                 Section::make('Content')
                     ->schema([
                         TextEntry::make('content')
                             ->hiddenLabel()
-                            ->formatStateUsing(fn (Page $record): HtmlString => $record->renderedContent())
+                            // The state is the rendered page, not the raw
+                            // column: block pages store NULL in `content`,
+                            // and a null state makes the entry show its
+                            // placeholder instead of formatting anything —
+                            // which is why every block page (draft or not)
+                            // showed an empty Content box. Rich-text pages
+                            // render their stored HTML the same way.
+                            ->state(fn (Page $record): HtmlString => $record->renderedContent())
                             ->html()
                             ->placeholder('No content yet'),
                     ]),

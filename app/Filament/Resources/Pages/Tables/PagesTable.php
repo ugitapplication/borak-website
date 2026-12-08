@@ -3,11 +3,14 @@
 namespace App\Filament\Resources\Pages\Tables;
 
 use App\Enums\PageStatus;
+use App\Enums\ReviewDecision;
+use App\Models\ContentReview;
 use App\Models\Page;
 use App\Models\User;
 use App\Support\Pages\PageDuplicator;
 use App\Support\Publishing\PublicationRecorder;
 use App\Support\Publishing\PublicationService;
+use App\Support\Reviews\ReviewStatusResolver;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -74,11 +77,14 @@ class PagesTable
                     ->placeholder('System')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->label('Last edited')
+                    ->formatStateUsing(fn (Page $record): string => ($record->updater?->name ?? 'System').' · '.$record->updated_at?->format('d M, H:i'))
+                    ->sortable(),
             ])
             ->filters([
+                Filter::make('awaiting_review')
+                    ->label('Waiting for review')
+                    ->query(fn (Builder $query): Builder => $query->whereIn('id', self::awaitingReviewIds())),
                 SelectFilter::make('status')
                     ->options(PageStatus::filterOptions()),
                 Filter::make('published_at')
@@ -103,6 +109,7 @@ class PagesTable
             ])
             ->recordActions([
                 ViewAction::make()
+                    ->label('Page details')
                     ->authorize('view'),
                 EditAction::make()
                     ->authorize('update')
@@ -123,7 +130,7 @@ class PagesTable
                             Notification::make()
                                 ->success()
                                 ->title('Page duplicated')
-                                ->body('The copy "'.$copy->title.'" was created as a draft. Edit it in the visual editor, then submit it for review.')
+                                ->body('The copy "'.$copy->title.'" was created as a draft. Edit it, then submit it for review.')
                                 ->send();
                         }),
                     Action::make('publish')
@@ -241,5 +248,57 @@ class PagesTable
                         ->hidden(fn (Page $record): bool => $record->isHomepage()),
                 ]),
             ]);
+    }
+
+    /**
+     * Ids of the pages the sidebar badge counts (audit §4.5): the same
+     * definition as WorkQueueStatsWidget::awaitingReviewCount() — a Draft
+     * with a pending submission, or a Draft or Changed page whose
+     * approval no longer matches the content — as ids, so the
+     * "Waiting for review" filter and the badge link show exactly the
+     * pages the badge counts.
+     *
+     * @return array<int, int>
+     */
+    public static function awaitingReviewIds(): array
+    {
+        $morph = (new Page)->getMorphClass();
+
+        $pendingIds = ContentReview::query()
+            ->where('reviewable_type', $morph)
+            ->where('decision', ReviewDecision::Submitted)
+            ->whereIn('id', function ($query) use ($morph): void {
+                $query->selectRaw('max(id)')
+                    ->from('content_reviews')
+                    ->where('reviewable_type', $morph)
+                    ->groupBy('reviewable_id');
+            })
+            ->pluck('reviewable_id')
+            ->all();
+
+        $ids = Page::query()
+            ->where('status', PageStatus::Draft)
+            ->whereIn('id', $pendingIds)
+            ->pluck('id')
+            ->all();
+
+        $approvedIds = ContentReview::query()
+            ->where('reviewable_type', $morph)
+            ->where('decision', ReviewDecision::Approved)
+            ->distinct()
+            ->pluck('reviewable_id')
+            ->all();
+
+        if ($approvedIds !== []) {
+            foreach (Page::query()->whereIn('status', [PageStatus::Draft, PageStatus::Changed])->whereIn('id', $approvedIds)->get() as $record) {
+                $summary = app(ReviewStatusResolver::class)->forRecord($record);
+
+                if (($summary['status'] ?? null) === ReviewStatusResolver::APPROVED && ! ($summary['current'] ?? true)) {
+                    $ids[] = $record->getKey();
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 }

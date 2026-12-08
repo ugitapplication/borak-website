@@ -32,7 +32,7 @@ final class AboutFeatureListBlock extends Block
 
     public function label(): string
     {
-        return 'Feature list — About (ERA)';
+        return 'Value panels';
     }
 
     public function category(): string

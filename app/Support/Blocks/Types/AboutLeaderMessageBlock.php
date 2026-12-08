@@ -34,7 +34,7 @@ final class AboutLeaderMessageBlock extends Block
 
     public function label(): string
     {
-        return 'Leader message — About (ERA)';
+        return 'Leader letter';
     }
 
     public function category(): string
@@ -44,7 +44,7 @@ final class AboutLeaderMessageBlock extends Block
 
     public function description(): string
     {
-        return 'One leader’s full message on the About page — parallax portrait and complete text from their People record.';
+        return 'One leader’s full message on the About page — portrait, complete text and a letter-style sign-off.';
     }
 
     public function icon(): Heroicon

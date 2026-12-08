@@ -37,7 +37,7 @@ final class AboutEditorialBlock extends Block
 
     public function label(): string
     {
-        return 'Editorial — About (ERA)';
+        return 'Story';
     }
 
     public function category(): string
@@ -47,7 +47,7 @@ final class AboutEditorialBlock extends Block
 
     public function description(): string
     {
-        return 'An About page editorial section: formatted copy with an optional image, in the calm ERA treatment.';
+        return 'The company story on the About page: formatted copy with an optional image, drop cap and highlight cards.';
     }
 
     public function icon(): Heroicon

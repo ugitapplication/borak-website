@@ -70,6 +70,6 @@ final class PropertySearchBlock extends Block
     {
         $heading = trim((string) ($config['heading'] ?? ''));
 
-        return $heading !== '' ? $heading : 'Property search';
+        return $heading !== '' ? $heading : null;
     }
 }

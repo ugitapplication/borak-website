@@ -68,6 +68,6 @@ final class SpacerBlock extends Block
 
     public function summary(array $config): ?string
     {
-        return 'Spacer ('.(int) ($config['height'] ?? 32).'px)';
+        return null;
     }
 }

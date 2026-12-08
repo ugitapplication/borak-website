@@ -13,13 +13,11 @@ use App\Models\User;
 use App\Support\Blocks\Block;
 use App\Support\Pages\PagePreviewSnapshot;
 use App\Support\Publishing\PublicationSchedule;
-use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Revisions\PendingChanges;
 use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\ViewAction;
+use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Enums\Width;
@@ -32,12 +30,21 @@ use PDOException;
 
 class EditPage extends EditRecord
 {
-    use HandlesPendingEdits;
+    use HandlesPendingEdits {
+        HandlesPendingEdits::getSaveFormAction as traitGetSaveFormAction;
+    }
     use PreparesPageData;
 
     protected static string $resource = PageResource::class;
 
     public static bool $formActionsAreSticky = true;
+
+    /**
+     * Opaque nonce for the draft snapshot shown in the Preview tab. Null
+     * means the tab shows the last saved version; set by
+     * refreshPagePreview() when the editor asks to see unsaved edits.
+     */
+    public ?string $previewNonce = null;
 
     /**
      * The page editor uses the full screen: the content column and the
@@ -104,7 +111,11 @@ class EditPage extends EditRecord
 
         abort_unless($actor instanceof User, 403);
 
+        $data = $this->resolveScheduleChoice($data, $this->record instanceof Page ? $this->record : null);
+
         [$slug, $status] = $this->normalizeSlugAndStatus($data);
+
+        $this->guardPublicationViaSave($actor, $status, $this->record instanceof Page ? $this->record : null);
 
         $this->guardHomepageIdentity($actor, $slug, $this->record);
 
@@ -200,57 +211,12 @@ class EditPage extends EditRecord
 
     protected function getHeaderActions(): array
     {
+        // One status, one primary action (audit §4.2): the header keeps
+        // only Preview. Save is the sticky form action, and the one
+        // status action lives in the status card at the top of the form.
+        // Delete lives in the list row menu; Unpublish is a text link in
+        // the status card; the review actions moved into the card too.
         return [
-            $this->publishChangesAction(),
-            Action::make('publish')
-                ->label(fn (): string => $this->record instanceof Page && $this->record->isScheduled() ? 'Publish now' : 'Publish')
-                ->icon(Heroicon::OutlinedRocketLaunch)
-                ->color('success')
-                ->requiresConfirmation()
-                ->modalDescription(fn (): string => ($this->record instanceof Page && $this->record->isScheduled()
-                    ? 'This page is scheduled. Publishing now ignores the scheduled time and makes it public immediately.'
-                    : 'The page will become publicly accessible immediately.').' Unsaved changes will be saved first.')
-                ->visible(fn (): bool => $this->record instanceof Page && ($this->record->isDraft() || $this->record->isScheduled()))
-                ->authorize('publish')
-                ->action(function (): void {
-                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
-
-                    $actor = Auth::user();
-                    abort_unless($actor instanceof User, 403);
-
-                    try {
-                        app(PublicationService::class)->publish($this->getRecord(), $actor);
-                    } catch (ValidationException $exception) {
-                        Notification::make()
-                            ->danger()
-                            ->title('Publication blocked')
-                            ->body(collect($exception->errors())->flatten()->first())
-                            ->send();
-
-                        return;
-                    }
-
-                    $this->fillForm();
-                }),
-            Action::make('unpublish')
-                ->label('Unpublish')
-                ->icon(Heroicon::OutlinedArrowUturnLeft)
-                ->color('warning')
-                ->requiresConfirmation()
-                ->modalDescription('The page will be hidden from public visitors. Unsaved changes will be saved first.')
-                ->visible(fn (): bool => $this->record instanceof Page && $this->record->isPublished())
-                ->hidden(fn (): bool => $this->record instanceof Page && $this->record->isHomepage())
-                ->authorize('unpublish')
-                ->action(function (): void {
-                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
-
-                    $actor = Auth::user();
-                    abort_unless($actor instanceof User, 403);
-
-                    app(PublicationService::class)->unpublish($this->getRecord(), $actor);
-
-                    $this->fillForm();
-                }),
             Action::make('preview')
                 ->label('Preview')
                 ->icon(Heroicon::OutlinedEye)
@@ -258,22 +224,81 @@ class EditPage extends EditRecord
                 ->action(function (): void {
                     $this->previewDraft();
                 }),
-            Action::make('visual-editor')
-                ->label('Visual editor')
-                ->icon(Heroicon::OutlinedPaintBrush)
-                ->url(fn (): string => PageResource::getUrl('visual-editor', ['record' => $this->record]))
-                ->authorize('update'),
-            Action::make('history')
-                ->label('History & review')
-                ->icon(Heroicon::OutlinedClock)
-                ->url(fn (): string => PageResource::getUrl('history', ['record' => $this->record]))
-                ->authorize('view'),
-            ViewAction::make()
-                ->authorize('view'),
-            DeleteAction::make()
-                ->authorize('delete')
-                ->hidden(fn (): bool => $this->record instanceof Page && $this->record->isHomepage()),
         ];
+    }
+
+    /**
+     * The Save button always says "Save changes": saving never
+     * publishes, on a draft or on a live page, so the button must never
+     * promise a draft it is not making or a publication it will not do.
+     */
+    protected function getSaveFormAction(): Action
+    {
+        return $this->traitGetSaveFormAction()->label('Save changes');
+    }
+
+    /**
+     * On a narrow screen the sticky bar fits in one row: Save stays
+     * visible and Cancel moves into a "More actions" overflow menu.
+     * The standalone Cancel is hidden below the sm breakpoint and the
+     * menu is hidden from it, so exactly one Cancel exists at any
+     * width (the grouped copy is renamed, so the two never collide).
+     *
+     * @return array<Action | ActionGroup>
+     */
+    protected function getFormActions(): array
+    {
+        return [
+            $this->getSaveFormAction(),
+            $this->getCancelFormAction()
+                ->extraAttributes(['class' => 'max-sm:hidden']),
+            ActionGroup::make([
+                $this->getCancelFormAction()->name('cancel_overflow'),
+            ])
+                ->label('More actions')
+                ->icon(Heroicon::OutlinedEllipsisHorizontal)
+                ->color('gray')
+                ->button()
+                ->extraDropdownAttributes(['class' => 'sm:hidden']),
+        ];
+    }
+
+    /**
+     * Re-read the record and refill the form after a status-card action
+     * (publish, submit, unpublish) changes it, so the card immediately
+     * shows the new state. Called from the card's actions via the
+     * Livewire component.
+     */
+    public function refreshAfterStatusChange(): void
+    {
+        $this->record?->refresh();
+        $this->fillForm();
+    }
+
+    /**
+     * Build a draft snapshot from the current (possibly unsaved) form
+     * state and point the Preview tab iframe at it, so the tab shows the
+     * edits as they stand instead of the last saved version. Reuses the
+     * same validation as the header Preview action; when the draft
+     * cannot be validated the tab keeps showing the saved version.
+     */
+    public function refreshPagePreview(): void
+    {
+        $state = $this->form->getStateSnapshot();
+
+        try {
+            $snapshot = $this->draftSnapshot($state);
+        } catch (ValidationException) {
+            Notification::make()
+                ->title('Fix the validation errors to preview the current state')
+                ->body('The last saved version will be shown instead.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $this->previewNonce = app(PagePreviewSnapshot::class)->store((int) $this->record->getKey(), $snapshot);
     }
 
     /**
