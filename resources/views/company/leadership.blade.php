@@ -65,7 +65,8 @@
         </nav>
 
         <section class="section" id="board-of-directors" aria-labelledby="board-heading">
-            <div class="site-container" data-reveal>
+            {{-- No data-reveal on this container: it is taller than the observer can ever reveal on mobile (threshold 0.15 needs 15% of the container visible at once), so the whole section stayed invisible. The heading and cards reveal individually. --}}
+            <div class="site-container">
                 <div class="company-section__header">
                     <div>
                         <p class="kicker">{{ $boardGroup?->name ?? 'Board of Directors' }}</p>
@@ -91,7 +92,8 @@
 
         @if ($executiveGroups->isNotEmpty())
             <section class="section section--subtle" id="executive-leadership" aria-labelledby="executives-heading">
-                <div class="site-container" data-reveal>
+                {{-- No data-reveal here either — same reason as the Board container above. --}}
+                <div class="site-container">
                     <div class="company-section__header">
                         <div>
                             <p class="kicker">Executive Leadership</p>
