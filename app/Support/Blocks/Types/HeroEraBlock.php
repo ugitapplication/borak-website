@@ -14,7 +14,7 @@ use Filament\Support\Icons\Heroicon;
  * Hero — ERA pinned (Phase 2 of the ERA homepage port).
  *
  * A fixed section (HomepageSections, first): the pinned 170vh hero with
- * the "BORAK REAL ESTATE" mask-rise headline, "Dhaka" script, the
+ * the "BORAK REAL ESTATE" mask-rise headline, "Bangladesh" script, the
  * "A place BY DAY / BY NIGHT to call your own" sub-headline, three
  * hotspot pins and the circular "Explore our projects" button to the
  * projects list. The headline, script, tabs and button are fixed brand
@@ -142,7 +142,7 @@ final class HeroEraBlock extends Block
                 ->columnSpanFull(),
             Placeholder::make('note')
                 ->label('Fixed brand hero')
-                ->content('Headline, Dhaka script, day/night tabs, hotspot cards and the Explore button are fixed brand elements — they are not editable here. Night is a dusk filter over the day photograph unless a night photograph is picked (or a Media Library image titled "Homepage — Hero Night" exists).')
+                ->content('Headline, Bangladesh script, day/night tabs, hotspot cards and the Explore button are fixed brand elements — they are not editable here. Night is a dusk filter over the day photograph unless a night photograph is picked (or a Media Library image titled "Homepage — Hero Night" exists).')
                 ->columnSpanFull(),
         ];
     }
@@ -182,3 +182,4 @@ final class HeroEraBlock extends Block
         ];
     }
 }
+
