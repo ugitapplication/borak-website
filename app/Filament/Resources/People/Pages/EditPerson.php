@@ -16,6 +16,7 @@ use App\Support\Reviews\ReviewIntegrity;
 use App\Support\Revisions\ContentRevisionRecorder;
 use App\Support\Revisions\PendingChanges;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
@@ -31,7 +32,11 @@ use Throwable;
 
 class EditPerson extends EditRecord
 {
-    use HandlesPendingEdits;
+    // The trait owns the Save label ("Save changes" on a live record,
+    // "Save draft" otherwise); alias it so the pill below keeps it.
+    use HandlesPendingEdits {
+        getSaveFormAction as traitGetSaveFormAction;
+    }
     use PreparesPersonData;
 
     protected static string $resource = PersonResource::class;
@@ -52,12 +57,17 @@ class EditPerson extends EditRecord
 
     protected function getHeaderActions(): array
     {
+        // Pill header actions, like the Pages editor: the one primary
+        // action per state lives in the status card; the header keeps
+        // the secondary actions, all as pills.
         return [
-            $this->publishChangesAction(),
+            $this->publishChangesAction()
+                ->extraAttributes(['class' => 'borak-pill-btn']),
             Action::make('publish')
                 ->label('Publish')
                 ->icon(Heroicon::OutlinedRocketLaunch)
                 ->color('success')
+                ->extraAttributes(['class' => 'borak-pill-btn'])
                 ->requiresConfirmation()
                 ->modalDescription('The record will appear in the public leadership module immediately. Unsaved changes will be saved first.')
                 ->visible(fn (): bool => $this->record instanceof Person && $this->record->isDraft())
@@ -86,6 +96,7 @@ class EditPerson extends EditRecord
                 ->label('Unpublish')
                 ->icon(Heroicon::OutlinedArrowUturnLeft)
                 ->color('warning')
+                ->extraAttributes(['class' => 'borak-pill-btn'])
                 ->requiresConfirmation()
                 ->modalDescription('The record will be hidden from the public leadership module. Unsaved changes will be saved first.')
                 ->visible(fn (): bool => $this->record instanceof Person && $this->record->isPublished())
@@ -104,6 +115,7 @@ class EditPerson extends EditRecord
                 ->label('Cancel schedule')
                 ->icon(Heroicon::OutlinedCalendarDays)
                 ->color('warning')
+                ->extraAttributes(['class' => 'borak-pill-btn'])
                 ->requiresConfirmation()
                 ->modalDescription('The record will stay private as a draft. Unsaved changes will be saved first.')
                 ->visible(fn (): bool => $this->record instanceof Person && $this->record->isScheduled())
@@ -145,17 +157,55 @@ class EditPerson extends EditRecord
             Action::make('history')
                 ->label('History & review')
                 ->icon(Heroicon::OutlinedClock)
+                ->extraAttributes(['class' => 'borak-pill-btn'])
                 ->url(fn (): string => PersonResource::getUrl('history', ['record' => $this->record]))
                 ->visible(fn (): bool => $this->record instanceof Person && ! $this->record->trashed())
                 ->authorize('view'),
             ViewAction::make()
+                ->extraAttributes(['class' => 'borak-pill-btn'])
                 ->authorize('view'),
             RestoreAction::make()
+                ->extraAttributes(['class' => 'borak-pill-btn'])
                 ->authorize('restore')
                 ->visible(fn (Person $record): bool => $record->trashed()),
             DeleteAction::make()
+                ->extraAttributes(['class' => 'borak-pill-btn'])
                 ->authorize('delete')
                 ->visible(fn (Person $record): bool => ! $record->trashed()),
+        ];
+    }
+
+    /**
+     * The Save button is a pill, like the Pages editor. The label still
+     * comes from the trait ("Save changes" on a live record).
+     */
+    protected function getSaveFormAction(): Action
+    {
+        return $this->traitGetSaveFormAction()
+            ->extraAttributes(['class' => 'borak-pill-btn']);
+    }
+
+    /**
+     * On a narrow screen the sticky bar fits in one row: Save stays
+     * visible and Cancel moves into a "More actions" overflow menu —
+     * the same treatment as the Pages editor.
+     *
+     * @return array<Action | ActionGroup>
+     */
+    protected function getFormActions(): array
+    {
+        return [
+            $this->getSaveFormAction(),
+            $this->getCancelFormAction()
+                ->extraAttributes(['class' => 'max-sm:hidden']),
+            ActionGroup::make([
+                $this->getCancelFormAction()->name('cancel_overflow'),
+            ])
+                ->label('More actions')
+                ->icon(Heroicon::OutlinedEllipsisHorizontal)
+                ->color('gray')
+                ->button()
+                ->extraDropdownAttributes(['class' => 'sm:hidden']),
         ];
     }
 

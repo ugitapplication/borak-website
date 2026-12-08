@@ -1,10 +1,12 @@
 {{--
-    Page editor demo-match styles.
+    Shared editor styles (Pages + People).
 
-    Scoped to the Pages edit and create forms only. Every rule sits under
-    .borak-page-editor (the form grid), .borak-status-card (the status card
-    section) or a per-action class, so no other admin page is affected.
-    The rules restyle Filament components; they never change behaviour.
+    Rendered at the top of the Pages and People edit/create forms. The
+    page-editor rules stay scoped under .borak-page-editor (Pages only);
+    the status-card rules (.borak-status-card) and the pill buttons
+    (.borak-pill-btn) are shared — both editors show the same one-status
+    card and the same pills. The rules restyle Filament components; they
+    never change behaviour.
 --}}
 <style>
 /* Editor grid and right rail gaps match the demo spacing. */
