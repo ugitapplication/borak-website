@@ -67,7 +67,7 @@ class PersonPolicy
 
     public function submitReview(User $actor, Person $person): bool
     {
-        return $actor->can(Permissions::PEOPLE_UPDATE);
+        return $actor->can(Permissions::PEOPLE_SUBMIT_REVIEW);
     }
 
     public function approveReview(User $actor, Person $person): bool

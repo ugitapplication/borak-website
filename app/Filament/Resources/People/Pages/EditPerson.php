@@ -25,7 +25,9 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class EditPerson extends EditRecord
 {
@@ -35,6 +37,18 @@ class EditPerson extends EditRecord
     protected static string $resource = PersonResource::class;
 
     public static bool $formActionsAreSticky = true;
+
+    /**
+     * Re-read the record and refill the form after a status-card action
+     * (publish, submit, unpublish) changes it, so the card immediately
+     * shows the new state. Called from the card's actions via the
+     * Livewire component.
+     */
+    public function refreshAfterStatusChange(): void
+    {
+        $this->record?->refresh();
+        $this->fillForm();
+    }
 
     protected function getHeaderActions(): array
     {
@@ -83,6 +97,48 @@ class EditPerson extends EditRecord
                     abort_unless($actor instanceof User, 403);
 
                     app(PublicationService::class)->unpublish($this->getRecord(), $actor);
+
+                    $this->fillForm();
+                }),
+            Action::make('cancel_schedule')
+                ->label('Cancel schedule')
+                ->icon(Heroicon::OutlinedCalendarDays)
+                ->color('warning')
+                ->requiresConfirmation()
+                ->modalDescription('The record will stay private as a draft. Unsaved changes will be saved first.')
+                ->visible(fn (): bool => $this->record instanceof Person && $this->record->isScheduled())
+                ->authorize('cancelSchedule')
+                ->action(function (): void {
+                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
+
+                    $record = $this->getRecord();
+
+                    abort_unless($record instanceof Person, 403);
+
+                    Gate::authorize('cancelSchedule', $record);
+
+                    $beforeStatus = $record->publication_status->value;
+                    $beforePublishedAt = $record->published_at;
+
+                    $record->update([
+                        'publication_status' => PublicationStatus::Draft,
+                        'updated_by' => Auth::id(),
+                    ]);
+
+                    app(PublicationRecorder::class)->recordStatusChange(
+                        $record,
+                        $beforeStatus,
+                        $record->publication_status->value,
+                        $beforePublishedAt,
+                        $record->published_at,
+                        Auth::user(),
+                    );
+
+                    Notification::make()
+                        ->success()
+                        ->title('Schedule cancelled')
+                        ->body('The record is now a private draft.')
+                        ->send();
 
                     $this->fillForm();
                 }),
@@ -146,50 +202,69 @@ class EditPerson extends EditRecord
         $beforeStatus = $record->publication_status?->value;
         $beforePublishedAt = $record->published_at;
 
-        return DB::transaction(function () use ($record, $data, $actor, $beforeStatus, $beforePublishedAt): Person {
-            // A live record keeps its public content: the edits are held
-            // as pending changes and the live row is never touched.
-            if ($record instanceof Person && $this->isPendingSave($record, $data)) {
-                return $this->savePendingEdits($record, $data, $actor, $beforeStatus, $beforePublishedAt);
-            }
+        // A directly-uploaded message PDF is stored before the record
+        // write; if the write then fails, the media is discarded so no
+        // orphan is left behind.
+        $uploadedDocument = $this->storeMessageDocumentUpload($actor);
 
-            /** @var Person $record */
-            $record = parent::handleRecordUpdate($record, $data);
+        if ($uploadedDocument !== null) {
+            $data['message_document_media_id'] = $uploadedDocument->getKey();
+        }
 
-            // Sync before the revision is recorded, so the snapshot's
-            // primary-team slug matches what was just saved.
-            $record->syncMemberships($data['memberships'] ?? []);
+        try {
+            return DB::transaction(function () use ($record, $data, $actor, $beforeStatus, $beforePublishedAt): Person {
+                // A live record keeps its public content: the edits are held
+                // as pending changes and the live row is never touched.
+                if ($record instanceof Person && $this->isPendingSave($record, $data)) {
+                    return $this->savePendingEdits($record, $data, $actor, $beforeStatus, $beforePublishedAt);
+                }
 
-            app(ContentRevisionRecorder::class)->record(
-                $record,
-                $actor,
-                null,
-                ContentRevision::ORIGIN_SAVE,
-            );
+                /** @var Person $record */
+                $record = parent::handleRecordUpdate($record, $data);
 
-            $willBeExposed = $record->publication_status === PublicationStatus::Published
-                || $record->publication_status === PublicationStatus::Scheduled;
-            $wasExposed = in_array($beforeStatus, [PublicationStatus::Published->value, PublicationStatus::Scheduled->value], true);
+                // Sync before the revision is recorded, so the snapshot's
+                // primary-team slug matches what was just saved.
+                $record->syncMemberships($data['memberships'] ?? []);
 
-            // The approval gate runs only when this save newly exposes the
-            // record (draft → published/scheduled). An edit to a record
-            // that is already live saves normally; the approval turns stale
-            // until it is approved again. Gating every edit on the approved
-            // fingerprint made a published record uneditable.
-            if ($willBeExposed && ! $wasExposed) {
-                app(ReviewIntegrity::class)->assertPublishable($record, 'data.name');
-            }
+                if (($data['committees'] ?? null) !== null) {
+                    $this->syncPersonCommittees($record, $data['committees']);
+                }
 
-            app(PublicationRecorder::class)->recordStatusChange(
-                $record,
-                $beforeStatus,
-                $record->publication_status->value,
-                $beforePublishedAt,
-                $record->published_at,
-                $actor,
-            );
+                app(ContentRevisionRecorder::class)->record(
+                    $record,
+                    $actor,
+                    null,
+                    ContentRevision::ORIGIN_SAVE,
+                );
 
-            return $record;
-        });
+                $willBeExposed = $record->publication_status === PublicationStatus::Published
+                    || $record->publication_status === PublicationStatus::Scheduled;
+                $wasExposed = in_array($beforeStatus, [PublicationStatus::Published->value, PublicationStatus::Scheduled->value], true);
+
+                // The approval gate runs only when this save newly exposes the
+                // record (draft → published/scheduled). An edit to a record
+                // that is already live saves normally; the approval turns stale
+                // until it is approved again. Gating every edit on the approved
+                // fingerprint made a published record uneditable.
+                if ($willBeExposed && ! $wasExposed) {
+                    app(ReviewIntegrity::class)->assertPublishable($record, 'data.name');
+                }
+
+                app(PublicationRecorder::class)->recordStatusChange(
+                    $record,
+                    $beforeStatus,
+                    $record->publication_status->value,
+                    $beforePublishedAt,
+                    $record->published_at,
+                    $actor,
+                );
+
+                return $record;
+            });
+        } catch (Throwable $exception) {
+            $this->discardUploadedMedia($uploadedDocument);
+
+            throw $exception;
+        }
     }
 }

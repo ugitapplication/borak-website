@@ -6,13 +6,17 @@ use App\Enums\PublicationStatus;
 use App\Filament\Blocks\Components\MediaPickerField;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Filament\Schemas\PublicationPanel;
+use App\Models\Committee;
 use App\Models\LeadershipGroup;
 use App\Models\Media;
 use App\Models\Person;
+use App\Models\Redirect;
 use App\Models\User;
+use App\Rules\ValidPersonSlug;
 use App\Support\Permissions;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -55,9 +59,9 @@ class PersonForm
                         TextInput::make('slug')
                             ->label('Page address (slug)')
                             ->maxLength(150)
-                            ->unique('people', 'slug', ignoreRecord: true)
+                            ->rule(new ValidPersonSlug($record?->getKey()))
                             ->live(onBlur: true)
-                            ->helperText('The address of the director’s public page, for example “salina-ali”. Leave blank to generate it from the name. Changing a published slug breaks links shared in filings.'),
+                            ->helperText(fn (Get $get): string => self::slugHelperText($record, $get('slug'))),
                         TextInput::make('position_title')
                             ->label('Position')
                             ->required()
@@ -86,19 +90,19 @@ class PersonForm
                                     ->placeholder('Same as the Position above')
                                     ->helperText('The title shown for this team, for example “Managing Director”. Leave blank to use the Position above.'),
                                 TextInput::make('display_order')
-                                    ->label('Order')
+                                    ->label('Order in this team')
                                     ->numeric()
                                     ->integer()
                                     ->minValue(0)
                                     ->default(0)
-                                    ->helperText('Lower numbers appear first in this team.'),
+                                    ->helperText('Lower numbers appear first in this team. Drag rows to reorder — the numbers follow the row order when saved.'),
                                 Toggle::make('is_primary')
                                     ->label('Primary team')
                                     ->helperText('The main team — shown as the category on the detail page. Exactly one team is primary.')
                                     ->default(false),
                             ])
                             ->columns(2)
-                            ->reorderable(false)
+                            ->reorderable(true)
                             ->minItems(1)
                             ->addActionLabel('Add team membership')
                             ->default(fn (?Person $record): array => $record !== null
@@ -131,12 +135,12 @@ class PersonForm
                             ->helperText('A person can belong to several teams with a different designation in each — the Board as Managing Director and the Management Team as a Member, for example. At least one team is required.')
                             ->columnSpanFull(),
                         TextInput::make('display_order')
-                            ->label('Display order')
+                            ->label('Order across all teams (tiebreak)')
                             ->numeric()
                             ->integer()
                             ->minValue(0)
                             ->default(0)
-                            ->helperText('Lower numbers appear first.'),
+                            ->helperText('Lower numbers appear first. The public list orders people by their order in each team first — this number only breaks ties between people with the same order in a team.'),
                         DatePicker::make('appointed_on')
                             ->label('Appointed on')
                             ->helperText('The date the director joined the board. Leave blank when it is not verified.'),
@@ -188,8 +192,94 @@ class PersonForm
                             )
                             ->helperText('Optional. The full message as a PDF (for example, the annual-report extract). Only public PDFs are used; the button appears on the detail page only when a PDF is attached.')
                             ->columnSpanFull(),
+                        // The portrait picker is image-only (its library,
+                        // filters and upload endpoint accept images, never
+                        // documents), so a PDF cannot be picked through it.
+                        // Upload-in-place for PDFs is the Filament upload
+                        // beside the library select instead — the same
+                        // pairing ProjectForm uses for brochures and
+                        // documents. An upload replaces the selection above.
+                        FileUpload::make('message_document_upload')
+                            ->label('Upload a new message PDF')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->maxSize((int) ceil(config('media.max_file_size', 10 * 1024 * 1024) / 1024))
+                            ->storeFiles(false)
+                            ->visible(fn (): bool => Auth::user()?->can(Permissions::MEDIA_UPLOAD) ?? false)
+                            ->helperText('Upload a PDF here and it is added to the Media Library as a public document and attached. An upload replaces the document selected above.')
+                            ->columnSpanFull(),
                     ])
                     ->columns(2),
+                Section::make('Committees')
+                    ->description('The committees this person sits on, with the role held in each.')
+                    ->schema([
+                        Repeater::make('committees')
+                            ->label('Committees')
+                            ->schema([
+                                Select::make('committee_id')
+                                    ->label('Committee')
+                                    ->options(fn (): array => self::committeeOptions())
+                                    ->required()
+                                    ->searchable()
+                                    ->native(false),
+                                TextInput::make('role')
+                                    ->label('Role in this committee')
+                                    ->maxLength(32)
+                                    ->default('Member')
+                                    ->placeholder('e.g. Chairperson, Member of the Committee')
+                                    ->helperText('Shown on the public committee page, exactly as typed.'),
+                                TextInput::make('display_order')
+                                    ->label('Order')
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->default(0)
+                                    ->helperText('Lower numbers appear first. Drag rows to reorder — the numbers follow the row order when saved.'),
+                            ])
+                            ->columns(3)
+                            ->reorderable(true)
+                            ->addActionLabel('Add committee')
+                            ->default(fn (?Person $record): array => $record !== null
+                                ? self::committeeRows($record)
+                                : [])
+                            ->afterStateHydrated(function (Repeater $component, ?Person $record): void {
+                                // Same pattern as the memberships repeater:
+                                // default() only applies when the form is
+                                // filled without data (create). On edit the
+                                // form is filled from the record, and this
+                                // field is not a model attribute, so the
+                                // committees are loaded here instead. Never
+                                // overwrite state the editor already has.
+                                if ($record === null || ! $record->exists) {
+                                    return;
+                                }
+
+                                if (filled($component->getState())) {
+                                    return;
+                                }
+
+                                $component->state(self::committeeRows($record));
+                            })
+                            ->itemLabel(function (array $state): ?string {
+                                $committeeId = is_numeric($state['committee_id'] ?? null) ? (int) $state['committee_id'] : null;
+                                $committee = $committeeId !== null ? Committee::query()->find($committeeId) : null;
+
+                                return $committee?->name ?? 'Committee membership';
+                            })
+                            // A live record saves its edits as pending
+                            // changes, and the pending snapshot carries no
+                            // committees yet — editing them here would
+                            // silently drop the change. Until that chain is
+                            // wired, committees on a live record are changed
+                            // from the committee itself, where member edits
+                            // are snapshotted. The repeater stays dehydrated
+                            // so the live rows still submit unchanged.
+                            ->disabled(fn (): bool => $record !== null && ($record->isPublished() || $record->isChanged()))
+                            ->dehydrated(true)
+                            ->helperText(fn (): string => ($record !== null && ($record->isPublished() || $record->isChanged()))
+                                ? 'This record is live, so its committees are read-only here for now. Change them from the committee itself — this list updates once that change is published.'
+                                : 'The committees this person sits on. The chair of a committee is set on the committee itself — set the role here to match (for example “Chairperson”).')
+                            ->columnSpanFull(),
+                    ]),
                 Section::make('Portrait')
                     ->description('A public image from the Media Library. When empty, the public card shows a typographic monogram instead.')
                     ->schema([
@@ -208,9 +298,7 @@ class PersonForm
                             ->required()
                             ->native(false)
                             ->live()
-                            ->helperText(fn (): string => self::canPublish()
-                                ? 'Saving never publishes. Schedule it for later here, or publish from the Publish button at the top, only after the identity and biography have been verified.'
-                                : 'You can save drafts. A user with publish permission must publish or schedule the record.'),
+                            ->helperText(fn (): string => self::publicationHelperText($record)),
                         DateTimePicker::make('scheduled_for')
                             ->label('Publish at')
                             ->seconds(false)
@@ -222,7 +310,7 @@ class PersonForm
                         Toggle::make('requires_review')
                             ->label('Requires review')
                             ->helperText('When on, this record must be submitted and approved by a reviewer before it can be published. When off, anyone with publish permission publishes it directly.')
-                            ->visible(fn (): bool => self::canApprove()),
+                            ->visible(fn (): bool => self::canSubmitReview()),
                     ]),
             ]);
     }
@@ -366,10 +454,131 @@ class PersonForm
         return $actor instanceof User && $actor->can(Permissions::PEOPLE_PUBLISH);
     }
 
-    private static function canApprove(): bool
+    private static function canSubmitReview(): bool
     {
         $actor = Auth::user();
 
-        return $actor instanceof User && $actor->can(Permissions::PEOPLE_APPROVE);
+        return $actor instanceof User && $actor->can(Permissions::PEOPLE_SUBMIT_REVIEW);
+    }
+
+    /**
+     * The slug hint, adapted to the record: on create it is the plain
+     * explainer; on a published record with a changed address it says a
+     * redirect will be created; once a redirect exists it names the old
+     * address instead of repeating the breakage warning. Same
+     * match-on-state pattern as PageForm's address helper.
+     */
+    private static function slugHelperText(?Person $record, mixed $slug): string
+    {
+        $base = 'The address of the director’s public page, for example “salina-ali”. Leave blank to generate it from the name.';
+
+        if ($record === null || ! $record->exists) {
+            return $base;
+        }
+
+        $redirects = self::redirectsPointingAt($record);
+
+        if ($redirects !== []) {
+            return $base.' A redirect from '.implode(', ', $redirects).' to this address was saved.';
+        }
+
+        $typed = Str::slug((string) ($slug ?? ''));
+
+        if ($record->isPublished() && $typed !== '' && $typed !== $record->slug) {
+            return $base.' Changing a published slug breaks links shared in filings. Saving will create a redirect from the old address to the new one.';
+        }
+
+        return $base;
+    }
+
+    /**
+     * Redirect sources (old leadership addresses) currently pointing at
+     * this record's public page, oldest first.
+     *
+     * @return list<string>
+     */
+    private static function redirectsPointingAt(Person $record): array
+    {
+        return Redirect::query()
+            ->where('is_active', true)
+            ->where('target_url', '/company/leadership/'.$record->slug)
+            ->orderBy('source_path')
+            ->pluck('source_path')
+            ->all();
+    }
+
+    /**
+     * The publication hint, adapted to the record state: on create there
+     * is no Publish button at the top, and on a Published record the
+     * header shows Unpublish instead — the old static text promised the
+     * button on both. The state is re-read, because the schema is built
+     * before a save runs in the same request.
+     */
+    private static function publicationHelperText(?Person $record): string
+    {
+        $fresh = $record !== null ? ($record->fresh() ?? $record) : null;
+
+        if ($fresh === null) {
+            return self::canPublish()
+                ? 'Saving never publishes. After saving, publish the record from its Edit page, only after the identity and biography have been verified.'
+                : 'You can save drafts. A user with publish permission must publish or schedule the record.';
+        }
+
+        if ($fresh->publication_status === PublicationStatus::Draft) {
+            return self::canPublish()
+                ? 'Saving never publishes. Publish from the Publish button at the top, only after the identity and biography have been verified.'
+                : 'You can save drafts. A user with publish permission must publish or schedule the record.';
+        }
+
+        if ($fresh->publication_status === PublicationStatus::Scheduled) {
+            return 'This record is scheduled to publish. Saving never publishes it sooner.'
+                .(self::canPublish() ? ' Cancel the schedule from the Cancel schedule button at the top to keep it a draft.' : '');
+        }
+
+        if ($fresh->publication_status === PublicationStatus::Changed) {
+            return self::canPublish()
+                ? 'This record is live with pending edits. Saving updates the pending edits — publish them from the Publish changes button at the top once saved.'
+                : 'This record is live with pending edits. Saving updates the pending edits — a user with publish permission must publish them.';
+        }
+
+        return self::canPublish()
+            ? 'This record is published. Saving holds your edits as pending changes — they go live only when you publish them from the Publish changes button at the top once saved.'
+            : 'This record is published. Saving holds your edits as pending changes — a user with publish permission must publish them.';
+    }
+
+    /**
+     * Committees offered for membership: every committee, in display
+     * order. Membership itself is not public until both sides are
+     * published, so drafts are offered too.
+     *
+     * @return array<int, string>
+     */
+    private static function committeeOptions(): array
+    {
+        return Committee::query()
+            ->ordered()
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    /**
+     * The repeater rows for an existing record: one row per committee,
+     * in membership order, with the stored role.
+     *
+     * @return array<int, array{committee_id: int, role: string, display_order: int}>
+     */
+    private static function committeeRows(Person $record): array
+    {
+        return $record->committees()
+            ->orderByPivot('display_order')
+            ->orderBy('committees.name')
+            ->get()
+            ->map(fn (Committee $committee): array => [
+                'committee_id' => $committee->getKey(),
+                'role' => filled($committee->pivot->role) ? (string) $committee->pivot->role : 'Member',
+                'display_order' => (int) $committee->pivot->display_order,
+            ])
+            ->values()
+            ->all();
     }
 }
