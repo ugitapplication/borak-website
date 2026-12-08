@@ -845,6 +845,85 @@
     outline-offset: 2px;
 }
 
+/* CTA band D6 pill: the site single button language, scoped to the
+ * closing CTA band on dark photo — same pattern as the header pill
+ * and the projects buttons. 48px high, 999px radius, brand fill
+ * rising from below over 0.7s with the domed radius flattening to 0,
+ * the label rolling and flipping to cream. The fill is always Borak
+ * brand #0F298F, never ink and never white. */
+.cta-era__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.6);
+    overflow: hidden;
+    color: #fff;
+    background: transparent;
+    text-decoration: none;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.048em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.cta-era__btn--ghost-light {
+    border-color: rgb(255 255 255 / 0.35);
+}
+
+.cta-era__btn-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cta-era__btn:hover .cta-era__btn-fill,
+.cta-era__btn:focus-visible .cta-era__btn-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.cta-era__btn-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    line-height: 1.4;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cta-era__btn-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cta-era__btn:hover .cta-era__btn-label,
+.cta-era__btn:focus-visible .cta-era__btn-label {
+    color: var(--color-era-cream);
+}
+
+.cta-era__btn:hover .cta-era__btn-label > span,
+.cta-era__btn:focus-visible .cta-era__btn-label > span {
+    transform: translateY(-100%);
+}
+
+.cta-era__btn:focus-visible {
+    outline: 2px solid var(--color-brand-300);
+    outline-offset: 2px;
+}
+
 /* List card entrance: a short rise that runs on insertion, so it
  * plays on first render and on every instant-filter swap (the
  * IntersectionObserver reveal does not re-observe swapped nodes).
@@ -867,7 +946,10 @@
 
     .projects-era__btn-fill,
     .projects-era__btn-label,
-    .projects-era__btn-label > span {
+    .projects-era__btn-label > span,
+    .cta-era__btn-fill,
+    .cta-era__btn-label,
+    .cta-era__btn-label > span {
         transition: none;
     }
 }
@@ -971,3 +1053,4 @@
         transform: scaleX(1);
     }
 }
+
