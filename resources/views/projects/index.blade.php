@@ -10,22 +10,45 @@
             ? [['label' => 'Home', 'url' => url('/')], ['label' => 'Projects', 'url' => route('projects.index')], ['label' => $activeCategory->name]]
             : [['label' => 'Home', 'url' => url('/')], ['label' => 'Projects']];
 
+        // Category pill URLs: the same query the chips build — every
+        // other active filter kept, only the category swapped — so a
+        // pill never drops a search or a sort the visitor already set.
+        $pillUrl = function (?string $categorySlug) use ($filters) {
+            $query = collect($filters)->except(['category', 'sort'])->filter(fn ($value) => filled($value))->all();
+
+            if (filled($categorySlug)) {
+                $query['category'] = $categorySlug;
+            }
+
+            if (filled($filters['sort'] ?? null) && ($filters['sort'] ?? null) !== \App\Support\Projects\ProjectFilterService::SORT_NEWEST) {
+                $query['sort'] = $filters['sort'];
+            }
+
+            return route('projects.index', $query);
+        };
+
     @endphp
 
-    {{-- A dedicated hero like the other main pages: a published
+    {{-- Photographic hero, the buyers/contact pattern: a published
          project's cover under the dark gradient (deep navy when no
-         cover exists), breadcrumbs, and the shape of the portfolio —
-         how many projects, in how many locations. A category landing
-         keeps its own name and description as the headline. --}}
-    <section class="relative overflow-hidden bg-surface-dark text-on-dark">
+         cover exists), breadcrumbs, the word-masked Gloock headline
+         — the category name on a landing, "Projects" on the full
+         list — and the shape of the portfolio: how many projects,
+         in how many locations. A category landing keeps its own
+         name and description as the headline, with a "Projects"
+         kicker above it. --}}
+    <section class="relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark">
         @if ($heroImage !== null)
-            <div class="absolute inset-0" aria-hidden="true">
+            <div data-parallax="0.08" class="absolute inset-0 overflow-hidden" aria-hidden="true">
                 <x-ui.image
                     :media="$heroImage"
                     :alt="''"
                     sizes="100vw"
                     :placeholder="false"
-                    class="h-full w-full object-cover"
+                    loading="eager"
+                    fetchpriority="high"
+                    data-hero-photo
+                    class="hero-photo h-full w-full object-cover object-[50%_50%]"
                 />
                 <div class="absolute inset-0 bg-gradient-to-r from-surface-dark/90 via-surface-dark/50 to-surface-dark/10"></div>
                 <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-surface-dark/75 to-transparent"></div>
@@ -33,10 +56,14 @@
         @endif
 
         <div class="site-container relative">
-            <div class="max-w-3xl {{ $heroImage !== null ? 'pt-32 pb-14 md:pt-40 md:pb-20' : 'py-14 md:py-20' }}" data-reveal>
+            <div class="max-w-3xl pt-32 pb-14 md:pt-40 md:pb-20" data-hero-content>
                 <x-ui.breadcrumb class="breadcrumb--on-dark" :items="$crumbs" />
 
-                <h1 class="mt-7 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl">{{ $activeCategory?->name ?? 'Projects' }}</h1>
+                @if ($activeCategory)
+                    <p class="kicker kicker--on-dark mt-7">Projects</p>
+                @endif
+
+                <h1 class="projects-era__hero-title {{ $activeCategory ? 'mt-3' : 'mt-7' }} font-normal text-balance" data-word-reveal><span class="block">@foreach (preg_split('/\s+/', $activeCategory?->name ?? 'Projects', -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ 340 + $loop->index * 70 }}ms">{{ $word }}</span></span>{{ $loop->last ? '' : ' ' }}@endforeach</span></h1>
 
                 @if (filled($activeCategory?->description))
                     <p class="mt-5 max-w-xl text-lg leading-8 text-on-dark-muted">{{ $activeCategory->description }}</p>
@@ -55,6 +82,25 @@
     </section>
 
     <section class="site-container py-10 md:py-14">
+        {{--
+            Type as pills (the template's filter row): one tap per
+            category, the active one filled ink. They are plain links
+            to the same URLs the form would build, so they work
+            without JavaScript and stay bookmarkable. A category
+            change is a landing-page navigation, not a filter tweak:
+            the hero title, kicker and breadcrumb belong to the
+            category, so the script below lets those links load
+            fully; every other filter stays instant. The form keeps
+            a hidden category field so a search or a sort never
+            drops the category the visitor already picked.
+        --}}
+        <div class="projects-era__pills no-scrollbar mb-6 flex gap-2.5 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0" data-category-pills role="group" aria-label="Filter by type">
+            <a href="{{ $pillUrl(null) }}" class="projects-era__pill {{ $activeCategory === null ? 'is-active' : '' }}" @if ($activeCategory === null) aria-current="true" @endif>All</a>
+            @foreach ($categories as $category)
+                <a href="{{ $pillUrl($category->slug) }}" class="projects-era__pill {{ $activeCategory?->slug === $category->slug ? 'is-active' : '' }}" @if ($activeCategory?->slug === $category->slug) aria-current="true" @endif>{{ $category->name }}</a>
+            @endforeach
+        </div>
+
         {{--
             Project filters (Navana pattern). A plain GET form, so the
             first render is server-side for SEO, filters are
@@ -103,7 +149,9 @@
                 </div>
 
                 <form method="GET" action="{{ route('projects.index') }}" role="search" aria-label="Filter projects" class="grid gap-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-6 lg:p-0" data-filter-form>
-                    <div>
+                    <input type="hidden" name="category" value="{{ $filters['category'] ?? '' }}">
+
+                    <div class="lg:col-span-2">
                         <label for="filter-search" class="block text-xs font-semibold tracking-[0.12em] text-muted uppercase">Search</label>
                         <input
                             id="filter-search"
@@ -113,20 +161,6 @@
                             placeholder="Name, address or area"
                             class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
-                    </div>
-
-                    <div>
-                        <label for="filter-category" class="block text-xs font-semibold tracking-[0.12em] text-muted uppercase">Type</label>
-                        <select
-                            id="filter-category"
-                            name="category"
-                            class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                            <option value="">All types</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->slug }}" @selected(($filters['category'] ?? null) === $category->slug)>{{ $category->name }}</option>
-                            @endforeach
-                        </select>
                     </div>
 
                     <div>
@@ -176,6 +210,7 @@
                         <select
                             id="filter-sort"
                             name="sort"
+                            data-default="{{ \App\Support\Projects\ProjectFilterService::SORT_NEWEST }}"
                             class="mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                             @foreach ($sortOptions as $value => $label)
@@ -185,16 +220,27 @@
                     </div>
 
                     <div class="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 bg-surface px-4 py-3 max-lg:border-t max-lg:border-line lg:static lg:col-span-6 lg:mx-0 lg:p-0">
-                        <x-ui.button type="submit" variant="primary">
-                            <span class="lg:hidden">Show <span data-total-count>{{ $projects->total() }}</span> <span data-total-plural>{{ \Illuminate\Support\Str::plural('project', $projects->total()) }}</span></span>
-                            <span class="max-lg:hidden">Search projects</span>
-                        </x-ui.button>
+                        <button type="submit" class="projects-era__btn projects-era__btn--primary">
+                            <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                            <span class="projects-era__btn-label">
+                                <span>
+                                    <span class="lg:hidden">Show <span data-total-count>{{ $projects->total() }}</span> <span data-total-plural>{{ \Illuminate\Support\Str::plural('project', $projects->total()) }}</span></span>
+                                    <span class="max-lg:hidden">Search projects</span>
+                                </span>
+                                <span aria-hidden="true">
+                                    <span class="lg:hidden">Show <span data-total-count>{{ $projects->total() }}</span> <span data-total-plural>{{ \Illuminate\Support\Str::plural('project', $projects->total()) }}</span></span>
+                                    <span class="max-lg:hidden">Search projects</span>
+                                </span>
+                            </span>
+                        </button>
 
-                        @if ($hasActiveFilters)
-                            <x-ui.button :href="route('projects.index')" variant="outline">
-                                Clear filters
-                            </x-ui.button>
-                        @endif
+                        <a href="{{ route('projects.index') }}" class="projects-era__btn projects-era__btn--outline" data-clear-filters @if (! $hasActiveFilters) style="display: none" @endif>
+                            <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                            <span class="projects-era__btn-label">
+                                <span>Clear filters</span>
+                                <span aria-hidden="true">Clear filters</span>
+                            </span>
+                        </a>
                     </div>
                 </form>
             </div>
@@ -210,20 +256,28 @@
     <section class="site-container pb-16 md:pb-24">
         <div class="bg-surface-dark px-6 py-12 text-on-dark md:p-14" data-reveal>
             <p class="u-eyebrow u-eyebrow--on-dark">Talk to sales</p>
-            <h2 data-reveal="blur" class="mt-4 max-w-2xl font-serif text-3xl leading-tight font-normal text-balance md:text-4xl">Tell us what you are looking for</h2>
+            <h2 data-reveal="blur" class="mt-4 max-w-2xl font-display text-3xl leading-tight font-normal text-balance md:text-4xl">Tell us what you are looking for</h2>
             <p class="mt-4 max-w-xl leading-7 text-on-dark-muted">
                 Location, size, budget — tell the sales team what you need and they will help you compare the options, including upcoming releases.
             </p>
 
             <div class="mt-8 flex flex-wrap gap-3">
-                <x-ui.button :href="route('contact')" variant="light" size="lg">
-                    Contact the sales team
-                </x-ui.button>
+                <a href="{{ route('contact') }}" class="projects-era__btn projects-era__btn--light">
+                    <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                    <span class="projects-era__btn-label">
+                        <span>Contact the sales team</span>
+                        <span aria-hidden="true">Contact the sales team</span>
+                    </span>
+                </a>
 
                 @if (filled($contact['phone']))
-                    <x-ui.button :href="'tel:'.preg_replace('/[^0-9+]/', '', $contact['phone'])" variant="outline-light" size="lg">
-                        Call {{ $contact['phone'] }}
-                    </x-ui.button>
+                    <a href="{{ 'tel:'.preg_replace('/[^0-9+]/', '', $contact['phone']) }}" class="projects-era__btn projects-era__btn--ghost-light">
+                        <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                        <span class="projects-era__btn-label">
+                            <span>Call {{ $contact['phone'] }}</span>
+                            <span aria-hidden="true">Call {{ $contact['phone'] }}</span>
+                        </span>
+                    </a>
                 @endif
             </div>
         </div>
@@ -272,12 +326,34 @@
                     el.textContent = filterCount;
                     el.style.display = filterCount === '0' ? 'none' : '';
                 });
+                document.querySelectorAll('[data-clear-filters]').forEach(function (el) {
+                    el.style.display = filterCount === '0' ? 'none' : '';
+                });
             };
 
             var syncForm = function (url) {
                 var params = new URL(url, window.location.origin).searchParams;
                 form.querySelectorAll('[name]').forEach(function (field) {
-                    field.value = params.get(field.name) || '';
+                    // Pill and chip URLs drop parameters that sit at
+                    // their default, so a missing parameter means
+                    // "default", never "blank": the sort select carries
+                    // its default in data-default, everything else
+                    // defaults to empty. A value with no matching
+                    // option is likewise reset, so a stale or unknown
+                    // value can never blank a select.
+                    var value = params.get(field.name);
+                    if (value === null || value === '') {
+                        value = field.hasAttribute('data-default') ? field.getAttribute('data-default') : '';
+                    }
+                    if (field.tagName === 'SELECT') {
+                        var hasOption = Array.prototype.some.call(field.options, function (option) {
+                            return option.value === value;
+                        });
+                        if (!hasOption) {
+                            value = field.hasAttribute('data-default') ? field.getAttribute('data-default') : '';
+                        }
+                    }
+                    field.value = value;
                 });
             };
 
@@ -341,8 +417,16 @@
             });
 
             document.addEventListener('click', function (event) {
-                var link = event.target.closest('#project-results [data-pagination] a, [data-filter-chips] a');
+                var link = event.target.closest('#project-results [data-pagination] a, [data-filter-chips] a, [data-category-pills] a');
                 if (!link) return;
+                // A category change is a landing-page navigation, not a
+                // filter tweak: the hero title, kicker and breadcrumb
+                // belong to the category, and only a full load renders
+                // them. Let those links navigate normally; every other
+                // chip or pagination link swaps the fragment instantly.
+                var linkCategory = new URL(link.href, window.location.origin).searchParams.get('category') || '';
+                var currentCategory = new URL(window.location.href).searchParams.get('category') || '';
+                if (linkCategory !== currentCategory) return;
                 event.preventDefault();
                 load(link.href, true);
                 syncForm(link.href);
@@ -359,6 +443,19 @@
             });
 
             window.addEventListener('popstate', function () {
+                // Back/forward across a category change is the same
+                // landing-page navigation as a pill click: the hero
+                // belongs to the category, so reload it fully. Any
+                // other history step is a filter tweak and swaps the
+                // fragment. The active pill is the category the
+                // server rendered for this page.
+                var urlCategory = new URL(window.location.href).searchParams.get('category') || '';
+                var activePill = document.querySelector('[data-category-pills] a.is-active');
+                var renderedCategory = activePill ? (new URL(activePill.href, window.location.origin).searchParams.get('category') || '') : '';
+                if (urlCategory !== renderedCategory) {
+                    window.location.reload();
+                    return;
+                }
                 syncForm(window.location.href);
                 load(window.location.href, false);
             });
