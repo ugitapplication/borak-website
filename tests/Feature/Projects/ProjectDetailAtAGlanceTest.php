@@ -58,6 +58,28 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertSee('Enquire for price');
     }
 
+    public function test_at_a_glance_is_its_own_sky_section_with_numbered_heading(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'sky-glance-tower',
+            'project_status' => ProjectStatus::Ongoing,
+            'total_units' => 42,
+        ]);
+
+        $html = $this->get('/projects/sky-glance-tower')->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="at-a-glance"', $html);
+        $this->assertStringContainsString('project-detail__ataglance', $html);
+        $this->assertStringContainsString('project-ataglance-heading', $html);
+        $this->assertStringContainsString('project-detail__ataglance-title', $html);
+        // The facts still render, as hairline rows in the new band.
+        $this->assertStringContainsString('project-detail__ataglance-fact', $html);
+        $this->assertStringContainsString('Ongoing', $html);
+        $this->assertStringContainsString('42', $html);
+        // The number badge belongs to this section only.
+        $this->assertSame(1, substr_count($html, 'project-detail__ataglance-badge'));
+    }
+
     public function test_at_a_glance_omits_fields_with_no_stored_value(): void
     {
         $project = Project::factory()->published()->create([
