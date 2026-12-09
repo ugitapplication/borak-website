@@ -9,11 +9,12 @@ use App\Models\Project;
  * pattern with bti specs).
  *
  * Every row comes from a stored project field or from the admin-entered
- * specifications JSON — nothing is invented. "Unit size" and "Road size"
- * have dedicated columns now; the specifications repeater is only read
- * as a fallback, so projects entered before the dedicated fields keep
- * showing their values (an admin adds an item labelled exactly
- * "Unit size" or "Road size" and it appears here).
+ * specifications JSON — nothing is invented. "Unit size", "Space Size"
+ * and "Road size" have dedicated columns now; the specifications
+ * repeater is only read as a fallback, so projects entered before the
+ * dedicated fields keep showing their values (an admin adds an item
+ * labelled exactly "Unit size", "Space size" or "Road size" and it
+ * appears here).
  *
  * Land area in katha is a conversion of the stored land area
  * (1 katha = 720 sq ft; 1 acre = 60.5 katha, approximate) and is labelled
@@ -34,6 +35,8 @@ final class ProjectAtAGlance
             'Total units' => $project->total_units !== null ? (string) $project->total_units : null,
             'Unit Size' => self::unitSize($project)
                 ?? self::specificationValue($specifications, 'Unit size'),
+            'Space Size' => self::spaceSize($project)
+                ?? self::specificationValue($specifications, 'Space size'),
             'Floors' => $project->floor_label
                 ?? ($project->floor_count !== null ? (string) $project->floor_count : null),
             'Basement' => $project->basement_count !== null
@@ -76,11 +79,25 @@ final class ProjectAtAGlance
             $labels[] = 'unit size';
         }
 
+        if ($project->space_size_min_value !== null) {
+            $labels[] = 'space size';
+        }
+
         if ($project->road_size_value !== null) {
             $labels[] = 'road size';
         }
 
         return $labels;
+    }
+
+    /**
+     * Dedicated Space Size range ("3,000 – 3,500 sq ft"), or null
+     * when unset. The model formats it and hides it for land
+     * projects, whose size is the Land area.
+     */
+    private static function spaceSize(Project $project): ?string
+    {
+        return $project->spaceSizeLabel();
     }
 
     /**
