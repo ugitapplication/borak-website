@@ -1415,24 +1415,25 @@
     }
 }
 
+/* Gallery: full cream band, like the Overview, sitting directly
+   after the sky At A Glance with no margin between bands. The
+   mosaic gaps read as cream seams. */
+.project-detail__gallery-section {
+    background-color: var(--color-era-cream);
+    padding: 96px 0;
+}
+
+@media (min-width: 48rem) {
+    .project-detail__gallery-section {
+        padding: 160px 0;
+    }
+}
+
 /* Gallery mosaic: dense flow, no gaps, the first tile 2 by 2. Below
    the small breakpoint the track stays a snap-scroll row (the
    Tailwind flex classes on the element), so the mosaic rules only
    apply from sm up. Captions reveal on hover and focus, and the
    image zooms slowly like the list cards. */
-.project-detail__count-pill {
-    display: inline-flex;
-    align-items: center;
-    height: 40px;
-    padding: 0 1rem;
-    border: 1px solid var(--color-line);
-    border-radius: 999px;
-    background: var(--color-surface-subtle);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--color-ink);
-    white-space: nowrap;
-}
 
 @media (min-width: 40rem) {
     .project-detail__gallery {
@@ -1472,6 +1473,28 @@
 .project-detail__gallery figure:focus-within .project-detail__gallery-caption {
     opacity: 1;
     transform: none;
+}
+
+/* Feature tile ken-burns: the large tile slowly zooms in once the
+   section has scrolled into view and its image has decoded, echoing
+   the hero kenburns. A slow ambient zoom-in starts at scale 1, so
+   there is no pop when it starts, and it never holds a transform
+   afterwards, which keeps the hover caption working. Desktop only,
+   and never under reduced motion. The small tiles stay still. */
+@keyframes gallery-feature-kenburns {
+    from {
+        transform: scale(1) translateX(0);
+    }
+
+    to {
+        transform: scale(1.07) translateX(-1%);
+    }
+}
+
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    #gallery.is-visible .project-detail__gallery-feature.is-decoded img {
+        animation: gallery-feature-kenburns 18s ease-in-out infinite alternate;
+    }
 }
 
 /* Unit type tabs are D6 pills: 48px high, fully round, brand fill
