@@ -1242,20 +1242,18 @@
 }
 
 /* At a glance: its own sky band directly after the Overview, Arena
-   section treatment. The left column holds the number badge, the
-   eyebrow and the display title; the right column holds the same
-   facts as before, restyled as hairline rows. The badge overlaps
-   the eyebrow start and carries a short stem above it, as in the
-   reference. The 02 belongs to this section only: no numbering
-   anywhere else on the page. */
+   section treatment. The left column holds the eyebrow and the
+   display title; the right column holds six key facts as hairline
+   rows. No numbering anywhere on this page. The remaining stored
+   facts live in the Specifications section. */
 .project-detail__ataglance {
     background-color: var(--color-era-sky);
-    padding: 96px 0;
+    padding: 72px 0;
 }
 
 @media (min-width: 48rem) {
     .project-detail__ataglance {
-        padding: 160px 0;
+        padding: 112px 0;
     }
 }
 
@@ -1282,43 +1280,12 @@
 }
 
 .project-detail__ataglance-eyebrow {
-    position: relative;
     margin: 0;
-    padding-left: 24px;
     font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--color-era-navy);
-}
-
-.project-detail__ataglance-badge {
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 999px;
-    border: 1px solid rgb(23 35 59 / 0.35);
-    background-color: var(--color-era-cream);
-    color: var(--color-era-navy);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-}
-
-.project-detail__ataglance-badge::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 100%;
-    width: 1px;
-    height: 32px;
-    background-color: rgb(23 35 59 / 0.6);
 }
 
 .project-detail__ataglance-title {
@@ -1336,7 +1303,7 @@
     margin: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 40px;
+    row-gap: 32px;
 }
 
 @media (min-width: 48rem) {

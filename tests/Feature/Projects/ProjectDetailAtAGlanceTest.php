@@ -7,9 +7,11 @@ use App\Enums\ProjectStatus;
 use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
+use App\Models\ProjectCategory;
 use App\Models\ProjectWorkItem;
 use App\Support\Media\MediaUrlResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ProjectDetailAtAGlanceTest extends TestCase
@@ -58,7 +60,7 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertSee('Enquire for price');
     }
 
-    public function test_at_a_glance_is_its_own_sky_section_with_numbered_heading(): void
+    public function test_at_a_glance_is_its_own_sky_section_without_numbering(): void
     {
         Project::factory()->published()->create([
             'slug' => 'sky-glance-tower',
@@ -76,8 +78,75 @@ class ProjectDetailAtAGlanceTest extends TestCase
         $this->assertStringContainsString('project-detail__ataglance-fact', $html);
         $this->assertStringContainsString('Ongoing', $html);
         $this->assertStringContainsString('42', $html);
-        // The number badge belongs to this section only.
-        $this->assertSame(1, substr_count($html, 'project-detail__ataglance-badge'));
+        // No numbering anywhere on the page: the badge is gone.
+        $this->assertStringNotContainsString('project-detail__ataglance-badge', $html);
+    }
+
+    public function test_at_a_glance_shows_only_six_key_facts_and_moves_the_rest_to_specifications(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'six-facts-tower',
+            'category_id' => ProjectCategory::factory()->create(['name' => 'Commercial'])->getKey(),
+            'code' => 'BM-01',
+            'project_status' => ProjectStatus::Completed,
+            'total_units' => 28,
+            'floor_label' => 'B2+G+20',
+            'basement_count' => 2,
+            'building_count' => 1,
+            'land_area_value' => 10,
+            'land_area_unit' => LandAreaUnit::Katha,
+            'parking_spaces' => 80,
+            'parking_info' => 'Two basement levels plus visitor bays',
+            'construction_started_at' => '2018-11-01',
+            'expected_completion_at' => '2020-11-01',
+            'actual_completion_at' => '2021-11-01',
+            'architect' => 'Test Architect',
+            'rajuk_approval_ref' => 'RAJUK/2021/999',
+            'specifications' => [],
+        ]);
+
+        $html = $this->get('/projects/six-facts-tower')->assertOk()->getContent();
+
+        $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
+
+        // Exactly six key facts, in order.
+        $this->assertSame(6, substr_count($glance, 'project-detail__ataglance-fact">'));
+        $positions = array_map(
+            fn (string $label) => strpos($glance, $label),
+            ['Type', 'Present Status', 'Total units', 'Floors', 'Land Size', 'Parking spaces'],
+        );
+        $this->assertSame($positions, collect($positions)->sort()->values()->all());
+        $this->assertStringContainsString('Commercial', $glance);
+        $this->assertStringContainsString('Completed', $glance);
+        $this->assertStringContainsString('28', $glance);
+        $this->assertStringContainsString('B2+G+20', $glance);
+        $this->assertStringContainsString('10.00 Katha', $glance);
+        $this->assertStringContainsString('80', $glance);
+        // No numbering, no deduped rows, no moved rows in the band.
+        $this->assertStringNotContainsString('project-detail__ataglance-badge', $glance);
+        $this->assertStringNotContainsString('Basement', $glance);
+        $this->assertStringNotContainsString('Project code', $glance);
+        $this->assertStringNotContainsString('Buildings', $glance);
+        $this->assertStringNotContainsString('Construction started', $glance);
+        $this->assertStringNotContainsString('visitor bays', $glance);
+
+        // The moved facts still render on the page, in Specifications.
+        $specs = Str::betweenFirst($html, '<section id="specifications"', '</section>');
+        $this->assertStringContainsString('Project facts', $specs);
+        $this->assertStringContainsString('Project code', $specs);
+        $this->assertStringContainsString('BM-01', $specs);
+        $this->assertStringContainsString('Buildings', $specs);
+        $this->assertStringContainsString('>1<', $specs);
+        $this->assertStringContainsString('Construction started', $specs);
+        $this->assertStringContainsString('Nov 2018', $specs);
+        $this->assertStringContainsString('Expected completion', $specs);
+        $this->assertStringContainsString('Nov 2020', $specs);
+        $this->assertStringContainsString('Actual completion', $specs);
+        $this->assertStringContainsString('Nov 2021', $specs);
+        $this->assertStringContainsString('Architect', $specs);
+        $this->assertStringContainsString('Test Architect', $specs);
+        $this->assertStringContainsString('RAJUK Approval', $specs);
+        $this->assertStringContainsString('RAJUK/2021/999', $specs);
     }
 
     public function test_at_a_glance_omits_fields_with_no_stored_value(): void
