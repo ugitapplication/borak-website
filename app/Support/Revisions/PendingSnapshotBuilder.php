@@ -5,6 +5,7 @@ namespace App\Support\Revisions;
 use App\Enums\InvestorDocumentCategory;
 use App\Enums\LandAreaUnit;
 use App\Enums\ProjectStatus;
+use App\Enums\ProjectType;
 use App\Models\Committee;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
@@ -12,8 +13,11 @@ use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use App\Support\Projects\ProjectLandmarks;
 use App\Support\Projects\ProjectMediaReferenceExtractor;
+use App\Support\Projects\ProjectPaymentPlan;
 use App\Support\Projects\ProjectSpecifications;
+use App\Support\Projects\ProjectUnitTypes;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -162,6 +166,35 @@ final class PendingSnapshotBuilder
             $snapshot['fields'][$key] = self::projectFieldValue($key, $data[$key]);
         }
 
+        // Conditionally tracked fields may be absent from the live
+        // snapshot (their live value is the default): add them when
+        // the submitted value is set. A field that was set live and
+        // is now cleared stays in the snapshot as its cleared value
+        // (null, false, or Apartment for type), so reopening the form
+        // shows it empty instead of the stale live value — and saving
+        // the form untouched keeps the clear instead of silently
+        // reverting it. A field that was never set stays out entirely,
+        // so saving untouched still means "no pending changes".
+        // Keys the form did not submit (a hidden tab) are left
+        // exactly as they are live.
+        foreach (self::projectConditionalFields() as $key) {
+            if (! array_key_exists($key, $data)) {
+                continue;
+            }
+
+            $value = self::projectFieldValue($key, $data[$key]);
+
+            if (! self::isProjectFieldDefault($key, $value, $snapshot['fields'])) {
+                $snapshot['fields'][$key] = $value;
+
+                continue;
+            }
+
+            if (array_key_exists($key, $snapshot['fields'])) {
+                $snapshot['fields'][$key] = self::projectConditionalClearedValue($key);
+            }
+        }
+
         $categoryId = is_numeric($data['category_id'] ?? null) ? (int) $data['category_id'] : null;
         $category = $categoryId !== null ? ProjectCategory::query()->find($categoryId) : null;
 
@@ -219,17 +252,117 @@ final class PendingSnapshotBuilder
     {
         return match ($key) {
             'project_status' => $value instanceof ProjectStatus ? $value->value : $value,
+            'type' => $value instanceof ProjectType ? $value->value : $value,
             'land_area_unit' => $value instanceof LandAreaUnit ? $value->value : $value,
             'is_featured' => (bool) $value,
-            'display_order', 'building_count', 'floor_count', 'basement_count', 'total_units', 'parking_spaces'
-                => $value === null || $value === '' ? null : (int) $value,
-            'latitude', 'longitude', 'land_area_value'
-                => $value === null || $value === '' ? null : $value,
-            'construction_started_at', 'expected_completion_at', 'actual_completion_at'
-                => $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : ($value === '' ? null : $value),
+            'is_for_sale', 'is_for_rent' => (bool) $value,
+            'display_order', 'building_count', 'floor_count', 'basement_count', 'total_units', 'parking_spaces' => $value === null || $value === '' ? null : (int) $value,
+            'latitude', 'longitude', 'land_area_value' => $value === null || $value === '' ? null : $value,
+            'unit_size_value', 'road_size_value', 'space_size_min_value', 'space_size_max_value', 'price_per_katha' => self::projectDecimalValue($value),
+            'construction_started_at', 'expected_completion_at', 'actual_completion_at' => $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : ($value === '' ? null : $value),
             'specifications' => ProjectSpecifications::normalize($value),
+            'payment_plan' => ProjectPaymentPlan::normalize($value),
+            'unit_types' => ProjectUnitTypes::normalize($value),
+            'landmarks' => ProjectLandmarks::normalize($value),
             default => $value,
         };
+    }
+
+    /**
+     * Project fields tracked only when set (see
+     * ContentSnapshotFactory::projectFields). Order matters: a size
+     * value comes before its unit, so the unit's default test reads
+     * the already-updated value.
+     *
+     * @return list<string>
+     */
+    private static function projectConditionalFields(): array
+    {
+        return [
+            'type',
+            'tagline',
+            'video_url',
+            'beat_caption',
+            'plot_no',
+            'land_type',
+            'facing',
+            'deed_mutation_status',
+            'unit_size_value',
+            'unit_size_unit',
+            'road_size_value',
+            'road_size_unit',
+            'space_size_min_value',
+            'space_size_max_value',
+            'space_size_unit',
+            'price_per_katha',
+            'is_for_sale',
+            'is_for_rent',
+            'highlights',
+            'availability',
+            'payment_plan',
+            'unit_types',
+            'landmarks',
+        ];
+    }
+
+    /**
+     * Whether a conditionally tracked project field holds its default
+     * (unset) value, so it stays out of the snapshot. $fields is the
+     * pending snapshot's fields as built so far: a size unit is
+     * default exactly when its size value is.
+     *
+     * @param  array<string, mixed>  $fields
+     */
+    private static function isProjectFieldDefault(string $key, mixed $value, array $fields): bool
+    {
+        return match ($key) {
+            'type' => $value === null || $value === '' || $value === ProjectType::Apartment->value,
+            'tagline', 'video_url', 'beat_caption', 'plot_no', 'land_type', 'facing', 'deed_mutation_status' => ! filled($value),
+            'unit_size_value', 'road_size_value', 'space_size_min_value', 'space_size_max_value', 'price_per_katha' => $value === null || $value === '',
+            'unit_size_unit' => ($fields['unit_size_value'] ?? null) === null || ($fields['unit_size_value'] ?? null) === '',
+            'road_size_unit' => ($fields['road_size_value'] ?? null) === null || ($fields['road_size_value'] ?? null) === '',
+            'space_size_unit' => (($fields['space_size_min_value'] ?? null) === null || ($fields['space_size_min_value'] ?? null) === '')
+                && (($fields['space_size_max_value'] ?? null) === null || ($fields['space_size_max_value'] ?? null) === ''),
+            'is_for_sale', 'is_for_rent' => $value !== true,
+            'highlights', 'availability', 'payment_plan', 'unit_types', 'landmarks' => $value === null || $value === [] || $value === '',
+            default => false,
+        };
+    }
+
+    /**
+     * The value a cleared conditional field carries in the pending
+     * snapshot: its default, written explicitly so the edit form
+     * shows it empty instead of the stale live value. The live
+     * snapshot omits the key entirely, so a cleared field
+     * fingerprints differently from the live record until it is
+     * published — the approval then matches the pending revision,
+     * as it does for any other pending edit.
+     */
+    private static function projectConditionalClearedValue(string $key): mixed
+    {
+        return match ($key) {
+            'type' => ProjectType::Apartment->value,
+            'is_for_sale', 'is_for_rent' => false,
+            default => null,
+        };
+    }
+
+    /**
+     * Format a decimal form value the way the model's decimal:2 cast
+     * stores it, so the pending snapshot fingerprints identically to
+     * the live record after publication.
+     */
+    private static function projectDecimalValue(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! is_numeric($value)) {
+            return (string) $value;
+        }
+
+        return number_format((float) $value, 2, '.', '');
     }
 
     /**
