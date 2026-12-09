@@ -1729,7 +1729,7 @@
 
 /* Amenities: full tint band with white bordered cards. The tint is
    already the card colour, so the cards go white or they vanish
-   into the band. One column under 560px, two from 560px, three on
+   into the band. Two columns from the smallest screens, three on
    desktop. */
 .project-detail__amenities-band {
     background-color: var(--color-brand-50);
@@ -1748,13 +1748,7 @@
     list-style: none;
     display: grid;
     gap: 12px;
-    grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 35rem) {
-    .project-detail__amenities-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 @media (min-width: 64rem) {
@@ -1774,10 +1768,24 @@
     gap: 14px;
 }
 
+/* Two-column cards are narrow, so on small screens the card compacts:
+   tighter padding and gap, a smaller chip and a smaller label, so a
+   two-word label like Swimming Pool fits without awkward wrapping
+   and no card carries a tall empty slab. */
 @media (max-width: 40rem) {
     .project-detail__amenity {
-        padding: 16px;
+        padding: 12px;
         min-height: 0;
+        gap: 10px;
+    }
+
+    .project-detail__amenity-chip {
+        width: 32px;
+        height: 32px;
+    }
+
+    .project-detail__amenity-name {
+        font-size: 14px;
     }
 }
 
@@ -2047,14 +2055,15 @@
    bottom, visible only once the hero has scrolled past (the script
    toggles .is-visible) and only below the large breakpoint. The
    body keeps bottom room for it on small screens so it never covers
-   the footer text. */
+   the footer text. The room is the bar height plus a gap plus the
+   safe area, so the footer clears the bar on notched phones too. */
 .project-detail__mobile-bar {
     display: none;
 }
 
 @media (max-width: 63.9375rem) {
     body:has(.project-detail__mobile-bar) {
-        padding-bottom: 76px;
+        padding-bottom: calc(84px + env(safe-area-inset-bottom));
     }
 
     .project-detail__mobile-bar {
