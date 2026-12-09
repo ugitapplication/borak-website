@@ -4,6 +4,7 @@ namespace App\Support\Revisions;
 
 use App\Enums\LandAreaUnit;
 use App\Enums\ProjectStatus;
+use App\Enums\ProjectType;
 use App\Models\Committee;
 use App\Models\CompanyProfile;
 use App\Models\GovernanceContent;
@@ -14,7 +15,10 @@ use App\Models\Person;
 use App\Models\Project;
 use App\Support\Blocks\BlockRegistry;
 use App\Support\Pages\PageMediaReferenceExtractor;
+use App\Support\Projects\ProjectLandmarks;
+use App\Support\Projects\ProjectPaymentPlan;
 use App\Support\Projects\ProjectSpecifications;
+use App\Support\Projects\ProjectUnitTypes;
 
 /**
  * Builds the full, reconstructable snapshot payload stored on every
@@ -472,7 +476,7 @@ final class ContentSnapshotFactory
      */
     private static function projectFields(Project $project): array
     {
-        return [
+        $fields = [
             'name' => $project->name,
             'slug' => $project->slug,
             'code' => $project->code,
@@ -507,6 +511,84 @@ final class ContentSnapshotFactory
             'rajuk_approval_ref' => $project->rajuk_approval_ref,
             'specifications' => ProjectSpecifications::normalize($project->specifications),
         ];
+
+        // Content the form edits that the snapshot never tracked: the
+        // repeaters (highlights, availability, payment plan, unit
+        // types, landmarks) and the fields the project-form rebuild
+        // added (type, tagline, sizes, land details, sale/rent
+        // toggles, video, feature-photo caption). Without them, an
+        // edit to a live project silently discards those fields: the
+        // pending snapshot cannot see them, so its fingerprint matches
+        // the live one and no pending revision is recorded.
+        //
+        // A key appears only when set, so previously approved records
+        // without the content keep their fingerprint (same
+        // conditional-key rule as Person).
+        $type = $project->type;
+
+        if ($type instanceof ProjectType && $type !== ProjectType::Apartment) {
+            $fields['type'] = $type->value;
+        }
+
+        foreach (['tagline', 'video_url', 'beat_caption', 'plot_no', 'land_type', 'facing', 'deed_mutation_status'] as $key) {
+            if (filled($project->{$key})) {
+                $fields[$key] = $project->{$key};
+            }
+        }
+
+        foreach (['unit_size_value', 'road_size_value', 'price_per_katha', 'space_size_min_value', 'space_size_max_value'] as $key) {
+            if ($project->{$key} !== null) {
+                $fields[$key] = $project->{$key};
+            }
+        }
+
+        if ($project->unit_size_value !== null && filled($project->unit_size_unit)) {
+            $fields['unit_size_unit'] = $project->unit_size_unit;
+        }
+
+        if ($project->road_size_value !== null && filled($project->road_size_unit)) {
+            $fields['road_size_unit'] = $project->road_size_unit;
+        }
+
+        if (($project->space_size_min_value !== null || $project->space_size_max_value !== null) && filled($project->space_size_unit)) {
+            $fields['space_size_unit'] = $project->space_size_unit;
+        }
+
+        if ($project->is_for_sale) {
+            $fields['is_for_sale'] = true;
+        }
+
+        if ($project->is_for_rent) {
+            $fields['is_for_rent'] = true;
+        }
+
+        if (filled($project->highlights)) {
+            $fields['highlights'] = $project->highlights;
+        }
+
+        if (filled($project->availability)) {
+            $fields['availability'] = $project->availability;
+        }
+
+        $paymentPlan = ProjectPaymentPlan::normalize($project->payment_plan);
+
+        if ($paymentPlan !== null) {
+            $fields['payment_plan'] = $paymentPlan;
+        }
+
+        $unitTypes = ProjectUnitTypes::normalize($project->unit_types);
+
+        if ($unitTypes !== null) {
+            $fields['unit_types'] = $unitTypes;
+        }
+
+        $landmarks = ProjectLandmarks::normalize($project->landmarks);
+
+        if ($landmarks !== null) {
+            $fields['landmarks'] = $landmarks;
+        }
+
+        return $fields;
     }
 
     /**
