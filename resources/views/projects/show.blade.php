@@ -106,6 +106,32 @@
             ->values()
             ->all();
 
+        // At A Glance shows six key facts only, in this order. The rest
+        // stays on the page in the Specifications section, except the two
+        // deduped rows: Basement is covered by Floors (e.g. "B2+G+20")
+        // and the Parking free text is covered by Parking spaces. Rows
+        // already present in the admin-entered specifications are never
+        // repeated there.
+        $keyFactLabels = ['type', 'present status', 'total units', 'floors', 'land size', 'parking spaces'];
+        $droppedFactLabels = ['basement', 'parking'];
+
+        $keyFacts = collect($mergedFacts)
+            ->filter(fn (array $row) => in_array(mb_strtolower($row['label']), $keyFactLabels, true))
+            ->sortBy(fn (array $row) => array_search(mb_strtolower($row['label']), $keyFactLabels, true))
+            ->values()
+            ->all();
+
+        $specificationLabels = collect($specifications)
+            ->flatMap(fn (array $group) => $group['items'] ?? [])
+            ->map(fn (array $item) => mb_strtolower($item['label']))
+            ->all();
+
+        $specExtraFacts = collect($mergedFacts)
+            ->reject(fn (array $row) => in_array(mb_strtolower($row['label']), [...$keyFactLabels, ...$droppedFactLabels], true))
+            ->reject(fn (array $row) => in_array(mb_strtolower($row['label']), $specificationLabels, true))
+            ->values()
+            ->all();
+
         // Highlights are admin-entered short lines (ProjectForm repeater,
         // max 5). Blank rows never render; the list hides when empty.
         $highlights = collect($project->highlights ?? [])
@@ -118,7 +144,7 @@
         $hasHighlights = $highlights !== [];
 
         $hasOverview = filled($project->short_description) || filled($project->detailed_description) || $hasHighlights;
-        $hasFacts = $mergedFacts !== [];
+        $hasFacts = $keyFacts !== [];
 
         // The enquiry band lists exactly two documents, by role rather
         // than by stored title: the brochure and the floor plans.
@@ -135,7 +161,7 @@
             $unitTypes !== [] ? ['id' => 'unit-types', 'label' => 'Unit types'] : null,
             $hasAvailability ? ['id' => 'available', 'label' => 'Available'] : null,
             $paymentPlan !== [] ? ['id' => 'payment-plan', 'label' => 'Payment plan'] : null,
-            $specifications !== [] ? ['id' => 'specifications', 'label' => 'Specifications'] : null,
+            ($specifications !== [] || $specExtraFacts !== []) ? ['id' => 'specifications', 'label' => 'Specifications'] : null,
             $amenities->isNotEmpty() ? ['id' => 'amenities', 'label' => 'Amenities'] : null,
             $report !== null ? ['id' => 'progress', 'label' => 'Progress'] : null,
             $locationLines !== [] ? ['id' => 'location', 'label' => 'Location'] : null,
@@ -395,12 +421,12 @@
                 <div class="site-container">
                     <div class="project-detail__ataglance-grid">
                         <div class="project-detail__ataglance-left">
-                            <p data-reveal="blur" class="project-detail__ataglance-eyebrow"><span class="project-detail__ataglance-badge" aria-hidden="true">02</span>At A Glance</p>
+                            <p data-reveal="blur" class="project-detail__ataglance-eyebrow">At A Glance</p>
                             <h2 data-reveal="blur" id="project-ataglance-heading" class="project-detail__ataglance-title">PROJECT<br>DETAILS</h2>
                         </div>
 
                         <dl class="project-detail__ataglance-facts">
-                            @foreach ($mergedFacts as $row)
+                            @foreach ($keyFacts as $row)
                                 <div class="project-detail__ataglance-fact">
                                     <dt>{{ $row['label'] }}</dt>
                                     <dd>{{ $row['value'] }}</dd>
@@ -731,7 +757,7 @@
             </section>
         @endif
 
-        @if ($specifications !== [])
+        @if ($specifications !== [] || $specExtraFacts !== [])
             <section id="specifications" aria-labelledby="project-specifications-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
                 <h2 data-reveal="blur" id="project-specifications-heading" class="project-detail__title">Built to last</h2>
 
@@ -752,6 +778,20 @@
                             </dl>
                         </div>
                     @endforeach
+                    @if ($specExtraFacts !== [])
+                        <div>
+                            <h3 class="text-sm font-semibold tracking-[0.12em] text-muted uppercase">Project facts</h3>
+
+                            <dl class="mt-4 divide-y divide-line border-y border-line">
+                                @foreach ($specExtraFacts as $row)
+                                    <div class="flex flex-wrap items-baseline justify-between gap-3 py-2.5">
+                                        <dt class="text-sm text-muted">{{ $row['label'] }}</dt>
+                                        <dd class="text-sm text-ink">{{ $row['value'] }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </div>
+                    @endif
                 </div>
             </section>
         @endif
