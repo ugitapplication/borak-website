@@ -1149,6 +1149,98 @@
     color: var(--color-brand-300);
 }
 
+/* Overview: full cream section, ERA split. The left column holds
+   the eyebrow and hairline; the right column holds the lead,
+   Highlights and detailed description. Below the lg breakpoint
+   both columns stack full width, like the template. */
+.project-detail__overview {
+    background-color: var(--color-era-cream);
+    padding: 96px 0;
+}
+
+@media (min-width: 48rem) {
+    .project-detail__overview {
+        padding: 160px 0;
+    }
+}
+
+.project-detail__overview-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 48px;
+    align-items: start;
+}
+
+@media (min-width: 64rem) {
+    .project-detail__overview-split {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        column-gap: 24px;
+    }
+
+    .project-detail__overview-left {
+        grid-column: 1 / span 4;
+    }
+
+    .project-detail__overview-right {
+        grid-column: 6 / span 7;
+    }
+}
+
+.project-detail__overview-line {
+    height: 1px;
+    background-color: rgb(23 35 59 / 0.12);
+}
+
+.project-detail__overview-lead {
+    font-family: var(--font-sans);
+    font-size: clamp(1.25rem, 1.6vw, 1.625rem);
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
+    margin: 0;
+}
+
+.project-detail__highlights-title {
+    font-family: var(--font-sans);
+    font-size: clamp(1.25rem, 1.46vw, 1.75rem);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.008em;
+    color: var(--color-ink);
+    margin: 0 0 20px;
+}
+
+.project-detail__highlights-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 18px;
+}
+
+.project-detail__highlights-list li {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 14px;
+    align-items: start;
+}
+
+.project-detail__highlights-dot {
+    width: 8px;
+    height: 8px;
+    margin-top: 9px;
+    border-radius: 50%;
+    background-color: currentColor;
+    opacity: 0.35;
+}
+
+.project-detail__highlights-text {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-ink);
+}
+
 /* D6 pill, small size: 40px high for secondary pills such as the
    hero downloads and the gallery action. */
 .projects-era__btn--sm {
@@ -1560,3 +1652,4 @@
         transition: none;
     }
 }
+
