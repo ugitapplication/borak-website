@@ -303,10 +303,11 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertDontSee('99 ft wide');
     }
 
-    public function test_space_size_range_renders_on_the_card_and_in_specifications_but_not_in_at_a_glance(): void
+    public function test_space_size_range_renders_in_at_a_glance_as_a_seventh_fact_and_stays_in_specifications(): void
     {
         Project::factory()->published()->create([
             'slug' => 'space-size-tower',
+            'category_id' => ProjectCategory::factory()->create(['name' => 'Apartment'])->getKey(),
             'project_status' => ProjectStatus::Ongoing,
             'total_units' => 42,
             'floor_label' => 'G+12',
@@ -321,11 +322,18 @@ class ProjectDetailAtAGlanceTest extends TestCase
 
         $html = $this->get('/projects/space-size-tower')->assertOk()->getContent();
 
-        // The range is a decision fact, not a seventh At A Glance row:
-        // it lives in Specifications, under Project facts.
+        // Seven key facts in the band, Space Size next to Land Size.
         $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
-        $this->assertStringNotContainsString('Space Size', $glance);
+        $this->assertSame(7, substr_count($glance, 'project-detail__ataglance-fact">'));
+        $positions = array_map(
+            fn (string $label) => strpos($glance, $label),
+            ['Type', 'Present Status', 'Total units', 'Floors', 'Land Size', 'Space Size', 'Parking spaces'],
+        );
+        $this->assertSame($positions, collect($positions)->sort()->values()->all());
+        $this->assertStringContainsString('Apartment', $glance);
+        $this->assertStringContainsString('3,000 – 3,500 sq ft', $glance);
 
+        // The range also stays in Specifications, under Project facts.
         $specs = Str::betweenFirst($html, '<section id="specifications"', '</section>');
         $this->assertStringContainsString('Space Size', $specs);
         $this->assertStringContainsString('3,000 – 3,500 sq ft', $specs);
@@ -348,19 +356,61 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertDontSee('Space Size');
 
         // A range stored before a type switch to Land must not leak
-        // onto the land page: land size is the Land area.
+        // onto the land page: land size is the Land area. The other
+        // six facts are forced here only to prove the band count: a
+        // real land project shows fewer, but Space Size must never
+        // be among them.
         Project::factory()->published()->land()->create([
             'slug' => 'land-space-size-plot',
+            'category_id' => ProjectCategory::factory()->create(['name' => 'Land'])->getKey(),
+            'project_status' => ProjectStatus::Ongoing,
+            'total_units' => 12,
+            'floor_label' => 'G+5',
+            'land_area_value' => 10,
+            'land_area_unit' => LandAreaUnit::Katha,
+            'parking_spaces' => 20,
             'space_size_min_value' => 3000,
             'space_size_max_value' => 3500,
             'space_size_unit' => 'sqft',
             'specifications' => [],
         ]);
 
-        $this->get('/projects/land-space-size-plot')
-            ->assertOk()
-            ->assertDontSee('3,000 – 3,500 sq ft')
-            ->assertDontSee('Space Size');
+        $html = $this->get('/projects/land-space-size-plot')->assertOk()->getContent();
+
+        $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
+        $this->assertSame(6, substr_count($glance, 'project-detail__ataglance-fact">'));
+        $positions = array_map(
+            fn (string $label) => strpos($glance, $label),
+            ['Type', 'Present Status', 'Total units', 'Floors', 'Land Size', 'Parking spaces'],
+        );
+        $this->assertSame($positions, collect($positions)->sort()->values()->all());
+        $this->assertStringNotContainsString('Space Size', $glance);
+        $this->assertStringNotContainsString('3,000 – 3,500 sq ft', $glance);
+        $this->assertStringNotContainsString('3,000 – 3,500 sq ft', $html);
+    }
+
+    public function test_land_project_with_legacy_space_size_spec_item_keeps_it_out_of_at_a_glance(): void
+    {
+        Project::factory()->published()->land()->create([
+            'slug' => 'land-legacy-space-size-plot',
+            'land_area_value' => 10,
+            'land_area_unit' => LandAreaUnit::Katha,
+            'specifications' => [
+                ['group' => 'General', 'items' => [
+                    ['label' => 'Space size', 'value' => '2,800 – 3,200 sq ft'],
+                ]],
+            ],
+        ]);
+
+        $html = $this->get('/projects/land-legacy-space-size-plot')->assertOk()->getContent();
+
+        // The legacy item stays in Specifications, where the admin
+        // entered it, and must not leak into the band as a seventh
+        // fact on a land page.
+        $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
+        $this->assertStringNotContainsString('Space Size', $glance);
+        $this->assertStringNotContainsString('2,800 – 3,200 sq ft', $glance);
+        $this->assertSame(1, substr_count($html, '2,800 – 3,200 sq ft'));
     }
 
     public function test_dedicated_space_size_wins_over_legacy_spec_label(): void
