@@ -71,6 +71,9 @@ class Project extends Model
         'land_area_unit',
         'unit_size_value',
         'unit_size_unit',
+        'space_size_min_value',
+        'space_size_max_value',
+        'space_size_unit',
         'road_size_value',
         'road_size_unit',
         'plot_no',
@@ -129,6 +132,8 @@ class Project extends Model
             'land_area_value' => 'decimal:2',
             'land_area_unit' => LandAreaUnit::class,
             'unit_size_value' => 'decimal:2',
+            'space_size_min_value' => 'decimal:2',
+            'space_size_max_value' => 'decimal:2',
             'road_size_value' => 'decimal:2',
             'price_per_katha' => 'decimal:2',
             'building_count' => 'integer',
@@ -276,6 +281,56 @@ class Project extends Model
         ], static fn (mixed $value): bool => filled($value));
 
         return $parts === [] ? null : implode(', ', $parts);
+    }
+
+    /**
+     * Project-level Space Size range ("3,000 – 3,500 sq ft"): the
+     * smallest to the largest space in the project.
+     *
+     * Structured, so it always renders the same way — unlike a
+     * free-text range, which cannot be validated or formatted
+     * consistently. Distinct from the D-6 Unit size, which is a
+     * single typical-unit value.
+     *
+     * Land projects never show a range: their size is the Land area
+     * (which already covers sq ft / katha / acre), and a stored range
+     * from before a type switch must not leak onto a land page.
+     * A range whose ends are equal collapses to one value, and a
+     * half-filled range (one end only) renders that end alone —
+     * never an invented second end. Empty renders nothing.
+     */
+    public function spaceSizeLabel(): ?string
+    {
+        if ($this->type === ProjectType::Land) {
+            return null;
+        }
+
+        $min = $this->space_size_min_value !== null ? (float) $this->space_size_min_value : null;
+        $max = $this->space_size_max_value !== null ? (float) $this->space_size_max_value : null;
+
+        if ($min === null && $max === null) {
+            return null;
+        }
+
+        $unit = match ($this->space_size_unit) {
+            'sqm' => 'sq m',
+            default => 'sq ft',
+        };
+
+        if ($min !== null && $max !== null && $min !== $max) {
+            return self::formatSizeValue($min).' – '.self::formatSizeValue($max).' '.$unit;
+        }
+
+        return self::formatSizeValue($min ?? $max).' '.$unit;
+    }
+
+    /**
+     * A size value with thousands separators and no trailing zeros
+     * ("3,000", "1,450.5") — never the raw decimal-cast "3000.00".
+     */
+    private static function formatSizeValue(float $value): string
+    {
+        return rtrim(rtrim(number_format($value, 2), '0'), '.');
     }
 
     public function creator(): BelongsTo

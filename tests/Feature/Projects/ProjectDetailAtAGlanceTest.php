@@ -303,6 +303,104 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertDontSee('99 ft wide');
     }
 
+    public function test_space_size_range_renders_on_the_card_and_in_specifications_but_not_in_at_a_glance(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'space-size-tower',
+            'project_status' => ProjectStatus::Ongoing,
+            'total_units' => 42,
+            'floor_label' => 'G+12',
+            'land_area_value' => 10,
+            'land_area_unit' => LandAreaUnit::Katha,
+            'parking_spaces' => 80,
+            'space_size_min_value' => 3000,
+            'space_size_max_value' => 3500,
+            'space_size_unit' => 'sqft',
+            'specifications' => [],
+        ]);
+
+        $html = $this->get('/projects/space-size-tower')->assertOk()->getContent();
+
+        // The range is a decision fact, not a seventh At A Glance row:
+        // it lives in Specifications, under Project facts.
+        $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
+        $this->assertStringNotContainsString('Space Size', $glance);
+
+        $specs = Str::betweenFirst($html, '<section id="specifications"', '</section>');
+        $this->assertStringContainsString('Space Size', $specs);
+        $this->assertStringContainsString('3,000 – 3,500 sq ft', $specs);
+
+        // And on the project card in the list.
+        $this->get('/projects')->assertOk()->assertSee('3,000 – 3,500 sq ft');
+    }
+
+    public function test_space_size_range_is_hidden_when_empty_and_for_land_projects(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'no-space-size-tower',
+            'space_size_min_value' => null,
+            'space_size_max_value' => null,
+            'specifications' => [],
+        ]);
+
+        $this->get('/projects/no-space-size-tower')
+            ->assertOk()
+            ->assertDontSee('Space Size');
+
+        // A range stored before a type switch to Land must not leak
+        // onto the land page: land size is the Land area.
+        Project::factory()->published()->land()->create([
+            'slug' => 'land-space-size-plot',
+            'space_size_min_value' => 3000,
+            'space_size_max_value' => 3500,
+            'space_size_unit' => 'sqft',
+            'specifications' => [],
+        ]);
+
+        $this->get('/projects/land-space-size-plot')
+            ->assertOk()
+            ->assertDontSee('3,000 – 3,500 sq ft')
+            ->assertDontSee('Space Size');
+    }
+
+    public function test_dedicated_space_size_wins_over_legacy_spec_label(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'dedicated-space-size-tower',
+            'space_size_min_value' => 3000,
+            'space_size_max_value' => 3500,
+            'space_size_unit' => 'sqft',
+            'specifications' => [
+                ['group' => 'General', 'items' => [
+                    ['label' => 'Space size', 'value' => '9,999 sq ft'],
+                ]],
+            ],
+        ]);
+
+        // The dedicated range wins; the legacy magic-labelled item is
+        // only a fallback and must not render twice.
+        $this->get('/projects/dedicated-space-size-tower')
+            ->assertOk()
+            ->assertSee('3,000 – 3,500 sq ft')
+            ->assertDontSee('9,999 sq ft');
+    }
+
+    public function test_legacy_spec_label_still_feeds_space_size_when_no_dedicated_range_exists(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'legacy-space-size-tower',
+            'specifications' => [
+                ['group' => 'General', 'items' => [
+                    ['label' => 'Space size', 'value' => '2,800 – 3,200 sq ft'],
+                ]],
+            ],
+        ]);
+
+        $this->get('/projects/legacy-space-size-tower')
+            ->assertOk()
+            ->assertSee('2,800 – 3,200 sq ft');
+    }
+
     public function test_legacy_spec_labels_still_feed_at_a_glance_when_no_dedicated_sizes_exist(): void
     {
         Project::factory()->published()->create([

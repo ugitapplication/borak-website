@@ -98,6 +98,68 @@ class ProjectFormRebuildTest extends TestCase
         $this->assertNull($project->manual_progress_percentage);
     }
 
+    public function test_space_size_range_saves_from_the_create_form(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(CreateProject::class)
+            ->fillForm($this->basePayload([
+                'space_size_min_value' => '3000',
+                'space_size_max_value' => '3500',
+                'space_size_unit' => 'sqft',
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $project = Project::query()->where('slug', 'rebuild-tower')->firstOrFail();
+
+        $this->assertSame('3000.00', (string) $project->space_size_min_value);
+        $this->assertSame('3500.00', (string) $project->space_size_max_value);
+        $this->assertSame('sqft', $project->space_size_unit);
+        $this->assertSame('3,000 – 3,500 sq ft', $project->spaceSizeLabel());
+    }
+
+    public function test_space_size_range_rejects_an_inverted_or_half_filled_range(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(CreateProject::class)
+            ->fillForm($this->basePayload([
+                'space_size_min_value' => '3500',
+                'space_size_max_value' => '3000',
+            ]))
+            ->call('create')
+            ->assertHasFormErrors(['space_size_max_value']);
+
+        Livewire::test(CreateProject::class)
+            ->fillForm($this->basePayload([
+                'slug' => 'rebuild-tower-two',
+                'space_size_min_value' => '3000',
+            ]))
+            ->call('create')
+            ->assertHasFormErrors(['space_size_max_value']);
+    }
+
+    public function test_land_project_ignores_the_space_size_range(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(CreateProject::class)
+            ->fillForm($this->basePayload([
+                'type' => ProjectType::Land->value,
+                'space_size_min_value' => '3000',
+                'space_size_max_value' => '3500',
+                'space_size_unit' => 'sqft',
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $project = Project::query()->where('slug', 'rebuild-tower')->firstOrFail();
+
+        $this->assertNull($project->space_size_min_value);
+        $this->assertNull($project->space_size_max_value);
+    }
+
     public function test_switching_a_project_to_land_keeps_its_stored_progress_and_unit_types(): void
     {
         $project = Project::factory()->create([
