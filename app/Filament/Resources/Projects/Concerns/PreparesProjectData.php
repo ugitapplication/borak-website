@@ -594,6 +594,10 @@ trait PreparesProjectData
 
         $data['cover'] = $coverReference ? (string) $coverReference->media_id : null;
 
+        $beatReference = $project->beatReference;
+
+        $data['beat'] = $beatReference ? (string) $beatReference->media_id : null;
+
         foreach ([
             Project::MEDIA_FIELD_GALLERY => $project->galleryReferences(),
             Project::MEDIA_FIELD_FLOOR_PLANS => $project->floorPlanReferences(),
@@ -752,7 +756,7 @@ trait PreparesProjectData
      * their IDs with the Media Library selections.
      *
      * Ordered roles append new uploads after the selected library items;
-     * a new cover replaces the selected cover.
+     * a new cover or feature photo replaces the selected one.
      *
      * @return array{ids: array<string, list<int>>, media: list<Media>}
      *
@@ -773,7 +777,7 @@ trait PreparesProjectData
                 continue;
             }
 
-            if ($role === Project::MEDIA_FIELD_COVER) {
+            if ($role === Project::MEDIA_FIELD_COVER || $role === Project::MEDIA_FIELD_BEAT) {
                 $this->projectMediaSelections[$role] = [$ids[0]];
 
                 continue;

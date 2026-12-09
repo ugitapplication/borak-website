@@ -40,6 +40,13 @@ class Project extends Model
 
     public const MEDIA_FIELD_DESCRIPTION = 'description';
 
+    /**
+     * Single feature photo shown full-bleed between Amenities and
+     * Construction progress. Unlike the gallery it is admin-chosen,
+     * and it only renders with a caption (see beat_caption).
+     */
+    public const MEDIA_FIELD_BEAT = 'beat';
+
     protected $fillable = [
         'category_id',
         'name',
@@ -74,6 +81,7 @@ class Project extends Model
         'unit_types',
         'availability',
         'highlights',
+        'beat_caption',
         'landmarks',
         'video_url',
         'architect',
@@ -325,6 +333,16 @@ class Project extends Model
     }
 
     /**
+     * Single feature-photo (beat) reference (public image).
+     */
+    public function beatReference(): MorphOne
+    {
+        return $this->morphOne(MediaReference::class, 'referenceable')
+            ->where('reference_field', self::MEDIA_FIELD_BEAT)
+            ->with('media');
+    }
+
+    /**
      * Rich-text embedded images (public images).
      */
     public function descriptionReferences(): MorphMany
@@ -344,6 +362,7 @@ class Project extends Model
             self::MEDIA_FIELD_GALLERY,
             self::MEDIA_FIELD_FLOOR_PLANS,
             self::MEDIA_FIELD_DESCRIPTION,
+            self::MEDIA_FIELD_BEAT,
         ];
     }
 

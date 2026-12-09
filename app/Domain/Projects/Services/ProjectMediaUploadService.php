@@ -34,6 +34,7 @@ final class ProjectMediaUploadService
      */
     public const FIELD_ROLES = [
         'cover_uploads' => Project::MEDIA_FIELD_COVER,
+        'beat_uploads' => Project::MEDIA_FIELD_BEAT,
         'gallery_uploads' => Project::MEDIA_FIELD_GALLERY,
         'floor_plan_uploads' => Project::MEDIA_FIELD_FLOOR_PLANS,
         'brochure_uploads' => Project::MEDIA_FIELD_BROCHURES,
@@ -61,9 +62,9 @@ final class ProjectMediaUploadService
             foreach (self::FIELD_ROLES as $field => $role) {
                 $files = $this->files($uploads[$field] ?? null);
 
-                if ($role === Project::MEDIA_FIELD_COVER && count($files) > 1) {
+                if (($role === Project::MEDIA_FIELD_COVER || $role === Project::MEDIA_FIELD_BEAT) && count($files) > 1) {
                     throw ValidationException::withMessages([
-                        'data.'.$field => 'Only one cover image can be uploaded.',
+                        'data.'.$field => 'Only one '.($role === Project::MEDIA_FIELD_COVER ? 'cover' : 'feature photo').' image can be uploaded.',
                     ]);
                 }
 

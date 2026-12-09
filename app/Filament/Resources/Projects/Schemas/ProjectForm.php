@@ -486,6 +486,28 @@ class ProjectForm
                                             ->columnSpanFull(),
                                     ])
                                     ->columns(1),
+                                Section::make('Feature photo')
+                                    ->description('One full-width photo between Amenities and Construction progress on the public page. It only shows when both a photo and a caption are set — without a caption the section is hidden.')
+                                    ->schema([
+                                        ProjectMediaPickerField::make('beat')
+                                            ->label('Feature photo')
+                                            ->columnSpanFull(),
+                                        FileUpload::make('beat_uploads')
+                                            ->label('Upload feature photo')
+                                            ->image()
+                                            ->acceptedFileTypes($imageTypes)
+                                            ->maxSize($maxKilobytes)
+                                            ->storeFiles(false)
+                                            ->panelLayout('grid')
+                                            ->imagePreviewHeight('160')
+                                            ->columnSpanFull(),
+                                        TextInput::make('beat_caption')
+                                            ->label('Photo caption')
+                                            ->maxLength(255)
+                                            ->helperText('Required for the photo to show. Write what the photo shows, in one line.')
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(1),
                                 Section::make('Gallery')
                                     ->description('Upload one or more images at once, or pick existing library images. New uploads are appended after the selected images.')
                                     ->schema([

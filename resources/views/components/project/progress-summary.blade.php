@@ -1,19 +1,25 @@
-@props(['report'])
+@props(['report', 'project' => null])
 
 @php
     $percentage = $report->overallPercentage;
     $lastUpdated = $report->lastUpdatedAt;
+    $completedAt = $project !== null
+        && $project->project_status === \App\Enums\ProjectStatus::Completed
+        && $project->actual_completion_at !== null
+            ? $project->actual_completion_at
+            : null;
 @endphp
 
-<div>
-    <div class="flex flex-wrap items-baseline justify-between gap-4">
-        <span class="text-xs font-semibold tracking-[0.12em] text-muted uppercase">Overall progress</span>
-        <span class="font-serif text-4xl leading-none font-normal text-ink">{{ $percentage }}%</span>
-    </div>
-    <div class="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Overall construction progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percentage }}">
-        <div class="progress-fill h-full bg-brand-500" style="width: {{ $percentage }}%"></div>
-    </div>
-    @if ($lastUpdated)
-        <p class="mt-2 text-xs text-muted">Last updated {{ $lastUpdated->format('F j, Y') }}</p>
+<div class="project-detail__progress-summary">
+    <div class="project-detail__progress-pct">{{ $percentage }}<small>%</small></div>
+    @if ($completedAt)
+        <p class="project-detail__progress-completed">Completed {{ $completedAt->format('F Y') }}</p>
+    @else
+        <div class="project-detail__progress-bar" role="progressbar" aria-label="Overall construction progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percentage }}">
+            <div class="progress-fill" style="width: {{ $percentage }}%"></div>
+        </div>
+        @if ($lastUpdated)
+            <p class="project-detail__progress-updated">Last updated {{ $lastUpdated->format('F j, Y') }}</p>
+        @endif
     @endif
 </div>

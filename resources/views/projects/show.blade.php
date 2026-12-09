@@ -86,11 +86,9 @@
             ->all();
         $hasAvailability = $availabilityRows !== [];
 
-        // The full-bleed photographic beat reuses the second gallery
-        // image: the first already carries the hero, so the beat never
-        // repeats it. With fewer than two gallery images there is no
-        // beat — a repeated or fake photo is worse than none.
-        $beatImage = $gallery->get(1);
+        // The feature photo (beat) arrives from the controller as $beat
+        // plus $beatCaption: an admin-chosen image with a caption, or
+        // nothing at all. It never falls back to a gallery image.
 
         $moreFacts = collect($facts)->except([
             'Category', 'Status', 'Land area', 'Floors', 'Floor label',
@@ -109,9 +107,10 @@
         // At A Glance shows six key facts only, in this order. The rest
         // stays on the page in the Specifications section, except the two
         // deduped rows: Basement is covered by Floors (e.g. "B2+G+20")
-        // and the Parking free text is covered by Parking spaces. Rows
-        // already present in the admin-entered specifications are never
-        // repeated there.
+        // and the Parking free text is covered by Parking spaces. "Land
+        // Area in Katha" is a conversion of Land Size, so it never
+        // appears twice either. Rows already present in the
+        // admin-entered specifications are never repeated there.
         $keyFactLabels = ['type', 'present status', 'total units', 'floors', 'land size', 'parking spaces'];
         $droppedFactLabels = ['basement', 'parking'];
 
@@ -127,7 +126,7 @@
             ->all();
 
         $specExtraFacts = collect($mergedFacts)
-            ->reject(fn (array $row) => in_array(mb_strtolower($row['label']), [...$keyFactLabels, ...$droppedFactLabels], true))
+            ->reject(fn (array $row) => in_array(mb_strtolower($row['label']), [...$keyFactLabels, ...$droppedFactLabels, 'land area in katha'], true))
             ->reject(fn (array $row) => in_array(mb_strtolower($row['label']), $specificationLabels, true))
             ->values()
             ->all();
@@ -761,56 +760,66 @@
             </section>
         @endif
 
-        @if ($specifications !== [] || $specExtraFacts !== [])
-            <section id="specifications" aria-labelledby="project-specifications-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
-                <h2 data-reveal="blur" id="project-specifications-heading" class="project-detail__title">Built to last</h2>
+    </div>
 
-                <div class="mt-8 grid gap-10 sm:grid-cols-2">
+    {{-- Specifications and Amenities are full-width bands (cream, then
+         tint) like the Overview and Gallery bands above, so the
+         container closes here and reopens after them. --}}
+    @if ($specifications !== [] || $specExtraFacts !== [])
+        <section id="specifications" aria-labelledby="project-specifications-heading" class="project-detail__specs-band scroll-mt-36" data-reveal>
+            <div class="site-container">
+                <p data-reveal="blur" class="project-detail__eyebrow">Specifications</p>
+                <h2 data-reveal="blur" id="project-specifications-heading" class="project-detail__title mt-3">Built to last</h2>
+
+                <div class="project-detail__spec-cols">
                     @foreach ($specifications as $group)
-                        <div>
+                        <div class="project-detail__spec-group">
                             @if ($group['group'] !== '')
-                                <h3 class="text-sm font-semibold tracking-[0.12em] text-muted uppercase">{{ $group['group'] }}</h3>
+                                <h3>{{ $group['group'] }}</h3>
                             @endif
 
-                            <dl class="divide-y divide-line border-y border-line {{ $group['group'] !== '' ? 'mt-4' : '' }}">
+                            <dl>
                                 @foreach ($group['items'] as $item)
-                                    <div class="flex flex-wrap items-baseline justify-between gap-3 py-2.5">
-                                        <dt class="text-sm text-muted">{{ $item['label'] }}</dt>
-                                        <dd class="text-sm text-ink">{{ $item['value'] }}</dd>
+                                    <div class="project-detail__spec-row">
+                                        <dt>{{ $item['label'] }}</dt>
+                                        <dd>{{ $item['value'] }}</dd>
                                     </div>
                                 @endforeach
                             </dl>
                         </div>
                     @endforeach
                     @if ($specExtraFacts !== [])
-                        <div>
-                            <h3 class="text-sm font-semibold tracking-[0.12em] text-muted uppercase">Project facts</h3>
+                        <div class="project-detail__spec-group">
+                            <h3>Project facts</h3>
 
-                            <dl class="mt-4 divide-y divide-line border-y border-line">
+                            <dl>
                                 @foreach ($specExtraFacts as $row)
-                                    <div class="flex flex-wrap items-baseline justify-between gap-3 py-2.5">
-                                        <dt class="text-sm text-muted">{{ $row['label'] }}</dt>
-                                        <dd class="text-sm text-ink">{{ $row['value'] }}</dd>
+                                    <div class="project-detail__spec-row">
+                                        <dt>{{ $row['label'] }}</dt>
+                                        <dd>{{ $row['value'] }}</dd>
                                     </div>
                                 @endforeach
                             </dl>
                         </div>
                     @endif
                 </div>
-            </section>
-        @endif
+            </div>
+        </section>
+    @endif
 
-        @if ($amenities->isNotEmpty())
-            <section id="amenities" aria-labelledby="project-amenities-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
-                <h2 data-reveal="blur" id="project-amenities-heading" class="project-detail__title">Everything within reach</h2>
+    @if ($amenities->isNotEmpty())
+        <section id="amenities" aria-labelledby="project-amenities-heading" class="project-detail__amenities-band scroll-mt-36" data-reveal>
+            <div class="site-container">
+                <p data-reveal="blur" class="project-detail__eyebrow">Amenities</p>
+                <h2 data-reveal="blur" id="project-amenities-heading" class="project-detail__title mt-3">Everything within reach</h2>
 
-                <ul class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+                <ul class="project-detail__amenities-grid">
                     @foreach ($amenities as $amenity)
                         @php($icon = \App\Support\Amenities\AmenityIcon::fromStored($amenity->icon))
                         @php($customIcon = $amenity->customIconMedia)
-                        <li class="project-detail__amenity bg-surface-subtle p-4 sm:p-5" data-reveal style="transition-delay: {{ min($loop->index, 5) * 60 }}ms">
+                        <li class="project-detail__amenity" data-reveal style="transition-delay: {{ min($loop->index, 5) * 60 }}ms">
                             @if ($customIcon && $customIcon->isPublic() && $customIcon->isImage())
-                                <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-brand-500">
+                                <span class="project-detail__amenity-chip">
                                     <img
                                         src="{{ $resolver->url($customIcon, 'thumb') }}"
                                         alt=""
@@ -819,13 +828,13 @@
                                     >
                                 </span>
                             @elseif ($icon)
-                                <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-brand-500">
+                                <span class="project-detail__amenity-chip">
                                     <svg
-                                        class="h-6 w-6"
+                                        class="h-[22px] w-[22px]"
                                         viewBox="0 0 24 24"
                                         fill="none"
                                         stroke="currentColor"
-                                        stroke-width="2"
+                                        stroke-width="1.8"
                                         stroke-linecap="round"
                                         stroke-linejoin="round"
                                         aria-hidden="true"
@@ -835,54 +844,72 @@
                                     </svg>
                                 </span>
                             @endif
-                            <p class="mt-3 text-[15px] font-medium text-ink">{{ $amenity->name }}</p>
+                            <p class="project-detail__amenity-name">{{ $amenity->name }}</p>
                             @if (filled($amenity->description))
-                                <p class="mt-1 text-[13px] leading-5 text-muted">{{ $amenity->description }}</p>
+                                <p class="project-detail__amenity-desc">{{ $amenity->description }}</p>
                             @endif
                         </li>
                     @endforeach
                 </ul>
-            </section>
-        @endif
+            </div>
+        </section>
+    @endif
 
-        @if ($beatImage)
+    <div class="site-container pb-12 md:pb-16">
+
+        @if (($beat ?? null) !== null)
             <figure class="project-detail__beat mt-14 md:mt-20" data-reveal>
                 <div class="aspect-[16/9] overflow-hidden bg-surface-subtle">
                     <x-ui.image
-                        :media="$beatImage"
-                        :alt="$beatImage->displayAlt() ?? $project->name"
+                        :media="$beat"
+                        :alt="$beat->displayAlt() ?? $project->name"
                         sizes="100vw"
                         class="h-full w-full object-cover"
                     />
                 </div>
-                @if (filled($beatImage->title))
-                    <figcaption class="site-container mt-3 text-[13px] text-muted">{{ $beatImage->title }}</figcaption>
-                @endif
+                <figcaption class="site-container mt-3 text-[13px] text-muted">{{ $beatCaption }}</figcaption>
             </figure>
         @endif
 
         @if ($report !== null)
             <section id="progress" aria-labelledby="project-progress-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
-                <h2 data-reveal="blur" id="project-progress-heading" class="project-detail__title">Construction progress</h2>
+                <p data-reveal="blur" class="project-detail__eyebrow">Construction progress</p>
+                <h2 data-reveal="blur" id="project-progress-heading" class="project-detail__title mt-3">Construction progress</h2>
 
-                <div class="mt-7 flex flex-wrap items-center gap-6 border border-line bg-surface p-6 sm:p-7">
-                    <div class="min-w-0 flex-1">
-                        <x-project.progress-summary :report="$report" />
+                <div class="project-detail__progress-box">
+                    <x-project.progress-summary :report="$report" :project="$project" />
+
+                    @if ($report->workItems->isNotEmpty())
+                        <div class="project-detail__progress-items">
+                            <h3>Latest work</h3>
+                            <dl>
+                                @foreach ($report->workItems->take(3) as $item)
+                                    <div class="project-detail__progress-row">
+                                        <dt>{{ $item['name'] }}</dt>
+                                        <dd>{{ $item['percentage'] }}%</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </div>
+                    @endif
+
+                    <div class="project-detail__progress-cta">
+                        <a href="{{ route('projects.construction-progress', ['slug' => $project->slug]) }}" class="projects-era__btn projects-era__btn--outline">
+                            <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                            <span class="projects-era__btn-label">
+                                <span>View construction progress</span>
+                                <span aria-hidden="true">View construction progress</span>
+                            </span>
+                        </a>
                     </div>
-                    <a href="{{ route('projects.construction-progress', ['slug' => $project->slug]) }}" class="projects-era__btn projects-era__btn--outline shrink-0">
-                        <span class="projects-era__btn-fill" aria-hidden="true"></span>
-                        <span class="projects-era__btn-label">
-                            <span>View construction progress</span>
-                            <span aria-hidden="true">View construction progress</span>
-                        </span>
-                    </a>
                 </div>
             </section>
         @endif
 
         @if ($locationLines !== [])
             <section id="location" aria-labelledby="project-location-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
-                <h2 data-reveal="blur" id="project-location-heading" class="project-detail__title">Location</h2>
+                <p data-reveal="blur" class="project-detail__eyebrow">Location</p>
+                <h2 data-reveal="blur" id="project-location-heading" class="project-detail__title mt-3">Location</h2>
 
                 <div class="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
                     <div>
@@ -893,13 +920,10 @@
                         </address>
 
                         @if ($project->hasCoordinates())
-                            <div class="mt-5 overflow-hidden border border-line bg-surface-subtle">
+                            <div class="project-detail__map-box mt-5">
                                 <iframe
                                     title="Map of {{ $project->name }}"
                                     src="https://www.google.com/maps?q={{ $mapQuery }}&output=embed"
-                                    width="800"
-                                    height="450"
-                                    style="border: 0; width: 100%;"
                                     loading="lazy"
                                     referrerpolicy="no-referrer-when-downgrade"
                                     allowfullscreen
@@ -952,45 +976,37 @@
         @endif
 
         @if ($relatedProjects->isNotEmpty())
-            <section aria-labelledby="related-projects-heading" class="mt-16 border-t border-line pt-12 md:mt-20">
-                <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-                    <h2 data-reveal="blur" id="related-projects-heading" class="project-detail__title">Related projects</h2>
-                    <a
-                        href="{{ $project->category ? route('projects.index', ['category' => $project->category->slug]) : route('projects.index') }}"
-                        class="text-sm font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
-                        View all projects
-                    </a>
-                </div>
+            <section aria-labelledby="related-projects-heading" class="mt-16 border-t border-line pt-12 md:mt-20" data-reveal>
+                <p data-reveal="blur" class="project-detail__eyebrow">More projects</p>
+                <h2 data-reveal="blur" id="related-projects-heading" class="project-detail__title mt-3">You may also like</h2>
 
-                <div class="no-scrollbar -mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-1 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
+                <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                     @foreach ($relatedProjects as $related)
-                        <div class="w-[80%] max-w-80 shrink-0 snap-start sm:w-auto sm:max-w-none">
-                            @include('projects.partials.card', ['project' => $related])
-                        </div>
+                        @include('projects.partials.card', ['project' => $related])
                     @endforeach
                 </div>
             </section>
         @endif
 
         @if (($previous ?? null) !== null || ($next ?? null) !== null)
-            <nav class="project-detail__pager mt-16 md:mt-20" aria-label="More projects">
-                <div class="project-detail__pager-side">
-                    @if (($previous ?? null) !== null)
+            <nav class="project-detail__pager{{ (($previous ?? null) === null || ($next ?? null) === null) ? ' project-detail__pager--single' : '' }} mt-16 md:mt-20" aria-label="More projects">
+                @if (($previous ?? null) !== null)
+                    <div class="project-detail__pager-side">
                         <a href="{{ $previous->publicUrl() }}">
                             <span class="project-detail__pager-label">‹ Previous project</span>
                             <span class="project-detail__pager-name">{{ $previous->name }}</span>
                         </a>
-                    @endif
-                </div>
-                <div class="project-detail__pager-side project-detail__pager-side--next">
-                    @if (($next ?? null) !== null)
+                    </div>
+                @endif
+                <a href="{{ route('projects.index') }}" class="project-detail__pager-all">All projects</a>
+                @if (($next ?? null) !== null)
+                    <div class="project-detail__pager-side project-detail__pager-side--next">
                         <a href="{{ $next->publicUrl() }}">
                             <span class="project-detail__pager-label">Next project ›</span>
                             <span class="project-detail__pager-name">{{ $next->name }}</span>
                         </a>
-                    @endif
-                </div>
+                    </div>
+                @endif
             </nav>
         @endif
     </div>
@@ -1006,7 +1022,7 @@
                 <div>
                     <p class="project-detail__eyebrow project-detail__eyebrow--on-dark">Enquire</p>
                     <h2 class="project-detail__title project-detail__title--on-dark mt-3">Speak with our<br>sales team</h2>
-                    <p class="mt-4 max-w-md text-[17px] leading-7 text-on-dark-muted">Enquire about {{ $project->name }} — Enquire for price, pricing is confirmed by the sales team.</p>
+                    <p class="mt-4 max-w-md text-[17px] leading-7 text-on-dark-muted">Enquire about {{ $project->name }} — pricing is confirmed by the sales team.</p>
 
                     @if ($phoneHref || $settings->whatsappUrl())
                         <div class="mt-7 flex flex-wrap gap-3">
@@ -1370,18 +1386,36 @@
             }
 
             // Mobile bottom bar: hidden while the hero is on screen,
-            // shown once the visitor has scrolled past it. The bar
+            // shown once the visitor has scrolled past it, and hidden
+            // again while the enquiry band is in view — it must never
+            // float over the form the visitor is filling in. The bar
             // itself only renders on small screens (see the CSS), so
-            // this observer is a no-op on desktop.
+            // these observers are a no-op on desktop.
             var mobileBar = document.querySelector('[data-mobile-bar]');
             var hero = document.querySelector('[data-project-hero]');
+            var enquiryBand = document.getElementById('enquire');
 
-            if (mobileBar && hero && 'IntersectionObserver' in window) {
-                var barObserver = new IntersectionObserver(function (entries) {
-                    mobileBar.classList.toggle('is-visible', ! entries[0].isIntersecting);
-                }, { threshold: 0.05 });
+            if (mobileBar && 'IntersectionObserver' in window) {
+                var heroPast = hero === null;
+                var enquiryInView = false;
 
-                barObserver.observe(hero);
+                var updateBar = function () {
+                    mobileBar.classList.toggle('is-visible', heroPast && ! enquiryInView);
+                };
+
+                if (hero) {
+                    new IntersectionObserver(function (entries) {
+                        heroPast = ! entries[0].isIntersecting;
+                        updateBar();
+                    }, { threshold: 0.05 }).observe(hero);
+                }
+
+                if (enquiryBand) {
+                    new IntersectionObserver(function (entries) {
+                        enquiryInView = entries[0].isIntersecting;
+                        updateBar();
+                    }, { threshold: 0.05 }).observe(enquiryBand);
+                }
             }
         })();
     </script>

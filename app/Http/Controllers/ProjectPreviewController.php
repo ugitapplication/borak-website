@@ -33,6 +33,7 @@ class ProjectPreviewController extends Controller
         $project->load([
             'category',
             'coverReference.media',
+            'beatReference.media',
             'galleryReferences.media',
             'floorPlanReferences.media',
             'brochureReferences.media',
@@ -43,6 +44,16 @@ class ProjectPreviewController extends Controller
 
         $cover = $this->publicImages(collect([$project->coverReference]))->first();
         $gallery = $this->publicImages($project->galleryReferences);
+
+        // Same beat rule as the public page: admin-chosen photo plus a
+        // caption, or no beat at all.
+        $beat = $this->publicImages(collect([$project->beatReference]))->first();
+        $beatCaption = filled($project->beat_caption) ? trim((string) $project->beat_caption) : null;
+
+        if ($beat === null || $beatCaption === null) {
+            $beat = null;
+            $beatCaption = null;
+        }
         $floorPlans = $this->publicImages($project->floorPlanReferences);
         $floorPlanDocuments = $this->publicPdfs($project->floorPlanReferences);
         $brochures = $this->publicPdfs($project->brochureReferences);
@@ -69,6 +80,8 @@ class ProjectPreviewController extends Controller
         return response()->view('projects.show', [
             'project' => $project,
             'cover' => $cover,
+            'beat' => $beat,
+            'beatCaption' => $beatCaption,
             'gallery' => $gallery,
             'floorPlans' => $floorPlans,
             'floorPlanDocuments' => $floorPlanDocuments,
