@@ -52,6 +52,11 @@ class ProjectSalesDetailsTest extends TestCase
             ->assertSee('3 Bed')
             ->assertSee('1,450 – 1,620 sq ft')
             ->assertSee('Corner unit')
+            // Unit-types fix: the plan sits in a capped, contained box on a
+            // Borak tint band — never a cover-cropped, row-stretching image.
+            ->assertSee('project-detail__unit-types-section', false)
+            ->assertSee('lg:max-h-[560px]', false)
+            ->assertSee('h-auto w-full object-contain', false)
             ->assertSee('Nearby')
             ->assertSee('Hazrat Shahjalal Intl Airport')
             ->assertSee('25 min drive')
@@ -119,6 +124,9 @@ class ProjectSalesDetailsTest extends TestCase
             ->assertSee('data-unit-tab="1"', false)
             ->assertSee('data-unit-panel="0"', false)
             ->assertSee('data-unit-panel="1"', false)
+            // Plan-less panels get the same capped box and tint band.
+            ->assertSee('project-detail__unit-types-section', false)
+            ->assertSee('lg:max-h-[560px]', false)
             ->assertSee('Type A')
             ->assertSee('Type B');
     }

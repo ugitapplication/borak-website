@@ -537,9 +537,9 @@
         </section>
     @endif
 
-    <div class="site-container pb-12 md:pb-16">
-        @if ($unitTypes !== [])
-            <section id="unit-types" aria-labelledby="project-unit-types-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
+    @if ($unitTypes !== [])
+        <section id="unit-types" aria-labelledby="project-unit-types-heading" class="project-detail__unit-types-section scroll-mt-36" data-reveal>
+            <div class="site-container">
                 <h2 data-reveal="blur" id="project-unit-types-heading" class="project-detail__title">Choose the layout that fits your family</h2>
                 <p class="mt-3 max-w-2xl text-[15px] leading-7 text-ink-soft">Every type can be seen in person on a site visit.</p>
 
@@ -575,18 +575,19 @@
                                             href="{{ $resolver->url($type['planMedia']) }}"
                                             data-lightbox
                                             data-caption="{{ $type['name'] }} — floor plan"
-                                            class="block aspect-[4/3] overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent lg:aspect-auto lg:min-h-[340px]"
+                                            class="block aspect-[4/3] w-full overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent lg:max-h-[560px]"
                                             aria-label="View the {{ $type['name'] }} floor plan"
                                         >
                                             <x-ui.image
                                                 :media="$type['planMedia']"
                                                 :alt="$type['planMedia']->displayAlt() ?? $type['name'].' floor plan'"
                                                 sizes="(max-width: 1024px) 100vw, 40vw"
+                                                fit="contain"
                                                 class="h-full w-full object-contain"
                                             />
                                         </a>
                                     @else
-                                        <div class="flex aspect-[4/3] flex-col items-center justify-center gap-2.5 bg-surface-subtle px-6 text-center lg:aspect-auto lg:min-h-[340px]">
+                                        <div class="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 bg-surface-subtle px-6 text-center lg:max-h-[560px]">
                                             <svg class="h-9 w-9 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
                                             <p class="text-xs font-medium tracking-[0.08em] text-muted uppercase">Floor plan available on request</p>
                                         </div>
@@ -631,9 +632,11 @@
                         @endforeach
                     </div>
                 </div>
-            </section>
-        @endif
+            </div>
+        </section>
+    @endif
 
+    <div class="site-container pb-12 md:pb-16">
         @if ($hasAvailability)
             <section id="available" aria-labelledby="project-available-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
                 <h2 data-reveal="blur" id="project-available-heading" class="project-detail__title">What is available now</h2>
