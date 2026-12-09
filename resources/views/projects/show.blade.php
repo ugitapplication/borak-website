@@ -439,19 +439,18 @@
         @endif
     @endif
 
-    <div class="site-container pb-12 md:pb-16">
-
-        @if ($gallery->isNotEmpty() || $standalonePlans->isNotEmpty())
-            <section id="gallery" aria-labelledby="project-gallery-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
+    @if ($gallery->isNotEmpty() || $standalonePlans->isNotEmpty())
+        <section id="gallery" aria-labelledby="project-gallery-heading" class="project-detail__gallery-section scroll-mt-36" data-reveal>
+            <div class="site-container">
                 <div class="flex flex-wrap items-end justify-between gap-4">
-                    <h2 data-reveal="blur" id="project-gallery-heading" class="project-detail__title">See the project</h2>
+                    <div>
+                        <p data-reveal="blur" class="project-detail__eyebrow">Gallery</p>
+                        <h2 data-reveal="blur" id="project-gallery-heading" class="project-detail__title mt-3">See the project</h2>
+                    </div>
 
                     <div class="flex flex-wrap items-center gap-3">
                         @if ($gallery->count() > 1)
                             <p class="text-sm text-muted tabular-nums sm:hidden"><span data-gallery-counter>1</span> / {{ $gallery->count() }}</p>
-                        @endif
-                        @if ($gallery->isNotEmpty())
-                            <span class="project-detail__count-pill">{{ $gallery->count() }} {{ \Illuminate\Support\Str::plural('photo', $gallery->count()) }}</span>
                         @endif
                         @if ($gallery->count() > 1)
                             <button
@@ -480,7 +479,7 @@
                                 3, 4, 5 => 'sm:col-span-2',
                                 default => '',
                             })
-                            <figure class="relative w-full shrink-0 snap-center overflow-hidden bg-surface-subtle sm:w-auto {{ $gallerySpan }}">
+                            <figure class="relative w-full shrink-0 snap-center overflow-hidden bg-surface-subtle sm:w-auto {{ $gallerySpan }}{{ $loop->first ? ' project-detail__gallery-feature' : '' }}">
                                 <a
                                     href="{{ $resolver->url($image) }}"
                                     data-lightbox
@@ -534,9 +533,11 @@
                         </div>
                     </div>
                 @endif
-            </section>
-        @endif
+            </div>
+        </section>
+    @endif
 
+    <div class="site-container pb-12 md:pb-16">
         @if ($unitTypes !== [])
             <section id="unit-types" aria-labelledby="project-unit-types-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
                 <h2 data-reveal="blur" id="project-unit-types-heading" class="project-detail__title">Choose the layout that fits your family</h2>
