@@ -308,6 +308,53 @@ class ProjectForm
                                     ->defaultItems(0)
                                     ->helperText('The layouts a buyer can choose from. The floor plan image also appears in the page gallery lightbox.')
                                     ->columnSpanFull(),
+                                Repeater::make('availability')
+                                    ->label('Available for sale or rent')
+                                    ->schema([
+                                        TextInput::make('floor')
+                                            ->label('Floor')
+                                            ->required()
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. Level 5'),
+                                        TextInput::make('unit')
+                                            ->label('Unit / space')
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. Unit 5A'),
+                                        TextInput::make('type')
+                                            ->label('Type')
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. 3 Bedroom'),
+                                        TextInput::make('area')
+                                            ->label('Area')
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. 1,450 sq ft'),
+                                        Select::make('status')
+                                            ->label('Status')
+                                            ->options([
+                                                'Available' => 'Available',
+                                                'Sold' => 'Sold',
+                                                'Rented' => 'Rented',
+                                            ])
+                                            ->default('Available')
+                                            ->native(false),
+                                        TextInput::make('price')
+                                            ->label('Price')
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. BDT 2.5 crore')
+                                            ->helperText('Leave blank for "Price on request". Never enter a price that has not been verified.'),
+                                    ])
+                                    ->columns(3)
+                                    ->reorderable()
+                                    ->collapsible()
+                                    ->itemLabel(function (array $state): ?string {
+                                        $parts = array_filter([$state['floor'] ?? null, $state['unit'] ?? null], fn (mixed $value): bool => filled($value));
+
+                                        return $parts === [] ? null : implode(' — ', $parts);
+                                    })
+                                    ->addActionLabel('Add available floor or space')
+                                    ->defaultItems(0)
+                                    ->helperText('Which floors and spaces are available, sold or rented. Shown on the project page; leave empty if nothing is listed yet.')
+                                    ->columnSpanFull(),
                                 Repeater::make('landmarks')
                                     ->label('Nearby landmarks')
                                     ->schema([

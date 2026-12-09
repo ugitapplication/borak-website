@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Support\Media\MediaUrlResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PublicProjectDetailTest extends TestCase
@@ -35,7 +36,12 @@ class PublicProjectDetailTest extends TestCase
 
         $this->get('/projects/borak-mehnur')
             ->assertOk()
-            ->assertSee('>Borak Mehnur</h1>', false)
+            // The Gloock word-reveal headline wraps each word in its own
+            // mask span, so the name is never one flat string inside
+            // the h1: the aria-label carries the full name instead.
+            ->assertSee('aria-label="Borak Mehnur"', false)
+            ->assertSee('>Borak</span>', false)
+            ->assertSee('>Mehnur</span>', false)
             ->assertSee('A residential landmark in Dhaka.')
             ->assertSee($project->publicUrl());
     }
@@ -182,13 +188,19 @@ class PublicProjectDetailTest extends TestCase
             'category_id' => $otherCategory->getKey(),
         ]);
 
-        $this->get('/projects/current-residence')
-            ->assertOk()
-            ->assertSee('Related projects')
-            ->assertSee('Sibling Residence')
-            ->assertDontSee('Draft Residence')
-            ->assertDontSee('Deleted Residence')
-            ->assertDontSee('Unrelated Offices');
+        $html = $this->get('/projects/current-residence')->assertOk()->getContent();
+
+        $this->assertStringContainsString('Related projects', $html);
+
+        // The prev/next pager below the related section walks the whole
+        // published list, so other-category and extra projects do appear
+        // on the page — just never inside the related section itself.
+        $related = Str::betweenFirst($html, 'related-projects-heading', 'project-detail__pager');
+
+        $this->assertStringContainsString('Sibling Residence', $related);
+        $this->assertStringNotContainsString('Draft Residence', $related);
+        $this->assertStringNotContainsString('Deleted Residence', $related);
+        $this->assertStringNotContainsString('Unrelated Offices', $related);
     }
 
     public function test_related_projects_are_limited_to_three(): void
@@ -208,9 +220,13 @@ class PublicProjectDetailTest extends TestCase
 
         $html = $this->get('/projects/primary-project')->assertOk()->getContent();
 
-        $this->assertStringContainsString('Related Project 1', $html);
-        $this->assertStringContainsString('Related Project 3', $html);
-        $this->assertStringNotContainsString('Related Project 4', $html);
+        // Scoped to the related section: the pager below it lists the
+        // fourth project as the next project in list order.
+        $related = Str::betweenFirst($html, 'related-projects-heading', 'project-detail__pager');
+
+        $this->assertStringContainsString('Related Project 1', $related);
+        $this->assertStringContainsString('Related Project 3', $related);
+        $this->assertStringNotContainsString('Related Project 4', $related);
     }
 
     public function test_project_pages_expose_canonical_open_graph_and_structured_data(): void

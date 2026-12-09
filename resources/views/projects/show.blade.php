@@ -67,34 +67,84 @@
         $firstPlan = $standalonePlans->first() ?? collect($unitTypes)->pluck('planMedia')->filter()->first();
         $firstPlanDocument = $floorPlanDocuments->first();
 
-        $navItems = array_filter([
-            ['id' => 'overview', 'label' => 'Overview'],
-            $unitTypes !== [] ? ['id' => 'unit-types', 'label' => 'Unit types'] : null,
-            $paymentPlan !== [] ? ['id' => 'payment-plan', 'label' => 'Payment plan'] : null,
-            $specifications !== [] ? ['id' => 'specifications', 'label' => 'Specifications'] : null,
-            $amenities->isNotEmpty() ? ['id' => 'amenities', 'label' => 'Amenities'] : null,
-            $gallery->isNotEmpty() || $standalonePlans->isNotEmpty() ? ['id' => 'gallery', 'label' => 'Gallery'] : null,
-            $standalonePlans->isNotEmpty() ? ['id' => 'floor-plans', 'label' => 'Floor plans'] : null,
-            $report !== null ? ['id' => 'progress', 'label' => 'Progress'] : null,
-            $locationLines !== [] ? ['id' => 'location', 'label' => 'Location'] : null,
-            ['id' => 'enquire', 'label' => 'Enquire'],
-        ]);
+        // Availability rows, read defensively: the column is a JSON
+        // array of rows, but a row with no usable field is dropped
+        // instead of rendering an empty line. Blank price means
+        // "Price on request" at render time, never an invented price.
+        $availabilityRows = collect(is_array($project->availability) ? $project->availability : [])
+            ->filter(fn ($row) => is_array($row))
+            ->map(fn (array $row) => [
+                'floor' => trim((string) ($row['floor'] ?? '')),
+                'unit' => trim((string) ($row['unit'] ?? '')),
+                'type' => trim((string) ($row['type'] ?? '')),
+                'area' => trim((string) ($row['area'] ?? '')),
+                'status' => trim((string) ($row['status'] ?? '')),
+                'price' => trim((string) ($row['price'] ?? '')),
+            ])
+            ->filter(fn (array $row) => $row['floor'] !== '' || $row['unit'] !== '' || $row['type'] !== '' || $row['area'] !== '' || $row['status'] !== '' || $row['price'] !== '')
+            ->values()
+            ->all();
+        $hasAvailability = $availabilityRows !== [];
+
+        // The full-bleed photographic beat reuses the second gallery
+        // image: the first already carries the hero, so the beat never
+        // repeats it. With fewer than two gallery images there is no
+        // beat — a repeated or fake photo is worse than none.
+        $beatImage = $gallery->get(1);
 
         $moreFacts = collect($facts)->except([
             'Category', 'Status', 'Land area', 'Floors', 'Floor label',
             'Basement floors', 'Total units', 'RAJUK approval',
         ])->all();
 
+        // One merged facts band: the At A Glance rows plus the remaining
+        // stored facts, each label rendered once. The old second grid
+        // ("More details") showed the same facts a second time.
+        $mergedFacts = collect($atAGlance)
+            ->merge(collect($moreFacts)->map(fn ($value, $label) => ['label' => $label, 'value' => (string) $value])->values())
+            ->unique(fn (array $row) => mb_strtolower($row['label']))
+            ->values()
+            ->all();
+
         $hasOverview = filled($project->short_description) || filled($project->detailed_description);
+        $hasFacts = $mergedFacts !== [];
+
+        // The enquiry band lists exactly two documents, by role rather
+        // than by stored title: the brochure and the floor plans.
+        $enquiryDocuments = array_filter([
+            $firstBrochure ? ['label' => 'Brochure', 'url' => $resolver->url($firstBrochure), 'meta' => 'PDF · '.$firstBrochure->formattedSize()] : null,
+            $firstPlanDocument
+                ? ['label' => 'Floor plans', 'url' => $resolver->url($firstPlanDocument), 'meta' => 'PDF · '.$firstPlanDocument->formattedSize()]
+                : ($firstPlan ? ['label' => 'Floor plans', 'url' => $resolver->url($firstPlan), 'meta' => 'Image'] : null),
+        ]);
+
+        $navItems = array_filter([
+            ['id' => 'overview', 'label' => 'Overview'],
+            $gallery->isNotEmpty() || $standalonePlans->isNotEmpty() ? ['id' => 'gallery', 'label' => 'Gallery'] : null,
+            $unitTypes !== [] ? ['id' => 'unit-types', 'label' => 'Unit types'] : null,
+            $hasAvailability ? ['id' => 'available', 'label' => 'Available'] : null,
+            $paymentPlan !== [] ? ['id' => 'payment-plan', 'label' => 'Payment plan'] : null,
+            $specifications !== [] ? ['id' => 'specifications', 'label' => 'Specifications'] : null,
+            $amenities->isNotEmpty() ? ['id' => 'amenities', 'label' => 'Amenities'] : null,
+            $report !== null ? ['id' => 'progress', 'label' => 'Progress'] : null,
+            $locationLines !== [] ? ['id' => 'location', 'label' => 'Location'] : null,
+            ['id' => 'enquire', 'label' => 'Enquire'],
+        ]);
 
         $mapQuery = $project->hasCoordinates()
             ? rtrim(rtrim((string) $project->latitude, '0'), '.').','.rtrim(rtrim((string) $project->longitude, '0'), '.')
             : null;
+        $mapFallbackQuery = $locationLines !== [] ? urlencode(implode(', ', $locationLines)) : null;
     @endphp
 
-    <section class="relative overflow-hidden bg-surface-dark text-on-dark">
+    {{-- Photographic hero: decode-gated kenburns with parallax drift
+         and a word-masked Gloock headline, the same treatment as the
+         projects list and leadership heroes. Without a cover the hero
+         is shorter on purpose: a flat navy slab is never dressed up
+         with a fake photo. --}}
+    <section class="relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark" data-project-hero>
         @if ($cover)
-            <div class="absolute inset-0" aria-hidden="true">
+            <div data-parallax="0.08" class="absolute inset-0 overflow-hidden" aria-hidden="true">
                 <x-ui.image
                     :media="$cover"
                     :alt="''"
@@ -102,7 +152,8 @@
                     fetchpriority="high"
                     sizes="100vw"
                     :placeholder="false"
-                    class="h-full w-full object-cover"
+                    data-hero-photo
+                    class="hero-photo h-full w-full object-cover object-[50%_50%]"
                 />
                 <div class="absolute inset-0 bg-gradient-to-r from-surface-dark/90 via-surface-dark/50 to-surface-dark/10"></div>
                 <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-surface-dark/75 to-transparent"></div>
@@ -111,11 +162,19 @@
         @endif
 
         <div class="site-container relative">
-            <div class="{{ $cover ? 'pt-32 md:pt-40' : 'pt-14 md:pt-20' }} max-w-3xl pb-12 md:pb-16" data-reveal>
-                <x-ui.breadcrumb class="breadcrumb--on-dark" :items="$crumbs" />
+            <div class="{{ $cover ? 'pt-32 pb-12 md:pt-40 md:pb-16' : 'pt-14 pb-10 md:pt-20 md:pb-12' }} max-w-3xl" data-reveal>
+                <div class="hidden md:block">
+                    <x-ui.breadcrumb class="breadcrumb--on-dark" :items="$crumbs" />
+                </div>
 
-                <p class="mt-8 flex flex-wrap items-center gap-3">
-                    <span class="inline-flex items-center gap-1.5 bg-surface/90 px-2.5 py-1 text-[11px] font-semibold tracking-[0.08em] text-ink uppercase backdrop-blur">
+                <p class="mt-8">
+                    <a href="{{ route('projects.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-on-dark transition-colors hover:text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        <span aria-hidden="true">‹</span> All projects
+                    </a>
+                </p>
+
+                <p class="mt-6 flex flex-wrap items-center gap-3">
+                    <span class="inline-flex h-7 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[11px] font-bold tracking-[0.08em] text-ink uppercase">
                         <span class="h-1.5 w-1.5 rounded-full {{ $statusDot }}" aria-hidden="true"></span>
                         {{ $project->project_status->label() }}
                     </span>
@@ -127,7 +186,7 @@
                     @endif
                 </p>
 
-                <h1 class="mt-5 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl">{{ $project->name }}</h1>
+                <h1 class="projects-era__hero-title mt-5 font-normal text-balance" data-word-reveal aria-label="{{ $project->name }}"><span class="block">@foreach (preg_split('/\s+/', $project->name, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ 340 + $loop->index * 70 }}ms">{{ $word }}</span></span>{{ $loop->last ? '' : ' ' }}@endforeach</span></h1>
 
                 @if ($locationLines !== [])
                     <p class="mt-5 flex max-w-xl items-start gap-2 text-lg leading-8 text-on-dark-muted">
@@ -137,13 +196,119 @@
                 @endif
 
                 <div class="mt-8 flex flex-wrap items-center gap-3">
-                    <x-ui.button href="#enquire" variant="light" size="lg">Enquire</x-ui.button>
-                    <x-ui.button href="#enquire" variant="outline-light" size="lg">Book a site visit</x-ui.button>
-                    <span class="text-sm text-on-dark-muted">Enquire for price — pricing is confirmed by the sales team.</span>
+                    <a href="#enquire" class="projects-era__btn projects-era__btn--solid-light">
+                        <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                        <span class="projects-era__btn-label">
+                            <span>Enquire</span>
+                            <span aria-hidden="true">Enquire</span>
+                        </span>
+                    </a>
                 </div>
 
+                @if ($firstBrochure || $firstPlanDocument || $firstPlan)
+                    <div class="project-detail__downloads mt-4 flex flex-wrap items-center gap-2.5">
+                        @if ($brochures->count() > 1)
+                            <div class="project-detail__download relative" data-dropdown>
+                                <button
+                                    type="button"
+                                    data-dropdown-toggle
+                                    aria-haspopup="true"
+                                    aria-expanded="false"
+                                    class="projects-era__btn projects-era__btn--light projects-era__btn--sm"
+                                >
+                                    <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="projects-era__btn-label">
+                                        <span>Download Brochure</span>
+                                        <span aria-hidden="true">Download Brochure</span>
+                                    </span>
+                                    <span class="project-detail__download-short">Brochure</span>
+                                    <svg class="projects-era__btn-chevron h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </button>
+                                <div class="absolute top-full left-0 z-40 mt-2 hidden w-72 max-w-[80vw] border border-line bg-surface py-1.5 text-ink shadow-[0_18px_38px_-18px_rgb(11_21_49/0.35)]" data-dropdown-menu role="menu">
+                                    @foreach ($brochures as $brochure)
+                                        <a
+                                            href="{{ $resolver->url($brochure) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            role="menuitem"
+                                            class="flex items-baseline justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                                        >
+                                            <span class="min-w-0 truncate text-sm font-medium text-ink">{{ $brochure->title ?: $brochure->original_name }}</span>
+                                            <span class="shrink-0 text-xs text-muted">PDF · {{ $brochure->formattedSize() }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @elseif ($firstBrochure)
+                            <a
+                                href="{{ $resolver->url($firstBrochure) }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="project-detail__download projects-era__btn projects-era__btn--light projects-era__btn--sm"
+                            >
+                                <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                                <span class="projects-era__btn-label">
+                                    <span>Download Brochure</span>
+                                    <span aria-hidden="true">Download Brochure</span>
+                                </span>
+                                <span class="project-detail__download-short">Brochure</span>
+                            </a>
+                        @endif
+                        @if (($firstPlanDocument || $firstPlan) && ($brochures->count() > 0 || $firstBrochure))
+                            <span aria-hidden="true" class="project-detail__download-sep">·</span>
+                        @endif
+                        @if ($floorPlanDocuments->count() > 1)
+                            <div class="project-detail__download relative" data-dropdown>
+                                <button
+                                    type="button"
+                                    data-dropdown-toggle
+                                    aria-haspopup="true"
+                                    aria-expanded="false"
+                                    class="projects-era__btn projects-era__btn--light projects-era__btn--sm"
+                                >
+                                    <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="projects-era__btn-label">
+                                        <span>Download Floor Plans</span>
+                                        <span aria-hidden="true">Download Floor Plans</span>
+                                    </span>
+                                    <span class="project-detail__download-short">Floor plans</span>
+                                    <svg class="projects-era__btn-chevron h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </button>
+                                <div class="absolute top-full left-0 z-40 mt-2 hidden w-72 max-w-[80vw] border border-line bg-surface py-1.5 text-ink shadow-[0_18px_38px_-18px_rgb(11_21_49/0.35)]" data-dropdown-menu role="menu">
+                                    @foreach ($floorPlanDocuments as $planDocument)
+                                        <a
+                                            href="{{ $resolver->url($planDocument) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            role="menuitem"
+                                            class="flex items-baseline justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                                        >
+                                            <span class="min-w-0 truncate text-sm font-medium text-ink">{{ $planDocument->title ?: $planDocument->original_name }}</span>
+                                            <span class="shrink-0 text-xs text-muted">PDF · {{ $planDocument->formattedSize() }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @elseif ($firstPlanDocument || $firstPlan)
+                            <a
+                                href="{{ $resolver->url($firstPlanDocument ?? $firstPlan) }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="project-detail__download projects-era__btn projects-era__btn--light projects-era__btn--sm"
+                            >
+                                <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                                <span class="projects-era__btn-label">
+                                    <span>Download Floor Plans</span>
+                                    <span aria-hidden="true">Download Floor Plans</span>
+                                </span>
+                                <span class="project-detail__download-short">Floor plans</span>
+                            </a>
+                        @endif
+                    </div>
+                @endif
+
                 @if ($heroFacts !== [])
-                    <dl class="mt-10 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-white/15 pt-6 sm:grid-cols-3 lg:grid-cols-5">
+                    <dl class="project-detail__hero-facts mt-10 flex flex-wrap gap-x-8 gap-y-5 border-t border-white/15 pt-6">
                         @foreach ($heroFacts as $fact)
                             <div>
                                 <dt class="text-[11px] font-semibold tracking-[0.16em] text-on-dark-muted uppercase">{{ $fact['label'] }}</dt>
@@ -156,107 +321,8 @@
         </div>
     </section>
 
-    @if ($firstBrochure || $firstPlan || $firstPlanDocument || filled($project->video_url))
-        <div class="border-b border-line bg-surface">
-            <div class="site-container py-4">
-                <div class="flex flex-wrap items-center gap-2.5" data-reveal>
-                    @if ($brochures->count() > 1)
-                        <div class="relative" data-dropdown>
-                            <button
-                                type="button"
-                                data-dropdown-toggle
-                                aria-haspopup="true"
-                                aria-expanded="false"
-                                class="inline-flex min-h-11 items-center gap-2 bg-brand-500 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                            >
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-                                Download Brochure
-                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
-                            <div class="absolute top-full left-0 z-40 mt-2 hidden w-72 max-w-[80vw] border border-line bg-surface py-1.5 shadow-[0_18px_38px_-18px_rgb(11_21_49/0.35)]" data-dropdown-menu role="menu">
-                                @foreach ($brochures as $brochure)
-                                    <a
-                                        href="{{ $resolver->url($brochure) }}"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        role="menuitem"
-                                        class="flex items-baseline justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-                                    >
-                                        <span class="min-w-0 truncate text-sm font-medium text-ink">{{ $brochure->title ?: $brochure->original_name }}</span>
-                                        <span class="shrink-0 text-xs text-muted">PDF · {{ $brochure->formattedSize() }}</span>
-                                    </a>
-                                @endforeach
-                            </div>
-                        </div>
-                    @elseif ($firstBrochure)
-                        <a
-                            href="{{ $resolver->url($firstBrochure) }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex min-h-11 items-center gap-2 bg-brand-500 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-                            Download Brochure
-                        </a>
-                    @endif
-                    @if ($floorPlanDocuments->count() > 1)
-                        <div class="relative" data-dropdown>
-                            <button
-                                type="button"
-                                data-dropdown-toggle
-                                aria-haspopup="true"
-                                aria-expanded="false"
-                                class="inline-flex min-h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                            >
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
-                                Floor Plans
-                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
-                            <div class="absolute top-full left-0 z-40 mt-2 hidden w-72 max-w-[80vw] border border-line bg-surface py-1.5 shadow-[0_18px_38px_-18px_rgb(11_21_49/0.35)]" data-dropdown-menu role="menu">
-                                @foreach ($floorPlanDocuments as $planDocument)
-                                    <a
-                                        href="{{ $resolver->url($planDocument) }}"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        role="menuitem"
-                                        class="flex items-baseline justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-                                    >
-                                        <span class="min-w-0 truncate text-sm font-medium text-ink">{{ $planDocument->title ?: $planDocument->original_name }}</span>
-                                        <span class="shrink-0 text-xs text-muted">PDF · {{ $planDocument->formattedSize() }}</span>
-                                    </a>
-                                @endforeach
-                            </div>
-                        </div>
-                    @elseif ($firstPlanDocument || $firstPlan)
-                        <a
-                            href="{{ $resolver->url($firstPlanDocument ?? $firstPlan) }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex min-h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
-                            Floor Plans
-                        </a>
-                    @endif
-                    @if (filled($project->video_url))
-                        <a
-                            href="{{ $project->video_url }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex min-h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                            <span class="inline-block h-0 w-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current" aria-hidden="true"></span>
-                            Watch the project film
-                        </a>
-                    @endif
-                </div>
-
-            </div>
-        </div>
-    @endif
-
     <nav aria-label="On this page" class="sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur">
-        <div class="site-container no-scrollbar flex gap-1 overflow-x-auto py-2">
+        <div class="site-container no-scrollbar flex items-center gap-1 overflow-x-auto py-2">
             @foreach ($navItems as $item)
                 <a
                     href="#{{ $item['id'] }}"
@@ -266,468 +332,542 @@
                     {{ $item['label'] }}
                 </a>
             @endforeach
+            <a href="#enquire" class="projects-era__btn projects-era__btn--sm ml-auto hidden shrink-0 sm:inline-flex">
+                <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                <span class="projects-era__btn-label">
+                    <span>Enquire</span>
+                    <span aria-hidden="true">Enquire</span>
+                </span>
+            </a>
         </div>
     </nav>
 
     <div class="site-container py-12 md:py-16">
-        <div class="grid gap-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
-            <div class="min-w-0">
-                @if ($hasOverview)
-                    <section id="overview" aria-labelledby="project-overview-heading" class="scroll-mt-36" data-reveal>
-                        <h2 data-reveal="blur" id="project-overview-heading" class="font-serif text-3xl font-normal">Project overview</h2>
+        @if ($hasOverview || $hasFacts)
+            <section id="overview" aria-labelledby="project-overview-heading" class="scroll-mt-36" data-reveal>
+                <h2 data-reveal="blur" id="project-overview-heading" class="project-detail__title">Project overview</h2>
 
-                        @if (filled($project->short_description))
-                            <p class="mt-5 max-w-3xl text-lg leading-8 text-ink-soft">{{ $project->short_description }}</p>
-                        @endif
-
-                        @if (filled($project->detailed_description))
-                            <div class="page__content mt-6 max-w-3xl">
-                                {!! $project->renderedDescription() !!}
-                            </div>
-                        @endif
-                    </section>
+                @if (filled($project->short_description))
+                    <p class="mt-5 max-w-3xl text-lg leading-8 text-ink-soft">{{ $project->short_description }}</p>
                 @endif
 
-                @if ($atAGlance !== [])
-                    <section @unless ($hasOverview) id="overview" @endunless aria-labelledby="project-glance-heading" class="{{ $hasOverview ? 'mt-14' : '' }} scroll-mt-36" data-reveal>
-                        <h2 data-reveal="blur" id="project-glance-heading" class="font-serif text-3xl font-normal">At A Glance</h2>
-
-                        <dl class="mt-7 grid grid-cols-2 border-t border-l border-line lg:grid-cols-3">
-                            @foreach ($atAGlance as $row)
-                                <div class="border-r border-b border-line bg-surface-subtle p-4 sm:p-5">
-                                    <dt class="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{{ $row['label'] }}</dt>
-                                    <dd class="mt-1.5 font-serif text-lg text-ink">{{ $row['value'] }}</dd>
-                                </div>
-                            @endforeach
-                        </dl>
-                    </section>
-                @endif
-
-                @if ($moreFacts !== [])
-                    <section aria-labelledby="project-details-heading" class="mt-14" data-reveal>
-                        <h2 data-reveal="blur" id="project-details-heading" class="font-serif text-3xl font-normal">More details</h2>
-
-                        <dl class="mt-7 grid grid-cols-2 border-t border-l border-line lg:grid-cols-3">
-                            @foreach ($moreFacts as $label => $value)
-                                <div class="border-r border-b border-line bg-surface-subtle p-4 sm:p-5">
-                                    <dt class="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{{ $label }}</dt>
-                                    <dd class="mt-1.5 text-[15px] text-ink">{{ $value }}</dd>
-                                </div>
-                            @endforeach
-                        </dl>
-                    </section>
-                @endif
-
-
-                @if ($unitTypes !== [])
-                    <section id="unit-types" aria-labelledby="project-unit-types-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <h2 data-reveal="blur" id="project-unit-types-heading" class="font-serif text-3xl font-normal">Unit types</h2>
-                        <p class="mt-3 max-w-2xl text-[15px] leading-7 text-ink-soft">Choose the layout that fits your family — every type can be seen in person on a site visit.</p>
-
-                        <div data-unit-tabs>
-                            @if (count($unitTypes) > 1)
-                                <div class="no-scrollbar -mx-6 mt-8 flex gap-2 overflow-x-auto px-6 sm:mx-0 sm:px-0" role="tablist" aria-label="Unit types">
-                                    @foreach ($unitTypes as $type)
-                                        <button
-                                            type="button"
-                                            role="tab"
-                                            id="unit-tab-{{ $loop->index }}"
-                                            aria-controls="unit-panel-{{ $loop->index }}"
-                                            aria-selected="{{ $loop->first ? 'true' : 'false' }}"
-                                            data-unit-tab="{{ $loop->index }}"
-                                            class="unit-tab shrink-0 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {{ $loop->first ? 'is-active' : '' }}"
-                                        >{{ $type['name'] }}@if ($type['bedrooms'] !== null && ! Str::contains(Str::lower($type['name']), 'bed'))<span class="opacity-75"> · {{ $type['bedrooms'] }} Bed</span>@endif</button>
-                                    @endforeach
-                                </div>
-                            @endif
-
-                            <div class="{{ count($unitTypes) > 1 ? 'mt-6' : 'mt-8' }} space-y-6">
-                                @foreach ($unitTypes as $type)
-                                    <article
-                                        role="tabpanel"
-                                        id="unit-panel-{{ $loop->index }}"
-                                        aria-labelledby="unit-tab-{{ $loop->index }}"
-                                        data-unit-panel="{{ $loop->index }}"
-                                        class="border border-line bg-surface"
-                                    >
-                                        <div class="grid lg:grid-cols-[minmax(0,1fr)_300px]">
-                                            @if ($type['planMedia'])
-                                                <a
-                                                    href="{{ $resolver->url($type['planMedia']) }}"
-                                                    data-lightbox
-                                                    data-caption="{{ $type['name'] }} — floor plan"
-                                                    class="block aspect-[4/3] overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent lg:aspect-auto lg:min-h-[340px]"
-                                                    aria-label="View the {{ $type['name'] }} floor plan"
-                                                >
-                                                    <x-ui.image
-                                                        :media="$type['planMedia']"
-                                                        :alt="$type['planMedia']->displayAlt() ?? $type['name'].' floor plan'"
-                                                        sizes="(max-width: 1024px) 100vw, 40vw"
-                                                        class="h-full w-full object-contain"
-                                                    />
-                                                </a>
-                                            @else
-                                                <div class="flex aspect-[4/3] flex-col items-center justify-center gap-2.5 bg-surface-subtle px-6 text-center lg:aspect-auto lg:min-h-[340px]">
-                                                    <svg class="h-9 w-9 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
-                                                    <p class="text-xs font-medium tracking-[0.08em] text-muted uppercase">Floor plan available on request</p>
-                                                </div>
-                                            @endif
-
-                                            <div class="flex flex-col p-5 sm:p-6 lg:border-l lg:border-line">
-                                                <h3 class="font-serif text-2xl font-normal">{{ $type['name'] }}</h3>
-
-                                                <dl class="mt-5 space-y-2.5 text-sm">
-                                                    @if ($type['bedrooms'] !== null)
-                                                        <div class="flex items-baseline justify-between gap-4">
-                                                            <dt class="text-muted">Bedrooms</dt>
-                                                            <dd class="font-medium text-ink">{{ $type['bedrooms'] }}</dd>
-                                                        </div>
-                                                    @endif
-                                                    @if ($type['bathrooms'] !== null)
-                                                        <div class="flex items-baseline justify-between gap-4">
-                                                            <dt class="text-muted">Bathrooms</dt>
-                                                            <dd class="font-medium text-ink">{{ $type['bathrooms'] }}</dd>
-                                                        </div>
-                                                    @endif
-                                                    @if ($type['size'])
-                                                        <div class="flex items-baseline justify-between gap-4">
-                                                            <dt class="text-muted">Size</dt>
-                                                            <dd class="font-medium text-ink">{{ $type['size'] }}</dd>
-                                                        </div>
-                                                    @endif
-                                                </dl>
-
-                                                @if ($type['note'])
-                                                    <p class="mt-4 text-sm leading-6 text-muted">{{ $type['note'] }}</p>
-                                                @endif
-
-                                                <p class="mt-auto pt-6">
-                                                    <a href="#enquire" class="text-sm font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                                                        Enquire about this type
-                                                    </a>
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </article>
-                                @endforeach
-                            </div>
-                        </div>
-                    </section>
-                @endif
-
-                @if ($paymentPlan !== [])
-                    <section id="payment-plan" aria-labelledby="project-payment-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <div class="bg-surface-dark p-6 text-on-dark sm:p-8">
-                            <h2 data-reveal="blur" id="project-payment-heading" class="font-serif text-3xl font-normal">Payment plan</h2>
-                            <p class="mt-3 max-w-2xl text-[15px] leading-7 text-on-dark-muted">Pay as the building rises. The sales team confirms the exact schedule for your unit before booking.</p>
-
-                            @php($allPercents = collect($paymentPlan)->every(fn ($stage) => $stage['percent'] !== null))
-
-                            @if ($allPercents)
-                                <div class="mt-8 flex h-2.5 w-full overflow-hidden rounded-full" role="img" aria-label="Payment split: {{ collect($paymentPlan)->map(fn ($stage) => $stage['percent'].'% '.$stage['label'])->implode(', ') }}">
-                                    @foreach ($paymentPlan as $stage)
-                                        <div class="{{ $loop->even ? 'bg-white/70' : 'bg-brand-300' }}" style="width: {{ $stage['percent'] }}%"></div>
-                                    @endforeach
-                                </div>
-                            @endif
-
-                            <ol class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                                @foreach ($paymentPlan as $stage)
-                                    <li class="border-t-2 border-brand-300 pt-4">
-                                        @if ($stage['percent'] !== null)
-                                            <p class="font-serif text-4xl font-normal text-brand-300">{{ $stage['percent'] }}%</p>
-                                        @endif
-                                        <p class="mt-1.5 text-[15px] font-medium text-on-dark">{{ $stage['label'] }}</p>
-                                        @if ($stage['note'])
-                                            <p class="mt-1 text-sm leading-6 text-on-dark-muted">{{ $stage['note'] }}</p>
-                                        @endif
-                                    </li>
-                                @endforeach
-                            </ol>
-                        </div>
-                    </section>
-                @endif
-
-                @if ($specifications !== [])
-                    <section id="specifications" aria-labelledby="project-specifications-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <h2 data-reveal="blur" id="project-specifications-heading" class="font-serif text-3xl font-normal">Specifications</h2>
-
-                        <div class="mt-8 grid gap-10 sm:grid-cols-2">
-                            @foreach ($specifications as $group)
-                                <div>
-                                    @if ($group['group'] !== '')
-                                        <h3 class="text-sm font-semibold tracking-[0.12em] text-muted uppercase">{{ $group['group'] }}</h3>
-                                    @endif
-
-                                    <dl class="divide-y divide-line border-y border-line {{ $group['group'] !== '' ? 'mt-4' : '' }}">
-                                        @foreach ($group['items'] as $item)
-                                            <div class="flex flex-wrap items-baseline justify-between gap-3 py-2.5">
-                                                <dt class="text-sm text-muted">{{ $item['label'] }}</dt>
-                                                <dd class="text-sm text-ink">{{ $item['value'] }}</dd>
-                                            </div>
-                                        @endforeach
-                                    </dl>
-                                </div>
-                            @endforeach
-                        </div>
-                    </section>
-                @endif
-
-                @if ($amenities->isNotEmpty())
-                    <section id="amenities" aria-labelledby="project-amenities-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <h2 data-reveal="blur" id="project-amenities-heading" class="font-serif text-3xl font-normal">Amenities</h2>
-
-                        <ul class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-                            @foreach ($amenities as $amenity)
-                                @php($icon = \App\Support\Amenities\AmenityIcon::fromStored($amenity->icon))
-                                @php($customIcon = $amenity->customIconMedia)
-                                <li class="border border-line bg-surface p-4 sm:p-5" data-reveal style="transition-delay: {{ min($loop->index, 5) * 60 }}ms">
-                                    @if ($customIcon && $customIcon->isPublic() && $customIcon->isImage())
-                                        <span class="flex h-11 w-11 items-center justify-center bg-brand-500/10">
-                                            <img
-                                                src="{{ $resolver->url($customIcon, 'thumb') }}"
-                                                alt=""
-                                                class="h-6 w-6 rounded object-cover"
-                                                aria-hidden="true"
-                                            >
-                                        </span>
-                                    @elseif ($icon)
-                                        <span class="flex h-11 w-11 items-center justify-center bg-brand-500/10 text-brand-500">
-                                            <svg
-                                                class="h-6 w-6"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                aria-hidden="true"
-                                                focusable="false"
-                                            >
-                                                {!! $icon->svgBody() !!}
-                                            </svg>
-                                        </span>
-                                    @endif
-                                    <p class="mt-3 text-[15px] font-medium text-ink">{{ $amenity->name }}</p>
-                                    @if (filled($amenity->description))
-                                        <p class="mt-1 text-[13px] leading-5 text-muted">{{ $amenity->description }}</p>
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
-                    </section>
-                @endif
-
-                @if ($gallery->isNotEmpty() || $standalonePlans->isNotEmpty())
-                    <section id="gallery" aria-labelledby="project-gallery-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <div class="flex items-end justify-between gap-4">
-                            <h2 data-reveal="blur" id="project-gallery-heading" class="font-serif text-3xl font-normal">Gallery</h2>
-
-                            @if ($gallery->count() > 1)
-                                <p class="text-sm text-muted tabular-nums sm:hidden"><span data-gallery-counter>1</span> / {{ $gallery->count() }}</p>
-                            @endif
-                        </div>
-
-                        @if ($gallery->isNotEmpty())
-                            <div
-                                data-gallery-track
-                                class="no-scrollbar -mx-6 mt-7 flex snap-x snap-mandatory overflow-x-auto px-6 sm:mx-0 sm:grid sm:auto-rows-[190px] sm:snap-none sm:grid-cols-4 sm:gap-3 sm:overflow-visible sm:px-0 xl:auto-rows-[220px]"
-                            >
-                                @foreach ($gallery as $image)
-                                    <figure class="relative w-full shrink-0 snap-center overflow-hidden bg-surface-subtle sm:w-auto {{ $loop->first ? 'sm:col-span-2 sm:row-span-2' : '' }} {{ $loop->index >= 5 ? 'sm:hidden' : '' }}">
-                                        <a
-                                            href="{{ $resolver->url($image) }}"
-                                            data-lightbox
-                                            data-caption="{{ $image->title }}"
-                                            class="block aspect-[4/3] overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent sm:aspect-auto sm:h-full"
-                                            aria-label="View gallery image{{ filled($image->title) ? ': '.$image->title : '' }}"
-                                        >
-                                            <x-ui.image
-                                                :media="$image"
-                                                :alt="$image->displayAlt() ?? $project->name"
-                                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                                                class="h-full w-full object-cover"
-                                            />
-                                        </a>
-
-                                        @if (filled($image->title))
-                                            <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface-dark/70 to-transparent px-3 pt-8 pb-2.5 text-sm text-white">{{ $image->title }}</figcaption>
-                                        @endif
-                                    </figure>
-                                @endforeach
-                            </div>
-
-                            @if ($gallery->count() > 5)
-                                <p class="mt-4 hidden text-right sm:block">
-                                    <button
-                                        type="button"
-                                        data-lightbox-index="0"
-                                        class="text-sm font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                                    >
-                                        View all {{ $gallery->count() }} photos
-                                    </button>
-                                </p>
-                            @endif
-                        @endif
-
-                        @if ($standalonePlans->isNotEmpty())
-                            <div id="floor-plans" class="mt-10 scroll-mt-36">
-                                <h3 id="project-floor-plans-heading" class="font-serif text-2xl font-normal">Floor plans</h3>
-
-                                <div class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-                                    @foreach ($standalonePlans as $plan)
-                                        <figure class="overflow-hidden border border-line bg-surface-subtle">
-                                            <a
-                                                href="{{ $resolver->url($plan) }}"
-                                                data-lightbox
-                                                data-caption="{{ $plan->title }}"
-                                                class="block aspect-[4/3] overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-                                                aria-label="View floor plan{{ filled($plan->title) ? ': '.$plan->title : '' }}"
-                                            >
-                                                <x-ui.image
-                                                    :media="$plan"
-                                                    :alt="$plan->displayAlt() ?? $project->name.' floor plan'"
-                                                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
-                                                    class="h-full w-full object-contain"
-                                                />
-                                            </a>
-
-                                            @if (filled($plan->title))
-                                                <figcaption class="px-3 py-2 text-sm text-muted">{{ $plan->title }}</figcaption>
-                                            @endif
-                                        </figure>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
-                    </section>
-                @endif
-
-                @if ($report !== null)
-                    <section id="progress" aria-labelledby="project-progress-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <h2 data-reveal="blur" id="project-progress-heading" class="font-serif text-3xl font-normal">Construction progress</h2>
-
-                        <div class="mt-7 border border-line bg-surface p-6 sm:p-7">
-                            <x-project.progress-summary :report="$report" />
-                        </div>
-
-                        <p class="mt-5">
-                            <x-ui.button href="{{ route('projects.construction-progress', ['slug' => $project->slug]) }}" variant="outline">View construction progress</x-ui.button>
-                        </p>
-                    </section>
-                @endif
-
-                @if ($locationLines !== [])
-                    <section id="location" aria-labelledby="project-location-heading" class="mt-14 scroll-mt-36" data-reveal>
-                        <h2 data-reveal="blur" id="project-location-heading" class="font-serif text-3xl font-normal">Location</h2>
-
-                        <div class="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-                            <div>
-                                <address class="not-italic text-[15px] leading-7 text-ink">
-                                    @foreach ($locationLines as $line)
-                                        <span class="block">{{ $line }}</span>
-                                    @endforeach
-                                </address>
-
-                                @if ($project->hasCoordinates())
-                                    <div class="mt-5 overflow-hidden border border-line bg-surface-subtle">
-                                        <iframe
-                                            title="Map of {{ $project->name }}"
-                                            src="https://www.google.com/maps?q={{ $mapQuery }}&output=embed"
-                                            width="800"
-                                            height="450"
-                                            style="border: 0; width: 100%;"
-                                            loading="lazy"
-                                            referrerpolicy="no-referrer-when-downgrade"
-                                            allowfullscreen
-                                        ></iframe>
-                                    </div>
-                                    <p class="mt-3 text-sm">
-                                        <a
-                                            href="https://www.google.com/maps?q={{ $mapQuery }}"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                                        >
-                                            Open in Google Maps
-                                        </a>
-                                    </p>
-                                @endif
-                            </div>
-
-                            @if ($landmarks !== [])
-                                <div>
-                                    <h3 class="text-sm font-semibold tracking-[0.12em] text-muted uppercase">Nearby</h3>
-                                    <ul class="mt-4 divide-y divide-line border-y border-line">
-                                        @foreach ($landmarks as $landmark)
-                                            <li class="flex items-baseline justify-between gap-3 py-2.5">
-                                                <span class="text-sm text-ink">{{ $landmark['name'] }}</span>
-                                                @if ($landmark['distance'])
-                                                    <span class="shrink-0 text-sm text-muted">{{ $landmark['distance'] }}</span>
-                                                @endif
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                </div>
-                            @endif
-                        </div>
-                    </section>
-                @endif
-
-            </div>
-
-            <aside id="enquire" class="scroll-mt-36">
-                <div class="border border-line bg-surface p-6 shadow-[0_18px_38px_-24px_rgb(11_21_49/0.3)] lg:sticky lg:top-32">
-                    <h2 class="font-serif text-2xl font-normal">Send an enquiry</h2>
-                    <p class="mt-2 text-sm leading-6 text-muted">Enquire about {{ $project->name }} — Enquire for price, pricing is confirmed by the sales team. We reply within one working day.</p>
-
-                    <div>
-                        @include('enquiries.form', ['enquiryProject' => $project, 'sourcePage' => $project->publicUrl(), 'bare' => true])
+                @if (filled($project->detailed_description))
+                    <div class="page__content mt-6 max-w-3xl">
+                        {!! $project->renderedDescription() !!}
                     </div>
+                @endif
 
-                    @if ($phoneHref || $settings->whatsappUrl())
-                        <div class="mt-6 flex flex-col gap-2 border-t border-line pt-5">
-                            @if ($phoneHref)
-                                <a href="tel:{{ $phoneHref }}" class="inline-flex min-h-11 items-center justify-center border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                                    Call {{ $contact['phone'] }}
+                @if ($hasFacts)
+                    <h3 class="project-detail__title mt-12 text-[clamp(1.5rem,2.4vw,2rem)]">At A Glance</h3>
+
+                    <dl class="mt-7 grid grid-cols-2 border-t border-l border-line lg:grid-cols-3">
+                        @foreach ($mergedFacts as $row)
+                            <div class="border-r border-b border-line bg-surface-subtle p-4 sm:p-5">
+                                <dt class="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{{ $row['label'] }}</dt>
+                                <dd class="mt-1.5 font-serif text-lg text-ink">{{ $row['value'] }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @endif
+            </section>
+        @endif
+
+        @if ($gallery->isNotEmpty() || $standalonePlans->isNotEmpty())
+            <section id="gallery" aria-labelledby="project-gallery-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <h2 data-reveal="blur" id="project-gallery-heading" class="project-detail__title">See the project</h2>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        @if ($gallery->count() > 1)
+                            <p class="text-sm text-muted tabular-nums sm:hidden"><span data-gallery-counter>1</span> / {{ $gallery->count() }}</p>
+                        @endif
+                        @if ($gallery->isNotEmpty())
+                            <span class="project-detail__count-pill">{{ $gallery->count() }} {{ \Illuminate\Support\Str::plural('photo', $gallery->count()) }}</span>
+                        @endif
+                        @if ($gallery->count() > 1)
+                            <button
+                                type="button"
+                                data-lightbox-index="0"
+                                class="projects-era__btn projects-era__btn--sm"
+                            >
+                                <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                                <span class="projects-era__btn-label">
+                                    <span>View all {{ $gallery->count() }} photos</span>
+                                    <span aria-hidden="true">View all {{ $gallery->count() }} photos</span>
+                                </span>
+                            </button>
+                        @endif
+                    </div>
+                </div>
+
+                @if ($gallery->isNotEmpty())
+                    <div
+                        data-gallery-track
+                        class="project-detail__gallery no-scrollbar -mx-6 mt-7 flex snap-x snap-mandatory overflow-x-auto px-6 sm:mx-0 sm:px-0"
+                    >
+                        @foreach ($gallery as $image)
+                            @php($gallerySpan = match ($loop->index % 6) {
+                                0 => 'sm:col-span-2 sm:row-span-2',
+                                3, 4, 5 => 'sm:col-span-2',
+                                default => '',
+                            })
+                            <figure class="relative w-full shrink-0 snap-center overflow-hidden bg-surface-subtle sm:w-auto {{ $gallerySpan }}">
+                                <a
+                                    href="{{ $resolver->url($image) }}"
+                                    data-lightbox
+                                    data-caption="{{ $image->title }}"
+                                    class="block aspect-[4/3] overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent sm:aspect-auto sm:h-full"
+                                    aria-label="View gallery image{{ filled($image->title) ? ': '.$image->title : '' }}"
+                                >
+                                    <x-ui.image
+                                        :media="$image"
+                                        :alt="$image->displayAlt() ?? $project->name"
+                                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                                        class="h-full w-full object-cover"
+                                    />
                                 </a>
-                            @endif
-                            @if ($settings->whatsappUrl())
-                                <a href="{{ $settings->whatsappUrl('Hello BORAK, I am interested in '.$project->name.'.') }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                                    WhatsApp the sales team
-                                </a>
-                            @endif
+
+                                @if (filled($image->title))
+                                    <figcaption class="project-detail__gallery-caption absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface-dark/70 to-transparent px-3 pt-8 pb-2.5 text-sm text-white">{{ $image->title }}</figcaption>
+                                @endif
+                            </figure>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if ($standalonePlans->isNotEmpty())
+                    <div id="floor-plans" class="mt-10 scroll-mt-36">
+                        <h3 id="project-floor-plans-heading" class="font-serif text-2xl font-normal">Floor plans</h3>
+
+                        <div class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+                            @foreach ($standalonePlans as $plan)
+                                <figure class="overflow-hidden border border-line bg-surface-subtle">
+                                    <a
+                                        href="{{ $resolver->url($plan) }}"
+                                        data-lightbox
+                                        data-caption="{{ $plan->title }}"
+                                        class="block aspect-[4/3] overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                                        aria-label="View floor plan{{ filled($plan->title) ? ': '.$plan->title : '' }}"
+                                    >
+                                        <x-ui.image
+                                            :media="$plan"
+                                            :alt="$plan->displayAlt() ?? $project->name.' floor plan'"
+                                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
+                                            class="h-full w-full object-contain"
+                                        />
+                                    </a>
+
+                                    @if (filled($plan->title))
+                                        <figcaption class="px-3 py-2 text-sm text-muted">{{ $plan->title }}</figcaption>
+                                    @endif
+                                </figure>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            </section>
+        @endif
+
+        @if ($unitTypes !== [])
+            <section id="unit-types" aria-labelledby="project-unit-types-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
+                <h2 data-reveal="blur" id="project-unit-types-heading" class="project-detail__title">Choose the layout that fits your family</h2>
+                <p class="mt-3 max-w-2xl text-[15px] leading-7 text-ink-soft">Every type can be seen in person on a site visit.</p>
+
+                <div data-unit-tabs>
+                    @if (count($unitTypes) > 1)
+                        <div class="no-scrollbar -mx-6 mt-8 flex gap-2 overflow-x-auto px-6 sm:mx-0 sm:px-0" role="tablist" aria-label="Unit types">
+                            @foreach ($unitTypes as $type)
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    id="unit-tab-{{ $loop->index }}"
+                                    aria-controls="unit-panel-{{ $loop->index }}"
+                                    aria-selected="{{ $loop->first ? 'true' : 'false' }}"
+                                    data-unit-tab="{{ $loop->index }}"
+                                    class="unit-tab shrink-0 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {{ $loop->first ? 'is-active' : '' }}"
+                                >{{ $type['name'] }}@if ($type['bedrooms'] !== null && ! Str::contains(Str::lower($type['name']), 'bed'))<span class="opacity-75"> · {{ $type['bedrooms'] }} Bed</span>@endif</button>
+                            @endforeach
                         </div>
                     @endif
 
-                    @if ($documents->isNotEmpty())
-                        <div class="mt-6 border-t border-line pt-5">
-                            <h3 class="text-xs font-semibold tracking-[0.12em] text-muted uppercase">Documents</h3>
-                            <ul class="mt-3 space-y-2">
-                                @foreach ($documents as $pdf)
-                                    <li>
+                    <div class="{{ count($unitTypes) > 1 ? 'mt-6' : 'mt-8' }} space-y-6">
+                        @foreach ($unitTypes as $type)
+                            <article
+                                role="tabpanel"
+                                id="unit-panel-{{ $loop->index }}"
+                                aria-labelledby="unit-tab-{{ $loop->index }}"
+                                data-unit-panel="{{ $loop->index }}"
+                                class="border border-line bg-surface"
+                            >
+                                <div class="grid lg:grid-cols-[minmax(0,1fr)_300px]">
+                                    @if ($type['planMedia'])
                                         <a
-                                            href="{{ $resolver->url($pdf) }}"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="text-sm font-medium text-ink transition-colors hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                            href="{{ $resolver->url($type['planMedia']) }}"
+                                            data-lightbox
+                                            data-caption="{{ $type['name'] }} — floor plan"
+                                            class="block aspect-[4/3] overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent lg:aspect-auto lg:min-h-[340px]"
+                                            aria-label="View the {{ $type['name'] }} floor plan"
                                         >
-                                            {{ $pdf->title ?: $pdf->original_name }}
+                                            <x-ui.image
+                                                :media="$type['planMedia']"
+                                                :alt="$type['planMedia']->displayAlt() ?? $type['name'].' floor plan'"
+                                                sizes="(max-width: 1024px) 100vw, 40vw"
+                                                class="h-full w-full object-contain"
+                                            />
                                         </a>
-                                        <span class="text-xs text-muted">· PDF · {{ $pdf->formattedSize() }}</span>
+                                    @else
+                                        <div class="flex aspect-[4/3] flex-col items-center justify-center gap-2.5 bg-surface-subtle px-6 text-center lg:aspect-auto lg:min-h-[340px]">
+                                            <svg class="h-9 w-9 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
+                                            <p class="text-xs font-medium tracking-[0.08em] text-muted uppercase">Floor plan available on request</p>
+                                        </div>
+                                    @endif
+
+                                    <div class="flex flex-col p-5 sm:p-6 lg:border-l lg:border-line">
+                                        <h3 class="font-serif text-2xl font-normal">{{ $type['name'] }}</h3>
+
+                                        <dl class="mt-5 space-y-2.5 text-sm">
+                                            @if ($type['bedrooms'] !== null)
+                                                <div class="flex items-baseline justify-between gap-4">
+                                                    <dt class="text-muted">Bedrooms</dt>
+                                                    <dd class="font-medium text-ink">{{ $type['bedrooms'] }}</dd>
+                                                </div>
+                                            @endif
+                                            @if ($type['bathrooms'] !== null)
+                                                <div class="flex items-baseline justify-between gap-4">
+                                                    <dt class="text-muted">Bathrooms</dt>
+                                                    <dd class="font-medium text-ink">{{ $type['bathrooms'] }}</dd>
+                                                </div>
+                                            @endif
+                                            @if ($type['size'])
+                                                <div class="flex items-baseline justify-between gap-4">
+                                                    <dt class="text-muted">Size</dt>
+                                                    <dd class="font-medium text-ink">{{ $type['size'] }}</dd>
+                                                </div>
+                                            @endif
+                                        </dl>
+
+                                        @if ($type['note'])
+                                            <p class="mt-4 text-sm leading-6 text-muted">{{ $type['note'] }}</p>
+                                        @endif
+
+                                        <p class="mt-auto pt-6">
+                                            <a href="#enquire" class="text-sm font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                                                Enquire about this type
+                                            </a>
+                                        </p>
+                                    </div>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
+
+        @if ($hasAvailability)
+            <section id="available" aria-labelledby="project-available-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
+                <h2 data-reveal="blur" id="project-available-heading" class="project-detail__title">What is available now</h2>
+                <p class="mt-3 max-w-2xl text-[15px] leading-7 text-ink-soft">Each row is one floor or space with its type, area and status, as listed by the sales team.</p>
+
+                <div class="project-detail__avail-table-wrap mt-8 hidden md:block">
+                    <table class="project-detail__avail-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Floor</th>
+                                <th scope="col">Space / Unit</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Area</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($availabilityRows as $row)
+                                <tr>
+                                    <td>{{ $row['floor'] !== '' ? $row['floor'] : '—' }}</td>
+                                    <td>{{ $row['unit'] !== '' ? $row['unit'] : '—' }}</td>
+                                    <td>{{ $row['type'] !== '' ? $row['type'] : '—' }}</td>
+                                    <td>{{ $row['area'] !== '' ? $row['area'] : '—' }}</td>
+                                    <td>
+                                        @if ($row['status'] !== '')
+                                            <span class="project-detail__avail-pill {{ match (mb_strtolower($row['status'])) { 'available' => 'project-detail__avail-pill--available', 'sold' => 'project-detail__avail-pill--sold', 'rented' => 'project-detail__avail-pill--rented', default => 'project-detail__avail-pill--other', } }}">{{ $row['status'] }}</span>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
+                                    <td>{{ $row['price'] !== '' ? $row['price'] : 'Price on request' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <ul class="project-detail__avail-cards mt-8 space-y-3 md:hidden">
+                    @foreach ($availabilityRows as $row)
+                        <li class="border border-line bg-surface-subtle p-4">
+                            <dl class="space-y-2 text-sm">
+                                <div class="flex items-baseline justify-between gap-4">
+                                    <dt class="text-muted">Floor</dt>
+                                    <dd class="font-medium text-ink">{{ $row['floor'] !== '' ? $row['floor'] : '—' }}</dd>
+                                </div>
+                                <div class="flex items-baseline justify-between gap-4">
+                                    <dt class="text-muted">Space / Unit</dt>
+                                    <dd class="font-medium text-ink">{{ $row['unit'] !== '' ? $row['unit'] : '—' }}</dd>
+                                </div>
+                                <div class="flex items-baseline justify-between gap-4">
+                                    <dt class="text-muted">Type</dt>
+                                    <dd class="font-medium text-ink">{{ $row['type'] !== '' ? $row['type'] : '—' }}</dd>
+                                </div>
+                                <div class="flex items-baseline justify-between gap-4">
+                                    <dt class="text-muted">Area</dt>
+                                    <dd class="font-medium text-ink">{{ $row['area'] !== '' ? $row['area'] : '—' }}</dd>
+                                </div>
+                                <div class="flex items-baseline justify-between gap-4">
+                                    <dt class="text-muted">Status</dt>
+                                    <dd class="font-medium text-ink">
+                                        @if ($row['status'] !== '')
+                                            <span class="project-detail__avail-pill {{ match (mb_strtolower($row['status'])) { 'available' => 'project-detail__avail-pill--available', 'sold' => 'project-detail__avail-pill--sold', 'rented' => 'project-detail__avail-pill--rented', default => 'project-detail__avail-pill--other', } }}">{{ $row['status'] }}</span>
+                                        @else
+                                            —
+                                        @endif
+                                    </dd>
+                                </div>
+                                <div class="flex items-baseline justify-between gap-4">
+                                    <dt class="text-muted">Price</dt>
+                                    <dd class="font-medium text-ink">{{ $row['price'] !== '' ? $row['price'] : 'Price on request' }}</dd>
+                                </div>
+                            </dl>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <p class="mt-5 max-w-3xl text-sm leading-6 text-muted">Availability changes as sales are confirmed — ask the sales team to confirm the current status of any floor or space before booking.</p>
+                <p class="mt-6">
+                    <a href="#enquire" class="projects-era__btn projects-era__btn--outline">
+                        <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                        <span class="projects-era__btn-label">
+                            <span>Enquire about availability</span>
+                            <span aria-hidden="true">Enquire about availability</span>
+                        </span>
+                    </a>
+                </p>
+            </section>
+        @endif
+
+        @if ($paymentPlan !== [])
+            <section id="payment-plan" aria-labelledby="project-payment-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
+                <div class="project-detail__pay-band">
+                    <p class="project-detail__eyebrow project-detail__eyebrow--on-dark">Payment plan</p>
+                    <h2 data-reveal="blur" id="project-payment-heading" class="project-detail__title project-detail__title--on-dark mt-3">Pay as the building rises</h2>
+                    <p class="mt-3 max-w-2xl text-[15px] leading-7 text-on-dark-muted">The sales team confirms the exact schedule for your unit before booking.</p>
+
+                    @php($allPercents = collect($paymentPlan)->every(fn ($stage) => $stage['percent'] !== null))
+
+                    @if ($allPercents)
+                        <div class="project-detail__pay-bar" role="img" aria-label="Payment split: {{ collect($paymentPlan)->map(fn ($stage) => $stage['percent'].'% '.$stage['label'])->implode(', ') }}">
+                            @foreach ($paymentPlan as $stage)
+                                <span style="width: {{ $stage['percent'] }}%"></span>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <ol class="project-detail__pay-stages">
+                        @foreach ($paymentPlan as $stage)
+                            <li @if ($allPercents) style="flex: 0 0 {{ $stage['percent'] }}%" @endif>
+                                @if ($stage['percent'] !== null)
+                                    <p class="project-detail__pay-pct">{{ $stage['percent'] }}%</p>
+                                @endif
+                                <p class="mt-1.5 text-[15px] font-medium text-on-dark">{{ $stage['label'] }}</p>
+                                @if ($stage['note'])
+                                    <p class="mt-1 text-sm leading-6 text-on-dark-muted">{{ $stage['note'] }}</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
+                </div>
+            </section>
+        @endif
+
+        @if ($specifications !== [])
+            <section id="specifications" aria-labelledby="project-specifications-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
+                <h2 data-reveal="blur" id="project-specifications-heading" class="project-detail__title">Built to last</h2>
+
+                <div class="mt-8 grid gap-10 sm:grid-cols-2">
+                    @foreach ($specifications as $group)
+                        <div>
+                            @if ($group['group'] !== '')
+                                <h3 class="text-sm font-semibold tracking-[0.12em] text-muted uppercase">{{ $group['group'] }}</h3>
+                            @endif
+
+                            <dl class="divide-y divide-line border-y border-line {{ $group['group'] !== '' ? 'mt-4' : '' }}">
+                                @foreach ($group['items'] as $item)
+                                    <div class="flex flex-wrap items-baseline justify-between gap-3 py-2.5">
+                                        <dt class="text-sm text-muted">{{ $item['label'] }}</dt>
+                                        <dd class="text-sm text-ink">{{ $item['value'] }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        @if ($amenities->isNotEmpty())
+            <section id="amenities" aria-labelledby="project-amenities-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
+                <h2 data-reveal="blur" id="project-amenities-heading" class="project-detail__title">Everything within reach</h2>
+
+                <ul class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+                    @foreach ($amenities as $amenity)
+                        @php($icon = \App\Support\Amenities\AmenityIcon::fromStored($amenity->icon))
+                        @php($customIcon = $amenity->customIconMedia)
+                        <li class="project-detail__amenity bg-surface-subtle p-4 sm:p-5" data-reveal style="transition-delay: {{ min($loop->index, 5) * 60 }}ms">
+                            @if ($customIcon && $customIcon->isPublic() && $customIcon->isImage())
+                                <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-brand-500">
+                                    <img
+                                        src="{{ $resolver->url($customIcon, 'thumb') }}"
+                                        alt=""
+                                        class="h-6 w-6 rounded object-cover"
+                                        aria-hidden="true"
+                                    >
+                                </span>
+                            @elseif ($icon)
+                                <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-brand-500">
+                                    <svg
+                                        class="h-6 w-6"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
+                                        focusable="false"
+                                    >
+                                        {!! $icon->svgBody() !!}
+                                    </svg>
+                                </span>
+                            @endif
+                            <p class="mt-3 text-[15px] font-medium text-ink">{{ $amenity->name }}</p>
+                            @if (filled($amenity->description))
+                                <p class="mt-1 text-[13px] leading-5 text-muted">{{ $amenity->description }}</p>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
+        @if ($beatImage)
+            <figure class="project-detail__beat mt-14 md:mt-20" data-reveal>
+                <div class="aspect-[16/9] overflow-hidden bg-surface-subtle">
+                    <x-ui.image
+                        :media="$beatImage"
+                        :alt="$beatImage->displayAlt() ?? $project->name"
+                        sizes="100vw"
+                        class="h-full w-full object-cover"
+                    />
+                </div>
+                @if (filled($beatImage->title))
+                    <figcaption class="site-container mt-3 text-[13px] text-muted">{{ $beatImage->title }}</figcaption>
+                @endif
+            </figure>
+        @endif
+
+        @if ($report !== null)
+            <section id="progress" aria-labelledby="project-progress-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
+                <h2 data-reveal="blur" id="project-progress-heading" class="project-detail__title">Construction progress</h2>
+
+                <div class="mt-7 flex flex-wrap items-center gap-6 border border-line bg-surface p-6 sm:p-7">
+                    <div class="min-w-0 flex-1">
+                        <x-project.progress-summary :report="$report" />
+                    </div>
+                    <a href="{{ route('projects.construction-progress', ['slug' => $project->slug]) }}" class="projects-era__btn projects-era__btn--outline shrink-0">
+                        <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                        <span class="projects-era__btn-label">
+                            <span>View construction progress</span>
+                            <span aria-hidden="true">View construction progress</span>
+                        </span>
+                    </a>
+                </div>
+            </section>
+        @endif
+
+        @if ($locationLines !== [])
+            <section id="location" aria-labelledby="project-location-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
+                <h2 data-reveal="blur" id="project-location-heading" class="project-detail__title">Location</h2>
+
+                <div class="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+                    <div>
+                        <address class="not-italic text-[15px] leading-7 text-ink">
+                            @foreach ($locationLines as $line)
+                                <span class="block">{{ $line }}</span>
+                            @endforeach
+                        </address>
+
+                        @if ($project->hasCoordinates())
+                            <div class="mt-5 overflow-hidden border border-line bg-surface-subtle">
+                                <iframe
+                                    title="Map of {{ $project->name }}"
+                                    src="https://www.google.com/maps?q={{ $mapQuery }}&output=embed"
+                                    width="800"
+                                    height="450"
+                                    style="border: 0; width: 100%;"
+                                    loading="lazy"
+                                    referrerpolicy="no-referrer-when-downgrade"
+                                    allowfullscreen
+                                ></iframe>
+                            </div>
+                            <p class="mt-3 text-sm">
+                                <a
+                                    href="https://www.google.com/maps?q={{ $mapQuery }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                >
+                                    Open in Google Maps
+                                </a>
+                            </p>
+                        @elseif ($mapFallbackQuery)
+                            <div class="mt-5 border border-line bg-surface-subtle p-5">
+                                <p class="text-sm leading-6 text-muted">The map loads from the project saved coordinates. No coordinates are saved for this project yet, so the address above is the way to find it.</p>
+                                <p class="mt-3 text-sm">
+                                    <a
+                                        href="https://www.google.com/maps?q={{ $mapFallbackQuery }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                    >
+                                        Open in Google Maps
+                                    </a>
+                                </p>
+                            </div>
+                        @endif
+                    </div>
+
+                    @if ($landmarks !== [])
+                        <div>
+                            <h3 class="text-sm font-semibold tracking-[0.12em] text-muted uppercase">Nearby</h3>
+                            <ul class="mt-4 divide-y divide-line border-y border-line">
+                                @foreach ($landmarks as $landmark)
+                                    <li class="flex items-baseline justify-between gap-3 py-2.5">
+                                        <span class="text-sm text-ink">{{ $landmark['name'] }}</span>
+                                        @if ($landmark['distance'])
+                                            <span class="shrink-0 text-sm text-muted">{{ $landmark['distance'] }}</span>
+                                        @endif
                                     </li>
                                 @endforeach
                             </ul>
                         </div>
                     @endif
                 </div>
-            </aside>
-        </div>
+            </section>
+        @endif
 
         @if ($relatedProjects->isNotEmpty())
-            <section aria-labelledby="related-projects-heading" class="mt-16 border-t border-line pt-12">
+            <section aria-labelledby="related-projects-heading" class="mt-16 border-t border-line pt-12 md:mt-20">
                 <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-                    <h2 data-reveal="blur" id="related-projects-heading" class="font-serif text-3xl font-normal">Related projects</h2>
+                    <h2 data-reveal="blur" id="related-projects-heading" class="project-detail__title">Related projects</h2>
                     <a
                         href="{{ $project->category ? route('projects.index', ['category' => $project->category->slug]) : route('projects.index') }}"
                         class="text-sm font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -745,12 +885,121 @@
                 </div>
             </section>
         @endif
+
+        @if (($previous ?? null) !== null || ($next ?? null) !== null)
+            <nav class="project-detail__pager mt-16 md:mt-20" aria-label="More projects">
+                <div class="project-detail__pager-side">
+                    @if (($previous ?? null) !== null)
+                        <a href="{{ $previous->publicUrl() }}">
+                            <span class="project-detail__pager-label">‹ Previous project</span>
+                            <span class="project-detail__pager-name">{{ $previous->name }}</span>
+                        </a>
+                    @endif
+                </div>
+                <div class="project-detail__pager-side project-detail__pager-side--next">
+                    @if (($next ?? null) !== null)
+                        <a href="{{ $next->publicUrl() }}">
+                            <span class="project-detail__pager-label">Next project ›</span>
+                            <span class="project-detail__pager-name">{{ $next->name }}</span>
+                        </a>
+                    @endif
+                </div>
+            </nav>
+        @endif
     </div>
 
-    <x-site.quick-contact
-        :phone-href="$phoneHref"
-        :whatsapp-url="$settings->whatsappUrl('Hello BORAK, I am interested in '.$project->name.'.')"
-    />
+    {{-- Enquiry band: the dark closing band replaces both the old
+         sticky enquiry aside and the generic quick-contact band. The
+         price sentence lives only here, and the reply-time promise is
+         deliberately absent — it is unconfirmed, so it is not printed
+         anywhere on this page. --}}
+    <section id="enquire" class="project-detail__enquiry-band scroll-mt-36" data-reveal>
+        <div class="site-container">
+            <div class="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16">
+                <div>
+                    <p class="project-detail__eyebrow project-detail__eyebrow--on-dark">Enquire</p>
+                    <h2 class="project-detail__title project-detail__title--on-dark mt-3">Speak with our<br>sales team</h2>
+                    <p class="mt-4 max-w-md text-[17px] leading-7 text-on-dark-muted">Enquire about {{ $project->name }} — Enquire for price, pricing is confirmed by the sales team.</p>
+
+                    @if ($phoneHref || $settings->whatsappUrl())
+                        <div class="mt-7 flex flex-wrap gap-3">
+                            @if ($phoneHref)
+                                <a href="tel:{{ $phoneHref }}" class="projects-era__btn projects-era__btn--solid-light">
+                                    <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="projects-era__btn-label">
+                                        <span>Call {{ $contact['phone'] }}</span>
+                                        <span aria-hidden="true">Call {{ $contact['phone'] }}</span>
+                                    </span>
+                                </a>
+                            @endif
+                            @if ($settings->whatsappUrl())
+                                <a href="{{ $settings->whatsappUrl('Hello BORAK, I am interested in '.$project->name.'.') }}" target="_blank" rel="noopener noreferrer" class="cta-era__btn">
+                                    <span class="cta-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="cta-era__btn-label">
+                                        <span>WhatsApp</span>
+                                        <span aria-hidden="true">WhatsApp</span>
+                                    </span>
+                                </a>
+                            @endif
+                        </div>
+                    @endif
+
+                    @if ($enquiryDocuments !== [])
+                        <div class="project-detail__docs mt-10 border-t border-white/25 pt-6">
+                            <h3 class="text-[11px] font-semibold tracking-[0.18em] text-on-dark-muted uppercase">Documents</h3>
+                            <ul class="mt-3">
+                                @foreach ($enquiryDocuments as $document)
+                                    <li>
+                                        <a
+                                            href="{{ $document['url'] }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="flex items-baseline justify-between gap-3 border-b border-white/20 py-2.5 text-sm font-medium text-on-dark transition-colors hover:text-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                        >
+                                            <span>{{ $document['label'] }}</span>
+                                            <span class="shrink-0 text-xs text-on-dark-muted">{{ $document['meta'] }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="bg-surface p-6 text-ink shadow-[0_24px_64px_rgb(4_10_30/0.45)] sm:p-8">
+                    <h2 class="font-serif text-2xl font-normal">Send an enquiry</h2>
+                    <p class="mt-2 text-sm leading-6 text-muted">Tell us what you are looking for — the sales team confirms availability and pricing for your unit.</p>
+
+                    <div>
+                        @include('enquiries.form', ['enquiryProject' => $project, 'sourcePage' => $project->publicUrl(), 'bare' => true])
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @if ($phoneHref)
+        <div class="project-detail__mobile-bar" data-mobile-bar>
+            <a href="tel:{{ $phoneHref }}" class="projects-era__btn projects-era__btn--outline">Call</a>
+            <a href="#enquire" class="projects-era__btn">
+                <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                <span class="projects-era__btn-label">
+                    <span>Enquire</span>
+                    <span aria-hidden="true">Enquire</span>
+                </span>
+            </a>
+        </div>
+    @else
+        <div class="project-detail__mobile-bar" data-mobile-bar>
+            <a href="#enquire" class="projects-era__btn">
+                <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                <span class="projects-era__btn-label">
+                    <span>Enquire</span>
+                    <span aria-hidden="true">Enquire</span>
+                </span>
+            </a>
+        </div>
+    @endif
 
     <dialog id="project-lightbox" data-lenis-prevent class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface-dark p-0 text-on-dark backdrop:bg-black/85" aria-label="Image viewer">
         <div class="flex h-full flex-col">
@@ -1031,6 +1280,21 @@
 
                     activateUnit(0);
                 }
+            }
+
+            // Mobile bottom bar: hidden while the hero is on screen,
+            // shown once the visitor has scrolled past it. The bar
+            // itself only renders on small screens (see the CSS), so
+            // this observer is a no-op on desktop.
+            var mobileBar = document.querySelector('[data-mobile-bar]');
+            var hero = document.querySelector('[data-project-hero]');
+
+            if (mobileBar && hero && 'IntersectionObserver' in window) {
+                var barObserver = new IntersectionObserver(function (entries) {
+                    mobileBar.classList.toggle('is-visible', ! entries[0].isIntersecting);
+                }, { threshold: 0.05 });
+
+                barObserver.observe(hero);
             }
         })();
     </script>
