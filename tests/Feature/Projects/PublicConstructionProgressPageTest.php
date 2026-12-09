@@ -208,4 +208,20 @@ class PublicConstructionProgressPageTest extends TestCase
             ->assertSee('Last updated')
             ->assertSee($project->updated_at->format('F j, Y'));
     }
+
+    public function test_progress_page_hides_breadcrumb_on_mobile_and_shows_all_projects_back_link(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'breadcrumb-progress',
+            'progress_calculation_mode' => ProgressCalculationMode::Manual,
+            'manual_progress_percentage' => 45,
+        ]);
+
+        $html = $this->get('/projects/breadcrumb-progress/construction-progress')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/<div class="hidden md:block">\s*<nav aria-label="Breadcrumb"/', $html);
+        $this->assertMatchesRegularExpression('/<a href="[^"]*\/projects"[^>]*>\s*<span aria-hidden="true">‹<\/span> All projects\s*<\/a>/', $html);
+    }
 }

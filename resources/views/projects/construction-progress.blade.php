@@ -46,7 +46,15 @@
 
         <div class="site-container relative">
             <div class="{{ $cover ? 'pt-32 md:pt-40' : 'pt-14 md:pt-20' }} pb-12 md:pb-16" data-reveal>
-                <x-ui.breadcrumb class="breadcrumb--on-dark" :items="$crumbs" />
+                <div class="hidden md:block">
+                    <x-ui.breadcrumb class="breadcrumb--on-dark" :items="$crumbs" />
+                </div>
+
+                <p class="mt-8">
+                    <a href="{{ route('projects.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-on-dark transition-colors hover:text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        <span aria-hidden="true">‹</span> All projects
+                    </a>
+                </p>
 
                 <p class="u-eyebrow u-eyebrow--on-dark mt-10">Construction progress</p>
 
