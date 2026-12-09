@@ -186,6 +186,20 @@ class PublicProjectController extends Controller
 
         $report = app(ConstructionProgressCalculator::class)->resolve($project);
 
+        // Prev/next neighbours in list order (display order, then id),
+        // the same peer pattern as the leadership detail pager: the
+        // neighbours are the published projects before and after this
+        // one in the order the list page shows them.
+        $previous = null;
+        $next = null;
+        $peers = Project::query()->published()->ordered()->get();
+        $position = $peers->search(fn (Project $peer): bool => $peer->is($project));
+
+        if ($position !== false) {
+            $previous = $peers->get($position - 1);
+            $next = $peers->get($position + 1);
+        }
+
         $unitTypes = ProjectUnitTypes::withPlanMedia(ProjectUnitTypes::forDisplay($project->unit_types));
 
         return view('projects.show', [
@@ -203,6 +217,8 @@ class PublicProjectController extends Controller
             'unitTypes' => $unitTypes,
             'landmarks' => ProjectLandmarks::forDisplay($project->landmarks),
             'relatedProjects' => $relatedProjects,
+            'previous' => $previous,
+            'next' => $next,
             'report' => $report,
             'heroOverlay' => $cover !== null,
             'seo' => $seo->forProject($project, $cover)->toArray(),

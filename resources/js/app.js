@@ -117,6 +117,31 @@ if (lenis !== null) {
     });
 }
 
+/* Collapsed breadcrumbs: the trail shows Home, an expand button and the
+   last two segments. One click reveals the hidden middle segments inline
+   and removes the button. The button is a real button element, so
+   keyboard Enter and Space fire the same click. */
+document.addEventListener('click', (event) => {
+    const element = event.target instanceof Element ? event.target : null;
+    const button = element?.closest('[data-breadcrumb-more]');
+
+    if (!button) {
+        return;
+    }
+
+    const nav = button.closest('nav[aria-label="Breadcrumb"]');
+
+    if (!nav) {
+        return;
+    }
+
+    nav.querySelectorAll('[data-breadcrumb-hidden]').forEach((item) => {
+        item.hidden = false;
+    });
+
+    button.closest('li')?.remove();
+});
+
 const refreshHeaderSolid = () => {
     if (!header) {
         return;

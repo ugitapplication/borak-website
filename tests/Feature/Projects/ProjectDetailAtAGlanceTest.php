@@ -144,10 +144,13 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertSee('www.google.com/maps?q=23.8103,90.4125', false)
             ->assertSee('Open in Google Maps');
 
+        // Without coordinates there is no embed, but the address
+        // fallback still offers Google Maps for the stored address.
         $this->get('/projects/unmapped-tower')
             ->assertOk()
-            ->assertDontSee('www.google.com/maps', false)
-            ->assertDontSee('Open in Google Maps');
+            ->assertDontSee('output=embed', false)
+            ->assertSee('Open in Google Maps')
+            ->assertSee('No coordinates are saved');
     }
 
     public function test_enquiry_form_is_shown_on_the_project_detail_page(): void
