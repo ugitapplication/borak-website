@@ -1889,6 +1889,16 @@
     color: var(--color-ink-soft);
 }
 
+/* Construction progress page: the hero percentage and completion
+   line reuse the detail progress treatment on the dark hero. */
+.project-detail__progress-pct--on-dark {
+    color: var(--color-on-dark);
+}
+
+.project-detail__progress-completed--on-dark {
+    color: var(--color-on-dark-muted);
+}
+
 .project-detail__progress-items {
     flex: 1 1 320px;
     min-width: 280px;

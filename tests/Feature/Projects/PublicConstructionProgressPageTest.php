@@ -3,6 +3,7 @@
 namespace Tests\Feature\Projects;
 
 use App\Enums\ProgressCalculationMode;
+use App\Enums\ProjectStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,10 +63,38 @@ class PublicConstructionProgressPageTest extends TestCase
         $this->get('/projects/manual-progress/construction-progress')
             ->assertOk()
             ->assertSee('Overall progress')
-            ->assertSee('45%')
+            ->assertSee('45<small>%</small>', false)
             ->assertSee('Foundation')
             ->assertSee('100%')
-            ->assertSee('Completed');
+            ->assertSee('Completed')
+            ->assertSee('Tell us what you are looking for')
+            ->assertDontSee('We reply within one working day');
+    }
+
+    public function test_completed_project_shows_completion_date_instead_of_progress_bar(): void
+    {
+        $project = Project::factory()->published()->create([
+            'slug' => 'completed-progress',
+            'project_status' => ProjectStatus::Completed,
+            'actual_completion_at' => '2026-03-15',
+            'progress_calculation_mode' => ProgressCalculationMode::Manual,
+            'manual_progress_percentage' => 90,
+        ]);
+
+        $project->workItems()->create([
+            'name' => 'Framing',
+            'progress_percentage' => 50,
+            'weight_percentage' => '100.00',
+            'display_order' => 0,
+        ]);
+
+        $this->get('/projects/completed-progress/construction-progress')
+            ->assertOk()
+            ->assertSee('90<small>%</small>', false)
+            ->assertSee('Completed March 2026')
+            ->assertSee('Framing')
+            ->assertDontSee('Last updated')
+            ->assertDontSee('aria-valuenow="90"');
     }
 
     public function test_valid_automatic_progress_shows_detail_section_and_progress_page(): void

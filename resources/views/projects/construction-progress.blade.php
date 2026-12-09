@@ -8,8 +8,12 @@
         $addressLine = collect([$project->address, $project->area, $project->city, $project->postal_code])->filter()->join(', ');
         $completedCount = $report->workItems->where('percentage', 100)->count();
         $inProgressCount = $report->workItems->filter(fn (array $item): bool => $item['percentage'] > 0 && $item['percentage'] < 100)->count();
+        $completedAt = $project->project_status === \App\Enums\ProjectStatus::Completed
+            && $project->actual_completion_at !== null
+                ? $project->actual_completion_at
+                : null;
         $statusDot = [
-            'Completed' => 'bg-emerald-600',
+            'Completed' => 'bg-success',
             'In Progress' => 'bg-brand-500',
             'Not Started' => 'bg-muted',
         ];
@@ -46,7 +50,7 @@
 
                 <p class="u-eyebrow u-eyebrow--on-dark mt-10">Construction progress</p>
 
-                <h1 class="mt-4 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl">{{ $project->name }}</h1>
+                <h1 class="projects-era__hero-title mt-5 font-normal text-balance">{{ $project->name }}</h1>
 
                 @if ($addressLine)
                     <p class="mt-5 flex max-w-xl items-start gap-2 text-lg leading-8 text-on-dark-muted">
@@ -57,12 +61,16 @@
 
                 <div class="mt-10 border-t border-white/15 pt-7">
                     <h2 class="text-[11px] font-semibold tracking-[0.16em] text-on-dark-muted uppercase">Overall progress</h2>
-                    <p class="mt-2 font-serif text-6xl leading-none font-normal">{{ $report->overallPercentage }}%</p>
-                    <div class="mt-5 h-2 w-full overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Overall construction progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $report->overallPercentage }}">
-                        <div class="progress-fill h-full bg-brand-300" style="width: {{ $report->overallPercentage }}%"></div>
-                    </div>
-                    @if ($report->lastUpdatedAt)
-                        <p class="mt-3 text-sm text-on-dark-muted">Last updated {{ $report->lastUpdatedAt->format('F j, Y') }}</p>
+                    <p class="project-detail__progress-pct project-detail__progress-pct--on-dark mt-2">{{ $report->overallPercentage }}<small>%</small></p>
+                    @if ($completedAt)
+                        <p class="project-detail__progress-completed project-detail__progress-completed--on-dark">Completed {{ $completedAt->format('F Y') }}</p>
+                    @else
+                        <div class="mt-5 h-2 w-full overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Overall construction progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $report->overallPercentage }}">
+                            <div class="progress-fill h-full bg-brand-300" style="width: {{ $report->overallPercentage }}%"></div>
+                        </div>
+                        @if ($report->lastUpdatedAt)
+                            <p class="mt-3 text-sm text-on-dark-muted">Last updated {{ $report->lastUpdatedAt->format('F j, Y') }}</p>
+                        @endif
                     @endif
                 </div>
             </div>
@@ -73,23 +81,24 @@
         <div class="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
             <div class="min-w-0">
                 @if ($report->workItems->isNotEmpty())
-                    <dl class="grid grid-cols-3 gap-px border border-line bg-line" data-reveal>
-                        <div class="bg-surface-subtle px-4 py-5 text-center sm:px-6">
-                            <dt class="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">Work items</dt>
-                            <dd class="mt-2 font-serif text-3xl leading-none font-normal text-ink">{{ $report->workItems->count() }}</dd>
+                    <dl class="grid grid-cols-3 divide-x divide-line border border-line bg-surface" data-reveal>
+                        <div class="bg-surface px-2 py-4 text-center sm:px-6 sm:py-5">
+                            <dt class="text-[10px] font-semibold tracking-[0.1em] text-muted uppercase sm:text-[11px]">Work items</dt>
+                            <dd class="mt-2 font-serif text-2xl leading-none font-normal text-ink sm:text-3xl">{{ $report->workItems->count() }}</dd>
                         </div>
-                        <div class="bg-surface-subtle px-4 py-5 text-center sm:px-6">
-                            <dt class="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">Completed</dt>
-                            <dd class="mt-2 font-serif text-3xl leading-none font-normal text-ink">{{ $completedCount }}</dd>
+                        <div class="bg-surface px-2 py-4 text-center sm:px-6 sm:py-5">
+                            <dt class="text-[10px] font-semibold tracking-[0.1em] text-muted uppercase sm:text-[11px]">Completed</dt>
+                            <dd class="mt-2 font-serif text-2xl leading-none font-normal text-ink sm:text-3xl">{{ $completedCount }}</dd>
                         </div>
-                        <div class="bg-surface-subtle px-4 py-5 text-center sm:px-6">
-                            <dt class="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">In progress</dt>
-                            <dd class="mt-2 font-serif text-3xl leading-none font-normal text-ink">{{ $inProgressCount }}</dd>
+                        <div class="bg-surface px-2 py-4 text-center sm:px-6 sm:py-5">
+                            <dt class="text-[10px] font-semibold tracking-[0.1em] text-muted uppercase sm:text-[11px]">In progress</dt>
+                            <dd class="mt-2 font-serif text-2xl leading-none font-normal text-ink sm:text-3xl">{{ $inProgressCount }}</dd>
                         </div>
                     </dl>
 
-                    <section aria-labelledby="construction-progress-items-heading" class="mt-14">
-                        <h2 id="construction-progress-items-heading" data-reveal="blur" class="font-serif text-3xl font-normal">Breakdown by work item</h2>
+                    <section aria-labelledby="construction-progress-items-heading" class="mt-14 border-t border-line pt-10 md:pt-12">
+                        <p data-reveal="blur" class="project-detail__eyebrow">Work breakdown</p>
+                        <h2 data-reveal="blur" id="construction-progress-items-heading" class="project-detail__title mt-3">Breakdown by work item</h2>
                         <p class="mt-3 max-w-2xl text-[15px] leading-7 text-ink-soft">Every stage of the build, in the order the work happens — updated by the project team as each stage moves.</p>
 
                         <ol class="relative mt-10 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-line">
@@ -110,7 +119,7 @@
                                     </p>
 
                                     <div class="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Progress for {{ $item['name'] }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $item['percentage'] }}">
-                                        <div class="progress-fill h-full {{ $item['status'] === 'Completed' ? 'bg-emerald-600' : 'bg-brand-500' }}" style="width: {{ $item['percentage'] }}%"></div>
+                                        <div class="progress-fill h-full {{ $item['status'] === 'Completed' ? 'bg-success' : 'bg-brand-500' }}" style="width: {{ $item['percentage'] }}%"></div>
                                     </div>
                                 </li>
                             @endforeach
@@ -118,13 +127,13 @@
                     </section>
                 @endif
 
-                <p class="mt-12" data-reveal>
-                    <a
-                        href="{{ $project->publicUrl() }}"
-                        class="inline-flex min-h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-                        Back to {{ $project->name }}
+                <p class="mt-12 {{ $report->workItems->isNotEmpty() ? 'border-t border-line pt-8' : '' }}" data-reveal>
+                    <a href="{{ $project->publicUrl() }}" class="projects-era__btn projects-era__btn--outline">
+                        <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                        <span class="projects-era__btn-label">
+                            <span>Back to {{ $project->name }}</span>
+                            <span aria-hidden="true">Back to {{ $project->name }}</span>
+                        </span>
                     </a>
                 </p>
             </div>
@@ -132,7 +141,7 @@
             <aside id="enquire" class="scroll-mt-36">
                 <div class="border border-line bg-surface p-6 shadow-[0_18px_38px_-24px_rgb(11_21_49/0.3)] lg:sticky lg:top-32">
                     <h2 class="font-serif text-2xl font-normal">Send an enquiry</h2>
-                    <p class="mt-2 text-sm leading-6 text-muted">Enquire about {{ $project->name }} — Enquire for price, pricing is confirmed by the sales team. We reply within one working day.</p>
+                    <p class="mt-2 text-sm leading-6 text-muted">Tell us what you are looking for — the sales team confirms availability and pricing for your unit.</p>
 
                     <div>
                         @include('enquiries.form', ['enquiryProject' => $project, 'sourcePage' => $project->publicUrl(), 'bare' => true])
@@ -141,13 +150,21 @@
                     @if ($phoneHref || $settings->whatsappUrl())
                         <div class="mt-6 flex flex-col gap-2 border-t border-line pt-5">
                             @if ($phoneHref)
-                                <a href="tel:{{ $phoneHref }}" class="inline-flex min-h-11 items-center justify-center border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                                    Call {{ $contact['phone'] }}
+                                <a href="tel:{{ $phoneHref }}" class="projects-era__btn projects-era__btn--outline w-full">
+                                    <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="projects-era__btn-label">
+                                        <span>Call {{ $contact['phone'] }}</span>
+                                        <span aria-hidden="true">Call {{ $contact['phone'] }}</span>
+                                    </span>
                                 </a>
                             @endif
                             @if ($settings->whatsappUrl())
-                                <a href="{{ $settings->whatsappUrl('Hello BORAK, I am interested in '.$project->name.'.') }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                                    WhatsApp the sales team
+                                <a href="{{ $settings->whatsappUrl('Hello BORAK, I am interested in '.$project->name.'.') }}" target="_blank" rel="noopener noreferrer" class="projects-era__btn projects-era__btn--outline w-full">
+                                    <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="projects-era__btn-label">
+                                        <span>WhatsApp the sales team</span>
+                                        <span aria-hidden="true">WhatsApp the sales team</span>
+                                    </span>
                                 </a>
                             @endif
                         </div>
