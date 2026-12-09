@@ -96,6 +96,6 @@ class ProjectDetailRebuildTest extends TestCase
         // The unconfirmed reply-time promise is printed nowhere.
         $this->assertStringNotContainsString('We reply within one working day', $html);
         // The price sentence lives exactly once, in the enquiry band.
-        $this->assertSame(1, substr_count($html, 'Enquire for price'));
+        $this->assertSame(1, substr_count($html, 'pricing is confirmed by the sales team'));
     }
 }

@@ -50,6 +50,7 @@ class AmenityForm
                         Textarea::make('description')
                             ->rows(3)
                             ->maxLength(1000)
+                            ->helperText('Shows on the public project page under the amenity name. One line is enough — leave it blank and the card shows the name only.')
                             ->columnSpanFull(),
                         IconPickerField::make('icon')
                             ->rules(['nullable', 'string', Rule::in(array_keys(AmenityIcon::options()))])
