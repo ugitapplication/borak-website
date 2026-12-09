@@ -915,6 +915,42 @@ if (!prefersReducedMotion) {
 }
 
 /*
+ * Project gallery feature tile: decode-gated ken-burns. The large
+ * tile only starts its slow zoom once its image has decoded (2.5s
+ * backstop, same as the hero), so the motion never plays over an
+ * empty frame. The CSS also requires #gallery.is-visible, so the
+ * zoom only starts when the section scrolls into view; the media
+ * query keeps it desktop-only and off under reduced motion.
+ */
+if (!prefersReducedMotion) {
+    const galleryFeatureImage = document.querySelector('.project-detail__gallery-feature img');
+
+    if (galleryFeatureImage) {
+        let featureReady = false;
+
+        const markFeatureReady = () => {
+            if (!featureReady) {
+                featureReady = true;
+                galleryFeatureImage.closest('figure')?.classList.add('is-decoded');
+            }
+        };
+
+        if (galleryFeatureImage.complete && galleryFeatureImage.naturalWidth > 0) {
+            markFeatureReady();
+        } else {
+            galleryFeatureImage.addEventListener('load', markFeatureReady, { once: true });
+            galleryFeatureImage.addEventListener('error', markFeatureReady, { once: true });
+
+            if (typeof galleryFeatureImage.decode === 'function') {
+                galleryFeatureImage.decode().then(markFeatureReady).catch(() => {});
+            }
+
+            window.setTimeout(markFeatureReady, 2500);
+        }
+    }
+}
+
+/*
  * Header theme (ERA, Phase 1): sections declare their theme with
  * data-header-theme="dark"|"light" (the hero is dark). The themed
  * section currently spanning the 70px line owns the header: dark →

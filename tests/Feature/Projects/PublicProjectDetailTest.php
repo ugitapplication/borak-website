@@ -98,6 +98,28 @@ class PublicProjectDetailTest extends TestCase
             ->assertSeeInOrder(['Plan First', 'Plan Second']);
     }
 
+    public function test_gallery_is_a_cream_band_with_one_view_all_pill_and_a_feature_tile(): void
+    {
+        $project = Project::factory()->published()->create(['slug' => 'gallery-project']);
+
+        $firstGallery = Media::factory()->public()->create(['title' => 'Gallery First']);
+        $secondGallery = Media::factory()->public()->create(['title' => 'Gallery Second']);
+
+        $this->attachMedia($project, $firstGallery, Project::MEDIA_FIELD_GALLERY, 10);
+        $this->attachMedia($project, $secondGallery, Project::MEDIA_FIELD_GALLERY, 20);
+
+        $this->get('/projects/gallery-project')
+            ->assertOk()
+            // Cream band with the Gallery eyebrow above the heading.
+            ->assertSee('project-detail__gallery-section', false)
+            ->assertSee('>Gallery</p>', false)
+            // One pill only: the grey count pill is gone.
+            ->assertSee('View all 2 photos', false)
+            ->assertDontSee('project-detail__count-pill', false)
+            // The first tile carries the feature class for the ken-burns.
+            ->assertSee('project-detail__gallery-feature', false);
+    }
+
     public function test_only_public_pdf_documents_are_linked(): void
     {
         $project = Project::factory()->published()->create(['slug' => 'documented-project']);
