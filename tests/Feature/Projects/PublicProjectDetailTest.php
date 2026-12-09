@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Enums\LandAreaUnit;
+use App\Models\Amenity;
 use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
@@ -212,7 +214,7 @@ class PublicProjectDetailTest extends TestCase
 
         $html = $this->get('/projects/current-residence')->assertOk()->getContent();
 
-        $this->assertStringContainsString('Related projects', $html);
+        $this->assertStringContainsString('You may also like', $html);
 
         // The prev/next pager below the related section walks the whole
         // published list, so other-category and extra projects do appear
@@ -249,6 +251,113 @@ class PublicProjectDetailTest extends TestCase
         $this->assertStringContainsString('Related Project 1', $related);
         $this->assertStringContainsString('Related Project 3', $related);
         $this->assertStringNotContainsString('Related Project 4', $related);
+    }
+
+    public function test_beat_shows_only_with_a_captioned_admin_chosen_photo(): void
+    {
+        $project = Project::factory()->published()->create(['slug' => 'beat-project']);
+
+        $galleryFirst = Media::factory()->public()->create(['title' => 'Gallery First']);
+        $gallerySecond = Media::factory()->public()->create(['title' => 'Gallery Second']);
+        $beatMedia = Media::factory()->public()->create(['title' => 'Rooftop at dusk']);
+
+        $this->attachMedia($project, $galleryFirst, Project::MEDIA_FIELD_GALLERY, 10);
+        $this->attachMedia($project, $gallerySecond, Project::MEDIA_FIELD_GALLERY, 20);
+        $this->attachMedia($project, $beatMedia, Project::MEDIA_FIELD_BEAT);
+
+        // No caption yet: the beat stays hidden, and the second gallery
+        // image is never promoted on its own.
+        $html = $this->get('/projects/beat-project')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('project-detail__beat', $html);
+
+        $project->update(['beat_caption' => 'Rooftop garden at dusk']);
+
+        $html = $this->get('/projects/beat-project')->assertOk()->getContent();
+
+        $this->assertStringContainsString('project-detail__beat', $html);
+        $this->assertStringContainsString('Rooftop garden at dusk', $html);
+        $this->assertStringContainsString(app(MediaUrlResolver::class)->url($beatMedia, 'medium'), $html);
+    }
+
+    public function test_beat_hides_when_its_photo_is_private(): void
+    {
+        $project = Project::factory()->published()->create([
+            'slug' => 'private-beat-project',
+            'beat_caption' => 'A private photo',
+        ]);
+
+        $privateBeat = Media::factory()->create(['title' => 'Secret Beat']);
+        $this->attachMedia($project, $privateBeat, Project::MEDIA_FIELD_BEAT);
+
+        $this->get('/projects/private-beat-project')
+            ->assertOk()
+            ->assertDontSee('project-detail__beat', false)
+            ->assertDontSee('A private photo')
+            ->assertDontSee('/media/'.$privateBeat->getKey().'/file', false);
+    }
+
+    public function test_specifications_is_a_cream_band_with_an_eyebrow_and_no_katha_duplicate(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'specs-band-project',
+            'land_area_value' => 7200,
+            'land_area_unit' => LandAreaUnit::Sqft, // 10 katha
+            'total_units' => 42,
+        ]);
+
+        $html = $this->get('/projects/specs-band-project')->assertOk()->getContent();
+
+        $specs = Str::betweenFirst($html, '<section id="specifications"', '</section>');
+
+        $this->assertStringContainsString('project-detail__specs-band', $specs);
+        $this->assertStringContainsString('>Specifications</p>', $specs);
+        $this->assertStringContainsString('Built to last', $specs);
+        // Land Size lives in At A Glance; its katha conversion must not
+        // repeat in Project facts, so it appears nowhere on the page.
+        $this->assertStringNotContainsString('Land Area in Katha', $html);
+        $this->assertStringNotContainsString('Land Area in Katha', $specs);
+    }
+
+    public function test_amenities_is_a_tint_band_with_white_cards(): void
+    {
+        $project = Project::factory()->published()->create(['slug' => 'amenity-band-project']);
+
+        $amenity = Amenity::factory()->create([
+            'name' => 'Swimming Pool',
+            'description' => 'Outdoor pool on the roof.',
+            'icon' => 'pool',
+        ]);
+        $project->amenities()->attach($amenity);
+
+        $html = $this->get('/projects/amenity-band-project')->assertOk()->getContent();
+
+        $amenities = Str::betweenFirst($html, '<section id="amenities"', '</section>');
+
+        $this->assertStringContainsString('project-detail__amenities-band', $amenities);
+        $this->assertStringContainsString('>Amenities</p>', $amenities);
+        $this->assertStringContainsString('project-detail__amenity"', $amenities);
+        $this->assertStringContainsString('Outdoor pool on the roof.', $amenities);
+    }
+
+    public function test_pager_collapses_with_one_neighbour_and_links_all_projects(): void
+    {
+        Project::factory()->published()->create([
+            'name' => 'First Tower', 'slug' => 'pager-first-tower', 'display_order' => 1,
+        ]);
+        Project::factory()->published()->create([
+            'name' => 'Last Tower', 'slug' => 'pager-last-tower', 'display_order' => 2,
+        ]);
+
+        $html = $this->get('/projects/pager-first-tower')->assertOk()->getContent();
+
+        $pager = Str::betweenFirst($html, 'project-detail__pager', '</nav>');
+
+        $this->assertStringContainsString('project-detail__pager--single', $html);
+        $this->assertStringContainsString('Next project', $pager);
+        $this->assertStringNotContainsString('Previous project', $pager);
+        $this->assertStringContainsString('All projects', $pager);
+        $this->assertStringContainsString('href="'.url('/projects').'"', $pager);
     }
 
     public function test_project_pages_expose_canonical_open_graph_and_structured_data(): void

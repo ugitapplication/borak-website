@@ -10,10 +10,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Synchronizes the media references of a Project across its six roles.
+ * Synchronizes the media references of a Project across its seven roles.
  *
  * Roles:
  *  - cover        | public image | single
+ *  - beat         | public image | single
  *  - gallery      | public images | ordered
  *  - floor_plans  | public images or PDFs | ordered
  *  - description  | public images embedded in the rich text (extracted, validated the same way)
@@ -30,13 +31,14 @@ use Illuminate\Validation\ValidationException;
  * source of truth for reference identity (the unique constraint). Its one
  * missing feature, sort_order persistence, is applied here afterwards in the
  * same transaction. Other models' references are never touched: every query
- * is scoped to this project's morph class, id, and the six role fields.
+ * is scoped to this project's morph class, id, and the seven role fields.
  */
 final class ProjectMediaSynchronizer
 {
     /**
      * @param  array{
      *     cover?: int|string|list<int|string>|null,
+     *     beat?: int|string|list<int|string>|null,
      *     gallery?: list<int|string>,
      *     floor_plans?: list<int|string>,
      *     description?: list<int|string>,
@@ -60,6 +62,7 @@ final class ProjectMediaSynchronizer
     /**
      * @param  array{
      *     cover: list<int>,
+     *     beat: list<int>,
      *     gallery: list<int>,
      *     floor_plans: list<int>,
      *     description: list<int>,
@@ -72,6 +75,7 @@ final class ProjectMediaSynchronizer
     {
         return array_values(array_unique(array_merge(
             $roles['cover'],
+            $roles['beat'],
             $roles['gallery'],
             $roles['floor_plans'],
             $roles['description'],
@@ -102,7 +106,7 @@ final class ProjectMediaSynchronizer
      * Normalize raw form state into lists of positive integer media IDs.
      *
      * @param  array<string, mixed>  $roles
-     * @return array{cover: list<int>, gallery: list<int>, floor_plans: list<int>, description: list<int>, brochures: list<int>, documents: list<int>}
+     * @return array{cover: list<int>, beat: list<int>, gallery: list<int>, floor_plans: list<int>, description: list<int>, brochures: list<int>, documents: list<int>}
      *
      * @throws ValidationException for malformed input
      */
@@ -146,6 +150,7 @@ final class ProjectMediaSynchronizer
 
         $normalized = [
             'cover' => $single('cover'),
+            'beat' => $single('beat'),
             'gallery' => $list('gallery'),
             'floor_plans' => $list('floor_plans'),
             'description' => $list('description'),
@@ -202,7 +207,7 @@ final class ProjectMediaSynchronizer
     /**
      * Re-resolve every selected ID against live database rows.
      *
-     * @param  array{cover: list<int>, gallery: list<int>, floor_plans: list<int>, description: list<int>, brochures: list<int>, documents: list<int>}  $roles
+     * @param  array{cover: list<int>, beat: list<int>, gallery: list<int>, floor_plans: list<int>, description: list<int>, brochures: list<int>, documents: list<int>}  $roles
      *
      * @throws ValidationException when any media is missing, deleted, private,
      *                             or of the wrong type
@@ -237,7 +242,7 @@ final class ProjectMediaSynchronizer
                 ->map(static fn (mixed $id): int => (int) $id)
                 ->all();
 
-        $this->assertAllResolved($roles, ['cover', 'gallery', 'description'], $images, $errors, 'The selected image is missing, deleted, private, or not an image.');
+        $this->assertAllResolved($roles, ['cover', 'beat', 'gallery', 'description'], $images, $errors, 'The selected image is missing, deleted, private, or not an image.');
         $this->assertAllResolved($roles, ['floor_plans'], array_values(array_unique(array_merge($images, $documents))), $errors, 'The selected floor plan is missing, deleted, private, or not an image or PDF.');
         $this->assertAllResolved($roles, ['brochures', 'documents'], $documents, $errors, 'The selected document is missing, deleted, private, not a PDF, or not a document.');
 
@@ -247,7 +252,7 @@ final class ProjectMediaSynchronizer
     }
 
     /**
-     * @param  array{cover: list<int>, gallery: list<int>, floor_plans: list<int>, description: list<int>, brochures: list<int>, documents: list<int>}  $roles
+     * @param  array{cover: list<int>, beat: list<int>, gallery: list<int>, floor_plans: list<int>, description: list<int>, brochures: list<int>, documents: list<int>}  $roles
      * @param  array<int, int>  $allowed
      * @param  array<string, string>  $errors
      */
@@ -270,7 +275,7 @@ final class ProjectMediaSynchronizer
     }
 
     /**
-     * @param  array{cover: list<int>, gallery: list<int>, floor_plans: list<int>, description: list<int>, brochures: list<int>, documents: list<int>}  $roles
+     * @param  array{cover: list<int>, beat: list<int>, gallery: list<int>, floor_plans: list<int>, description: list<int>, brochures: list<int>, documents: list<int>}  $roles
      */
     private function mutate(Project $project, array $roles): void
     {

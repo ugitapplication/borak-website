@@ -22,6 +22,7 @@ use Livewire\Attributes\Renderless;
  * modal. The form state contract is unchanged:
  *
  *   cover       => ?string media id
+ *   beat        => ?string media id
  *   gallery     => list<array{media_id: string}>
  *   floor_plans => list<array{media_id: string}>
  *   brochures   => list<string>
@@ -48,6 +49,14 @@ final class ProjectMediaPickerField extends Field
             'library_label' => 'Choose from Media Library',
             'empty' => 'No cover image yet. Upload one above, or choose an existing public image.',
             'hint' => 'A newly uploaded cover replaces the selected image.',
+        ],
+        Project::MEDIA_FIELD_BEAT => [
+            'kind' => 'image',
+            'shape' => 'single',
+            'upload_field' => 'beat_uploads',
+            'library_label' => 'Choose from Media Library',
+            'empty' => 'No feature photo yet. Upload one above, or choose an existing public image.',
+            'hint' => 'Shows full-width between Amenities and Construction progress, only when a caption is set below.',
         ],
         Project::MEDIA_FIELD_GALLERY => [
             'kind' => 'image',

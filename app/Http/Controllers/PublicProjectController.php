@@ -157,6 +157,7 @@ class PublicProjectController extends Controller
             ->with([
                 'category',
                 'coverReference.media',
+                'beatReference.media',
                 'galleryReferences.media',
                 'floorPlanReferences.media',
                 'brochureReferences.media',
@@ -168,6 +169,17 @@ class PublicProjectController extends Controller
 
         $cover = $this->publicImages(collect([$project->coverReference]))->first();
         $gallery = $this->publicImages($project->galleryReferences);
+
+        // The feature photo (beat) is admin-chosen and only renders with
+        // a caption: an uncaptioned photo is hidden rather than shown
+        // full-bleed. It never falls back to a gallery image.
+        $beat = $this->publicImages(collect([$project->beatReference]))->first();
+        $beatCaption = filled($project->beat_caption) ? trim((string) $project->beat_caption) : null;
+
+        if ($beat === null || $beatCaption === null) {
+            $beat = null;
+            $beatCaption = null;
+        }
         $floorPlans = $this->publicImages($project->floorPlanReferences);
         $floorPlanDocuments = $this->publicPdfs($project->floorPlanReferences);
         $brochures = $this->publicPdfs($project->brochureReferences);
@@ -205,6 +217,8 @@ class PublicProjectController extends Controller
         return view('projects.show', [
             'project' => $project,
             'cover' => $cover,
+            'beat' => $beat,
+            'beatCaption' => $beatCaption,
             'gallery' => $gallery,
             'floorPlans' => $floorPlans,
             'floorPlanDocuments' => $floorPlanDocuments,

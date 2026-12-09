@@ -53,11 +53,14 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertSee('Ongoing')
             ->assertSee('42')
             ->assertSee('G+12')
-            ->assertSee('10 katha (approx.)')
+            // The katha conversion is not duplicated on the page: Land
+            // Size in At A Glance is the same land area, so "Land Area
+            // in Katha" never appears in Specifications either.
+            ->assertDontSee('Land Area in Katha')
             ->assertSee('1,450 – 2,100 sq ft')
             ->assertSee('40 ft wide')
             ->assertSee('RAJUK/2024/123')
-            ->assertSee('Enquire for price');
+            ->assertSee('pricing is confirmed by the sales team');
     }
 
     public function test_at_a_glance_is_its_own_sky_section_without_numbering(): void
@@ -186,21 +189,40 @@ class ProjectDetailAtAGlanceTest extends TestCase
             'display_order' => 2,
         ]);
 
-        // The detail page carries the summary and the link; the work-item
-        // breakdown lives on the dedicated progress page (see
-        // ConstructionProgressManagementTest for the same contract).
+        // The detail page carries the summary, the top work items
+        // inline, and the link; the full breakdown lives on the
+        // dedicated progress page (see ConstructionProgressManagementTest
+        // for the same contract).
         $this->get('/projects/progress-tower')
             ->assertOk()
             ->assertSee('Construction progress')
             ->assertSee('45%')
-            ->assertSee('View construction progress')
-            ->assertDontSee('Foundation')
-            ->assertDontSee('Superstructure');
+            ->assertSee('Latest work')
+            ->assertSee('Foundation')
+            ->assertSee('Superstructure')
+            ->assertSee('View construction progress');
 
         $this->get('/projects/progress-tower/construction-progress')
             ->assertOk()
             ->assertSee('Foundation')
             ->assertSee('Superstructure');
+    }
+
+    public function test_completed_project_shows_completion_date_instead_of_a_progress_bar(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'completed-tower',
+            'project_status' => ProjectStatus::Completed,
+            'manual_progress_percentage' => 100,
+            'actual_completion_at' => '2021-11-01',
+        ]);
+
+        $html = $this->get('/projects/completed-tower')->assertOk()->getContent();
+
+        $progress = Str::betweenFirst($html, '<section id="progress"', '</section>');
+
+        $this->assertStringContainsString('Completed November 2021', $progress);
+        $this->assertStringNotContainsString('project-detail__progress-bar', $progress);
     }
 
     public function test_brochure_download_link_is_shown_when_a_brochure_exists(): void
