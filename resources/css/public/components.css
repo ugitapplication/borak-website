@@ -1243,9 +1243,11 @@
 
 /* At a glance: its own sky band directly after the Overview, Arena
    section treatment. The left column holds the eyebrow and the
-   display title; the right column holds six key facts as hairline
-   rows. No numbering anywhere on this page. The remaining stored
-   facts live in the Specifications section. */
+   display title; the right column holds up to seven key facts as
+   hairline rows (six for Land projects, which have no Space Size).
+   No numbering anywhere on this page. The remaining stored facts
+   live in the Specifications section; Space Size also stays there,
+   as a decision fact in Project facts. */
 .project-detail__ataglance {
     background-color: var(--color-era-sky);
     padding: 72px 0;
@@ -1311,6 +1313,14 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         column-gap: 48px;
         row-gap: 64px;
+    }
+
+    /* Seven facts fill two columns as 2 + 2 + 2 + 1, so a lone fact in
+       the last row spans both columns instead of dangling half-width.
+       With six facts the last fact sits in an even slot and the rule
+       does not match, so the six-fact band is unchanged. */
+    .project-detail__ataglance-fact:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
     }
 }
 

@@ -107,18 +107,40 @@
             ->values()
             ->all();
 
-        // At A Glance shows six key facts only, in this order. The rest
-        // stays on the page in the Specifications section, except the two
-        // deduped rows: Basement is covered by Floors (e.g. "B2+G+20")
-        // and the Parking free text is covered by Parking spaces. "Land
-        // Area in Katha" is a conversion of Land Size, so it never
-        // appears twice either. Rows already present in the
-        // admin-entered specifications are never repeated there.
-        $keyFactLabels = ['type', 'present status', 'total units', 'floors', 'land size', 'parking spaces'];
+        // At A Glance shows seven key facts only, in this order: the
+        // six curated facts plus Space Size, which sits next to Land
+        // Size (the two size facts together). Land projects keep six:
+        // Space Size is non-Land only, so a land page never shows the
+        // row. The rest stays on the page in the Specifications
+        // section, except the two deduped rows: Basement is covered by
+        // Floors (e.g. "B2+G+20") and the Parking free text is covered
+        // by Parking spaces. "Land Area in Katha" is a conversion of
+        // Land Size, so it never appears twice either. Rows already
+        // present in the admin-entered specifications are never
+        // repeated there. Space Size is the one exception: it stays in
+        // Specifications ("Project facts") as well as the band, because
+        // it is a decision fact a buyer compares.
+        $keyFactLabels = ['type', 'present status', 'total units', 'floors', 'land size', 'space size', 'parking spaces'];
         $droppedFactLabels = ['basement', 'parking'];
 
         $keyFacts = collect($mergedFacts)
-            ->filter(fn (array $row) => in_array(mb_strtolower($row['label']), $keyFactLabels, true))
+            ->filter(function (array $row) use ($keyFactLabels, $project) {
+                $label = mb_strtolower($row['label']);
+
+                if (! in_array($label, $keyFactLabels, true)) {
+                    return false;
+                }
+
+                // Space Size enters the band only from its dedicated
+                // range: a legacy "Space size" specification item, or
+                // a range stored before a switch to Land, stays in
+                // Specifications and must not leak into the band.
+                if ($label === 'space size') {
+                    return $project->spaceSizeLabel() !== null;
+                }
+
+                return true;
+            })
             ->sortBy(fn (array $row) => array_search(mb_strtolower($row['label']), $keyFactLabels, true))
             ->values()
             ->all();
@@ -129,7 +151,14 @@
             ->all();
 
         $specExtraFacts = collect($mergedFacts)
-            ->reject(fn (array $row) => in_array(mb_strtolower($row['label']), [...$keyFactLabels, ...$droppedFactLabels, 'land area in katha'], true))
+            ->reject(function (array $row) use ($keyFactLabels, $droppedFactLabels) {
+                $label = mb_strtolower($row['label']);
+
+                // Space Size stays in Project facts as well as the
+                // band (see the key-facts comment above); every other
+                // key fact leaves the full list once it is in the band.
+                return $label !== 'space size' && in_array($label, [...$keyFactLabels, ...$droppedFactLabels, 'land area in katha'], true);
+            })
             ->reject(fn (array $row) => in_array(mb_strtolower($row['label']), $specificationLabels, true))
             ->values()
             ->all();
