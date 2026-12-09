@@ -86,6 +86,9 @@
             ->all();
         $hasAvailability = $availabilityRows !== [];
 
+        // A video link renders with the gallery, only when a URL is set.
+        $hasVideo = filled($project->video_url);
+
         // The feature photo (beat) arrives from the controller as $beat
         // plus $beatCaption: an admin-chosen image with a caption, or
         // nothing at all. It never falls back to a gallery image.
@@ -142,7 +145,7 @@
 
         $hasHighlights = $highlights !== [];
 
-        $hasOverview = filled($project->short_description) || filled($project->detailed_description) || $hasHighlights;
+        $hasOverview = filled($project->tagline) || filled($project->short_description) || filled($project->detailed_description) || $hasHighlights;
         $hasFacts = $keyFacts !== [];
 
         // The enquiry band lists exactly two documents, by role rather
@@ -156,7 +159,7 @@
 
         $navItems = array_filter([
             ['id' => 'overview', 'label' => 'Overview'],
-            $gallery->isNotEmpty() || $standalonePlans->isNotEmpty() ? ['id' => 'gallery', 'label' => 'Gallery'] : null,
+            $gallery->isNotEmpty() || $standalonePlans->isNotEmpty() || $hasVideo ? ['id' => 'gallery', 'label' => 'Gallery'] : null,
             $unitTypes !== [] ? ['id' => 'unit-types', 'label' => 'Unit types'] : null,
             $hasAvailability ? ['id' => 'available', 'label' => 'Available'] : null,
             $paymentPlan !== [] ? ['id' => 'payment-plan', 'label' => 'Payment plan'] : null,
@@ -389,6 +392,10 @@
                     </div>
 
                     <div class="project-detail__overview-right space-y-10">
+                        @if (filled($project->tagline))
+                            <h2 class="project-detail__title">{{ $project->tagline }}</h2>
+                        @endif
+
                         @if (filled($project->short_description))
                             <p class="project-detail__overview-lead">{{ $project->short_description }}</p>
                         @endif
@@ -438,7 +445,7 @@
         @endif
     @endif
 
-    @if ($gallery->isNotEmpty() || $standalonePlans->isNotEmpty())
+    @if ($gallery->isNotEmpty() || $standalonePlans->isNotEmpty() || $hasVideo)
         <section id="gallery" aria-labelledby="project-gallery-heading" class="project-detail__gallery-section scroll-mt-36" data-reveal>
             <div class="site-container">
                 <div class="flex flex-wrap items-end justify-between gap-4">
@@ -448,6 +455,20 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3">
+                        @if ($hasVideo)
+                            <a
+                                href="{{ $project->video_url }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="projects-era__btn projects-era__btn--sm"
+                            >
+                                <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                                <span class="projects-era__btn-label">
+                                    <span>Watch the project film</span>
+                                    <span aria-hidden="true">Watch the project film</span>
+                                </span>
+                            </a>
+                        @endif
                         @if ($gallery->count() > 1)
                             <p class="text-sm text-muted tabular-nums sm:hidden"><span data-gallery-counter>1</span> / {{ $gallery->count() }}</p>
                         @endif

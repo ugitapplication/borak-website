@@ -276,4 +276,48 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertSee('Book a site visit')
             ->assertSee('name="phone"', false);
     }
+
+    public function test_dedicated_unit_and_road_size_win_over_legacy_spec_labels(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'dedicated-sizes-tower',
+            'unit_size_value' => 1450,
+            'unit_size_unit' => 'sqft',
+            'road_size_value' => 40,
+            'road_size_unit' => 'ft',
+            'specifications' => [
+                ['group' => 'General', 'items' => [
+                    ['label' => 'Unit size', 'value' => '9,999 sq ft'],
+                    ['label' => 'Road size', 'value' => '99 ft wide'],
+                ]],
+            ],
+        ]);
+
+        // The dedicated columns win; the legacy magic-labelled items are
+        // only a fallback and must not render twice.
+        $this->get('/projects/dedicated-sizes-tower')
+            ->assertOk()
+            ->assertSee('1450.00 sq ft')
+            ->assertSee('40.00 ft')
+            ->assertDontSee('9,999 sq ft')
+            ->assertDontSee('99 ft wide');
+    }
+
+    public function test_legacy_spec_labels_still_feed_at_a_glance_when_no_dedicated_sizes_exist(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'legacy-sizes-tower',
+            'specifications' => [
+                ['group' => 'General', 'items' => [
+                    ['label' => 'Unit size', 'value' => '1,450 – 2,100 sq ft'],
+                    ['label' => 'Road size', 'value' => '40 ft wide'],
+                ]],
+            ],
+        ]);
+
+        $this->get('/projects/legacy-sizes-tower')
+            ->assertOk()
+            ->assertSee('1,450 – 2,100 sq ft')
+            ->assertSee('40 ft wide');
+    }
 }

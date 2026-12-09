@@ -175,7 +175,7 @@ class PublicConstructionProgressPageTest extends TestCase
         $this->get('/projects/'.$project->slug.'/construction-progress')->assertNotFound();
     }
 
-    public function test_progress_page_lists_work_items_in_display_order_and_omits_remarks(): void
+    public function test_progress_page_lists_work_items_in_display_order_and_shows_remarks(): void
     {
         $project = Project::factory()->published()->create([
             'slug' => 'ordered-progress',
@@ -191,8 +191,8 @@ class PublicConstructionProgressPageTest extends TestCase
         $this->get('/projects/ordered-progress/construction-progress')
             ->assertOk()
             ->assertSeeInOrder(['Foundation', 'Framing'])
-            ->assertDontSee('private note')
-            ->assertDontSee('internal note');
+            ->assertSee('private note')
+            ->assertSee('internal note');
     }
 
     public function test_progress_page_shows_last_updated_date(): void

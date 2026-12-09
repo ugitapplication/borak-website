@@ -233,11 +233,10 @@ class ProjectManagementTest extends TestCase
             ->assertHasFormErrors(['land_area_value']);
     }
 
-    public function test_floor_count_and_floor_label_are_independent(): void
+    public function test_floor_label_is_the_canonical_floors_field(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-        $categoryA = ProjectCategory::factory()->create();
-        $categoryB = ProjectCategory::factory()->create();
+        $category = ProjectCategory::factory()->create();
 
         $this->actingAs($manager);
 
@@ -245,7 +244,7 @@ class ProjectManagementTest extends TestCase
             ->fillForm([
                 'name' => 'Label Only',
                 'slug' => 'label-only',
-                'category_id' => (string) $categoryA->getKey(),
+                'category_id' => (string) $category->getKey(),
                 'project_status' => 'upcoming',
                 'publication_status' => PublicationStatus::Draft->value,
                 'floor_label' => 'G+11',
@@ -253,17 +252,12 @@ class ProjectManagementTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        Livewire::test(CreateProject::class)
-            ->fillForm([
-                'name' => 'Count Only',
-                'slug' => 'count-only',
-                'category_id' => (string) $categoryB->getKey(),
-                'project_status' => 'upcoming',
-                'publication_status' => PublicationStatus::Draft->value,
-                'floor_count' => 12,
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
+        $project = Project::query()->where('slug', 'label-only')->firstOrFail();
+
+        $this->assertSame('G+11', $project->floor_label);
+        // Total floors is no longer a form field: the label is the only
+        // way floors are entered, and the stored number stays untouched.
+        $this->assertNull($project->floor_count);
     }
 
     public function test_floor_label_rejects_markup_and_control_characters(): void
@@ -303,7 +297,6 @@ class ProjectManagementTest extends TestCase
                 'project_status' => 'upcoming',
                 'publication_status' => PublicationStatus::Draft->value,
                 'floor_label' => 'B2+G+12',
-                'floor_count' => 15,
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -311,7 +304,7 @@ class ProjectManagementTest extends TestCase
         $project = Project::query()->where('slug', 'realistic-label')->firstOrFail();
 
         $this->assertSame('B2+G+12', $project->floor_label);
-        $this->assertSame(15, $project->floor_count);
+        $this->assertNull($project->floor_count);
     }
 
     public function test_inactive_category_cannot_be_selected_for_a_new_project(): void

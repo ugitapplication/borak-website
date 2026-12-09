@@ -123,13 +123,20 @@ final class ProjectSpecifications
      * have been written programmatically). Never throws; malformed entries
      * are omitted rather than rendered.
      *
+     * @param  list<string>  $excludedLabels  Lowercased labels to drop
+     *                                        (e.g. items superseded by a
+     *                                        dedicated column — the
+     *                                        canonical row renders from
+     *                                        At-a-Glance instead).
      * @return list<array{group: string, items: list<array{label: string, value: string}>}>
      */
-    public static function forDisplay(mixed $stored): array
+    public static function forDisplay(mixed $stored, array $excludedLabels = []): array
     {
         if (! is_array($stored)) {
             return [];
         }
+
+        $excluded = array_map(mb_strtolower(...), $excludedLabels);
 
         $groups = [];
         $flatItems = [];
@@ -145,7 +152,7 @@ final class ProjectSpecifications
                 $label = trim((string) ($group['label'] ?? ''));
                 $value = trim((string) ($group['value'] ?? ''));
 
-                if ($label !== '' && $value !== '') {
+                if ($label !== '' && $value !== '' && ! in_array(mb_strtolower($label), $excluded, true)) {
                     $flatItems[] = [
                         'label' => mb_substr($label, 0, self::MAX_LABEL_LENGTH),
                         'value' => mb_substr($value, 0, self::MAX_VALUE_LENGTH),
@@ -173,6 +180,10 @@ final class ProjectSpecifications
                 $value = trim((string) ($item['value'] ?? ''));
 
                 if ($label === '' || $value === '') {
+                    continue;
+                }
+
+                if (in_array(mb_strtolower($label), $excluded, true)) {
                     continue;
                 }
 
