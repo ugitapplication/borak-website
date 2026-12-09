@@ -1241,6 +1241,133 @@
     color: var(--color-ink);
 }
 
+/* At a glance: its own sky band directly after the Overview, Arena
+   section treatment. The left column holds the number badge, the
+   eyebrow and the display title; the right column holds the same
+   facts as before, restyled as hairline rows. The badge overlaps
+   the eyebrow start and carries a short stem above it, as in the
+   reference. The 02 belongs to this section only: no numbering
+   anywhere else on the page. */
+.project-detail__ataglance {
+    background-color: var(--color-era-sky);
+    padding: 96px 0;
+}
+
+@media (min-width: 48rem) {
+    .project-detail__ataglance {
+        padding: 160px 0;
+    }
+}
+
+.project-detail__ataglance-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 48px;
+    align-items: start;
+}
+
+@media (min-width: 64rem) {
+    .project-detail__ataglance-grid {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        column-gap: 24px;
+    }
+
+    .project-detail__ataglance-left {
+        grid-column: 1 / span 4;
+    }
+
+    .project-detail__ataglance-facts {
+        grid-column: 6 / span 7;
+    }
+}
+
+.project-detail__ataglance-eyebrow {
+    position: relative;
+    margin: 0;
+    padding-left: 24px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-era-navy);
+}
+
+.project-detail__ataglance-badge {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 1px solid rgb(23 35 59 / 0.35);
+    background-color: var(--color-era-cream);
+    color: var(--color-era-navy);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.project-detail__ataglance-badge::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 1px;
+    height: 32px;
+    background-color: rgb(23 35 59 / 0.6);
+}
+
+.project-detail__ataglance-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 2.5vw, 4rem);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: var(--color-era-navy);
+    margin: 32px 0 0;
+    text-wrap: balance;
+}
+
+.project-detail__ataglance-facts {
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 40px;
+}
+
+@media (min-width: 48rem) {
+    .project-detail__ataglance-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 48px;
+        row-gap: 64px;
+    }
+}
+
+.project-detail__ataglance-fact {
+    border-top: 1px solid rgb(23 35 59 / 0.18);
+    padding-top: 20px;
+}
+
+.project-detail__ataglance-fact dt {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgb(23 35 59 / 0.55);
+}
+
+.project-detail__ataglance-fact dd {
+    margin: 8px 0 0;
+    font-size: 1.25rem;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--color-era-navy);
+}
+
 /* D6 pill, small size: 40px high for secondary pills such as the
    hero downloads and the gallery action. */
 .projects-era__btn--sm {

@@ -41,9 +41,12 @@ class ProjectOverviewHighlightsTest extends TestCase
         $this->assertStringContainsString('Full description here.', $html);
         // The old stacked H2 is gone; the eyebrow carries the label now.
         $this->assertStringNotContainsString('Project overview', $html);
-        // Facts cells are white on the cream section, not the old tint.
-        $this->assertStringContainsString('border-r border-b border-line bg-surface p-4', $html);
+        // Facts live in their own sky band after the Overview, as
+        // hairline rows, not white cells inside the cream section.
+        $this->assertStringContainsString('project-detail__ataglance', $html);
+        $this->assertStringContainsString('project-detail__ataglance-fact', $html);
         $this->assertStringContainsString('At A Glance', $html);
+        $this->assertStringNotContainsString('border-r border-b border-line bg-surface p-4', $html);
     }
 
     public function test_highlights_list_hides_when_empty(): void
