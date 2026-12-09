@@ -1429,6 +1429,20 @@
     }
 }
 
+/* Unit types: full Borak tint band, like the Gallery, with the
+   tighter At A Glance rhythm instead of the Gallery padding. The
+   white article cards sit on the tint ground. */
+.project-detail__unit-types-section {
+    background-color: var(--color-brand-50);
+    padding: 72px 0;
+}
+
+@media (min-width: 48rem) {
+    .project-detail__unit-types-section {
+        padding: 112px 0;
+    }
+}
+
 /* Gallery mosaic: dense flow, no gaps, the first tile 2 by 2. Below
    the small breakpoint the track stays a snap-scroll row (the
    Tailwind flex classes on the element), so the mosaic rules only
