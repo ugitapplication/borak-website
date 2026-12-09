@@ -635,6 +635,11 @@
         </section>
     @endif
 
+    {{-- The Availability / Payment plan wrapper only renders when at
+         least one of them has content: an empty wrapper is 64px of
+         blank white padding between the tint Unit Types band and the
+         cream Specifications band. --}}
+    @if ($hasAvailability || $paymentPlan !== [])
     <div class="site-container pb-12 md:pb-16">
         @if ($hasAvailability)
             <section id="available" aria-labelledby="project-available-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
@@ -761,6 +766,7 @@
         @endif
 
     </div>
+    @endif
 
     {{-- Specifications and Amenities are full-width bands (cream, then
          tint) like the Overview and Gallery bands above, so the
@@ -855,6 +861,11 @@
         </section>
     @endif
 
+    {{-- Same rule as the Availability wrapper above: the late-sections
+         wrapper only renders when at least one of the beat, progress,
+         location, related or pager blocks has content, so a project
+         with none of them gets no blank white band before Enquire. --}}
+    @if (($beat ?? null) !== null || $report !== null || $locationLines !== [] || $relatedProjects->isNotEmpty() || ($previous ?? null) !== null || ($next ?? null) !== null)
     <div class="site-container pb-12 md:pb-16">
 
         @if (($beat ?? null) !== null)
@@ -1010,6 +1021,7 @@
             </nav>
         @endif
     </div>
+    @endif
 
     {{-- Enquiry band: the dark closing band replaces both the old
          sticky enquiry aside and the generic quick-contact band. The

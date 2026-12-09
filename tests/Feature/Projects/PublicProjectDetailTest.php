@@ -340,6 +340,27 @@ class PublicProjectDetailTest extends TestCase
         $this->assertStringContainsString('Outdoor pool on the roof.', $amenities);
     }
 
+    public function test_empty_availability_payment_and_late_sections_render_no_blank_wrapper(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'no-late-sections-project',
+            'address' => null,
+            'city' => null,
+            'area' => null,
+            'postal_code' => null,
+        ]);
+
+        $html = $this->get('/projects/no-late-sections-project')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('id="available"', $html);
+        $this->assertStringNotContainsString('id="payment-plan"', $html);
+        $this->assertStringNotContainsString('id="location"', $html);
+        // Both section wrappers are the only users of this class pair
+        // on the detail page: with nothing to show, neither may render
+        // as an empty white band between two coloured bands.
+        $this->assertStringNotContainsString('site-container pb-12 md:pb-16', $html);
+    }
+
     public function test_pager_collapses_with_one_neighbour_and_links_all_projects(): void
     {
         Project::factory()->published()->create([
