@@ -325,7 +325,7 @@
 
 .breadcrumb__list {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 0.5rem;
     list-style: none;
@@ -337,11 +337,27 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-width: 0;
+}
+
+/* The collapsed middle segments are hidden with the hidden attribute.
+   The display rule above would override the attribute, so restate it. */
+.breadcrumb__item[hidden] {
+    display: none;
 }
 
 .breadcrumb__link {
     color: var(--color-muted);
     text-decoration: none;
+    white-space: nowrap;
+}
+
+/* Only a middle link may shrink with an ellipsis. The current page
+   never truncates. */
+.breadcrumb__item:not(:last-child) .breadcrumb__link {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 12rem;
 }
 
 .breadcrumb__link:hover {
@@ -357,6 +373,36 @@
 .breadcrumb__current {
     color: var(--color-ink);
     font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Collapsed trail expand button: a small circle, same treatment as the
+   approved detail demo. A real button, so keyboard users get it free. */
+.breadcrumb__more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    padding: 0;
+    border: 1px solid color-mix(in oklab, var(--color-muted) 55%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.breadcrumb__more:hover {
+    border-color: var(--color-muted);
+    background: color-mix(in oklab, var(--color-muted) 12%, transparent);
+}
+
+.breadcrumb__more:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
 }
 
 /* Breadcrumbs over a dark hero photograph. */
@@ -378,6 +424,20 @@
 
 .breadcrumb--on-dark .breadcrumb__current {
     color: var(--color-on-dark);
+}
+
+.breadcrumb--on-dark .breadcrumb__more {
+    border-color: rgb(255 255 255 / 0.45);
+    color: #fff;
+}
+
+.breadcrumb--on-dark .breadcrumb__more:hover {
+    border-color: #fff;
+    background: rgb(255 255 255 / 0.12);
+}
+
+.breadcrumb--on-dark .breadcrumb__more:focus-visible {
+    outline-color: #fff;
 }
 
 /* --------------------------------------------------------------------------
@@ -1054,3 +1114,449 @@
     }
 }
 
+
+/* --------------------------------------------------------------------------
+   Project detail page (ERA rebuild, demo v4)
+   -------------------------------------------------------------------------- */
+
+/* Display-scale section heading: Gloock, one size system for every
+   section on the detail page. */
+.project-detail__title {
+    font-family: var(--font-display);
+    font-size: clamp(1.875rem, 3.2vw, 2.75rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+    color: var(--color-ink);
+    text-wrap: balance;
+}
+
+.project-detail__title--on-dark {
+    color: var(--color-on-dark);
+}
+
+/* Small caps kicker above a dark-band heading. */
+.project-detail__eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-brand-500);
+    margin: 0;
+}
+
+.project-detail__eyebrow--on-dark {
+    color: var(--color-brand-300);
+}
+
+/* D6 pill, small size: 40px high for secondary pills such as the
+   hero downloads and the gallery action. */
+.projects-era__btn--sm {
+    height: 40px;
+    padding: 0 22px;
+    font-size: 0.8125rem;
+}
+
+/* D6 pill, solid white: the primary action on a dark surface. The
+   brand fill still rises on hover and the label still rolls to the
+   light tone, like every other D6 pill. */
+.projects-era__btn--solid-light {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: var(--color-ink);
+}
+
+/* Hero facts row: on mobile only the first two facts show (Status
+   and Handover); the rest live in the At A Glance band below. */
+@media (max-width: 47.9375rem) {
+    .project-detail__hero-facts > *:nth-child(n + 3) {
+        display: none;
+    }
+}
+
+/* Hero downloads: small D6 outline pills on desktop. On mobile they
+   collapse to quiet text links, Brochure and Floor plans separated
+   by a middle dot, with the pill chrome and the chevron hidden. */
+.project-detail__download-short {
+    display: none;
+}
+
+.project-detail__download-sep {
+    display: none;
+}
+
+@media (max-width: 47.9375rem) {
+    .project-detail__downloads {
+        gap: 0;
+        margin-top: 0.75rem;
+    }
+
+    .project-detail__downloads .projects-era__btn,
+    .project-detail__downloads .project-detail__download {
+        height: auto;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: var(--color-on-dark-muted);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        letter-spacing: 0;
+        text-transform: none;
+        overflow: visible;
+    }
+
+    .project-detail__downloads .projects-era__btn:hover,
+    .project-detail__downloads .project-detail__download:hover {
+        color: #ffffff;
+        text-decoration: underline;
+    }
+
+    .project-detail__downloads .projects-era__btn-fill,
+    .project-detail__downloads .projects-era__btn-label,
+    .project-detail__downloads .projects-era__btn-chevron {
+        display: none;
+    }
+
+    .project-detail__download-short {
+        display: inline;
+    }
+
+    .project-detail__download-sep {
+        display: inline;
+        margin: 0 0.625rem;
+        color: rgb(255 255 255 / 0.55);
+    }
+}
+
+/* Gallery mosaic: dense flow, no gaps, the first tile 2 by 2. Below
+   the small breakpoint the track stays a snap-scroll row (the
+   Tailwind flex classes on the element), so the mosaic rules only
+   apply from sm up. Captions reveal on hover and focus, and the
+   image zooms slowly like the list cards. */
+.project-detail__count-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background: var(--color-surface-subtle);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    white-space: nowrap;
+}
+
+@media (min-width: 40rem) {
+    .project-detail__gallery {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: 190px;
+        grid-auto-flow: dense;
+        gap: 0.75rem;
+        overflow: visible;
+    }
+}
+
+@media (min-width: 80rem) {
+    .project-detail__gallery {
+        grid-auto-rows: 220px;
+    }
+}
+
+.project-detail__gallery img {
+    transition: transform 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.project-detail__gallery figure:hover img,
+.project-detail__gallery figure:focus-within img {
+    transform: scale(1.06);
+}
+
+.project-detail__gallery-caption {
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+        opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.project-detail__gallery figure:hover .project-detail__gallery-caption,
+.project-detail__gallery figure:focus-within .project-detail__gallery-caption {
+    opacity: 1;
+    transform: none;
+}
+
+/* Unit type tabs are D6 pills: 48px high, fully round, brand fill
+   when active. The base tab colours already live in .unit-tab. */
+[data-unit-tabs] .unit-tab {
+    height: 48px;
+    padding: 0 1.5rem;
+    border-radius: 999px;
+}
+
+/* Availability status pills: Available is green, Sold is muted
+   grey, Rented is muted navy. Any other stored status gets a plain
+   outline pill instead of a colour it has not earned. */
+.project-detail__avail-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 0.875rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.project-detail__avail-pill--available {
+    background-color: #16a34a;
+    color: #ffffff;
+}
+
+.project-detail__avail-pill--sold {
+    background-color: #e5e7eb;
+    color: #6b7280;
+}
+
+.project-detail__avail-pill--rented {
+    background-color: var(--color-era-navy-deep);
+    color: #ffffff;
+}
+
+.project-detail__avail-pill--other {
+    border: 1px solid var(--color-line);
+    color: var(--color-ink);
+}
+
+/* Availability table: hairline rows, uppercase header, one row per
+   floor or space. */
+.project-detail__avail-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.project-detail__avail-table th {
+    padding: 0.75rem 1rem;
+    border-bottom: 2px solid var(--color-ink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--color-muted);
+}
+
+.project-detail__avail-table td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: 0.9375rem;
+    vertical-align: middle;
+}
+
+.project-detail__avail-table tbody tr:hover td {
+    background-color: var(--color-surface-subtle);
+}
+
+/* Payment plan band: deep navy, full container width. The bar is one
+   continuous brand fill cut into stage segments, and each stage card
+   below takes the same proportional width as its segment, so the bar
+   and the cards stay tied together. */
+.project-detail__pay-band {
+    background-color: var(--color-surface-dark);
+    color: var(--color-on-dark);
+    padding: 2.75rem 1.5rem;
+}
+
+@media (min-width: 40rem) {
+    .project-detail__pay-band {
+        padding: 2.75rem 2rem;
+    }
+}
+
+.project-detail__pay-bar {
+    display: flex;
+    height: 10px;
+    margin: 1.625rem 0 1.375rem;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.16);
+}
+
+.project-detail__pay-bar span {
+    height: 100%;
+    background-color: var(--color-brand-300);
+    border-right: 3px solid var(--color-surface-dark);
+}
+
+.project-detail__pay-bar span:last-child {
+    border-right: 0;
+}
+
+.project-detail__pay-stages {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.project-detail__pay-stages li {
+    flex: 1 1 140px;
+    min-width: 0;
+    border-top: 1px solid rgb(255 255 255 / 0.35);
+    padding-top: 1rem;
+    padding-right: 1.5rem;
+}
+
+@media (max-width: 63.9375rem) {
+    .project-detail__pay-stages {
+        flex-direction: column;
+    }
+
+    .project-detail__pay-stages li {
+        flex: 0 0 auto;
+        padding-right: 0;
+    }
+}
+
+.project-detail__pay-pct {
+    font-family: var(--font-serif);
+    font-size: 2.5rem;
+    line-height: 1;
+    color: var(--color-brand-300);
+    margin: 0;
+}
+
+/* Amenities: borderless cards on a subtle surface, the icon in a
+   round white chip. */
+.project-detail__amenity {
+    border: 0;
+}
+
+/* Full-bleed 16/9 photographic beat: breaks out of the container to
+   the viewport edges, between Amenities and Construction progress. */
+.project-detail__beat {
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    width: 100vw;
+}
+
+/* Prev/next pager: two halves, Gloock names, brand on hover. */
+.project-detail__pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--color-line);
+}
+
+.project-detail__pager-side a {
+    display: block;
+    padding: 1.875rem 0.5rem;
+    text-decoration: none;
+}
+
+.project-detail__pager-side--next {
+    border-left: 1px solid var(--color-line);
+    text-align: right;
+}
+
+.project-detail__pager-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.project-detail__pager-name {
+    font-family: var(--font-display);
+    font-size: clamp(1.375rem, 2.4vw, 2rem);
+    line-height: 1.1;
+    color: var(--color-ink);
+}
+
+.project-detail__pager a:hover .project-detail__pager-name {
+    color: var(--color-brand-500);
+}
+
+@media (max-width: 35rem) {
+    .project-detail__pager {
+        grid-template-columns: 1fr;
+    }
+
+    .project-detail__pager-side--next {
+        border-left: 0;
+        border-top: 1px solid var(--color-line);
+        text-align: left;
+    }
+}
+
+/* Enquiry band: large navy surface, the closing band of the page.
+   The white form card sits on it with a deep shadow. */
+.project-detail__enquiry-band {
+    background-color: var(--color-era-navy-deep);
+    color: var(--color-on-dark);
+    padding: 4.75rem 0;
+}
+
+/* Mobile bottom bar: Call plus Enquire, fixed to the viewport
+   bottom, visible only once the hero has scrolled past (the script
+   toggles .is-visible) and only below the large breakpoint. The
+   body keeps bottom room for it on small screens so it never covers
+   the footer text. */
+.project-detail__mobile-bar {
+    display: none;
+}
+
+@media (max-width: 63.9375rem) {
+    body:has(.project-detail__mobile-bar) {
+        padding-bottom: 76px;
+    }
+
+    .project-detail__mobile-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        display: flex;
+        gap: 0.625rem;
+        padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));
+        background: var(--color-surface);
+        border-top: 1px solid var(--color-line);
+        box-shadow: 0 -6px 24px rgb(15 23 42 / 0.1);
+        transform: translateY(110%);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+            transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+            opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .project-detail__mobile-bar.is-visible {
+        transform: none;
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .project-detail__mobile-bar .projects-era__btn {
+        flex: 1;
+    }
+
+    .project-detail__mobile-bar .projects-era__btn--outline {
+        flex: 0 0 auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .project-detail__gallery img,
+    .project-detail__gallery-caption,
+    .project-detail__mobile-bar {
+        transition: none;
+    }
+}
