@@ -182,6 +182,32 @@ class ProjectForm
                                     ->default('sqft')
                                     ->native(false)
                                     ->visible($isNotLand),
+                                TextInput::make('space_size_min_value')
+                                    ->label('Space Size (smallest)')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->rule('decimal:0,2')
+                                    ->visible($isNotLand)
+                                    ->required(fn (Get $get): bool => filled($get('space_size_max_value')))
+                                    ->helperText('Smallest space in the project. Enter both ends of the range — e.g. 3000 and 3500 sq ft — shown as "3,000 – 3,500 sq ft" on the project card and in Specifications. Leave blank if spaces do not vary or the size is not confirmed.'),
+                                TextInput::make('space_size_max_value')
+                                    ->label('Space Size (largest)')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->rule('decimal:0,2')
+                                    ->gte('space_size_min_value')
+                                    ->visible($isNotLand)
+                                    ->required(fn (Get $get): bool => filled($get('space_size_min_value')))
+                                    ->helperText('Largest space in the project. Must not be smaller than the smallest.'),
+                                Select::make('space_size_unit')
+                                    ->label('Space Size unit')
+                                    ->options([
+                                        'sqft' => 'sq ft',
+                                        'sqm' => 'sq m',
+                                    ])
+                                    ->default('sqft')
+                                    ->native(false)
+                                    ->visible($isNotLand),
                                 TextInput::make('road_size_value')
                                     ->label('Road size')
                                     ->numeric()
@@ -409,7 +435,7 @@ class ProjectForm
                                     ->reorderable()
                                     ->addActionLabel('Add specification group')
                                     ->defaultItems(0)
-                                    ->helperText('Any specification that is not a core field: structural engineer, lift count, generator capacity, etc. Do not duplicate core fields — Unit size and Road size have their own fields in Project facts.')
+                                    ->helperText('Any specification that is not a core field: structural engineer, lift count, generator capacity, etc. Do not duplicate core fields — Unit size, Space Size and Road size have their own fields in Project facts.')
                                     ->columnSpanFull(),
                                 Repeater::make('payment_plan')
                                     ->label('Payment plan')
