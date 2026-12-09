@@ -106,7 +106,18 @@
             ->values()
             ->all();
 
-        $hasOverview = filled($project->short_description) || filled($project->detailed_description);
+        // Highlights are admin-entered short lines (ProjectForm repeater,
+        // max 5). Blank rows never render; the list hides when empty.
+        $highlights = collect($project->highlights ?? [])
+            ->map(fn ($value) => is_array($value) ? ($value['text'] ?? null) : $value)
+            ->map(fn ($value) => is_string($value) ? trim($value) : null)
+            ->filter(fn ($value) => filled($value))
+            ->values()
+            ->all();
+
+        $hasHighlights = $highlights !== [];
+
+        $hasOverview = filled($project->short_description) || filled($project->detailed_description) || $hasHighlights;
         $hasFacts = $mergedFacts !== [];
 
         // The enquiry band lists exactly two documents, by role rather
@@ -342,35 +353,57 @@
         </div>
     </nav>
 
-    <div class="site-container py-12 md:py-16">
-        @if ($hasOverview || $hasFacts)
-            <section id="overview" aria-labelledby="project-overview-heading" class="scroll-mt-36" data-reveal>
-                <h2 data-reveal="blur" id="project-overview-heading" class="project-detail__title">Project overview</h2>
-
-                @if (filled($project->short_description))
-                    <p class="mt-5 max-w-3xl text-lg leading-8 text-ink-soft">{{ $project->short_description }}</p>
-                @endif
-
-                @if (filled($project->detailed_description))
-                    <div class="page__content mt-6 max-w-3xl">
-                        {!! $project->renderedDescription() !!}
+    @if ($hasOverview || $hasFacts)
+        <section id="overview" aria-labelledby="project-overview-heading" class="project-detail__overview scroll-mt-36" data-reveal>
+            <div class="site-container">
+                <div class="project-detail__overview-split">
+                    <div class="project-detail__overview-left">
+                        <p data-reveal="blur" id="project-overview-heading" class="project-detail__eyebrow">Overview</p>
+                        <div class="h-8" aria-hidden="true"></div>
+                        <div class="project-detail__overview-line" aria-hidden="true"></div>
                     </div>
-                @endif
+
+                    <div class="project-detail__overview-right space-y-10">
+                        @if (filled($project->short_description))
+                            <p class="project-detail__overview-lead">{{ $project->short_description }}</p>
+                        @endif
+
+                        @if ($hasHighlights)
+                            <div class="project-detail__highlights">
+                                <h3 class="project-detail__highlights-title">Highlights</h3>
+                                <ul class="project-detail__highlights-list">
+                                    @foreach ($highlights as $highlight)
+                                        <li><span class="project-detail__highlights-dot" aria-hidden="true"></span><span class="project-detail__highlights-text">{{ $highlight }}</span></li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        @if (filled($project->detailed_description))
+                            <div class="page__content max-w-3xl">
+                                {!! $project->renderedDescription() !!}
+                            </div>
+                        @endif
+                    </div>
+                </div>
 
                 @if ($hasFacts)
                     <h3 class="project-detail__title mt-12 text-[clamp(1.5rem,2.4vw,2rem)]">At A Glance</h3>
 
                     <dl class="mt-7 grid grid-cols-2 border-t border-l border-line lg:grid-cols-3">
                         @foreach ($mergedFacts as $row)
-                            <div class="border-r border-b border-line bg-surface-subtle p-4 sm:p-5">
+                            <div class="border-r border-b border-line bg-surface p-4 sm:p-5">
                                 <dt class="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{{ $row['label'] }}</dt>
                                 <dd class="mt-1.5 font-serif text-lg text-ink">{{ $row['value'] }}</dd>
                             </div>
                         @endforeach
                     </dl>
                 @endif
-            </section>
-        @endif
+            </div>
+        </section>
+    @endif
+
+    <div class="site-container pb-12 md:pb-16">
 
         @if ($gallery->isNotEmpty() || $standalonePlans->isNotEmpty())
             <section id="gallery" aria-labelledby="project-gallery-heading" class="mt-14 scroll-mt-36 md:mt-20" data-reveal>
@@ -1299,3 +1332,4 @@
         })();
     </script>
 @endsection
+

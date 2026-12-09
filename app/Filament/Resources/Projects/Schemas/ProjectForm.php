@@ -206,6 +206,20 @@ class ProjectForm
                                     ->plugins([MediaImagePlugin::make()])
                                     ->helperText('Use the image button to embed public images from the Media Library. Stored IDs are re-validated on save.')
                                     ->columnSpanFull(),
+                                Repeater::make('highlights')
+                                    ->label('Highlights')
+                                    ->schema([
+                                        TextInput::make('text')
+                                            ->label('Highlight')
+                                            ->required()
+                                            ->maxLength(200),
+                                    ])
+                                    ->reorderable()
+                                    ->maxItems(5)
+                                    ->addActionLabel('Add highlight')
+                                    ->defaultItems(0)
+                                    ->helperText('Short takeaways shown in the Overview, one per line. Leave empty if none — the list hides when empty. Only enter facts Sales has verified.')
+                                    ->columnSpanFull(),
                                 TextInput::make('parking_info')
                                     ->label('Parking notes')
                                     ->maxLength(255)
