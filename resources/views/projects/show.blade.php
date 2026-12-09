@@ -387,20 +387,30 @@
                     </div>
                 </div>
 
-                @if ($hasFacts)
-                    <h3 class="project-detail__title mt-12 text-[clamp(1.5rem,2.4vw,2rem)]">At A Glance</h3>
-
-                    <dl class="mt-7 grid grid-cols-2 border-t border-l border-line lg:grid-cols-3">
-                        @foreach ($mergedFacts as $row)
-                            <div class="border-r border-b border-line bg-surface p-4 sm:p-5">
-                                <dt class="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{{ $row['label'] }}</dt>
-                                <dd class="mt-1.5 font-serif text-lg text-ink">{{ $row['value'] }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                @endif
             </div>
         </section>
+
+        @if ($hasFacts)
+            <section id="at-a-glance" aria-labelledby="project-ataglance-heading" class="project-detail__ataglance scroll-mt-36" data-reveal>
+                <div class="site-container">
+                    <div class="project-detail__ataglance-grid">
+                        <div class="project-detail__ataglance-left">
+                            <p data-reveal="blur" class="project-detail__ataglance-eyebrow"><span class="project-detail__ataglance-badge" aria-hidden="true">02</span>At A Glance</p>
+                            <h2 data-reveal="blur" id="project-ataglance-heading" class="project-detail__ataglance-title">PROJECT<br>DETAILS</h2>
+                        </div>
+
+                        <dl class="project-detail__ataglance-facts">
+                            @foreach ($mergedFacts as $row)
+                                <div class="project-detail__ataglance-fact">
+                                    <dt>{{ $row['label'] }}</dt>
+                                    <dd>{{ $row['value'] }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    </div>
+                </div>
+            </section>
+        @endif
     @endif
 
     <div class="site-container pb-12 md:pb-16">
