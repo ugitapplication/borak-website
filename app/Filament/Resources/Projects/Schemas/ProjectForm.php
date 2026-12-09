@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Projects\Schemas;
 use App\Enums\LandAreaUnit;
 use App\Enums\ProgressCalculationMode;
 use App\Enums\ProjectStatus;
+use App\Enums\ProjectType;
 use App\Enums\PublicationStatus;
 use App\Filament\Projects\MediaPicker\Components\ProjectMediaPickerField;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
@@ -17,9 +18,11 @@ use App\Models\User;
 use App\Rules\ValidProjectCategory;
 use App\Rules\ValidProjectSlug;
 use App\Support\Permissions;
+use App\Support\Projects\ProjectAvailability;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -33,6 +36,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 class ProjectForm
@@ -43,15 +47,30 @@ class ProjectForm
         $imageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
         $documentTypes = ['application/pdf'];
         $maxKilobytes = (int) ceil(config('media.max_file_size', 50 * 1024 * 1024) / 1024);
+        $maxSizeLabel = $maxKilobytes >= 1024
+            ? ((string) (int) round($maxKilobytes / 1024)).' MB'
+            : $maxKilobytes.' KB';
+
+        $isLand = static fn (Get $get): bool => $get('type') === ProjectType::Land->value;
+        $isNotLand = static fn (Get $get): bool => $get('type') !== ProjectType::Land->value;
 
         return $schema
             ->components([
                 ...($record !== null ? [PublicationPanel::section($record)] : []),
+                self::publishChecklistSection(),
                 Tabs::make('Project')
                     ->columnSpanFull()
                     ->tabs([
                         Tab::make('Basic Information')
                             ->schema([
+                                Select::make('type')
+                                    ->label('Project type')
+                                    ->options(ProjectType::options())
+                                    ->default(ProjectType::Apartment->value)
+                                    ->required()
+                                    ->native(false)
+                                    ->live()
+                                    ->helperText('What kind of project this is. Land projects hide the building fields and show land details instead.'),
                                 TextInput::make('name')
                                     ->required()
                                     ->maxLength(255)
@@ -73,7 +92,7 @@ class ProjectForm
                                     ->label('Project code')
                                     ->maxLength(50)
                                     ->unique(ignoreRecord: true)
-                                    ->helperText('Optional. Must be unique across projects when present.'),
+                                    ->helperText('Optional. Must be unique across projects when present. Shown publicly as “Ref. {code}” next to the project name.'),
                                 Select::make('category_id')
                                     ->label('Category')
                                     ->options(fn (?Project $record): array => self::categoryOptions($record))
@@ -81,15 +100,16 @@ class ProjectForm
                                     ->preload()
                                     ->native(false)
                                     ->required()
+                                    ->live()
                                     ->rule(fn (?Project $record): ValidProjectCategory => new ValidProjectCategory($record))
                                     ->helperText('Inactive categories cannot be selected for projects.'),
                                 Select::make('project_status')
-                                    ->label('Project lifecycle')
+                                    ->label('Project status')
                                     ->options(ProjectStatus::options())
                                     ->default(ProjectStatus::Upcoming->value)
                                     ->required()
                                     ->native(false)
-                                    ->helperText('Commercial progress of the project. Independent of website publication.'),
+                                    ->helperText('Project status — where the project stands. Independent of website publication.'),
                             ])
                             ->columns(2),
                         Tab::make('Location')
@@ -97,11 +117,14 @@ class ProjectForm
                                 TextInput::make('address')
                                     ->label('Street address')
                                     ->maxLength(255)
+                                    ->helperText('Street address, shown on the project page.')
                                     ->columnSpanFull(),
                                 TextInput::make('area')
-                                    ->maxLength(100),
+                                    ->maxLength(100)
+                                    ->helperText('Area or neighbourhood.'),
                                 TextInput::make('city')
-                                    ->maxLength(100),
+                                    ->maxLength(100)
+                                    ->helperText('City.'),
                                 TextInput::make('postal_code')
                                     ->label('Postal code')
                                     ->maxLength(20)
@@ -118,16 +141,18 @@ class ProjectForm
                                     ->minValue(-90)
                                     ->maxValue(90)
                                     ->rule('decimal:0,7')
+                                    ->live(onBlur: true)
                                     ->helperText('Optional. Used only when both coordinates are present.'),
                                 TextInput::make('longitude')
                                     ->numeric()
                                     ->minValue(-180)
                                     ->maxValue(180)
                                     ->rule('decimal:0,7')
+                                    ->live(onBlur: true)
                                     ->helperText('Optional. Used only when both coordinates are present.'),
                             ])
                             ->columns(2),
-                        Tab::make('Specifications')
+                        Tab::make('Project facts')
                             ->schema([
                                 TextInput::make('land_area_value')
                                     ->label('Land area')
@@ -135,49 +160,108 @@ class ProjectForm
                                     ->minValue(0)
                                     ->maxValue(9999999999.99)
                                     ->rule('decimal:0,2')
-                                    ->helperText('e.g. 1234.56'),
+                                    ->helperText('Value in the unit selected next to it.'),
                                 Select::make('land_area_unit')
                                     ->label('Land area unit')
                                     ->options(LandAreaUnit::options())
                                     ->default(LandAreaUnit::Sqft->value)
+                                    ->native(false),
+                                TextInput::make('unit_size_value')
+                                    ->label('Unit size')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->rule('decimal:0,2')
+                                    ->visible($isNotLand)
+                                    ->helperText('Typical unit size, shown in At a Glance. Leave blank if units vary — list them in Unit types instead.'),
+                                Select::make('unit_size_unit')
+                                    ->label('Unit size unit')
+                                    ->options([
+                                        'sqft' => 'sq ft',
+                                        'sqm' => 'sq m',
+                                    ])
+                                    ->default('sqft')
+                                    ->native(false)
+                                    ->visible($isNotLand),
+                                TextInput::make('road_size_value')
+                                    ->label('Road size')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->rule('decimal:0,2')
+                                    ->helperText('Width of the road in front of the project, shown in At a Glance. For land projects this is the plot road width.'),
+                                Select::make('road_size_unit')
+                                    ->label('Road size unit')
+                                    ->options([
+                                        'ft' => 'ft',
+                                        'm' => 'm',
+                                    ])
+                                    ->default('ft')
                                     ->native(false),
                                 TextInput::make('building_count')
                                     ->label('Buildings')
                                     ->integer()
                                     ->numeric()
                                     ->minValue(0)
-                                    ->maxValue(65535),
-                                TextInput::make('floor_count')
-                                    ->label('Total floors')
-                                    ->integer()
-                                    ->numeric()
-                                    ->minValue(0)
                                     ->maxValue(65535)
-                                    ->helperText('All floors, including basements.'),
+                                    ->visible($isNotLand)
+                                    ->helperText('Number of buildings in the development.'),
                                 TextInput::make('floor_label')
                                     ->label('Floor label')
                                     ->maxLength(50)
                                     ->rule('regex:/^[^<>&"\'\\\\\x00-\x1F\x7F]*$/u')
+                                    ->validationMessages([
+                                        'regex' => 'Use plain text only — no angle brackets, ampersands or quotes.',
+                                    ])
+                                    ->visible($isNotLand)
                                     ->helperText('Free text such as "G+11" or "B2+G+12". No markup or control characters.'),
-                                TextInput::make('basement_count')
-                                    ->label('Basements')
-                                    ->integer()
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->maxValue(65535),
                                 TextInput::make('total_units')
                                     ->label('Total units')
                                     ->integer()
                                     ->numeric()
                                     ->minValue(0)
                                     ->maxValue(4294967295)
+                                    ->visible($isNotLand)
                                     ->helperText('Apartments and/or shops across the development.'),
                                 TextInput::make('parking_spaces')
                                     ->label('Parking spaces')
                                     ->integer()
                                     ->numeric()
                                     ->minValue(0)
-                                    ->maxValue(4294967295),
+                                    ->maxValue(4294967295)
+                                    ->visible($isNotLand)
+                                    ->helperText('Number of parking spaces, shown in At a Glance.'),
+                                Section::make('Land details')
+                                    ->description('Land-only fields. Road width goes in Road size above.')
+                                    ->schema([
+                                        TextInput::make('plot_no')
+                                            ->label('Plot no.')
+                                            ->maxLength(100)
+                                            ->helperText('The plot number or identifier, as Sales lists it.'),
+                                        TextInput::make('land_type')
+                                            ->label('Land type')
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. Residential')
+                                            ->helperText('What kind of land this is.'),
+                                        TextInput::make('facing')
+                                            ->label('Facing')
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. South-facing')
+                                            ->helperText('Which direction the plot faces.'),
+                                        TextInput::make('price_per_katha')
+                                            ->label('Price per katha')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->rule('decimal:0,2')
+                                            ->suffix('BDT')
+                                            ->helperText('Price per katha in taka. Leave blank if the price is only confirmed per plot in Availability.'),
+                                        TextInput::make('deed_mutation_status')
+                                            ->label('Deed / mutation status')
+                                            ->maxLength(100)
+                                            ->placeholder('e.g. Mutation done')
+                                            ->helperText('Deed and mutation status, as confirmed by Sales.'),
+                                    ])
+                                    ->columns(2)
+                                    ->visible($isLand)
+                                    ->columnSpanFull(),
                                 DatePicker::make('construction_started_at')
                                     ->label('Construction start date')
                                     ->native(false)
@@ -185,19 +269,27 @@ class ProjectForm
                                 DatePicker::make('expected_completion_at')
                                     ->label('Expected completion')
                                     ->native(false)
-                                    ->displayFormat('d M Y'),
+                                    ->displayFormat('d M Y')
+                                    ->helperText('Shown as “Handover {month year}” until Actual completion is set.'),
                                 DatePicker::make('actual_completion_at')
                                     ->label('Actual completion')
                                     ->native(false)
-                                    ->displayFormat('d M Y'),
+                                    ->displayFormat('d M Y')
+                                    ->helperText('Shown as “Completed {month year}”. Set together with Project status = Completed.'),
                             ])
                             ->columns(2),
                         Tab::make('Additional Details')
                             ->schema([
+                                TextInput::make('tagline')
+                                    ->label('Tagline')
+                                    ->maxLength(255)
+                                    ->columnSpanFull()
+                                    ->helperText('Optional. When filled, this is the big heading above the Overview on the project page. Leave blank for no heading.'),
                                 Textarea::make('short_description')
                                     ->label('Short description')
                                     ->rows(3)
                                     ->maxLength(500)
+                                    ->live(onBlur: true)
                                     ->columnSpanFull()
                                     ->helperText('Required before a project can be published. Shown in listings.'),
                                 RichEditor::make('detailed_description')
@@ -220,15 +312,13 @@ class ProjectForm
                                     ->defaultItems(0)
                                     ->helperText('Short takeaways shown in the Overview, one per line. Leave empty if none — the list hides when empty. Only enter facts Sales has verified.')
                                     ->columnSpanFull(),
-                                TextInput::make('parking_info')
-                                    ->label('Parking notes')
-                                    ->maxLength(255)
-                                    ->helperText('Optional free text, e.g. "Two basement levels plus visitor bays".'),
                                 TextInput::make('architect')
-                                    ->maxLength(255),
+                                    ->maxLength(255)
+                                    ->helperText('The architect or firm, shown in Project facts.'),
                                 TextInput::make('rajuk_approval_ref')
                                     ->label('RAJUK approval ref')
-                                    ->maxLength(255),
+                                    ->maxLength(255)
+                                    ->helperText('The RAJUK approval reference, shown in Project facts. This is the only place for it — do not repeat it in Grouped specifications.'),
                                 Repeater::make('specifications')
                                     ->label('Grouped specifications')
                                     ->schema([
@@ -240,8 +330,72 @@ class ProjectForm
                                             ->label('Items')
                                             ->schema([
                                                 TextInput::make('label')
+                                                    ->hidden()
+                                                    ->dehydratedWhenHidden()
+                                                    ->dehydrateStateUsing(function (mixed $state, Get $get): ?string {
+                                                        $choice = $get('label_choice');
+
+                                                        if ($choice === 'custom') {
+                                                            $custom = trim((string) $get('label_custom'));
+
+                                                            return $custom === '' ? null : $custom;
+                                                        }
+
+                                                        if (is_string($choice) && $choice !== '') {
+                                                            return $choice;
+                                                        }
+
+                                                        return is_string($state) && $state !== '' ? $state : null;
+                                                    }),
+                                                Select::make('label_choice')
+                                                    ->label('Label')
+                                                    ->options(self::specLabelOptions())
                                                     ->required()
-                                                    ->maxLength(100),
+                                                    ->native(false)
+                                                    ->live()
+                                                    ->dehydrated(false)
+                                                    ->afterStateHydrated(function (Set $set, Get $get, ?string $state): void {
+                                                        if (filled($state)) {
+                                                            return;
+                                                        }
+
+                                                        $label = $get('label');
+
+                                                        if (! is_string($label) || $label === '') {
+                                                            return;
+                                                        }
+
+                                                        if (array_key_exists($label, self::specLabelOptions())) {
+                                                            $set('label_choice', $label);
+
+                                                            return;
+                                                        }
+
+                                                        $set('label_choice', 'custom');
+                                                        $set('label_custom', $label);
+                                                    }),
+                                                TextInput::make('label_custom')
+                                                    ->label('Custom label')
+                                                    ->maxLength(100)
+                                                    ->visible(fn (Get $get): bool => $get('label_choice') === 'custom')
+                                                    ->required(fn (Get $get): bool => $get('label_choice') === 'custom')
+                                                    ->dehydrated(false)
+                                                    ->columnSpanFull()
+                                                    ->afterStateHydrated(function (Set $set, Get $get, ?string $state): void {
+                                                        if (filled($state)) {
+                                                            return;
+                                                        }
+
+                                                        $label = $get('label');
+
+                                                        if (! is_string($label) || $label === '') {
+                                                            return;
+                                                        }
+
+                                                        if (! array_key_exists($label, self::specLabelOptions())) {
+                                                            $set('label_custom', $label);
+                                                        }
+                                                    }),
                                                 TextInput::make('value')
                                                     ->required()
                                                     ->maxLength(500),
@@ -255,7 +409,7 @@ class ProjectForm
                                     ->reorderable()
                                     ->addActionLabel('Add specification group')
                                     ->defaultItems(0)
-                                    ->helperText('Any specification that is not a core field: structural engineer, lift count, generator capacity, RAJUK reference, etc. Do not duplicate core fields. For the public “At A Glance” panel, add items labelled exactly “Unit size” and “Road size” here.')
+                                    ->helperText('Any specification that is not a core field: structural engineer, lift count, generator capacity, etc. Do not duplicate core fields — Unit size and Road size have their own fields in Project facts.')
                                     ->columnSpanFull(),
                                 Repeater::make('payment_plan')
                                     ->label('Payment plan')
@@ -284,6 +438,7 @@ class ProjectForm
                                     ->columnSpanFull(),
                                 Repeater::make('unit_types')
                                     ->label('Unit types')
+                                    ->visible($isNotLand)
                                     ->schema([
                                         TextInput::make('name')
                                             ->label('Type name')
@@ -291,9 +446,11 @@ class ProjectForm
                                             ->maxLength(100)
                                             ->placeholder('e.g. 3 Bedroom — Type A'),
                                         TextInput::make('bedrooms')
+                                            ->integer()
                                             ->numeric()
                                             ->minValue(0),
                                         TextInput::make('bathrooms')
+                                            ->integer()
                                             ->numeric()
                                             ->minValue(0),
                                         TextInput::make('size')
@@ -311,7 +468,8 @@ class ProjectForm
                                                 ])
                                                 ->all())
                                             ->searchable()
-                                            ->native(false),
+                                            ->native(false)
+                                            ->helperText('Choose a floor plan already uploaded in the Media tab. Shown fully, never cropped, in a 4:3 box (max 560 px tall). Use an image at least 1200 px on the long edge.'),
                                         TextInput::make('note')
                                             ->label('Note')
                                             ->maxLength(255),
@@ -320,7 +478,7 @@ class ProjectForm
                                     ->reorderable()
                                     ->addActionLabel('Add unit type')
                                     ->defaultItems(0)
-                                    ->helperText('The layouts a buyer can choose from. The floor plan image also appears in the page gallery lightbox.')
+                                    ->helperText('The layouts a buyer can choose from. The plan image shows in this type’s panel on the project page.')
                                     ->columnSpanFull(),
                                 Repeater::make('availability')
                                     ->label('Available for sale or rent')
@@ -367,7 +525,7 @@ class ProjectForm
                                     })
                                     ->addActionLabel('Add available floor or space')
                                     ->defaultItems(0)
-                                    ->helperText('Which floors and spaces are available, sold or rented. Shown on the project page; leave empty if nothing is listed yet.')
+                                    ->helperText('Which floors and spaces are available, sold or rented. Shown on the project page; leave empty if nothing is listed yet. For land projects, list plots here — put the plot number in Floor.')
                                     ->columnSpanFull(),
                                 Repeater::make('landmarks')
                                     ->label('Nearby landmarks')
@@ -400,13 +558,29 @@ class ProjectForm
                                     ->maxLength(1000)
                                     ->columnSpanFull()
                                     ->helperText('For the team only — never shown publicly. Record where these details came from, e.g. "Source: borakbd.com/projects.html". Leave a field blank instead of guessing it.'),
+                                Section::make('Amenities')
+                                    ->description('Assigned amenities appear on the public project page.')
+                                    ->schema([
+                                        Select::make('amenities')
+                                            ->label('Amenities')
+                                            ->options(fn (?Project $record): array => self::amenityOptions($record))
+                                            ->multiple()
+                                            ->searchable()
+                                            ->preload()
+                                            ->native(false)
+                                            ->columnSpanFull()
+                                            ->helperText('Assigned amenities appear on the public project page. Inactive amenities stay assigned but are hidden publicly.'),
+                                    ])
+                                    ->columnSpanFull(),
                             ])
                             ->columns(2),
                         Tab::make('Construction Progress')
+                            ->visible($isNotLand)
                             ->schema([
                                 Select::make('progress_calculation_mode')
                                     ->label('Overall progress calculation')
                                     ->options(ProgressCalculationMode::options())
+                                    ->default(ProgressCalculationMode::Manual->value)
                                     ->native(false)
                                     ->live()
                                     ->helperText('Manual: the percentage below is used as-is. Automatic: the percentage is derived from weighted work items and cannot be edited directly.')
@@ -439,11 +613,14 @@ class ProjectForm
                                             ->label('Weight %')
                                             ->numeric()
                                             ->minValue(0)
-                                            ->helperText('Required for automatic calculation.'),
+                                            ->maxValue(100)
+                                            ->required(fn (Get $get): bool => $get('../../progress_calculation_mode') === ProgressCalculationMode::Automatic->value)
+                                            ->helperText('Required when Automatic is selected; all weights must total 100%.'),
                                         Textarea::make('remarks')
                                             ->label('Remarks')
                                             ->rows(2)
                                             ->maxLength(500)
+                                            ->helperText('Shown on the public construction progress page under this work item. Leave blank to show nothing.')
                                             ->columnSpanFull(),
                                     ])
                                     ->columns(2)
@@ -455,18 +632,6 @@ class ProjectForm
                                     ->columnSpanFull(),
                             ])
                             ->columns(2),
-                        Tab::make('Amenities')
-                            ->schema([
-                                Select::make('amenities')
-                                    ->label('Amenities')
-                                    ->options(fn (?Project $record): array => self::amenityOptions($record))
-                                    ->multiple()
-                                    ->searchable()
-                                    ->preload()
-                                    ->native(false)
-                                    ->columnSpanFull()
-                                    ->helperText('Assigned amenities appear on the public project page. Inactive amenities stay assigned but are hidden publicly.'),
-                            ]),
                         Tab::make('Media & Documents')
                             ->schema([
                                 Section::make('Cover image')
@@ -483,6 +648,7 @@ class ProjectForm
                                             ->storeFiles(false)
                                             ->panelLayout('grid')
                                             ->imagePreviewHeight('160')
+                                            ->helperText('Landscape, at least 1920 px wide (16:9 or wider). Shown full-width in the hero, cropped to fill — keep the subject centred. Also the project card photo (4:3) and the projects list hero. Max '.$maxSizeLabel.'.')
                                             ->columnSpanFull(),
                                     ])
                                     ->columns(1),
@@ -500,6 +666,7 @@ class ProjectForm
                                             ->storeFiles(false)
                                             ->panelLayout('grid')
                                             ->imagePreviewHeight('160')
+                                            ->helperText('16:9, at least 1600 px wide. Shown full-width, cropped to 16:9. Only shows when a caption is set below. Max '.$maxSizeLabel.'.')
                                             ->columnSpanFull(),
                                         TextInput::make('beat_caption')
                                             ->label('Photo caption')
@@ -524,10 +691,11 @@ class ProjectForm
                                             ->storeFiles(false)
                                             ->panelLayout('grid')
                                             ->imagePreviewHeight('100')
+                                            ->helperText('Landscape, at least 1200 px wide. Shown cropped — 4:3 on phones, about 16:9 on desktop. Keep the subject centred. Max '.$maxSizeLabel.' each.')
                                             ->columnSpanFull(),
                                     ]),
                                 Section::make('Floor plans')
-                                    ->description('Upload floor-plan images or a PDF floor-plan book. Images appear in the project gallery; a PDF opens from the Floor Plans button on the page. Display order follows this form.')
+                                    ->description('Upload floor-plan images or a PDF floor-plan book. Images appear in the project gallery; a PDF opens from the Floor Plans button on the page. Display order follows this form. This is the one place floor-plan files are uploaded — a unit type only chooses one of these plans to show in its panel.')
                                     ->schema([
                                         ProjectMediaPickerField::make('floor_plans')
                                             ->label('Floor plans')
@@ -540,6 +708,7 @@ class ProjectForm
                                             ->maxSize($maxKilobytes)
                                             ->storeFiles(false)
                                             ->panelLayout('grid')
+                                            ->helperText('Images: at least 1200 px on the long edge, shown fully (never cropped) in a 4:3 frame. PDFs open from the Floor Plans button. Max '.$maxSizeLabel.' each.')
                                             ->columnSpanFull(),
                                     ]),
                                 Section::make('Brochures and documents')
@@ -554,16 +723,7 @@ class ProjectForm
                                             ->maxSize($maxKilobytes)
                                             ->multiple()
                                             ->storeFiles(false)
-                                            ->columnSpanFull(),
-                                        ProjectMediaPickerField::make('documents')
-                                            ->label('Documents')
-                                            ->columnSpanFull(),
-                                        FileUpload::make('document_uploads')
-                                            ->label('Upload documents')
-                                            ->acceptedFileTypes($documentTypes)
-                                            ->maxSize($maxKilobytes)
-                                            ->multiple()
-                                            ->storeFiles(false)
+                                            ->helperText('PDF only. Max '.$maxSizeLabel.' each.')
                                             ->columnSpanFull(),
                                     ])
                                     ->columns(1),
@@ -571,15 +731,23 @@ class ProjectForm
                         Tab::make('SEO & Publishing')
                             ->schema([
                                 Section::make('Presentation')
-                                    ->description('Optional featured flag and ordering for listings.')
+                                    ->description('Optional featured flag and ordering for listings. The card pill follows the availability rows when any exist; the toggles below are the fallback when no rows exist.')
                                     ->schema([
+                                        Placeholder::make('availability_mismatch_warning')
+                                            ->hiddenLabel()
+                                            ->content(fn (Get $get): ?HtmlString => self::availabilityWarning($get))
+                                            ->visible(fn (Get $get): bool => self::availabilityWarning($get) !== null)
+                                            ->columnSpanFull(),
                                         Toggle::make('is_featured')
-                                            ->label('Featured project'),
+                                            ->label('Featured project')
+                                            ->helperText('Featured projects can lead the projects list hero. No badge is shown on the card.'),
                                         Toggle::make('is_for_sale')
                                             ->label('For sale')
+                                            ->live()
                                             ->helperText('Show a “For sale” pill on the project card.'),
                                         Toggle::make('is_for_rent')
                                             ->label('For rent')
+                                            ->live()
                                             ->helperText('Show a “For rent” pill on the project card. Both can be on — the card then shows one “For sale & rent” pill.'),
                                         TextInput::make('display_order')
                                             ->label('Display order')
@@ -603,7 +771,7 @@ class ProjectForm
                                             )),
                                         TextInput::make('seo_description')
                                             ->label('SEO description')
-                                            ->maxLength(320)
+                                            ->maxLength(160)
                                             ->live(debounce: 400)
                                             ->helperText(fn (Get $get): string => self::characterGuidance(
                                                 $get('seo_description'),
@@ -612,7 +780,7 @@ class ProjectForm
                                         TextInput::make('canonical_url')
                                             ->label('Canonical URL')
                                             ->url()
-                                            ->maxLength(2048)
+                                            ->maxLength(255)
                                             ->helperText('Leave blank to use the project public URL.')
                                             ->columnSpanFull(),
                                     ])
@@ -648,6 +816,107 @@ class ProjectForm
                             ]),
                     ]),
             ]);
+    }
+
+    /**
+     * The publish checklist: the soft-required gates that publishing
+     * checks, surfaced in the form before the Publish button stops the
+     * admin with an error. It updates as the fields it reads are filled.
+     */
+    private static function publishChecklistSection(): Section
+    {
+        return Section::make('Before you publish')
+            ->description('Publishing checks these four things. Fill them in now so the Publish button does not stop you later.')
+            ->schema([
+                Placeholder::make('publish_checklist')
+                    ->hiddenLabel()
+                    ->content(function (Get $get): HtmlString {
+                        $categoryName = null;
+                        $categoryId = $get('category_id');
+
+                        if (filled($categoryId)) {
+                            $categoryName = ProjectCategory::query()->whereKey($categoryId)->value('name');
+                        }
+
+                        $items = [
+                            [
+                                'label' => 'Short description',
+                                'done' => filled($get('short_description')),
+                                'note' => 'Required before a project can be published.',
+                            ],
+                            [
+                                'label' => 'Cover image',
+                                'done' => filled($get('cover')) || filled($get('cover_uploads')),
+                                'note' => 'Without one, the hero is a flat navy slab.',
+                            ],
+                            [
+                                'label' => 'Coordinates',
+                                'done' => filled($get('latitude')) && filled($get('longitude')),
+                                'note' => 'Both latitude and longitude, for the map.',
+                            ],
+                            [
+                                'label' => 'Category',
+                                'done' => filled($categoryName) && $categoryName !== 'Other',
+                                'note' => $categoryName === 'Other'
+                                    ? 'Category is “Other” — check it is the right one.'
+                                    : 'A real category, not “Other”.',
+                            ],
+                        ];
+
+                        $rows = '';
+
+                        foreach ($items as $item) {
+                            $rows .= '<li class="flex items-baseline gap-2 py-1"><span aria-hidden="true" style="color:'.($item['done'] ? '#236447' : '#b45309').'; font-weight: 700;">'.($item['done'] ? '✓' : '○').'</span><span><span class="font-medium">'.$item['label'].'</span> <span>— '.($item['done'] ? 'Done' : 'Still missing').'. '.$item['note'].'</span></span></li>';
+                        }
+
+                        return new HtmlString('<ul class="text-sm">'.$rows.'</ul>');
+                    })
+                    ->columnSpanFull(),
+            ])
+            ->columnSpanFull();
+    }
+
+    /**
+     * The availability contradiction warning for the Presentation
+     * section, or null when the rows and the toggles agree.
+     */
+    private static function availabilityWarning(Get $get): ?HtmlString
+    {
+        $message = ProjectAvailability::contradiction(
+            $get('availability'),
+            (bool) $get('is_for_sale'),
+            (bool) $get('is_for_rent'),
+        );
+
+        if ($message === null) {
+            return null;
+        }
+
+        return new HtmlString('<p class="text-sm" style="color:#b45309;"><strong>Availability mismatch:</strong> '.e($message).'</p>');
+    }
+
+    /**
+     * Labels offered for grouped-specification items. The label is a
+     * select, never free text, so a typo can no longer silently drop an
+     * At a Glance row; "Custom…" reveals a text input for anything else.
+     * Unit size and Road size are not offered here — they have their own
+     * fields in Project facts.
+     *
+     * @return array<string, string>
+     */
+    private static function specLabelOptions(): array
+    {
+        return [
+            'Structural engineer' => 'Structural engineer',
+            'Lift count' => 'Lift count',
+            'Generator capacity' => 'Generator capacity',
+            'Gas supply' => 'Gas supply',
+            'Water supply' => 'Water supply',
+            'Electricity supply' => 'Electricity supply',
+            'Fire safety' => 'Fire safety',
+            'Security' => 'Security',
+            'custom' => 'Custom…',
+        ];
     }
 
     /**

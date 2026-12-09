@@ -14,15 +14,18 @@ use Illuminate\Support\Collection;
  * report means no valid, publicly displayable progress exists — the project
  * detail summary is hidden and the construction-progress route returns 404.
  *
- * Work items are mapped to a minimal display shape so private remarks and
- * internal audit fields can never reach a public view.
+ * Work items are mapped to a minimal display shape. Remarks are included
+ * when present: they are the project's public progress note, shown on the
+ * construction progress page under the work item. Internal audit fields
+ * never reach a public view.
  */
 final class ConstructionProgressReport
 {
     /**
-     * Ordered, active work items projected for display (remarks omitted).
+     * Ordered, active work items projected for display. Remarks are the
+     * public progress note for the item, or null when none was written.
      *
-     * @param  Collection<int, array{name: string, percentage: int, status: string}>  $workItems
+     * @param  Collection<int, array{name: string, percentage: int, status: string, remarks: string|null}>  $workItems
      */
     public function __construct(
         public readonly int $overallPercentage,

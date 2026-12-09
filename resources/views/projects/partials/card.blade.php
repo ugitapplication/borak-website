@@ -43,14 +43,14 @@
         $project->expected_completion_at ? 'Handover '.$project->expected_completion_at->format('M Y') : null,
     ], fn ($value) => filled($value));
 
-    // Availability is two independent toggles (a project can be for
-    // sale and for rent at once); both on renders one combined pill.
-    $availabilityLabel = match (true) {
-        $project->is_for_sale && $project->is_for_rent => 'For sale & rent',
-        $project->is_for_sale => 'For sale',
-        $project->is_for_rent => 'For rent',
-        default => null,
-    };
+    // Availability rows are the source of truth when any exist: the pill
+    // only shows while at least one row is Available. With no rows, the
+    // two toggles decide alone (see ProjectAvailability).
+    $availabilityLabel = \App\Support\Projects\ProjectAvailability::pillLabel(
+        $project->availability,
+        (bool) $project->is_for_sale,
+        (bool) $project->is_for_rent,
+    );
 
     // Construction progress belongs on an ongoing card: it is the
     // figure the buyer is checking back for. The calculator returns

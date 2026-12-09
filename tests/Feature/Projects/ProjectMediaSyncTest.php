@@ -77,7 +77,7 @@ class ProjectMediaSyncTest extends TestCase
             ->all();
     }
 
-    public function test_cover_gallery_and_documents_are_synced_on_create(): void
+    public function test_cover_gallery_and_brochures_are_synced_on_create(): void
     {
         $cover = Media::factory()->public()->create();
         $galleryA = Media::factory()->public()->create();
@@ -249,7 +249,7 @@ class ProjectMediaSyncTest extends TestCase
             ->assertHasFormErrors(['brochures']);
     }
 
-    public function test_non_pdf_document_cannot_be_attached_as_a_document(): void
+    public function test_non_pdf_document_cannot_be_attached_as_a_brochure(): void
     {
         $wordDocument = Media::factory()->public()->create([
             'category' => Media::CATEGORY_DOCUMENT,
@@ -260,9 +260,30 @@ class ProjectMediaSyncTest extends TestCase
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
         Livewire::test(CreateProject::class)
-            ->fillForm($this->basePayload(['documents' => [(string) $wordDocument->getKey()]]))
+            ->fillForm($this->basePayload(['brochures' => [(string) $wordDocument->getKey()]]))
             ->call('create')
-            ->assertHasFormErrors(['documents']);
+            ->assertHasFormErrors(['brochures']);
+    }
+
+    /**
+     * The Documents picker is gone from the form, but documents stored
+     * under the old role must survive an ordinary save untouched.
+     */
+    public function test_existing_document_references_are_kept_when_saving(): void
+    {
+        $document = Media::factory()->public()->document()->create();
+        $project = $this->createProject(['slug' => 'kept-documents']);
+
+        app(MediaReferenceSynchronizer::class)->sync($project, 'documents', [$document->getKey()]);
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->fillForm(['name' => 'Kept Documents Renamed'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([$document->getKey()], $this->mediaIdsFor($project->fresh(), 'documents'));
     }
 
     public function test_duplicate_gallery_selections_are_rejected(): void

@@ -226,7 +226,7 @@ class PublicProjectController extends Controller
             'documents' => $documents,
             'amenities' => $project->amenities,
             'atAGlance' => ProjectAtAGlance::forProject($project),
-            'specifications' => ProjectSpecifications::forDisplay($project->specifications),
+            'specifications' => ProjectSpecifications::forDisplay($project->specifications, ProjectAtAGlance::supersededSpecLabels($project)),
             'paymentPlan' => ProjectPaymentPlan::forDisplay($project->payment_plan),
             'unitTypes' => $unitTypes,
             'landmarks' => ProjectLandmarks::forDisplay($project->landmarks),
