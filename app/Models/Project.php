@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\LandAreaUnit;
 use App\Enums\ProgressCalculationMode;
 use App\Enums\ProjectStatus;
+use App\Enums\ProjectType;
 use App\Enums\PublicationStatus;
 use App\Support\Pages\PageContentRenderer;
 use App\Support\Projects\GoogleMapsCoordinateResolver;
@@ -49,9 +50,11 @@ class Project extends Model
 
     protected $fillable = [
         'category_id',
+        'type',
         'name',
         'slug',
         'code',
+        'tagline',
         'short_description',
         'detailed_description',
         'project_status',
@@ -66,6 +69,15 @@ class Project extends Model
         'google_maps_url',
         'land_area_value',
         'land_area_unit',
+        'unit_size_value',
+        'unit_size_unit',
+        'road_size_value',
+        'road_size_unit',
+        'plot_no',
+        'land_type',
+        'facing',
+        'price_per_katha',
+        'deed_mutation_status',
         'building_count',
         'floor_count',
         'floor_label',
@@ -110,11 +122,15 @@ class Project extends Model
     {
         return [
             'category_id' => 'integer',
+            'type' => ProjectType::class,
             'project_status' => ProjectStatus::class,
             'publication_status' => PublicationStatus::class,
             'published_at' => 'datetime',
             'land_area_value' => 'decimal:2',
             'land_area_unit' => LandAreaUnit::class,
+            'unit_size_value' => 'decimal:2',
+            'road_size_value' => 'decimal:2',
+            'price_per_katha' => 'decimal:2',
             'building_count' => 'integer',
             'floor_count' => 'integer',
             'basement_count' => 'integer',

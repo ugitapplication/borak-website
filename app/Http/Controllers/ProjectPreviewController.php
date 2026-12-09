@@ -89,7 +89,7 @@ class ProjectPreviewController extends Controller
             'documents' => $documents,
             'amenities' => $project->amenities,
             'atAGlance' => ProjectAtAGlance::forProject($project),
-            'specifications' => ProjectSpecifications::forDisplay($project->specifications),
+            'specifications' => ProjectSpecifications::forDisplay($project->specifications, ProjectAtAGlance::supersededSpecLabels($project)),
             'paymentPlan' => ProjectPaymentPlan::forDisplay($project->payment_plan),
             'unitTypes' => ProjectUnitTypes::withPlanMedia(ProjectUnitTypes::forDisplay($project->unit_types)),
             'landmarks' => ProjectLandmarks::forDisplay($project->landmarks),

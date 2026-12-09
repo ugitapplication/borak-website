@@ -10,10 +10,10 @@ use App\Models\Project;
  *
  * Every row comes from a stored project field or from the admin-entered
  * specifications JSON — nothing is invented. "Unit size" and "Road size"
- * have no dedicated columns, so they are read from the specifications
- * repeater: an admin adds an item labelled exactly "Unit size" or
- * "Road size" and it appears here (see the helper text on that field in
- * ProjectForm). A row with no stored value is omitted, never guessed.
+ * have dedicated columns now; the specifications repeater is only read
+ * as a fallback, so projects entered before the dedicated fields keep
+ * showing their values (an admin adds an item labelled exactly
+ * "Unit size" or "Road size" and it appears here).
  *
  * Land area in katha is a conversion of the stored land area
  * (1 katha = 720 sq ft; 1 acre = 60.5 katha, approximate) and is labelled
@@ -32,13 +32,15 @@ final class ProjectAtAGlance
             'Type' => $project->category?->name,
             'Present Status' => $project->project_status->label(),
             'Total units' => $project->total_units !== null ? (string) $project->total_units : null,
-            'Unit Size' => self::specificationValue($specifications, 'Unit size'),
+            'Unit Size' => self::unitSize($project)
+                ?? self::specificationValue($specifications, 'Unit size'),
             'Floors' => $project->floor_label
                 ?? ($project->floor_count !== null ? (string) $project->floor_count : null),
             'Basement' => $project->basement_count !== null
                 ? ($project->basement_count === 0 ? 'None' : (string) $project->basement_count)
                 : null,
-            'Road Size' => self::specificationValue($specifications, 'Road size'),
+            'Road Size' => self::roadSize($project)
+                ?? self::specificationValue($specifications, 'Road size'),
             'Land Size' => $project->land_area_value !== null && $project->land_area_unit !== null
                 ? trim((string) $project->land_area_value).' '.$project->land_area_unit->label()
                 : null,
@@ -55,6 +57,64 @@ final class ProjectAtAGlance
         }
 
         return $result;
+    }
+
+    /**
+     * Specification labels superseded by this project's dedicated columns.
+     * A same-labelled item left in the specifications JSON is stale: the
+     * canonical row renders from At-a-Glance, so the public page drops
+     * the stored item (stored data is untouched; the admin infolist
+     * still shows it).
+     *
+     * @return list<string> Lowercased labels.
+     */
+    public static function supersededSpecLabels(Project $project): array
+    {
+        $labels = [];
+
+        if ($project->unit_size_value !== null) {
+            $labels[] = 'unit size';
+        }
+
+        if ($project->road_size_value !== null) {
+            $labels[] = 'road size';
+        }
+
+        return $labels;
+    }
+
+    /**
+     * Dedicated Unit size column ("1,450 sq ft"), or null when unset.
+     */
+    private static function unitSize(Project $project): ?string
+    {
+        if ($project->unit_size_value === null) {
+            return null;
+        }
+
+        $unit = match ($project->unit_size_unit) {
+            'sqm' => 'sq m',
+            default => 'sq ft',
+        };
+
+        return trim((string) $project->unit_size_value).' '.$unit;
+    }
+
+    /**
+     * Dedicated Road size column ("40 ft"), or null when unset.
+     */
+    private static function roadSize(Project $project): ?string
+    {
+        if ($project->road_size_value === null) {
+            return null;
+        }
+
+        $unit = match ($project->road_size_unit) {
+            'm' => 'm',
+            default => 'ft',
+        };
+
+        return trim((string) $project->road_size_value).' '.$unit;
     }
 
     /**

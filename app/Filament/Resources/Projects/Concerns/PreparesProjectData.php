@@ -6,6 +6,7 @@ use App\Domain\Projects\Services\ProjectMediaSynchronizer;
 use App\Domain\Projects\Services\ProjectMediaUploadService;
 use App\Enums\ProgressCalculationMode;
 use App\Enums\ProjectStatus;
+use App\Enums\ProjectType;
 use App\Enums\PublicationStatus;
 use App\Models\Amenity;
 use App\Models\Media;
@@ -125,9 +126,19 @@ trait PreparesProjectData
      */
     protected function normalizeProjectInformation(array $data): array
     {
+        // An unknown or missing type falls back to Apartment: the form
+        // always submits a valid type, and older callers never sent one.
+        $data['type'] = (ProjectType::fromInput($data['type'] ?? null, ProjectType::Apartment) ?? ProjectType::Apartment)->value;
+
         $data['specifications'] = ProjectSpecifications::normalize($data['specifications'] ?? null);
         $data['payment_plan'] = ProjectPaymentPlan::normalize($data['payment_plan'] ?? null);
-        $data['unit_types'] = ProjectUnitTypes::normalize($data['unit_types'] ?? null);
+
+        // Unit types are hidden for Land projects, so a hidden field must
+        // never reach the normalizer as null and wipe the stored rows.
+        if (array_key_exists('unit_types', $data)) {
+            $data['unit_types'] = ProjectUnitTypes::normalize($data['unit_types'] ?? null);
+        }
+
         $data['landmarks'] = ProjectLandmarks::normalize($data['landmarks'] ?? null);
         $data['video_url'] = filled($data['video_url'] ?? null) ? trim((string) $data['video_url']) : null;
 
@@ -173,9 +184,22 @@ trait PreparesProjectData
      */
     protected function extractMediaSelections(array $data): array
     {
+        // The Documents picker was removed from the form: the role no
+        // longer arrives in $data, so its stored references are carried
+        // forward untouched instead of being synced to empty.
+        $documentsSubmitted = array_key_exists('documents', $data);
+
         foreach (Project::mediaFields() as $field) {
             $this->projectMediaSelections[$field] = $data[$field] ?? null;
             unset($data[$field]);
+        }
+
+        if (! $documentsSubmitted) {
+            $record = property_exists($this, 'record') ? $this->record : null;
+
+            $this->projectMediaSelections[Project::MEDIA_FIELD_DOCUMENTS] = $record instanceof Project
+                ? $record->documentReferences()->pluck('media_id')->map(static fn (mixed $id): string => (string) $id)->all()
+                : [];
         }
 
         foreach (array_keys(ProjectMediaUploadService::FIELD_ROLES) as $field) {
@@ -223,6 +247,21 @@ trait PreparesProjectData
             $this->originalProgressMode = $record->progress_calculation_mode
                 ?? ProgressCalculationMode::Manual;
             $this->originalManualProgress = $record->manual_progress_percentage;
+        }
+
+        // The Construction Progress tab is hidden for Land projects, so
+        // its fields never reach the form payload: keep the stored mode
+        // and percentage instead of resetting them.
+        if (! $this->projectProgressSubmitted) {
+            $this->progressSettings = [
+                'mode' => $this->originalProgressMode ?? ProgressCalculationMode::Manual,
+                'manual' => $this->originalManualProgress,
+            ];
+
+            $data['progress_calculation_mode'] = $this->progressSettings['mode']->value;
+            $data['manual_progress_percentage'] = $this->progressSettings['manual'];
+
+            return $data;
         }
 
         $mode = ProgressCalculationMode::fromInput(

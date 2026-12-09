@@ -126,6 +126,10 @@
                                         </span>
                                     </p>
 
+                                    @if (filled($item['remarks'] ?? null))
+                                        <p class="mt-3 text-sm leading-6 text-muted">{{ $item['remarks'] }}</p>
+                                    @endif
+
                                     <div class="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Progress for {{ $item['name'] }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $item['percentage'] }}">
                                         <div class="progress-fill h-full {{ $item['status'] === 'Completed' ? 'bg-success' : 'bg-brand-500' }}" style="width: {{ $item['percentage'] }}%"></div>
                                     </div>

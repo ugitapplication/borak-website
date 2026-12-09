@@ -133,7 +133,7 @@ class ProjectMediaPickerTest extends TestCase
             ]);
     }
 
-    public function test_document_pickers_accept_only_public_pdf_documents(): void
+    public function test_brochure_picker_accepts_only_public_pdf_documents(): void
     {
         $image = Media::factory()->public()->create();
         $pdf = Media::factory()->public()->document()->create();
@@ -143,9 +143,7 @@ class ProjectMediaPickerTest extends TestCase
 
         Livewire::test(CreateProject::class)
             ->fillForm($this->basePayload())
-            ->call('callSchemaComponentMethod', 'form.documents', 'addMediaLibraryItems', ['ids' => [$image->getKey(), $pdf->getKey(), $privatePdf->getKey()]])
-            ->assertSet('data.documents', [(string) $pdf->getKey()])
-            ->call('callSchemaComponentMethod', 'form.brochures', 'addMediaLibraryItems', ['ids' => [$pdf->getKey()]])
+            ->call('callSchemaComponentMethod', 'form.brochures', 'addMediaLibraryItems', ['ids' => [$image->getKey(), $pdf->getKey(), $privatePdf->getKey()]])
             ->assertSet('data.brochures', [(string) $pdf->getKey()]);
     }
 

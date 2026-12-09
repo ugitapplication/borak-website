@@ -31,14 +31,14 @@
         $summary = $normalised($summary) === $normalised($project->name) ? null : $summary;
     }
 
-    // Availability is two independent toggles (a project can be for
-    // sale and for rent at once); both on renders one combined pill.
-    $availabilityLabel = match (true) {
-        $project->is_for_sale && $project->is_for_rent => 'For sale & rent',
-        $project->is_for_sale => 'For sale',
-        $project->is_for_rent => 'For rent',
-        default => null,
-    };
+    // Availability rows are the source of truth when any exist: the pill
+    // only shows while at least one row is Available. With no rows, the
+    // two toggles decide alone (see ProjectAvailability).
+    $availabilityLabel = \App\Support\Projects\ProjectAvailability::pillLabel(
+        $project->availability,
+        (bool) $project->is_for_sale,
+        (bool) $project->is_for_rent,
+    );
 @endphp
 
 <article class="group relative">

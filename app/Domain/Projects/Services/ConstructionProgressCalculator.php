@@ -142,6 +142,7 @@ final class ConstructionProgressCalculator
                 'name' => $item->name,
                 'percentage' => $item->progress_percentage,
                 'status' => $item->status(),
+                'remarks' => filled($item->remarks) ? trim((string) $item->remarks) : null,
             ])->values(),
             lastUpdatedAt: $this->lastUpdatedAt($project),
         );

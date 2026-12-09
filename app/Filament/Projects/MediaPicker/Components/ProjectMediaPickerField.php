@@ -48,7 +48,7 @@ final class ProjectMediaPickerField extends Field
             'upload_field' => 'cover_uploads',
             'library_label' => 'Choose from Media Library',
             'empty' => 'No cover image yet. Upload one above, or choose an existing public image.',
-            'hint' => 'A newly uploaded cover replaces the selected image.',
+            'hint' => 'Landscape, at least 1920 px wide (16:9 or wider). Cropped to fill the full-width hero — keep the subject centred. A newly uploaded cover replaces the selected image.',
         ],
         Project::MEDIA_FIELD_BEAT => [
             'kind' => 'image',
@@ -56,7 +56,7 @@ final class ProjectMediaPickerField extends Field
             'upload_field' => 'beat_uploads',
             'library_label' => 'Choose from Media Library',
             'empty' => 'No feature photo yet. Upload one above, or choose an existing public image.',
-            'hint' => 'Shows full-width between Amenities and Construction progress, only when a caption is set below.',
+            'hint' => '16:9, at least 1600 px wide. Shown full-width, cropped to 16:9, only when a caption is set below.',
         ],
         Project::MEDIA_FIELD_GALLERY => [
             'kind' => 'image',
@@ -64,7 +64,7 @@ final class ProjectMediaPickerField extends Field
             'upload_field' => 'gallery_uploads',
             'library_label' => 'Add images from Media Library',
             'empty' => 'No gallery images yet. Upload some above, or add existing public images.',
-            'hint' => 'Drag cards to reorder. New uploads are appended after these images.',
+            'hint' => 'Landscape, at least 1200 px wide. Shown cropped — 4:3 on phones, about 16:9 on desktop. Drag cards to reorder. New uploads are appended after these images.',
         ],
         Project::MEDIA_FIELD_FLOOR_PLANS => [
             'kind' => 'mixed',
@@ -72,7 +72,7 @@ final class ProjectMediaPickerField extends Field
             'upload_field' => 'floor_plan_uploads',
             'library_label' => 'Add floor plans from Media Library',
             'empty' => 'No floor plans yet. Upload some above, or add existing public images or PDF documents.',
-            'hint' => 'Drag cards to reorder. Images appear in the page gallery; a PDF opens from the Floor Plans button.',
+            'hint' => 'Images: at least 1200 px on the long edge, shown fully (never cropped) in a 4:3 frame. A PDF opens from the Floor Plans button. Drag cards to reorder.',
         ],
         Project::MEDIA_FIELD_BROCHURES => [
             'kind' => 'document',
