@@ -107,6 +107,7 @@ Route::get('/investors/ipo', [InvestorController::class, 'ipo'])->name('investor
 Route::get('/investors/disclosures', [InvestorController::class, 'disclosures'])->name('investors.disclosures');
 Route::get('/investors/contact', [InvestorController::class, 'contact'])->name('investors.contact');
 Route::get('/investors/documents/{document}/download', [InvestorController::class, 'download'])->name('investors.documents.download');
+Route::get('/investors/documents/{document}/preview', [InvestorController::class, 'preview'])->name('investors.documents.preview');
 
 Route::get('/governance', [GovernanceController::class, 'index'])->name('governance.index');
 Route::get('/governance/committees', [GovernanceController::class, 'committees'])->name('governance.committees');

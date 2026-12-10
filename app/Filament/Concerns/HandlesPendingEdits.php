@@ -170,7 +170,12 @@ trait HandlesPendingEdits
                 $updates['approved_at'] = null;
             }
 
-            $record->update($updates);
+            // Write only the pending-save columns: Filament dehydrates
+            // relationship fields onto the in-memory record (a BelongsTo
+            // select associates/dissociates before the save runs), so a
+            // plain $record->update() would also flush those form edits
+            // to the live row and defeat the pending mechanism.
+            $record->newQuery()->whereKey($record->getKey())->update($updates);
             $record->refresh();
 
             app(PublicationRecorder::class)->recordStatusChange(
@@ -195,7 +200,9 @@ trait HandlesPendingEdits
         // record whose edits were reverted goes back to Published; a
         // Published record saved untouched simply stays Published.
         $this->setStatus($updates, $record, 'published');
-        $record->update($updates);
+        // Same as above: write only these columns, never the form edits
+        // Filament dehydrated onto the in-memory record.
+        $record->newQuery()->whereKey($record->getKey())->update($updates);
         $record->refresh();
 
         if ($beforeStatus === PublicationStatus::Changed->value) {

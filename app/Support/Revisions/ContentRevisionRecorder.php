@@ -97,12 +97,19 @@ final class ContentRevisionRecorder
         string $origin = ContentRevision::ORIGIN_PENDING,
     ): ?ContentRevision {
         return DB::transaction(function () use ($record, $actor, $snapshot, $summary, $origin): ?ContentRevision {
-            $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->first();
+            // The live snapshot must be read from the database, not from
+            // the in-memory record: Filament dehydrates relationship
+            // fields onto the record instance (a BelongsTo select
+            // associates/dissociates in memory) before the save runs, so
+            // the instance can already carry the pending edits. Comparing
+            // against it would call a real change "unchanged" and the
+            // pending revision would never be recorded.
+            $liveRecord = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->first() ?? $record;
 
             $fingerprint = ContentFingerprint::of($snapshot);
 
             $liveFingerprint = ContentFingerprint::of(
-                (new ContentSnapshotFactory)->forRecord($record),
+                (new ContentSnapshotFactory)->forRecord($liveRecord),
             );
 
             if ($fingerprint === $liveFingerprint) {

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Governance;
 
 use App\Enums\GovernanceContentPage;
-use App\Enums\InvestorDocumentCategory;
 use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\GovernanceContents\GovernanceContentResource;
@@ -12,6 +11,7 @@ use App\Filament\Resources\GovernanceContents\Pages\EditGovernanceContent;
 use App\Filament\Resources\GovernanceContents\Pages\ListGovernanceContents;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
 use App\Models\Media;
 use App\Models\Person;
 use App\Models\User;
@@ -46,7 +46,7 @@ class GovernanceContentTest extends TestCase
     {
         $document = $this->documentWithFile([
             'title' => 'Code of Conduct 2024',
-            'category' => InvestorDocumentCategory::CodeOfConduct,
+            'type_id' => InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail()->getKey(),
         ]);
 
         GovernanceContent::factory()->published()->create([
@@ -84,12 +84,11 @@ class GovernanceContentTest extends TestCase
             ->assertDontSee('Draft statement nobody should see.');
     }
 
-    public function test_code_of_conduct_category_routes_to_the_new_page(): void
+    public function test_code_of_conduct_type_routes_to_the_new_page(): void
     {
-        $this->assertSame(
-            'governance.code-of-conduct',
-            InvestorDocumentCategory::CodeOfConduct->hubRoute(),
-        );
+        $type = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
+
+        $this->assertSame('governance.code-of-conduct', $type->hubRouteName());
     }
 
     public function test_compliance_page_returns_200_with_an_honest_empty_state(): void
@@ -126,7 +125,7 @@ class GovernanceContentTest extends TestCase
     {
         $policy = InvestorDocument::factory()->published()->create([
             'title' => 'Whistleblower Policy',
-            'category' => InvestorDocumentCategory::Policy,
+            'type_id' => InvestorDocumentType::query()->where('slug', 'policy')->firstOrFail()->getKey(),
         ]);
 
         $this->get(route('governance.compliance'))
@@ -143,7 +142,7 @@ class GovernanceContentTest extends TestCase
 
         $document = InvestorDocument::factory()->published()->create([
             'title' => 'Code of Conduct 2024',
-            'category' => InvestorDocumentCategory::CodeOfConduct,
+            'type_id' => InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail()->getKey(),
         ]);
 
         Livewire::test(CreateGovernanceContent::class)
@@ -177,7 +176,7 @@ class GovernanceContentTest extends TestCase
 
         $draftDocument = InvestorDocument::factory()->draft()->create([
             'title' => 'Code of Conduct draft',
-            'category' => InvestorDocumentCategory::CodeOfConduct,
+            'type_id' => InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail()->getKey(),
         ]);
 
         Livewire::test(CreateGovernanceContent::class)

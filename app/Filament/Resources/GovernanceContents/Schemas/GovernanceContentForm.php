@@ -3,11 +3,11 @@
 namespace App\Filament\Resources\GovernanceContents\Schemas;
 
 use App\Enums\GovernanceContentPage;
-use App\Enums\InvestorDocumentCategory;
 use App\Enums\PublicationStatus;
 use App\Filament\Schemas\PublicationPanel;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
 use App\Models\User;
 use App\Support\Media\MediaUrlResolver;
 use App\Support\Permissions;
@@ -157,13 +157,13 @@ class GovernanceContentForm
 
     /**
      * What the document picker shows for one published document: the
-     * title and category an editor recognises, plus the file facts that
+     * title and type an editor recognises, plus the file facts that
      * tell it apart from another document with a similar title — type,
      * size and upload date. A document with no file yet says so plainly.
      */
     public static function documentOptionLabel(InvestorDocument $document): string
     {
-        $label = $document->title.' — '.$document->category->label();
+        $label = $document->title.' — '.($document->type?->name ?? 'Uncategorised');
 
         $file = $document->file;
 
@@ -188,10 +188,10 @@ class GovernanceContentForm
     {
         $value = $get('page') ?? $record?->page?->value;
 
-        $query = InvestorDocument::query()->published()->ordered()->with('file');
+        $query = InvestorDocument::query()->published()->ordered()->with(['file', 'type']);
 
         if ($value === GovernanceContentPage::CodeOfConduct->value) {
-            $query->forCategory(InvestorDocumentCategory::CodeOfConduct);
+            $query->forHub(InvestorDocumentType::HUB_CODE_OF_CONDUCT);
         }
 
         return $query->get()->mapWithKeys(fn (InvestorDocument $document): array => [

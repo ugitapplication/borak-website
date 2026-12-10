@@ -2,9 +2,10 @@
 
 namespace Database\Factories;
 
-use App\Enums\InvestorDocumentCategory;
 use App\Enums\PublicationStatus;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
+use App\Models\Media;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,9 +22,11 @@ class InvestorDocumentFactory extends Factory
     {
         return [
             'title' => fake()->sentence(4),
-            'category' => InvestorDocumentCategory::Financials,
-            'period_label' => 'FY '.fake()->year(),
-            'year' => (int) fake()->year(),
+            'type_id' => InvestorDocumentType::factory(),
+            // A fiscal-year start inside the form's accepted range, so a
+            // factory row can always be saved again from the admin form.
+            'fiscal_year_start' => fake()->numberBetween(2020, 2026),
+            'period_type' => null,
             'summary' => fake()->sentence(8),
             'media_id' => null,
             'is_gated' => false,
@@ -34,9 +37,16 @@ class InvestorDocumentFactory extends Factory
 
     public function published(): static
     {
+        // A published document always carries a public file: the
+        // readiness blocker refuses to publish without one, and the
+        // public page never renders a file-less row. Tests that need a
+        // published document without a file override media_id explicitly.
         return $this->state(fn (): array => [
             'publication_status' => PublicationStatus::Published,
             'published_at' => now()->subDay(),
+            'media_id' => Media::factory()->document()->state([
+                'visibility' => Media::VISIBILITY_PUBLIC,
+            ]),
         ]);
     }
 

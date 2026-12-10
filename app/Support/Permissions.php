@@ -150,6 +150,14 @@ final class Permissions
 
     public const INVESTOR_DOCUMENTS_REJECT_REVIEW = 'investor_documents.reject_review';
 
+    public const INVESTOR_DOCUMENT_TYPES_VIEW = 'investor_document_types.view';
+
+    public const INVESTOR_DOCUMENT_TYPES_CREATE = 'investor_document_types.create';
+
+    public const INVESTOR_DOCUMENT_TYPES_UPDATE = 'investor_document_types.update';
+
+    public const INVESTOR_DOCUMENT_TYPES_DELETE = 'investor_document_types.delete';
+
     public const COMMITTEES_VIEW = 'committees.view';
 
     public const COMMITTEES_CREATE = 'committees.create';
@@ -319,6 +327,10 @@ final class Permissions
             self::INVESTOR_DOCUMENTS_PUBLISH => 'Publish and unpublish investor documents',
             self::INVESTOR_DOCUMENTS_APPROVE => 'Approve investor documents for publication',
             self::INVESTOR_DOCUMENTS_REJECT_REVIEW => 'Request changes on investor documents',
+            self::INVESTOR_DOCUMENT_TYPES_VIEW => 'View investor document types',
+            self::INVESTOR_DOCUMENT_TYPES_CREATE => 'Create investor document types',
+            self::INVESTOR_DOCUMENT_TYPES_UPDATE => 'Update investor document types',
+            self::INVESTOR_DOCUMENT_TYPES_DELETE => 'Delete investor document types',
             self::COMMITTEES_VIEW => 'View committees',
             self::COMMITTEES_CREATE => 'Create committees',
             self::COMMITTEES_UPDATE => 'Update committees',
