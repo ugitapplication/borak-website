@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Investors;
 
-use App\Enums\InvestorDocumentCategory;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
 use App\Models\Media;
 use App\Models\MediaReference;
 use App\Models\Project;
@@ -13,36 +13,38 @@ use Tests\TestCase;
 
 /**
  * Template A document library: financials, annual reports, disclosures
- * and IPO documents group by fiscal year (most-recent-first, with a
- * count per year), each year split into its periods in published order.
- * A row names its file — title link, published date, format + human
- * file size, and a download action carrying the file's own name.
+ * and IPO documents group by fiscal-year range (most-recent-first, with
+ * a count per year); inside a year they run in published order. A row
+ * carries its type badge and period line, the published date, format +
+ * human file size, and Preview + Download actions.
  */
 class InvestorDocumentLibraryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_financials_groups_documents_by_year_most_recent_first_with_counts(): void
+    public function test_financials_groups_documents_by_fiscal_year_range_most_recent_first_with_counts(): void
     {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Q3 2023 Financial Statements',
-            'year' => 2023,
-            'period_label' => 'Q3',
+            'fiscal_year_start' => 2023,
+            'period_type' => 'q3',
             'published_at' => Carbon::parse('2023-11-15'),
         ]);
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Q2 2025 Financial Statements',
-            'year' => 2025,
-            'period_label' => 'Q2',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q2',
             'published_at' => Carbon::parse('2025-08-15'),
         ]);
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Q1 2025 Financial Statements',
-            'year' => 2025,
-            'period_label' => 'Q1',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q1',
             'published_at' => Carbon::parse('2025-03-10'),
         ]);
 
@@ -50,35 +52,39 @@ class InvestorDocumentLibraryTest extends TestCase
 
         $response->assertOk()
             ->assertSee('doc-library')
-            ->assertSeeInOrder(['href="#year-2025"', 'href="#year-2023"'])
+            ->assertSeeInOrder(['href="#year-2025-2026"', 'href="#year-2023-2024"'])
+            ->assertSee('2025–2026')
+            ->assertSee('2023–2024')
             ->assertSee('2 documents')
             ->assertSee('1 document');
     }
 
-    public function test_periods_within_a_year_render_in_published_order(): void
+    public function test_documents_within_a_year_render_in_published_order(): void
     {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Q1 2025 Financial Statements',
-            'year' => 2025,
-            'period_label' => 'Q1',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q1',
             'published_at' => Carbon::parse('2025-03-10'),
         ]);
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Q2 2025 Financial Statements',
-            'year' => 2025,
-            'period_label' => 'Q2',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q2',
             'published_at' => Carbon::parse('2025-08-15'),
         ]);
 
         $this->get(route('investors.financials'))
             ->assertOk()
             ->assertSeeInOrder(['Q2 2025 Financial Statements', 'Q1 2025 Financial Statements'])
-            ->assertSeeInOrder(['>Q2<', '>Q1<']);
+            ->assertSeeInOrder(['Q2 · FY 2025–26', 'Q1 · FY 2025–26']);
     }
 
-    public function test_row_shows_published_date_format_size_and_named_download(): void
+    public function test_row_shows_type_badge_period_published_date_format_size_and_preview_and_download(): void
     {
         $media = Media::factory()->document()->create([
             'title' => 'Q3 2025 Financial Statements',
@@ -87,11 +93,13 @@ class InvestorDocumentLibraryTest extends TestCase
             'size' => 213760,
         ]);
 
-        InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+
+        $document = InvestorDocument::factory()->published()->create([
+            'type_id' => $financials->getKey(),
             'title' => 'Q3 2025 Financial Statements',
-            'year' => 2025,
-            'period_label' => 'Q3',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q3',
             'media_id' => $media->getKey(),
             'published_at' => Carbon::parse('2025-11-20'),
         ]);
@@ -99,20 +107,27 @@ class InvestorDocumentLibraryTest extends TestCase
         $this->get(route('investors.financials'))
             ->assertOk()
             ->assertSee('Q3 2025 Financial Statements')
+            ->assertSee('Audited financial statements')
+            ->assertSee('Q3 · FY 2025–26')
             ->assertSee('20 Nov 2025')
             ->assertSee('PDF')
             ->assertSee($media->formattedSize())
             ->assertSee('borak-q3-2025-financial-statements.pdf')
+            ->assertSee('Preview')
+            ->assertSee(route('investors.documents.preview', $document), false)
+            ->assertSee(route('investors.documents.download', $document), false)
             ->assertDontSee('Download PDF');
     }
 
     public function test_mobile_year_selector_is_present(): void
     {
+        $annualReport = InvestorDocumentType::query()->where('slug', 'annual-report')->firstOrFail();
+
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::AnnualReport,
+            'type_id' => $annualReport->getKey(),
             'title' => 'Annual Report 2024-25',
-            'year' => 2025,
-            'period_label' => 'Annual',
+            'fiscal_year_start' => 2024,
+            'period_type' => 'annual',
             'published_at' => Carbon::parse('2025-09-30'),
         ]);
 
@@ -120,23 +135,25 @@ class InvestorDocumentLibraryTest extends TestCase
             ->assertOk()
             ->assertSee('doc-library__mobile-nav', false)
             ->assertSee('doc-library__years', false)
-            ->assertSee('href="#year-2025"', false);
+            ->assertSee('href="#year-2024-2025"', false);
     }
 
-    public function test_undated_documents_group_last_without_a_year(): void
+    public function test_undated_documents_group_last_without_a_fiscal_year(): void
     {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Q2 2025 Financial Statements',
-            'year' => 2025,
-            'period_label' => 'Q2',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q2',
             'published_at' => Carbon::parse('2025-08-15'),
         ]);
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Legacy Financial Statements',
-            'year' => null,
-            'period_label' => 'Q1',
+            'fiscal_year_start' => null,
+            'period_type' => 'q1',
             'published_at' => Carbon::parse('2025-02-01'),
         ]);
 
@@ -144,30 +161,32 @@ class InvestorDocumentLibraryTest extends TestCase
             ->assertOk()
             ->assertSee('Undated')
             ->assertSee('Legacy Financial Statements')
-            ->assertSeeInOrder(['href="#year-2025"', 'href="#year-undated"']);
+            ->assertSeeInOrder(['href="#year-2025-2026"', 'href="#year-undated"']);
     }
 
     public function test_drafts_never_appear_in_groups_or_counts(): void
     {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Q2 2025 Financial Statements',
-            'year' => 2025,
-            'period_label' => 'Q2',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q2',
             'published_at' => Carbon::parse('2025-08-15'),
         ]);
         InvestorDocument::factory()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Draft Financial Statements Nobody Sees',
-            'year' => 2025,
-            'period_label' => 'Q3',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q3',
         ]);
 
         $this->get(route('investors.financials'))
             ->assertOk()
             ->assertSee('1 document')
             ->assertDontSee('Draft Financial Statements Nobody Sees')
-            ->assertDontSee('>Q3<');
+            ->assertDontSee('Q3 · FY 2025–26');
     }
 
     public function test_empty_library_keeps_the_honest_empty_state(): void
@@ -180,22 +199,27 @@ class InvestorDocumentLibraryTest extends TestCase
 
     public function test_agm_stays_a_flat_list_without_the_library(): void
     {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Agm,
+            'type_id' => $agm->getKey(),
             'title' => 'AGM Notice 2025',
-            'year' => 2025,
-            'period_label' => 'Notice',
+            'fiscal_year_start' => 2025,
+            'period_type' => null,
             'published_at' => Carbon::parse('2025-06-01'),
         ]);
 
         $this->get(route('investors.agm'))
             ->assertOk()
             ->assertSee('AGM Notice 2025')
+            ->assertSee('2025–2026')
             ->assertDontSee('doc-library');
     }
 
     public function test_library_hero_uses_a_featured_projects_cover_when_one_exists(): void
     {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+
         $cover = Media::factory()->public()->create([
             'category' => Media::CATEGORY_IMAGE,
             'extension' => 'jpg',
@@ -211,10 +235,10 @@ class InvestorDocumentLibraryTest extends TestCase
         ]);
 
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Q2 2025 Financial Statements',
-            'year' => 2025,
-            'period_label' => 'Q2',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q2',
             'published_at' => Carbon::parse('2025-08-15'),
         ]);
 
@@ -227,18 +251,22 @@ class InvestorDocumentLibraryTest extends TestCase
 
     public function test_ipo_and_disclosures_use_the_library(): void
     {
+        $ipo = InvestorDocumentType::query()->where('slug', 'ipo')->firstOrFail();
+
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Ipo,
+            'type_id' => $ipo->getKey(),
             'title' => 'IPO Prospectus Draft',
-            'year' => 2025,
-            'period_label' => 'Prospectus',
+            'fiscal_year_start' => 2025,
+            'period_type' => null,
             'published_at' => Carbon::parse('2025-01-15'),
         ]);
+        $notice = InvestorDocumentType::query()->where('slug', 'notice')->firstOrFail();
+
         InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Notice,
+            'type_id' => $notice->getKey(),
             'title' => 'General Notice One',
-            'year' => 2025,
-            'period_label' => 'Notice',
+            'fiscal_year_start' => 2025,
+            'period_type' => null,
             'published_at' => Carbon::parse('2025-04-01'),
         ]);
 

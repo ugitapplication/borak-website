@@ -1,0 +1,132 @@
+<?php
+
+namespace Tests\Feature\Investors;
+
+use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
+use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
+use App\Models\Media;
+use App\Support\Roles;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\Feature\Concerns\SeedsAccessControl;
+use Tests\TestCase;
+
+class InvestorDocumentFormTest extends TestCase
+{
+    use RefreshDatabase, SeedsAccessControl;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+        Storage::fake('local');
+
+        config()->set('media.disks.public', 'public');
+        config()->set('media.disks.private', 'local');
+
+        $this->seedAccessControl();
+    }
+
+    public function test_quarter_selector_is_visible_only_for_quarterly_types(): void
+    {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $annualReport = InvestorDocumentType::query()->where('slug', 'annual-report')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm(['type_id' => $financials->getKey()])
+            ->assertFormFieldVisible('period_type')
+            ->assertSee('Quarter');
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm(['type_id' => $annualReport->getKey()])
+            ->assertFormFieldHidden('period_type')
+            ->assertSee('Period: Annual');
+    }
+
+    public function test_fiscal_year_preview_shows_the_range_live(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm(['fiscal_year_start' => 2025])
+            ->assertSee('2025–2026');
+    }
+
+    public function test_inline_new_type_creation_adds_and_selects_the_type(): void
+    {
+        // Inline type creation needs the type CREATE permission, which
+        // only the Administrator holds (Content Managers get VIEW only,
+        // mirroring Committee Types) — so this test acts as one.
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
+                'title' => 'Sustainability Report 2025',
+                'fiscal_year_start' => 2025,
+                'publication_status' => 'draft',
+            ])
+            ->callFormComponentAction('type_id', 'createOption', [
+                'name' => 'Sustainability report',
+                'slug' => 'sustainability-report',
+                'scope' => InvestorDocumentType::SCOPE_INVESTORS,
+                'hub' => InvestorDocumentType::HUB_DISCLOSURES,
+            ])
+            ->assertHasNoFormComponentActionErrors()
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $type = InvestorDocumentType::query()->where('slug', 'sustainability-report')->sole();
+
+        $this->assertSame('Sustainability report', $type->name);
+
+        $document = InvestorDocument::query()->where('title', 'Sustainability Report 2025')->sole();
+
+        $this->assertSame($type->getKey(), $document->type_id);
+        $this->assertNull($document->period_type);
+    }
+
+    public function test_pdf_upload_in_the_form_attaches_the_file(): void
+    {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
+                'title' => 'Q1 2026 Financial Statements',
+                'type_id' => $financials->getKey(),
+                'fiscal_year_start' => 2026,
+                'period_type' => 'q1',
+                'file_upload' => UploadedFile::fake()->createWithContent(
+                    'q1-2026-financial-statements.pdf',
+                    "%PDF-1.4\n%fake-body\n%%EOF",
+                ),
+                'publication_status' => 'draft',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $document = InvestorDocument::query()->where('title', 'Q1 2026 Financial Statements')->sole();
+
+        $this->assertNotNull($document->media_id);
+
+        $media = Media::query()->findOrFail($document->media_id);
+
+        $this->assertSame(Media::CATEGORY_DOCUMENT, $media->category);
+        $this->assertSame(Media::VISIBILITY_PUBLIC, $media->visibility);
+        $this->assertSame('q1-2026-financial-statements.pdf', $media->original_name);
+        $this->assertSame('Q1 · FY 2026–27', $document->periodLine());
+    }
+}

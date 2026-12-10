@@ -3,7 +3,6 @@
 namespace Tests\Feature\Publishing;
 
 use App\Enums\GovernanceContentPage;
-use App\Enums\InvestorDocumentCategory;
 use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Committees\Pages\CreateCommittee;
@@ -19,7 +18,9 @@ use App\Models\CommitteeType;
 use App\Models\ContentRevision;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
 use App\Models\LeadershipGroup;
+use App\Models\Media;
 use App\Models\Person;
 use App\Support\Publishing\ScheduledPublisher;
 use App\Support\Reviews\ReviewService;
@@ -62,12 +63,13 @@ class FlagTypeSchedulingTest extends TestCase
 
         $this->actingAs($manager);
 
+        $type = InvestorDocumentType::query()->where('slug', 'annual-report')->firstOrFail();
+
         Livewire::test(CreateInvestorDocument::class)
             ->fillForm([
                 'title' => 'Annual Report 2023-24',
-                'category' => InvestorDocumentCategory::AnnualReport->value,
-                'year' => 2024,
-                'period_label' => 'FY 2023-24',
+                'type_id' => $type->getKey(),
+                'fiscal_year_start' => 2024,
                 'publication_status' => PublicationStatus::Scheduled->value,
                 'scheduled_for' => '2026-11-20 10:30:00',
             ])
@@ -190,11 +192,13 @@ class FlagTypeSchedulingTest extends TestCase
 
         $this->actingAs($manager);
 
+        $type = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+
         Livewire::test(CreateInvestorDocument::class)
             ->fillForm([
                 'title' => 'Past Document',
-                'category' => InvestorDocumentCategory::Financials->value,
-                'year' => 2024,
+                'type_id' => $type->getKey(),
+                'fiscal_year_start' => 2024,
                 'publication_status' => PublicationStatus::Scheduled->value,
                 'scheduled_for' => '2026-11-17 10:30:00',
             ])
@@ -217,7 +221,10 @@ class FlagTypeSchedulingTest extends TestCase
             'published_at' => $due,
             'approved_by' => $approver->getKey(),
             'approved_at' => now(),
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
+            'media_id' => Media::factory()->document()->create([
+                'visibility' => Media::VISIBILITY_PUBLIC,
+            ])->getKey(),
         ]);
         $unapprovedDocument = InvestorDocument::factory()->create([
             'title' => 'Unapproved document',
@@ -225,7 +232,7 @@ class FlagTypeSchedulingTest extends TestCase
             'published_at' => $due,
             'approved_by' => null,
             'approved_at' => null,
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
         ]);
 
         $approvedCommittee = Committee::factory()->create([
@@ -333,7 +340,7 @@ class FlagTypeSchedulingTest extends TestCase
             'published_at' => $due,
             'approved_by' => $approver->getKey(),
             'approved_at' => now(),
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
         ]);
         Committee::factory()->create([
             'name' => 'Scheduled Committee',

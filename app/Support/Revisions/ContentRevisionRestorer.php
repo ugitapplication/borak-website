@@ -2,14 +2,17 @@
 
 namespace App\Support\Revisions;
 
+use App\Enums\GovernanceContentPage;
 use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
 use App\Models\Amenity;
 use App\Models\Committee;
+use App\Models\CommitteeType;
 use App\Models\CompanyProfile;
 use App\Models\ContentRevision;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
 use App\Models\LeadershipGroup;
 use App\Models\Media;
 use App\Models\Page;
@@ -24,8 +27,6 @@ use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Pages\PageMediaReferenceExtractor;
 use App\Support\Reviews\MakerCheckerGate;
 use App\Support\Reviews\ReviewIntegrity;
-use App\Support\Revisions\ContentFingerprint;
-use App\Support\Revisions\ContentSnapshotFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -394,7 +395,7 @@ final class ContentRevisionRestorer
         $typeId = $fields['committee_type_id'] ?? null;
         $typeId = is_numeric($typeId) ? (int) $typeId : null;
 
-        if ($typeId !== null && ! \App\Models\CommitteeType::query()->whereKey($typeId)->exists()) {
+        if ($typeId !== null && ! CommitteeType::query()->whereKey($typeId)->exists()) {
             $typeId = null;
         }
 
@@ -436,17 +437,50 @@ final class ContentRevisionRestorer
             $mediaId = null;
         }
 
-        $category = $fields['category'] ?? null;
+        $typeId = $fields['type_id'] ?? null;
+        $typeId = is_numeric($typeId) ? (int) $typeId : null;
 
-        if (is_string($category)) {
-            $category = \App\Enums\InvestorDocumentCategory::tryFrom($category)?->value ?? $document->category;
+        if ($typeId !== null && ! InvestorDocumentType::query()->whereKey($typeId)->exists()) {
+            $typeId = null;
+        }
+
+        // Old snapshots stored the type as the enum slug: the type
+        // slugs are identical to the old enum values, so the lookup is
+        // exact.
+        if ($typeId === null && is_string($fields['category'] ?? null)) {
+            $resolved = InvestorDocumentType::query()->where('slug', $fields['category'])->value('id');
+            $typeId = $resolved !== null ? (int) $resolved : null;
+        }
+
+        // Old snapshots stored a single calendar year, which cannot be
+        // mapped to a fiscal-year range mechanically (a 2026 Q1 is FY
+        // 2026–27; a 2025 annual report is FY 2024–25), so it is
+        // deliberately NOT carried over: a restored old revision lands
+        // Undated and Finance sets the fiscal year in the form.
+        $fiscalYearStart = $fields['fiscal_year_start'] ?? null;
+        $fiscalYearStart = isset($fiscalYearStart) && is_numeric($fiscalYearStart) ? (int) $fiscalYearStart : null;
+
+        // Old snapshots stored the period as free text; the known
+        // values map exactly onto the structured period types.
+        $periodType = $fields['period_type'] ?? null;
+
+        if ($periodType === null && is_string($fields['period_label'] ?? null)) {
+            $periodType = match (strtolower(trim($fields['period_label']))) {
+                'q1' => 'q1',
+                'q2' => 'q2',
+                'q3' => 'q3',
+                'q4' => 'q4',
+                'half-year', 'half year', 'half_year' => 'half_year',
+                'annual' => 'annual',
+                default => null,
+            };
         }
 
         $document->forceFill([
             'title' => $fields['title'] ?? $document->title,
-            'category' => $category,
-            'year' => isset($fields['year']) && is_numeric($fields['year']) ? (int) $fields['year'] : null,
-            'period_label' => $fields['period_label'] ?? null,
+            'type_id' => $typeId,
+            'fiscal_year_start' => $fiscalYearStart,
+            'period_type' => $periodType,
             'summary' => $fields['summary'] ?? null,
             'media_id' => $mediaId,
             'is_gated' => (bool) ($fields['is_gated'] ?? false),
@@ -471,7 +505,7 @@ final class ContentRevisionRestorer
         $page = $fields['page'] ?? null;
 
         if (is_string($page)) {
-            $page = \App\Enums\GovernanceContentPage::tryFrom($page) ?? $content->page;
+            $page = GovernanceContentPage::tryFrom($page) ?? $content->page;
         }
 
         $content->forceFill([

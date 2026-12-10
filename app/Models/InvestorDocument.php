@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\InvestorDocumentCategory;
 use App\Enums\PublicationStatus;
 use Database\Factories\InvestorDocumentFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,14 +21,58 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * without the approve permission needs an approver. No financial figure,
  * dividend or IPO claim is ever invented here — an empty library renders
  * honestly as "to be published".
+ *
+ * The fiscal year is a range (Bangladesh FY is 1 July–30 June): only
+ * the start year is stored and the end is always start + 1. The
+ * `category`, `year` and `period_label` columns are legacy — kept until
+ * Finance has reviewed every live row's fiscal year in the new form,
+ * then dropped. Nothing in current code writes them any more.
  */
 class InvestorDocument extends Model
 {
     /** @use HasFactory<InvestorDocumentFactory> */
     use HasFactory, SoftDeletes;
 
+    public const PERIOD_Q1 = 'q1';
+
+    public const PERIOD_Q2 = 'q2';
+
+    public const PERIOD_Q3 = 'q3';
+
+    public const PERIOD_Q4 = 'q4';
+
+    public const PERIOD_HALF_YEAR = 'half_year';
+
+    public const PERIOD_ANNUAL = 'annual';
+
+    /**
+     * @var array<int, string>
+     */
+    public const PERIOD_TYPES = [
+        self::PERIOD_Q1,
+        self::PERIOD_Q2,
+        self::PERIOD_Q3,
+        self::PERIOD_Q4,
+        self::PERIOD_HALF_YEAR,
+        self::PERIOD_ANNUAL,
+    ];
+
+    /**
+     * @var array<int, string>
+     */
+    public const QUARTER_TYPES = [
+        self::PERIOD_Q1,
+        self::PERIOD_Q2,
+        self::PERIOD_Q3,
+        self::PERIOD_Q4,
+        self::PERIOD_HALF_YEAR,
+    ];
+
     protected $fillable = [
         'title',
+        'type_id',
+        'fiscal_year_start',
+        'period_type',
         'category',
         'period_label',
         'year',
@@ -50,7 +93,8 @@ class InvestorDocument extends Model
     protected function casts(): array
     {
         return [
-            'category' => InvestorDocumentCategory::class,
+            'type_id' => 'integer',
+            'fiscal_year_start' => 'integer',
             'year' => 'integer',
             'media_id' => 'integer',
             'is_gated' => 'boolean',
@@ -63,6 +107,15 @@ class InvestorDocument extends Model
     protected static function booted(): void
     {
         static::saving(function (InvestorDocument $document): void {
+            // The legacy `category` column is NOT NULL with no default,
+            // and nothing writes it any more — keep it in sync with the
+            // type so an insert never trips the constraint. The column
+            // stays until Finance has reviewed every live row, then it
+            // is dropped with `year` and `period_label`.
+            if ($document->type_id !== null && $document->isDirty('type_id')) {
+                $document->category = $document->type?->slug ?? $document->category;
+            }
+
             if ($document->publication_status === PublicationStatus::Published) {
                 $document->published_at ??= now();
 
@@ -81,6 +134,11 @@ class InvestorDocument extends Model
     public function publicationEvents(): MorphMany
     {
         return $this->morphMany(PublicationEvent::class, 'eventable')->latest('id');
+    }
+
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(InvestorDocumentType::class, 'type_id');
     }
 
     public function file(): BelongsTo
@@ -116,17 +174,19 @@ class InvestorDocument extends Model
         return $query->where('publication_status', PublicationStatus::Draft->value);
     }
 
-    public function scopeForCategory(Builder $query, InvestorDocumentCategory|string $category): Builder
+    public function scopeForTypeSlug(Builder $query, string $slug): Builder
     {
-        return $query->where(
-            'category',
-            $category instanceof InvestorDocumentCategory ? $category->value : $category,
-        );
+        return $query->whereHas('type', fn (Builder $type): Builder => $type->where('slug', $slug));
+    }
+
+    public function scopeForHub(Builder $query, string $hub): Builder
+    {
+        return $query->whereHas('type', fn (Builder $type): Builder => $type->where('hub', $hub));
     }
 
     public function scopeOrdered(Builder $query): Builder
     {
-        return $query->orderByDesc('year')->orderByDesc('published_at')->orderByDesc('id');
+        return $query->orderByDesc('fiscal_year_start')->orderByDesc('published_at')->orderByDesc('id');
     }
 
     public function isPublished(): bool
@@ -166,8 +226,81 @@ class InvestorDocument extends Model
             && $this->approved_at !== null;
     }
 
+    public function hasFile(): bool
+    {
+        return $this->file !== null;
+    }
+
+    /**
+     * The fiscal-year range label, e.g. "2025–2026" (en dash). A single
+     * year can never name a fiscal year, so there is no single-year
+     * label anywhere on the public site any more.
+     */
+    public function fiscalYearLabel(): ?string
+    {
+        if ($this->fiscal_year_start === null) {
+            return null;
+        }
+
+        return $this->fiscal_year_start.'–'.($this->fiscal_year_start + 1);
+    }
+
+    /**
+     * The short fiscal-year label used beside a period, e.g. "FY 2026–27".
+     */
+    public function fiscalYearShortLabel(): ?string
+    {
+        if ($this->fiscal_year_start === null) {
+            return null;
+        }
+
+        $end = $this->fiscal_year_start + 1;
+
+        return 'FY '.$this->fiscal_year_start.'–'.substr((string) $end, -2);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function periodOptions(): array
+    {
+        return [
+            self::PERIOD_Q1 => 'Q1',
+            self::PERIOD_Q2 => 'Q2',
+            self::PERIOD_Q3 => 'Q3',
+            self::PERIOD_Q4 => 'Q4',
+            self::PERIOD_HALF_YEAR => 'Half-year',
+            self::PERIOD_ANNUAL => 'Annual',
+        ];
+    }
+
+    public function periodDisplay(): ?string
+    {
+        return $this->period_type === null ? null : (self::periodOptions()[$this->period_type] ?? null);
+    }
+
+    /**
+     * The small line under a type badge on the public card, e.g.
+     * "Q1 · FY 2026–27" or "Annual · FY 2024–25". A quarter without a
+     * fiscal year can no longer exist.
+     */
+    public function periodLine(): ?string
+    {
+        $parts = array_filter([
+            $this->periodDisplay(),
+            $this->fiscalYearShortLabel(),
+        ]);
+
+        return $parts === [] ? null : implode(' · ', $parts);
+    }
+
     public function downloadUrl(): string
     {
         return route('investors.documents.download', ['document' => $this->getKey()]);
+    }
+
+    public function previewUrl(): string
+    {
+        return route('investors.documents.preview', ['document' => $this->getKey()]);
     }
 }

@@ -37,12 +37,12 @@ class InvestorDocumentFileVisibilityTest extends TestCase
         $document = InvestorDocument::factory()->create([
             'title' => 'Annual Report 2023-24',
             'media_id' => $media->getKey(),
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
         ]);
         InvestorDocument::factory()->create([
             'title' => 'Document without a file',
             'media_id' => null,
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
         ]);
 
         $this->actingAs($this->userWithRole(Roles::ADMINISTRATOR));
@@ -54,7 +54,7 @@ class InvestorDocumentFileVisibilityTest extends TestCase
             ->assertSee('PDF')
             ->assertSee('120.6 KB')
             ->assertSee('10 Nov 2026')
-            ->assertSee('— none');
+            ->assertSee('— No file');
 
         $this->assertSame($media->getKey(), $document->fresh()->media_id);
     }
@@ -75,12 +75,12 @@ class InvestorDocumentFileVisibilityTest extends TestCase
         $document = InvestorDocument::factory()->create([
             'title' => 'Annual Report 2023-24',
             'media_id' => $media->getKey(),
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
         ]);
         $bare = InvestorDocument::factory()->create([
             'title' => 'Document without a file',
             'media_id' => null,
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
         ]);
 
         $this->actingAs($this->userWithRole(Roles::ADMINISTRATOR));
@@ -102,12 +102,12 @@ class InvestorDocumentFileVisibilityTest extends TestCase
         $document = InvestorDocument::factory()->published()->create([
             'title' => 'Code of Conduct 2024',
             'media_id' => $media->getKey(),
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
         ]);
         $bare = InvestorDocument::factory()->published()->create([
             'title' => 'Document without a file',
             'media_id' => null,
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
         ]);
 
         $label = GovernanceContentForm::documentOptionLabel($document->fresh());

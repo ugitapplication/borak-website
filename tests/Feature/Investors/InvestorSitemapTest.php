@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Investors;
 
-use App\Enums\InvestorDocumentCategory;
 use App\Models\Committee;
 use App\Models\InvestorDocument;
 use App\Models\Page;
@@ -39,7 +38,6 @@ class InvestorSitemapTest extends TestCase
     public function test_sitemap_includes_published_public_documents_and_committees(): void
     {
         $document = InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
             'is_gated' => false,
         ]);
 
@@ -57,12 +55,10 @@ class InvestorSitemapTest extends TestCase
     public function test_sitemap_excludes_draft_and_gated_documents(): void
     {
         $draft = InvestorDocument::factory()->create([
-            'category' => InvestorDocumentCategory::Financials,
             'title' => 'Draft Financial Statements',
         ]);
 
         $gated = InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
             'is_gated' => true,
         ]);
 

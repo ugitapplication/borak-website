@@ -2,11 +2,12 @@
 
 namespace Tests\Feature\Investors;
 
-use App\Enums\InvestorDocumentCategory;
 use App\Filament\Resources\InvestorDocuments\InvestorDocumentResource;
 use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\EditInvestorDocument;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
+use App\Models\Media;
 use App\Support\Publishing\PublicationService;
 use App\Support\Reviews\MakerCheckerGate;
 use App\Support\Reviews\ReviewWorkflowException;
@@ -114,15 +115,15 @@ class InvestorDocumentMakerCheckerTest extends TestCase
     public function test_admin_can_create_a_draft_document_from_the_admin_panel(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $type = InvestorDocumentType::query()->where('slug', 'annual-report')->firstOrFail();
 
         $this->actingAs($manager);
 
         Livewire::test(CreateInvestorDocument::class)
             ->fillForm([
                 'title' => 'Annual Report 2023-24',
-                'category' => InvestorDocumentCategory::AnnualReport->value,
-                'year' => 2024,
-                'period_label' => 'FY 2023-24',
+                'type_id' => $type->getKey(),
+                'fiscal_year_start' => 2024,
                 'publication_status' => 'draft',
             ])
             ->call('create')
@@ -130,7 +131,9 @@ class InvestorDocumentMakerCheckerTest extends TestCase
 
         $document = InvestorDocument::query()->where('title', 'Annual Report 2023-24')->firstOrFail();
 
-        $this->assertSame(InvestorDocumentCategory::AnnualReport, $document->category);
+        $this->assertSame($type->getKey(), $document->type_id);
+        $this->assertSame('2024–2025', $document->fiscalYearLabel());
+        $this->assertSame('annual', $document->period_type);
         $this->assertTrue($document->isDraft());
         $this->assertSame($manager->getKey(), $document->created_by);
     }
@@ -138,26 +141,29 @@ class InvestorDocumentMakerCheckerTest extends TestCase
     /**
      * Saving never publishes, so an approver creates the document as a
      * draft and then publishes it through the service: publishing by an
-     * approver IS the approval, stamped on the record.
+     * approver IS the approval, stamped on the record. The document
+     * needs its PDF attached first — publishing without a public file
+     * is blocked.
      */
     public function test_approver_can_create_a_document_already_published(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $type = InvestorDocumentType::query()->where('slug', 'annual-report')->firstOrFail();
 
         $this->actingAs($manager);
 
         Livewire::test(CreateInvestorDocument::class)
             ->fillForm([
                 'title' => 'Annual Report 2023-24',
-                'category' => InvestorDocumentCategory::AnnualReport->value,
-                'year' => 2024,
-                'period_label' => 'FY 2023-24',
+                'type_id' => $type->getKey(),
+                'fiscal_year_start' => 2024,
                 'publication_status' => 'draft',
             ])
             ->call('create')
             ->assertHasNoFormErrors();
 
         $document = InvestorDocument::query()->where('title', 'Annual Report 2023-24')->firstOrFail();
+        $document->forceFill(['media_id' => $this->publicDocumentMedia()->getKey()])->save();
 
         app(PublicationService::class)->publish($document, $manager);
 
@@ -169,17 +175,17 @@ class InvestorDocumentMakerCheckerTest extends TestCase
     /**
      * Saving never publishes, so an approver publishes their own
      * unapproved draft through the service: publishing by an approver
-     * IS the approval, stamped on the record.
+     * IS the approval, stamped on the record. The document needs its
+     * PDF attached first — publishing without a public file is blocked.
      */
     public function test_approver_can_publish_their_own_unapproved_draft_from_the_edit_page(): void
     {
         $author = $this->userWithRole(Roles::CONTENT_MANAGER);
 
-        // Explicit year: the factory draws a random year that may fall
-        // before 1990, which the form rejects on save.
         $document = InvestorDocument::factory()->create([
             'created_by' => $author->getKey(),
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
+            'media_id' => $this->publicDocumentMedia()->getKey(),
         ]);
 
         $this->actingAs($author);
@@ -198,11 +204,9 @@ class InvestorDocumentMakerCheckerTest extends TestCase
         $author = $this->userWithRole(Roles::CONTENT_MANAGER);
         $reviewer = $this->userWithRole(Roles::CONTENT_MANAGER);
 
-        // Explicit year: the factory draws a random year that may fall
-        // before 1990, which the form rejects on save.
         $document = InvestorDocument::factory()->create([
             'created_by' => $author->getKey(),
-            'year' => 2024,
+            'fiscal_year_start' => 2024,
         ]);
 
         app(MakerCheckerGate::class)->approve($document, $reviewer);
@@ -231,5 +235,12 @@ class InvestorDocumentMakerCheckerTest extends TestCase
 
         $this->assertSame('1', InvestorDocumentResource::getNavigationBadge());
         $this->assertSame('1 document awaiting approval', InvestorDocumentResource::getNavigationBadgeTooltip());
+    }
+
+    private function publicDocumentMedia(): Media
+    {
+        return Media::factory()->document()->create([
+            'visibility' => Media::VISIBILITY_PUBLIC,
+        ]);
     }
 }

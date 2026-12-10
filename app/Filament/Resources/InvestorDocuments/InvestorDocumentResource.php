@@ -85,7 +85,7 @@ class InvestorDocumentResource extends Resource
     {
         return parent::getEloquentQuery()
             ->withoutGlobalScopes([SoftDeletingScope::class])
-            ->with(['file', 'creator', 'updater', 'approver']);
+            ->with(['type', 'file', 'creator', 'updater', 'approver']);
     }
 
     public static function getPages(): array

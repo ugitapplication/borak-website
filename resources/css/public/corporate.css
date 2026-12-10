@@ -1145,28 +1145,102 @@ a.person-card:hover .person-card__media img {
     margin-bottom: 0;
 }
 
-.document-row__download {
+/*
+ * Document row eyebrow: the admin-managed type as a pill badge plus the
+ * derived period line, e.g. "Q1 · FY 2026–27". The badge uses the demo
+ * values (brand tint, 11px/700, uppercase); the period reads as muted
+ * small caps beside it.
+ */
+.document-row__eyebrow {
     align-items: center;
-    color: var(--color-brand-700);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.875rem;
+    margin: 0 0 0.75rem;
+}
+
+.document-row__type {
+    align-items: center;
+    background-color: var(--color-brand-50);
+    border-radius: 999px;
+    color: var(--color-brand-500);
     display: inline-flex;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    gap: 0.375rem;
-    text-decoration: none;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    height: 1.75rem;
+    letter-spacing: 0.1em;
+    padding: 0 0.75rem;
+    text-transform: uppercase;
     white-space: nowrap;
 }
 
-.document-row__download:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+.document-row__period {
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
+/*
+ * Preview + Download actions. Two small D6 pills in a wrapping row:
+ * Download is the filled brand pill (the primary action — keep the
+ * file), Preview is the outline pill (look first). Each is at least
+ * 44px tall, and the row wraps so the pair stacks cleanly on a narrow
+ * phone instead of cramping or overlapping.
+ */
+.document-row__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.document-row__preview,
+.document-row__download {
+    align-items: center;
+    border-radius: 999px;
+    display: inline-flex;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    gap: 0.5rem;
+    letter-spacing: 0.06em;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.document-row__preview {
+    background-color: transparent;
+    border: 1px solid var(--color-line-strong, var(--color-line));
+    color: var(--color-ink);
+}
+
+.document-row__preview:hover {
+    border-color: var(--color-brand-500);
+    color: var(--color-brand-500);
+}
+
+.document-row__download {
+    background-color: var(--color-brand-500);
+    border: 1px solid var(--color-brand-500);
+    color: #fff;
+}
+
+.document-row__download:hover {
+    background-color: var(--color-brand-700);
+    border-color: var(--color-brand-700);
+}
+
+.document-row__preview:focus-visible,
 .document-row__download:focus-visible {
     outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
 }
 
-.document-row__download-icon {
+.document-row__action-icon {
     flex: none;
 }
 
