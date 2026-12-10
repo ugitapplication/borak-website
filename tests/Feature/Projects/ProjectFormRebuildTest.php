@@ -119,7 +119,7 @@ class ProjectFormRebuildTest extends TestCase
         $this->assertSame('3,000 – 3,500 sq ft', $project->spaceSizeLabel());
     }
 
-    public function test_space_size_range_rejects_an_inverted_or_half_filled_range(): void
+    public function test_space_size_range_rejects_an_inverted_range(): void
     {
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
@@ -127,14 +127,6 @@ class ProjectFormRebuildTest extends TestCase
             ->fillForm($this->basePayload([
                 'space_size_min_value' => '3500',
                 'space_size_max_value' => '3000',
-            ]))
-            ->call('create')
-            ->assertHasFormErrors(['space_size_max_value']);
-
-        Livewire::test(CreateProject::class)
-            ->fillForm($this->basePayload([
-                'slug' => 'rebuild-tower-two',
-                'space_size_min_value' => '3000',
             ]))
             ->call('create')
             ->assertHasFormErrors(['space_size_max_value']);
@@ -198,6 +190,70 @@ class ProjectFormRebuildTest extends TestCase
 
         $this->assertSame(20, $project->payment_plan[0]['percent']);
         $this->assertNull($project->payment_plan[1]['percent']);
+    }
+
+    public function test_space_size_min_only_saves_and_renders_as_a_single_value(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        // A project whose spaces are all the same size no longer has
+        // to type the same number twice: the smallest alone is enough.
+        Livewire::test(CreateProject::class)
+            ->fillForm($this->basePayload([
+                'space_size_min_value' => '3000',
+                'space_size_unit' => 'sqft',
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $project = Project::query()->where('slug', 'rebuild-tower')->firstOrFail();
+
+        $this->assertSame('3000.00', (string) $project->space_size_min_value);
+        $this->assertNull($project->space_size_max_value);
+        $this->assertSame('3,000 sq ft', $project->spaceSizeLabel());
+    }
+
+    public function test_unit_size_field_is_removed_from_the_form(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        // Unit size and Space Size are one fact now: submitting a
+        // Unit size through the create form stores nothing — Space
+        // Size is the single size input.
+        Livewire::test(CreateProject::class)
+            ->fillForm($this->basePayload([
+                'unit_size_value' => '1450',
+                'unit_size_unit' => 'sqft',
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $project = Project::query()->where('slug', 'rebuild-tower')->firstOrFail();
+
+        $this->assertNull($project->unit_size_value);
+        $this->assertNull($project->space_size_min_value);
+    }
+
+    public function test_editing_a_project_keeps_its_stored_unit_size(): void
+    {
+        $project = Project::factory()->create([
+            'unit_size_value' => 1450,
+            'unit_size_unit' => 'sqft',
+        ]);
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->fillForm(['name' => 'Rebuild Tower Renamed'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $fresh = $project->fresh();
+
+        // The field is gone from the form, but the stored value must
+        // survive an edit: it still renders, as the Space Size row.
+        $this->assertSame('1450.00', (string) $fresh->unit_size_value);
+        $this->assertSame('1,450 sq ft', $fresh->spaceSizeLabel());
     }
 
     public function test_land_project_ignores_the_space_size_range(): void

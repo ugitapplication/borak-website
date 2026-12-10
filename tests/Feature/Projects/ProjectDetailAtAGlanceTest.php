@@ -277,7 +277,7 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertSee('name="phone"', false);
     }
 
-    public function test_dedicated_unit_and_road_size_win_over_legacy_spec_labels(): void
+    public function test_stored_unit_size_renders_as_space_size_and_wins_over_legacy_spec_labels(): void
     {
         Project::factory()->published()->create([
             'slug' => 'dedicated-sizes-tower',
@@ -293,14 +293,26 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ],
         ]);
 
-        // The dedicated columns win; the legacy magic-labelled items are
-        // only a fallback and must not render twice.
-        $this->get('/projects/dedicated-sizes-tower')
-            ->assertOk()
-            ->assertSee('1,450 sq ft')
-            ->assertSee('40 ft')
-            ->assertDontSee('9,999 sq ft')
-            ->assertDontSee('99 ft wide');
+        // Unit size and Space Size are one fact now: the stored Unit
+        // size renders as the Space Size row (formatted the same way
+        // as a range), there is no "Unit Size" row anywhere, and the
+        // legacy magic-labelled items are only a fallback and must
+        // not render twice.
+        $html = $this->get('/projects/dedicated-sizes-tower')->assertOk()->getContent();
+
+        $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
+        $this->assertStringContainsString('Space Size', $glance);
+        $this->assertStringContainsString('1,450 sq ft', $glance);
+        $this->assertStringNotContainsString('Unit Size', $glance);
+
+        $specs = Str::betweenFirst($html, '<section id="specifications"', '</section>');
+        $this->assertStringContainsString('Space Size', $specs);
+        $this->assertStringContainsString('1,450 sq ft', $specs);
+        $this->assertStringNotContainsString('Unit Size', $specs);
+
+        $this->assertStringContainsString('40 ft', $html);
+        $this->assertStringNotContainsString('9,999 sq ft', $html);
+        $this->assertStringNotContainsString('99 ft wide', $html);
     }
 
     public function test_size_values_render_without_trailing_zeros(): void
@@ -325,6 +337,131 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertSee('5.5 Katha')
             ->assertDontSee('1450.50 sq ft')
             ->assertDontSee('5.50 Katha');
+    }
+
+    public function test_space_size_range_wins_over_a_stored_unit_size(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'range-beats-unit-tower',
+            'unit_size_value' => 1450,
+            'unit_size_unit' => 'sqft',
+            'space_size_min_value' => 3000,
+            'space_size_max_value' => 3500,
+            'space_size_unit' => 'sqft',
+            'specifications' => [],
+        ]);
+
+        // The dedicated range wins; the stored Unit size must not
+        // render a second size anywhere on the page.
+        $this->get('/projects/range-beats-unit-tower')
+            ->assertOk()
+            ->assertSee('3,000 – 3,500 sq ft')
+            ->assertDontSee('1,450 sq ft')
+            ->assertDontSee('1450');
+    }
+
+    public function test_space_size_min_only_renders_as_a_single_value(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'min-only-tower',
+            'space_size_min_value' => 3000,
+            'space_size_max_value' => null,
+            'space_size_unit' => 'sqft',
+            'specifications' => [],
+        ]);
+
+        $html = $this->get('/projects/min-only-tower')->assertOk()->getContent();
+
+        $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
+        $this->assertStringContainsString('Space Size', $glance);
+        $this->assertStringContainsString('3,000 sq ft', $glance);
+    }
+
+    public function test_land_project_shows_its_land_details_in_project_facts(): void
+    {
+        Project::factory()->published()->land()->create([
+            'slug' => 'land-facts-plot',
+            'category_id' => ProjectCategory::factory()->create(['name' => 'Land'])->getKey(),
+            'land_area_value' => 10,
+            'land_area_unit' => LandAreaUnit::Katha,
+            'plot_no' => 'PLOT-9',
+            'land_type' => 'Residential',
+            'facing' => 'East-facing',
+            'price_per_katha' => 9200000,
+            'deed_mutation_status' => 'Mutation in progress',
+            'specifications' => [],
+        ]);
+
+        $html = $this->get('/projects/land-facts-plot')->assertOk()->getContent();
+
+        // The five land details render in Specifications, under
+        // Project facts — never in the At A Glance band.
+        $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
+        $this->assertStringNotContainsString('Plot no.', $glance);
+        $this->assertStringNotContainsString('Land type', $glance);
+        $this->assertStringNotContainsString('Price per katha', $glance);
+
+        $specs = Str::betweenFirst($html, '<section id="specifications"', '</section>');
+        $this->assertStringContainsString('Project facts', $specs);
+        $this->assertStringContainsString('Plot no.', $specs);
+        $this->assertStringContainsString('PLOT-9', $specs);
+        $this->assertStringContainsString('Land type', $specs);
+        $this->assertStringContainsString('Residential', $specs);
+        $this->assertStringContainsString('Facing', $specs);
+        $this->assertStringContainsString('East-facing', $specs);
+        $this->assertStringContainsString('Price per katha', $specs);
+        $this->assertStringContainsString('BDT 92,00,000 / katha', $specs);
+        $this->assertStringContainsString('Deed / mutation status', $specs);
+        $this->assertStringContainsString('Mutation in progress', $specs);
+    }
+
+    public function test_land_project_with_empty_land_details_shows_no_land_rows(): void
+    {
+        Project::factory()->published()->land()->create([
+            'slug' => 'land-no-facts-plot',
+            'land_area_value' => 10,
+            'land_area_unit' => LandAreaUnit::Katha,
+            'plot_no' => null,
+            'land_type' => null,
+            'facing' => null,
+            'price_per_katha' => null,
+            'deed_mutation_status' => null,
+            'specifications' => [],
+        ]);
+
+        // Empty values render nothing: no blank rows.
+        $this->get('/projects/land-no-facts-plot')
+            ->assertOk()
+            ->assertDontSee('Plot no.')
+            ->assertDontSee('Land type')
+            ->assertDontSee('Facing')
+            ->assertDontSee('Price per katha')
+            ->assertDontSee('Deed / mutation status');
+    }
+
+    public function test_land_details_do_not_leak_onto_a_non_land_project(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'tower-with-land-values',
+            'category_id' => ProjectCategory::factory()->create(['name' => 'Apartment'])->getKey(),
+            'plot_no' => 'PLOT-9',
+            'land_type' => 'Residential',
+            'facing' => 'East-facing',
+            'price_per_katha' => 9200000,
+            'deed_mutation_status' => 'Mutation in progress',
+            'specifications' => [],
+        ]);
+
+        // Land-only fields stored on a non-Land project (for example
+        // from before a type switch) must not appear on its page.
+        $this->get('/projects/tower-with-land-values')
+            ->assertOk()
+            ->assertDontSee('Plot no.')
+            ->assertDontSee('PLOT-9')
+            ->assertDontSee('Land type')
+            ->assertDontSee('East-facing')
+            ->assertDontSee('BDT 92,00,000 / katha')
+            ->assertDontSee('Mutation in progress');
     }
 
     public function test_space_size_range_renders_in_at_a_glance_as_a_seventh_fact_and_stays_in_specifications(): void
