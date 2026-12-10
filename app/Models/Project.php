@@ -289,8 +289,7 @@ class Project extends Model
      *
      * Structured, so it always renders the same way — unlike a
      * free-text range, which cannot be validated or formatted
-     * consistently. Distinct from the D-6 Unit size, which is a
-     * single typical-unit value.
+     * consistently.
      *
      * Land projects never show a range: their size is the Land area
      * (which already covers sq ft / katha / acre), and a stored range
@@ -298,6 +297,12 @@ class Project extends Model
      * A range whose ends are equal collapses to one value, and a
      * half-filled range (one end only) renders that end alone —
      * never an invented second end. Empty renders nothing.
+     *
+     * Unit size is the same fact entered once: a stored Unit size
+     * with no Space Size range renders here as the single size, so
+     * old data is not lost when the separate Unit size field is
+     * gone. A dedicated range always wins over the stored Unit
+     * size; the value is never rendered twice.
      */
     public function spaceSizeLabel(): ?string
     {
@@ -308,20 +313,34 @@ class Project extends Model
         $min = $this->space_size_min_value !== null ? (float) $this->space_size_min_value : null;
         $max = $this->space_size_max_value !== null ? (float) $this->space_size_max_value : null;
 
-        if ($min === null && $max === null) {
+        if ($min !== null && $max !== null && $min !== $max) {
+            $unit = match ($this->space_size_unit) {
+                'sqm' => 'sq m',
+                default => 'sq ft',
+            };
+
+            return self::formatSizeValue($min).' – '.self::formatSizeValue($max).' '.$unit;
+        }
+
+        if ($min !== null || $max !== null) {
+            $unit = match ($this->space_size_unit) {
+                'sqm' => 'sq m',
+                default => 'sq ft',
+            };
+
+            return self::formatSizeValue($min ?? $max).' '.$unit;
+        }
+
+        if ($this->unit_size_value === null) {
             return null;
         }
 
-        $unit = match ($this->space_size_unit) {
+        $unit = match ($this->unit_size_unit) {
             'sqm' => 'sq m',
             default => 'sq ft',
         };
 
-        if ($min !== null && $max !== null && $min !== $max) {
-            return self::formatSizeValue($min).' – '.self::formatSizeValue($max).' '.$unit;
-        }
-
-        return self::formatSizeValue($min ?? $max).' '.$unit;
+        return self::formatSizeValue((float) $this->unit_size_value).' '.$unit;
     }
 
     /**
@@ -336,24 +355,6 @@ class Project extends Model
         }
 
         return self::formatSizeValue((float) $this->land_area_value).' '.$this->land_area_unit->label();
-    }
-
-    /**
-     * Typical unit size ("1,450 sq ft"): the dedicated column,
-     * formatted the same way as Space Size.
-     */
-    public function unitSizeLabel(): ?string
-    {
-        if ($this->unit_size_value === null) {
-            return null;
-        }
-
-        $unit = match ($this->unit_size_unit) {
-            'sqm' => 'sq m',
-            default => 'sq ft',
-        };
-
-        return self::formatSizeValue((float) $this->unit_size_value).' '.$unit;
     }
 
     /**
@@ -372,6 +373,42 @@ class Project extends Model
         };
 
         return self::formatSizeValue((float) $this->road_size_value).' '.$unit;
+    }
+
+    /**
+     * Price per katha ("BDT 92,00,000 / katha"): Land only, with
+     * Bangladeshi digit grouping, the way per-katha prices are
+     * quoted. A stored value on a non-Land project never renders.
+     */
+    public function pricePerKathaLabel(): ?string
+    {
+        if ($this->type !== ProjectType::Land || $this->price_per_katha === null) {
+            return null;
+        }
+
+        return 'BDT '.self::formatBdtAmount((float) $this->price_per_katha).' / katha';
+    }
+
+    /**
+     * A taka amount with Bangladeshi digit grouping ("92,00,000",
+     * "5,00,000", "95,000"): the last three digits group together,
+     * then pairs. Trailing zeros after the decimal point are dropped,
+     * so a whole-taka price never renders ".00".
+     */
+    private static function formatBdtAmount(float $value): string
+    {
+        $formatted = number_format($value, 2, '.', '');
+        [$integer, $fraction] = explode('.', $formatted);
+        $fraction = rtrim($fraction, '0');
+
+        if (strlen($integer) > 3) {
+            $lastThree = substr($integer, -3);
+            $rest = substr($integer, 0, -3);
+            $rest = strrev(implode(',', str_split(strrev($rest), 2)));
+            $integer = $rest.','.$lastThree;
+        }
+
+        return $fraction === '' ? $integer : $integer.'.'.$fraction;
     }
 
     /**

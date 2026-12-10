@@ -166,22 +166,6 @@ class ProjectForm
                                     ->options(LandAreaUnit::options())
                                     ->default(LandAreaUnit::Sqft->value)
                                     ->native(false),
-                                TextInput::make('unit_size_value')
-                                    ->label('Unit size')
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->rule('decimal:0,2')
-                                    ->visible($isNotLand)
-                                    ->helperText('Typical unit size, shown in Project facts. Leave blank if units vary — list them in Unit types instead.'),
-                                Select::make('unit_size_unit')
-                                    ->label('Unit size unit')
-                                    ->options([
-                                        'sqft' => 'sq ft',
-                                        'sqm' => 'sq m',
-                                    ])
-                                    ->default('sqft')
-                                    ->native(false)
-                                    ->visible($isNotLand),
                                 TextInput::make('space_size_min_value')
                                     ->label('Space Size (smallest)')
                                     ->numeric()
@@ -189,7 +173,7 @@ class ProjectForm
                                     ->rule('decimal:0,2')
                                     ->visible($isNotLand)
                                     ->required(fn (Get $get): bool => filled($get('space_size_max_value')))
-                                    ->helperText('Smallest space in the project. Enter both ends of the range — e.g. 3000 and 3500 sq ft — shown as "3,000 – 3,500 sq ft" on the project card and in Specifications. Leave blank if spaces do not vary or the size is not confirmed.'),
+                                    ->helperText('Smallest space in the project. Enter the smallest only when every space is the same size — it shows as one value. Enter both ends for a range, e.g. 3000 and 3500 sq ft, shown as "3,000 – 3,500 sq ft" on the project card and in Specifications. Leave blank if the size is not confirmed.'),
                                 TextInput::make('space_size_max_value')
                                     ->label('Space Size (largest)')
                                     ->numeric()
@@ -197,8 +181,7 @@ class ProjectForm
                                     ->rule('decimal:0,2')
                                     ->gte('space_size_min_value')
                                     ->visible($isNotLand)
-                                    ->required(fn (Get $get): bool => filled($get('space_size_min_value')))
-                                    ->helperText('Largest space in the project. Must not be smaller than the smallest.'),
+                                    ->helperText('Largest space in the project. Leave blank when every space is the same size — the smallest alone is enough. Must not be smaller than the smallest.'),
                                 Select::make('space_size_unit')
                                     ->label('Space Size unit')
                                     ->options([
