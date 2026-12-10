@@ -843,6 +843,15 @@
     white-space: nowrap;
 }
 
+/* Responsive visibility: Tailwind display utilities must win over the
+   base inline-flex above, so the sub-nav Enquire pill stays hidden
+   below the sm breakpoint instead of showing cut off. */
+@media (width < 40rem) {
+    .projects-era__btn.hidden {
+        display: none;
+    }
+}
+
 .projects-era__btn--outline {
     border-color: color-mix(in oklab, var(--color-ink) 22%, transparent);
     color: var(--color-ink);
@@ -856,6 +865,14 @@
 .projects-era__btn--ghost-light {
     border-color: rgb(255 255 255 / 0.35);
     color: #fff;
+}
+
+/* D6 pill, primary: filled brand. The label starts in the light tone
+   because the fill already covers the button. */
+.projects-era__btn--primary {
+    background: var(--color-brand-500);
+    border-color: var(--color-brand-500);
+    color: var(--color-era-cream);
 }
 
 .projects-era__btn-fill {

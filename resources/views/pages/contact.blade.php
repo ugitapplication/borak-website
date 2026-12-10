@@ -114,7 +114,7 @@
                                 </a>
                             @endif
 
-                            @if (filled($email) && blank($phone))
+                            @if (filled($email))
                                 <a href="mailto:{{ $email }}" class="contact-era__btn contact-era__btn--solid-light">
                                     <span class="contact-era__btn-fill" aria-hidden="true"></span>
                                     <span class="contact-era__btn-label">

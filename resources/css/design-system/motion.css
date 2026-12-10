@@ -3992,6 +3992,14 @@ body[data-lightbox-open='true'] {
     color: #fff;
 }
 
+/* D6 pill, primary: filled brand. The label starts in the light tone
+   because the fill already covers the button. */
+.careers-era__btn--primary {
+    background: var(--color-brand-500);
+    border-color: var(--color-brand-500);
+    color: var(--color-era-cream);
+}
+
 .careers-era__btn-fill {
     position: absolute;
     inset: -1px;
