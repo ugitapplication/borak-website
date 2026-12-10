@@ -439,24 +439,11 @@
     color: var(--color-muted);
 }
 
-.inv-page .document-row__download {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-brand-500);
-    text-decoration: none;
-}
-
-.inv-page .document-row__download:hover {
-    color: var(--color-brand-700);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-}
+/*
+ * The Preview + Download pills are styled once, unscoped, in
+ * corporate.css (the governance documents page has no .inv-page
+ * wrapper); the actions row owns the spacing, so no margin lives here.
+ */
 
 .inv-page .doc-library__year-title {
     font-family: var(--font-display);

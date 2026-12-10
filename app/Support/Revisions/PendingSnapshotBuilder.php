@@ -2,13 +2,14 @@
 
 namespace App\Support\Revisions;
 
-use App\Enums\InvestorDocumentCategory;
+use App\Enums\GovernanceContentPage;
 use App\Enums\LandAreaUnit;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
 use App\Models\Committee;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
+use App\Models\LeadershipGroup;
 use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
@@ -441,7 +442,7 @@ final class PendingSnapshotBuilder
         $memberships = ContentSnapshotFactory::membershipSnapshotRows($data['memberships'] ?? []);
         $primary = collect($memberships)->firstWhere('is_primary', true) ?? $memberships[0] ?? null;
         $primaryGroup = $primary !== null
-            ? \App\Models\LeadershipGroup::query()->find($primary['leadership_group_id'])
+            ? LeadershipGroup::query()->find($primary['leadership_group_id'])
             : null;
 
         $snapshot['fields']['leadership_type'] = $primaryGroup?->slug ?? 'board';
@@ -499,18 +500,15 @@ final class PendingSnapshotBuilder
     {
         $snapshot = ContentSnapshotFactory::forRecord($document);
 
-        foreach (['title', 'period_label', 'summary'] as $key) {
+        foreach (['title', 'summary'] as $key) {
             if (array_key_exists($key, $data)) {
                 $snapshot['fields'][$key] = $data[$key];
             }
         }
 
-        if (array_key_exists('category', $data)) {
-            $category = $data['category'];
-            $snapshot['fields']['category'] = $category instanceof InvestorDocumentCategory ? $category->value : $category;
-        }
-
-        $snapshot['fields']['year'] = isset($data['year']) && is_numeric($data['year']) ? (int) $data['year'] : null;
+        $snapshot['fields']['type_id'] = isset($data['type_id']) && is_numeric($data['type_id']) ? (int) $data['type_id'] : null;
+        $snapshot['fields']['fiscal_year_start'] = isset($data['fiscal_year_start']) && is_numeric($data['fiscal_year_start']) ? (int) $data['fiscal_year_start'] : null;
+        $snapshot['fields']['period_type'] = $data['period_type'] ?? null;
         $snapshot['fields']['media_id'] = isset($data['media_id']) && is_numeric($data['media_id']) ? (int) $data['media_id'] : null;
         $snapshot['fields']['is_gated'] = (bool) ($data['is_gated'] ?? false);
 
@@ -533,7 +531,7 @@ final class PendingSnapshotBuilder
 
         if (array_key_exists('page', $data)) {
             $page = $data['page'];
-            $snapshot['fields']['page'] = $page instanceof \App\Enums\GovernanceContentPage ? $page->value : $page;
+            $snapshot['fields']['page'] = $page instanceof GovernanceContentPage ? $page->value : $page;
         }
 
         $snapshot['fields']['topics'] = GovernanceContent::normalizeTopics($data['topics'] ?? []);

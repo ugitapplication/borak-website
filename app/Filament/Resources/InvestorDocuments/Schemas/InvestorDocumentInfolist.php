@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\InvestorDocuments\Schemas;
 
-use App\Enums\InvestorDocumentCategory;
 use App\Enums\PublicationStatus;
 use App\Models\InvestorDocument;
 use Filament\Infolists\Components\IconEntry;
@@ -19,13 +18,17 @@ class InvestorDocumentInfolist
                 Section::make('Investor document')
                     ->schema([
                         TextEntry::make('title'),
-                        TextEntry::make('category')
+                        TextEntry::make('type.name')
+                            ->label('Document type')
                             ->badge()
-                            ->formatStateUsing(fn (InvestorDocumentCategory $state): string => $state->label()),
-                        TextEntry::make('year')
+                            ->placeholder('Uncategorised'),
+                        TextEntry::make('fiscal_year_start')
+                            ->label('Fiscal year')
+                            ->formatStateUsing(fn (InvestorDocument $record): ?string => $record->fiscalYearLabel())
                             ->placeholder('Not set'),
-                        TextEntry::make('period_label')
+                        TextEntry::make('period_type')
                             ->label('Period')
+                            ->formatStateUsing(fn (InvestorDocument $record): ?string => $record->periodDisplay())
                             ->placeholder('Not set'),
                         TextEntry::make('summary')
                             ->columnSpanFull()
@@ -36,6 +39,16 @@ class InvestorDocumentInfolist
                             ->url(fn (InvestorDocument $record): ?string => $record->file === null
                                 ? null
                                 : $record->downloadUrl())
+                            ->openUrlInNewTab(),
+                        TextEntry::make('file_preview')
+                            ->label('Preview')
+                            ->state(fn (InvestorDocument $record): ?string => $record->file === null
+                                ? null
+                                : 'Open the PDF in a new tab')
+                            ->placeholder('No file attached')
+                            ->url(fn (InvestorDocument $record): ?string => $record->file === null
+                                ? null
+                                : $record->previewUrl())
                             ->openUrlInNewTab(),
                         TextEntry::make('file_type')
                             ->label('File type')

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Investors;
 
-use App\Enums\InvestorDocumentCategory;
 use App\Models\InvestorDocument;
 use App\Models\Media;
 use App\Models\User;
@@ -75,7 +74,6 @@ class InvestorDocumentDownloadTest extends TestCase
     public function test_published_document_without_a_file_returns_404(): void
     {
         $document = InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
             'media_id' => null,
         ]);
 
@@ -89,7 +87,6 @@ class InvestorDocumentDownloadTest extends TestCase
         $media = Media::factory()->document()->state(['visibility' => Media::VISIBILITY_PUBLIC])->create();
 
         $document = InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
             'media_id' => $media->getKey(),
         ]);
 
@@ -109,7 +106,6 @@ class InvestorDocumentDownloadTest extends TestCase
         Storage::disk('local')->put($media->path, 'fake pdf content');
 
         return InvestorDocument::factory()->published()->create(array_merge([
-            'category' => InvestorDocumentCategory::Financials,
             'media_id' => $media->getKey(),
         ], $overrides));
     }

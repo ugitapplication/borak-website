@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Investors;
 
-use App\Enums\InvestorDocumentCategory;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -46,13 +46,15 @@ class InvestorHubTest extends TestCase
 
     public function test_published_documents_list_on_their_category_page_and_drafts_do_not(): void
     {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+
         $published = InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Audited Financial Statements FY 2023-24',
         ]);
 
         InvestorDocument::factory()->create([
-            'category' => InvestorDocumentCategory::Financials,
+            'type_id' => $financials->getKey(),
             'title' => 'Draft Financial Statements Nobody Sees',
         ]);
 
@@ -64,13 +66,17 @@ class InvestorHubTest extends TestCase
 
     public function test_disclosures_page_lists_both_disclosures_and_notices(): void
     {
+        $disclosureType = InvestorDocumentType::query()->where('slug', 'disclosure')->firstOrFail();
+
         $disclosure = InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Disclosure,
+            'type_id' => $disclosureType->getKey(),
             'title' => 'Price Sensitive Disclosure One',
         ]);
 
+        $noticeType = InvestorDocumentType::query()->where('slug', 'notice')->firstOrFail();
+
         $notice = InvestorDocument::factory()->published()->create([
-            'category' => InvestorDocumentCategory::Notice,
+            'type_id' => $noticeType->getKey(),
             'title' => 'General Notice One',
         ]);
 

@@ -7,6 +7,7 @@ use App\Enums\PublicationStatus;
 use App\Models\Committee;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
@@ -87,7 +88,30 @@ final class PublicationService
             );
         }
 
-        if ($record instanceof InvestorDocument || $record instanceof Committee || $record instanceof GovernanceContent) {
+        if ($record instanceof InvestorDocument) {
+            // A document is only worth publishing when a public PDF is
+            // attached: without a file the public card has nothing to
+            // download, and a private file would 403 the download
+            // route. For a Changed record the check reads the pending
+            // media_id — the file that would actually go live — not the
+            // old live row.
+            $mediaId = $record->isChanged()
+                ? (PendingChanges::effectiveSnapshot($record)['fields']['media_id'] ?? null)
+                : $record->media_id;
+
+            $media = $mediaId !== null ? Media::query()->find($mediaId) : null;
+
+            return array_merge(
+                $this->validatorBlockers(
+                    fn () => app(MakerCheckerGate::class)->assertPublishable($record, $actor),
+                ),
+                $media === null || ! $media->isPublic()
+                    ? ['Attach the PDF before publishing.']
+                    : [],
+            );
+        }
+
+        if ($record instanceof Committee || $record instanceof GovernanceContent) {
             return $this->validatorBlockers(
                 fn () => app(MakerCheckerGate::class)->assertPublishable($record, $actor),
             );

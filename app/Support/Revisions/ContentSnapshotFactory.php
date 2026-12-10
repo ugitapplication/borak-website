@@ -2,6 +2,7 @@
 
 namespace App\Support\Revisions;
 
+use App\Enums\GovernanceContentPage;
 use App\Enums\LandAreaUnit;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
@@ -259,11 +260,9 @@ final class ContentSnapshotFactory
             'kind' => 'investor_document',
             'fields' => [
                 'title' => $document->title,
-                'category' => $document->category instanceof \App\Enums\InvestorDocumentCategory
-                    ? $document->category->value
-                    : $document->category,
-                'year' => $document->year !== null ? (int) $document->year : null,
-                'period_label' => $document->period_label,
+                'type_id' => $document->type_id !== null ? (int) $document->type_id : null,
+                'fiscal_year_start' => $document->fiscal_year_start !== null ? (int) $document->fiscal_year_start : null,
+                'period_type' => $document->period_type,
                 'summary' => $document->summary,
                 'media_id' => $document->media_id !== null ? (int) $document->media_id : null,
                 'is_gated' => (bool) $document->is_gated,
@@ -280,7 +279,7 @@ final class ContentSnapshotFactory
             'revision_format' => self::FORMAT,
             'kind' => 'governance_content',
             'fields' => [
-                'page' => $content->page instanceof \App\Enums\GovernanceContentPage
+                'page' => $content->page instanceof GovernanceContentPage
                     ? $content->page->value
                     : $content->page,
                 'statement' => $content->statement,

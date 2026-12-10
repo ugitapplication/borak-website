@@ -2,14 +2,17 @@
 
 namespace App\Filament\Resources\InvestorDocuments\Concerns;
 
-use App\Enums\InvestorDocumentCategory;
 use App\Enums\PublicationStatus;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
 use App\Models\Media;
 use App\Models\User;
+use App\Support\Media\MediaStorageService;
+use App\Support\Media\MediaValidationException;
 use App\Support\Permissions;
 use App\Support\Publishing\PublicationSchedule;
 use App\Support\Reviews\MakerCheckerGate;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
 trait PreparesInvestorDocumentData
@@ -42,28 +45,32 @@ trait PreparesInvestorDocumentData
             ]);
         }
 
-        $category = InvestorDocumentCategory::fromInput($data['category'] ?? null);
+        $type = $this->normalizeDocumentType($data['type_id'] ?? null);
 
-        if ($category === null) {
+        if ($type === null) {
             throw ValidationException::withMessages([
-                'data.category' => 'Choose a document category.',
+                'data.type_id' => 'Choose a document type.',
             ]);
         }
 
         $data['title'] = mb_substr($title, 0, 200);
-        $data['category'] = $category->value;
-        $data['year'] = $this->normalizeYear($data['year'] ?? null);
-        $data['period_label'] = filled($data['period_label'] ?? null)
-            ? mb_substr(trim((string) $data['period_label']), 0, 100)
-            : null;
+        $data['type_id'] = $type->getKey();
+        $data['fiscal_year_start'] = $this->normalizeFiscalYearStart($data['fiscal_year_start'] ?? null);
+        $data['period_type'] = $this->normalizePeriodType($data['period_type'] ?? null, $type);
         $data['summary'] = filled($data['summary'] ?? null)
-            ? mb_substr(trim((string) $data['summary']), 0, 2000)
+            ? mb_substr(trim((string) $data['summary']), 0, 300)
             : null;
         $data['is_gated'] = (bool) ($data['is_gated'] ?? false);
         $data['publication_status'] = (PublicationStatus::fromInput($data['publication_status'] ?? null, PublicationStatus::Draft)
             ?? PublicationStatus::Draft)->value;
         $data['updated_by'] = $actor->getKey();
         $data = PublicationSchedule::normalizeScheduledPublication($data);
+
+        // A PDF uploaded in the form lands in the Media Library as a
+        // public document and becomes the attached file. It wins over a
+        // library choice made in the same save.
+        $this->storeUploadedFile($data, $actor);
+        unset($data['file_upload']);
 
         $this->assertDocumentFile($data['media_id'] ?? null);
         $this->guardPublicationTransition($actor, $data, $original);
@@ -135,11 +142,15 @@ trait PreparesInvestorDocumentData
     /**
      * Whether the normalised payload changes any stored content field.
      *
+     * Every content field must be listed here: a field missing from this
+     * list silently bypasses the pending-changes flow on live edits
+     * (the PR #119 silent-loss class for projects).
+     *
      * @param  array<string, mixed>  $data
      */
     protected function contentChanged(array $data, InvestorDocument $original): bool
     {
-        $contentFields = ['title', 'category', 'year', 'period_label', 'summary', 'media_id', 'is_gated'];
+        $contentFields = ['title', 'type_id', 'fiscal_year_start', 'period_type', 'summary', 'media_id', 'is_gated'];
 
         foreach ($contentFields as $field) {
             if (($data[$field] ?? null) != $original->getAttribute($field)) {
@@ -204,7 +215,16 @@ trait PreparesInvestorDocumentData
         $data['approved_at'] = now();
     }
 
-    private function normalizeYear(mixed $year): ?int
+    private function normalizeDocumentType(mixed $typeId): ?InvestorDocumentType
+    {
+        if (blank($typeId) || ! is_numeric($typeId)) {
+            return null;
+        }
+
+        return InvestorDocumentType::query()->find((int) $typeId);
+    }
+
+    private function normalizeFiscalYearStart(mixed $year): ?int
     {
         if (blank($year)) {
             return null;
@@ -214,11 +234,76 @@ trait PreparesInvestorDocumentData
 
         if ($value < 1990 || $value > 2100) {
             throw ValidationException::withMessages([
-                'data.year' => 'Enter a year between 1990 and 2100, or leave it blank.',
+                'data.fiscal_year_start' => 'Enter a start year between 1990 and 2100, or leave it blank.',
             ]);
         }
 
         return $value;
+    }
+
+    /**
+     * The period is derived from the type, never typed freehand:
+     * quarterly types keep their quarter, annual reports are always
+     * "Annual", everything else has no period.
+     */
+    private function normalizePeriodType(mixed $period, InvestorDocumentType $type): ?string
+    {
+        if ($type->isQuarterly()) {
+            if (blank($period)) {
+                return null;
+            }
+
+            $value = (string) $period;
+
+            if (! in_array($value, InvestorDocument::QUARTER_TYPES, true)) {
+                throw ValidationException::withMessages([
+                    'data.period_type' => 'Choose a quarter (Q1–Q4 or Half-year), or leave it blank.',
+                ]);
+            }
+
+            return $value;
+        }
+
+        if ($type->hub === InvestorDocumentType::HUB_ANNUAL_REPORTS) {
+            return InvestorDocument::PERIOD_ANNUAL;
+        }
+
+        return null;
+    }
+
+    /**
+     * Store a PDF uploaded in the form as a public Media document and
+     * attach it. The upload replaces a library choice made in the same
+     * save. A failed store never leaves a stray file behind: the
+     * storage service deletes the stored files on failure.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function storeUploadedFile(array &$data, User $actor): void
+    {
+        $upload = $data['file_upload'] ?? null;
+
+        if (blank($upload)) {
+            return;
+        }
+
+        if (! $upload instanceof UploadedFile) {
+            throw ValidationException::withMessages([
+                'data.file_upload' => 'Upload a PDF file.',
+            ]);
+        }
+
+        try {
+            $media = app(MediaStorageService::class)->store($upload, [
+                'visibility' => Media::VISIBILITY_PUBLIC,
+            ], $actor);
+        } catch (MediaValidationException $exception) {
+            throw ValidationException::withMessages([
+                'data.file_upload' => $exception->messages,
+            ]);
+        }
+
+        $data['media_id'] = $media->getKey();
     }
 
     private function assertDocumentFile(mixed $mediaId): void

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\InvestorDocumentCategory;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
 use App\Models\Media;
 use App\Models\Project;
 use App\Support\Seo\SeoService;
@@ -16,25 +16,27 @@ class InvestorController extends Controller
 {
     public function index(SeoService $seoService): View
     {
-        $counts = collect(InvestorDocumentCategory::cases())
-            ->mapWithKeys(fn (InvestorDocumentCategory $category): array => [
-                $category->value => InvestorDocument::query()
-                    ->published()
-                    ->forCategory($category)
-                    ->count(),
-            ])
+        $counts = InvestorDocument::query()
+            ->published()
+            ->whereNotNull('media_id')
+            ->join('investor_document_types', 'investor_documents.type_id', '=', 'investor_document_types.id')
+            ->groupBy('investor_document_types.slug')
+            ->selectRaw('investor_document_types.slug as slug, count(*) as aggregate')
+            ->pluck('aggregate', 'slug')
             ->all();
 
         $latestFinancials = InvestorDocument::query()
             ->published()
-            ->forCategory(InvestorDocumentCategory::Financials)
+            ->whereNotNull('media_id')
+            ->forHub(InvestorDocumentType::HUB_FINANCIALS)
             ->ordered()
             ->limit(3)
             ->get();
 
         $latestAnnualReport = InvestorDocument::query()
             ->published()
-            ->forCategory(InvestorDocumentCategory::AnnualReport)
+            ->whereNotNull('media_id')
+            ->forHub(InvestorDocumentType::HUB_ANNUAL_REPORTS)
             ->ordered()
             ->first();
 
@@ -59,7 +61,7 @@ class InvestorController extends Controller
     public function financials(): View
     {
         return $this->renderCategory(
-            InvestorDocumentCategory::Financials,
+            InvestorDocumentType::HUB_FINANCIALS,
             'Financial Results',
             'Audited and unaudited financial statements published by BORAK.',
             'Financial statements are not published yet',
@@ -70,7 +72,7 @@ class InvestorController extends Controller
     public function annualReports(): View
     {
         return $this->renderCategory(
-            InvestorDocumentCategory::AnnualReport,
+            InvestorDocumentType::HUB_ANNUAL_REPORTS,
             'Annual Reports',
             'Annual reports of BORAK, including the directors’ report and audited financial statements.',
             'Annual reports are not published yet',
@@ -81,7 +83,7 @@ class InvestorController extends Controller
     public function agm(): View
     {
         return $this->renderCategory(
-            InvestorDocumentCategory::Agm,
+            InvestorDocumentType::HUB_AGM,
             'Annual General Meetings',
             'Notices, agendas and minutes of annual general meetings.',
             'Meeting notices are not published yet',
@@ -92,7 +94,7 @@ class InvestorController extends Controller
     public function dividends(): View
     {
         return $this->renderCategory(
-            InvestorDocumentCategory::Dividend,
+            InvestorDocumentType::HUB_DIVIDENDS,
             'Dividends',
             'Dividend history and announcements of BORAK.',
             'Dividend history is not published yet',
@@ -103,7 +105,7 @@ class InvestorController extends Controller
     public function shareholding(): View
     {
         return $this->renderCategory(
-            InvestorDocumentCategory::Shareholding,
+            InvestorDocumentType::HUB_SHAREHOLDING,
             'Shareholding',
             'Shareholding pattern and share information of BORAK.',
             'Shareholding information is not published yet',
@@ -114,7 +116,7 @@ class InvestorController extends Controller
     public function ipo(): View
     {
         return $this->renderCategory(
-            InvestorDocumentCategory::Ipo,
+            InvestorDocumentType::HUB_IPO,
             'IPO',
             'Initial public offering information of BORAK.',
             'IPO documents are not published yet',
@@ -126,13 +128,11 @@ class InvestorController extends Controller
     public function disclosures(): View
     {
         return $this->renderCategory(
-            InvestorDocumentCategory::Disclosure,
+            InvestorDocumentType::HUB_DISCLOSURES,
             'Disclosures & Notices',
             'Price-sensitive information, notices and other disclosures published by BORAK.',
             'Disclosures are not published yet',
             'Disclosures and notices will be published here once they are approved.',
-            null,
-            [InvestorDocumentCategory::Notice],
         );
     }
 
@@ -165,13 +165,7 @@ class InvestorController extends Controller
      */
     public function download(InvestorDocument $document): StreamedResponse
     {
-        abort_unless($document->isPublished(), 404);
-        abort_if($document->is_gated && auth()->guest(), 403);
-
-        $media = $document->file;
-
-        abort_unless($media !== null, 404);
-        abort_unless($media->isPublic(), 403);
+        $media = $this->resolvePublicFile($document);
 
         $disk = Storage::disk($media->disk);
 
@@ -185,30 +179,61 @@ class InvestorController extends Controller
     }
 
     /**
-     * @param  array<int, InvestorDocumentCategory>  $extraCategories
+     * Open a published investor document in the browser's own PDF
+     * viewer (new tab). The exact same checks as download: published,
+     * public file, and the sign-in gate. Preview is never a way around
+     * the gate — only the presentation differs (inline, not attachment).
      */
+    public function preview(InvestorDocument $document): StreamedResponse
+    {
+        $media = $this->resolvePublicFile($document);
+
+        $disk = Storage::disk($media->disk);
+
+        abort_unless($disk->exists($media->path), 404);
+
+        return $disk->response($media->path, $media->original_name, [
+            'Content-Type' => $media->mime_type,
+            'Content-Disposition' => 'inline; filename="'.$media->original_name.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * The shared gate for download and preview: the document must be
+     * published, the file must exist and be public.
+     */
+    private function resolvePublicFile(InvestorDocument $document): Media
+    {
+        abort_unless($document->isPublished(), 404);
+        abort_if($document->is_gated && auth()->guest(), 403);
+
+        $media = $document->file;
+
+        abort_unless($media !== null, 404);
+        abort_unless($media->isPublic(), 403);
+
+        return $media;
+    }
+
     private function renderCategory(
-        InvestorDocumentCategory $category,
+        string $hub,
         string $title,
         string $intro,
         string $emptyTitle,
         string $emptyText,
         ?string $notice = null,
-        array $extraCategories = [],
     ): View {
-        $categories = [$category, ...$extraCategories];
-
         $documents = InvestorDocument::query()
             ->published()
-            ->whereIn('category', array_map(
-                static fn (InvestorDocumentCategory $item): string => $item->value,
-                $categories,
-            ))
+            ->whereNotNull('media_id')
+            ->forHub($hub)
             ->ordered()
-            ->with('file')
+            ->with(['file', 'type'])
             ->get();
 
-        $url = route($category->hubRoute());
+        $url = route(InvestorDocumentType::HUB_ROUTES[$hub]);
 
         $seo = app(SeoService::class)->simple(
             $title,
@@ -221,14 +246,13 @@ class InvestorController extends Controller
             ],
         )->toArray();
 
-        $isLibrary = $category->usesDocumentLibrary();
+        $isLibrary = in_array($hub, InvestorDocumentType::LIBRARY_HUBS, true);
         $heroImage = $this->heroImage();
 
         return view('investors.category', [
-            'category' => $category,
             'documents' => $documents,
             'documentLibrary' => $isLibrary,
-            'yearGroups' => $isLibrary ? $this->groupDocumentsByYear($documents) : [],
+            'yearGroups' => $isLibrary ? $this->groupDocumentsByFiscalYear($documents) : [],
             'heroImage' => $heroImage,
             'heroOverlay' => $heroImage !== null,
             'title' => $title,
@@ -241,50 +265,34 @@ class InvestorController extends Controller
     }
 
     /**
-     * Group published documents for the Template A library: fiscal years
-     * most-recent-first (the query already orders year desc), each year
-     * split into its periods in published order. A document without a year
-     * lands in a trailing "Undated" group; a document without a period
-     * lists directly under its year, with no bundle heading.
+     * Group published documents for the Template A library: fiscal-year
+     * ranges most-recent-first (the query already orders by fiscal-year
+     * start desc), each range in published order. A document without a
+     * fiscal year lands in a trailing "Undated" group.
      *
      * @param  Collection<int, InvestorDocument>  $documents
-     * @return array<int, array{year: int|null, label: string, anchor: string, count: int, periods: array<int, array{label: string|null, documents: Collection<int, InvestorDocument>}>}>
+     * @return array<int, array{fiscal_year_start: int|null, label: string, anchor: string, count: int, documents: Collection<int, InvestorDocument>}>
      */
-    private function groupDocumentsByYear(Collection $documents): array
+    private function groupDocumentsByFiscalYear(Collection $documents): array
     {
         $groups = [];
 
         foreach ($documents as $document) {
-            $year = $document->year;
-            $key = $year ?? 0;
+            $start = $document->fiscal_year_start;
+            $key = $start ?? 0;
 
             if (! isset($groups[$key])) {
                 $groups[$key] = [
-                    'year' => $year,
-                    'label' => $year !== null ? (string) $year : 'Undated',
-                    'anchor' => $year !== null ? 'year-'.$year : 'year-undated',
+                    'fiscal_year_start' => $start,
+                    'label' => $start !== null ? $document->fiscalYearLabel() : 'Undated',
+                    'anchor' => $start !== null ? 'year-'.$start.'-'.($start + 1) : 'year-undated',
                     'count' => 0,
-                    'periods' => [],
-                ];
-            }
-
-            $groups[$key]['count']++;
-
-            $period = $document->period_label;
-            $periodKey = $period ?? '';
-
-            if (! isset($groups[$key]['periods'][$periodKey])) {
-                $groups[$key]['periods'][$periodKey] = [
-                    'label' => $period,
                     'documents' => collect(),
                 ];
             }
 
-            $groups[$key]['periods'][$periodKey]['documents']->push($document);
-        }
-
-        foreach ($groups as &$group) {
-            $group['periods'] = array_values($group['periods']);
+            $groups[$key]['count']++;
+            $groups[$key]['documents']->push($document);
         }
 
         return array_values($groups);

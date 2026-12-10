@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\GovernanceContentPage;
-use App\Enums\InvestorDocumentCategory;
 use App\Models\Committee;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
 use App\Models\Media;
 use App\Models\Person;
 use App\Models\Project;
@@ -26,9 +26,10 @@ class GovernanceController extends Controller
 
         $policies = InvestorDocument::query()
             ->published()
-            ->forCategory(InvestorDocumentCategory::Policy)
+            ->forHub(InvestorDocumentType::HUB_POLICIES)
+            ->whereNotNull('media_id')
             ->ordered()
-            ->with('file')
+            ->with(['file', 'type'])
             ->limit(5)
             ->get();
 
@@ -163,9 +164,10 @@ class GovernanceController extends Controller
     {
         $documents = InvestorDocument::query()
             ->published()
-            ->forCategory(InvestorDocumentCategory::Policy)
+            ->forHub(InvestorDocumentType::HUB_POLICIES)
+            ->whereNotNull('media_id')
             ->ordered()
-            ->with('file')
+            ->with(['file', 'type'])
             ->get();
 
         $seo = app(SeoService::class)->simple(
@@ -238,9 +240,10 @@ class GovernanceController extends Controller
 
         $policies = InvestorDocument::query()
             ->published()
-            ->forCategory(InvestorDocumentCategory::Policy)
+            ->forHub(InvestorDocumentType::HUB_POLICIES)
+            ->whereNotNull('media_id')
             ->ordered()
-            ->with('file')
+            ->with(['file', 'type'])
             ->get();
 
         $committees = Committee::query()
