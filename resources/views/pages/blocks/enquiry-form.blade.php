@@ -41,7 +41,7 @@
     $inputClass = 'mt-1 min-h-11 w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 @endphp
 
-<section class="relative overflow-hidden bg-surface-dark text-on-dark" data-block-uuid="{{ $block->uuid }}">
+<section class="relative overflow-hidden bg-era-navy-deep text-on-dark" data-block-uuid="{{ $block->uuid }}">
     @if ($background !== null)
         <x-ui.image
             :media="$background"
@@ -50,8 +50,8 @@
             sizes="100vw"
             class="absolute inset-0 h-full w-full object-cover"
         />
-        <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-surface-dark/90 via-surface-dark/70 to-surface-dark/40"></div>
-        <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-surface-dark/80 via-transparent to-surface-dark/30"></div>
+        <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-era-navy-deep/90 via-era-navy-deep/70 to-era-navy-deep/40"></div>
+        <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-era-navy-deep/80 via-transparent to-era-navy-deep/30"></div>
     @endif
 
     <div class="site-container relative py-16 md:py-24">

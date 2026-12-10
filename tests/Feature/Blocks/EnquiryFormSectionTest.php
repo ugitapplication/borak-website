@@ -66,7 +66,7 @@ class EnquiryFormSectionTest extends TestCase
 
         $response = $this->get(route('pages.show', $page->slug))->assertOk();
 
-        $response->assertSee('bg-surface-dark', false);
+        $response->assertSee('bg-era-navy-deep', false);
         $response->assertSeeText("Let's connect");
         $response->assertSeeText('Share your details, and one of our team will be in touch shortly.');
         $response->assertSee('action="'.route('enquiries.store').'"', false);

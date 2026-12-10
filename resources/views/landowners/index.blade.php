@@ -132,7 +132,7 @@
          form as a cream card on the right — the same language as the
          contact page's hub. Submissions land in the Enquiries inbox
          with purpose "landowner". --}}
-    <section id="enquire" class="bg-surface-dark text-on-dark" aria-labelledby="enquire-heading" data-header-theme="dark">
+    <section id="enquire" class="bg-era-navy-deep text-on-dark" aria-labelledby="enquire-heading" data-header-theme="dark">
         <div class="site-container py-14 md:py-20">
             <div class="grid gap-12 lg:grid-cols-12">
                 <div class="lg:col-span-5">
