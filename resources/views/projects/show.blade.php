@@ -12,6 +12,15 @@
             'Category' => $project->category?->name,
             'Status' => $project->project_status->label(),
             'Land area' => $project->landSizeLabel(),
+            // Land-only facts, shown in Specifications ("Project facts")
+            // on land projects only. A stored value on a non-Land
+            // project never leaks here: the text rows are type-gated
+            // and the price is gated inside pricePerKathaLabel().
+            'Plot no.' => $project->type === \App\Enums\ProjectType::Land ? $project->plot_no : null,
+            'Land type' => $project->type === \App\Enums\ProjectType::Land ? $project->land_type : null,
+            'Facing' => $project->type === \App\Enums\ProjectType::Land ? $project->facing : null,
+            'Price per katha' => $project->pricePerKathaLabel(),
+            'Deed / mutation status' => $project->type === \App\Enums\ProjectType::Land ? $project->deed_mutation_status : null,
             'Buildings' => $project->building_count !== null ? (string) $project->building_count : null,
             'Floors' => $project->floor_count !== null ? (string) $project->floor_count : null,
             'Floor label' => $project->floor_label,

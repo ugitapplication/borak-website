@@ -24,10 +24,12 @@ class ContactController extends Controller
     {
         $faqs = ContactFaqs::items($settings);
 
-        // The hero carries the brand's head-office photograph — the
-        // same Borak Mehnur image the About page opens with. When it
-        // is not in the library the hero falls back to deep navy.
-        $heroImage = Media::query()
+        // The hero carries the admin-picked Contact photo first. When
+        // none is picked it falls back to the brand's head-office
+        // photograph — the same Borak Mehnur image the About page opens
+        // with. When that is not in the library either, the hero falls
+        // back to deep navy.
+        $heroImage = $settings->contactHeroMedia() ?? Media::query()
             ->where('title', 'About — Borak Mehnur')
             ->where('category', Media::CATEGORY_IMAGE)
             ->where('visibility', Media::VISIBILITY_PUBLIC)

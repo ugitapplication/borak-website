@@ -2,17 +2,18 @@
 
 namespace App\Filament\Pages\Schemas;
 
-use App\Models\Media;
+use App\Filament\Blocks\Components\MediaPickerField;
+use App\Filament\RichEditor\Plugins\MediaImagePlugin;
+use App\Rules\ValidPublicImage;
 use Filament\Forms\Components\Placeholder;
-use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Validation\Rules\Exists;
 
 class SettingsForm
 {
@@ -32,9 +33,18 @@ class SettingsForm
                             ->maxLength(255)
                             ->placeholder((string) config('site.tagline'))
                             ->helperText('Empty falls back to the configured tagline.'),
-                        self::mediaSelect('logo_media_id', 'Logo (light backgrounds)', 'Shown on the solid header. Leave empty to use the built-in logo.'),
-                        self::mediaSelect('logo_light_media_id', 'Logo (dark backgrounds)', 'Shown over the hero photo, in the menu overlay and in the footer. Leave empty to use the built-in light logo.'),
-                        self::mediaSelect('favicon_media_id', 'Favicon'),
+                        MediaPickerField::make('logo_media_id')
+                            ->label('Logo (light backgrounds)')
+                            ->helperText('Shown on the solid header. Leave empty to use the built-in logo.')
+                            ->rule(new ValidPublicImage),
+                        MediaPickerField::make('logo_light_media_id')
+                            ->label('Logo (dark backgrounds)')
+                            ->helperText('Shown over the hero photo, in the menu overlay and in the footer. Leave empty to use the built-in light logo.')
+                            ->rule(new ValidPublicImage),
+                        MediaPickerField::make('favicon_media_id')
+                            ->label('Favicon')
+                            ->helperText('Only public images from the Media Library are available.')
+                            ->rule(new ValidPublicImage),
                         Textarea::make('company_description')
                             ->label('Company description')
                             ->rows(3)
@@ -87,6 +97,37 @@ class SettingsForm
                         Textarea::make('general_contact')
                             ->label('General contact information')
                             ->rows(3)
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
+                Section::make('Contact page')
+                    ->description('The hero photo and the “Before you ask” questions on the Contact page. Changes apply to the live page as soon as you save — there is no review step, like the other contact details on this page.')
+                    ->schema([
+                        MediaPickerField::make('contact_hero_media_id')
+                            ->label('Contact hero image')
+                            ->helperText('Shown at the top of the Contact page. Leave empty to use the Borak Mehnur photo; when that is not in the Media Library the hero stays deep navy.')
+                            ->rule(new ValidPublicImage)
+                            ->columnSpanFull(),
+                        Repeater::make('contact_faqs')
+                            ->label('Frequently asked questions')
+                            ->schema([
+                                TextInput::make('question')
+                                    ->label('Question')
+                                    ->required()
+                                    ->maxLength(200),
+                                RichEditor::make('answer')
+                                    ->label('Answer')
+                                    ->required()
+                                    ->fileAttachments(false)
+                                    ->plugins([MediaImagePlugin::make()])
+                                    ->helperText('Answers can use live details instead of typed numbers: {phone} becomes the primary phone, {email} the primary email, {hours} the head office hours, and {office_address} becomes “ at <address>” when an address is set. When a detail is not set, {phone} and {email} fall back to pointing at this page, and a question using {hours} is hidden until hours are set — so a changed phone number never leaves a stale one in an answer.')
+                                    ->columnSpanFull(),
+                            ])
+                            ->itemLabel(fn (array $state): ?string => $state['question'] ?? null)
+                            ->reorderable()
+                            ->collapsible()
+                            ->addActionLabel('Add question')
+                            ->helperText('Shown in the “Before you ask” section on the Contact page, in this order. Leave the list empty to show the standard five questions.')
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
@@ -144,39 +185,6 @@ class SettingsForm
         }
 
         return 'No enquiry email is set — enquiries are stored in the Enquiries inbox, but no email is sent until an address is set here or as the Primary email.';
-    }
-
-    private static function mediaSelect(string $name, string $label, ?string $helperText = null): Select
-    {
-        $relationship = match ($name) {
-            'logo_media_id' => 'logo',
-            'logo_light_media_id' => 'logoLight',
-            default => 'favicon',
-        };
-
-        return Select::make($name)
-            ->label($label)
-            ->relationship(
-                name: $relationship,
-                titleAttribute: 'title',
-                modifyQueryUsing: fn (Builder $query): Builder => $query
-                    ->where('category', Media::CATEGORY_IMAGE)
-                    ->where('visibility', Media::VISIBILITY_PUBLIC),
-            )
-            ->getOptionLabelFromRecordUsing(fn (Media $record): string => $record->title ?: $record->original_name)
-            ->searchable()
-            ->preload()
-            ->native(false)
-            ->nullable()
-            ->exists(
-                table: 'media',
-                column: 'id',
-                modifyRuleUsing: fn (Exists $rule): Exists => $rule
-                    ->where('category', Media::CATEGORY_IMAGE)
-                    ->where('visibility', Media::VISIBILITY_PUBLIC)
-                    ->whereNull('deleted_at'),
-            )
-            ->helperText($helperText ?? 'Only public images from the Media Library are available.');
     }
 
     private static function socialInput(string $name, string $label): TextInput

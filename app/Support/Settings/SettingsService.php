@@ -6,6 +6,7 @@ use App\Models\Media;
 use App\Models\Office;
 use App\Models\SiteSetting;
 use App\Support\Media\MediaUrlResolver;
+use App\Support\Pages\ContactFaqs;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -43,7 +44,12 @@ final class SettingsService
 
         // A snapshot cached before a key existed (a newly added setting) must
         // never fatal: fill any missing top-level key with its default.
-        return array_merge(['logo_light_media_id' => null, 'enquiry_email' => null], $snapshot);
+        return array_merge([
+            'logo_light_media_id' => null,
+            'enquiry_email' => null,
+            'contact_hero_media_id' => null,
+            'contact_faqs' => null,
+        ], $snapshot);
     }
 
     public static function forget(): void
@@ -273,6 +279,59 @@ final class SettingsService
     }
 
     /**
+     * The admin-picked hero image for the Contact page, or null when
+     * none is picked (or the picked record is missing, trashed or
+     * private) — the caller then falls back to the Borak Mehnur photo.
+     */
+    public function contactHeroMedia(): ?Media
+    {
+        return $this->publicMedia($this->snapshot()['contact_hero_media_id'] ?? null);
+    }
+
+    /**
+     * The CMS-managed Contact FAQs: the stored list, cleaned to
+     * question/answer pairs, or the five standard questions when
+     * nothing has been saved yet — so existing installs render
+     * identically with no admin action and no seeder run. Answers
+     * still carry their live-facts tokens here; ContactFaqs resolves
+     * them at render time.
+     *
+     * @return array<int, array{question: string, answer: string}>
+     */
+    public function contactFaqs(): array
+    {
+        $stored = $this->snapshot()['contact_faqs'] ?? null;
+
+        if (is_array($stored)) {
+            $items = [];
+
+            foreach ($stored as $faq) {
+                if (! is_array($faq)) {
+                    continue;
+                }
+
+                $question = trim((string) ($faq['question'] ?? ''));
+                $answer = (string) ($faq['answer'] ?? '');
+
+                if ($question === '' || trim(strip_tags($answer)) === '') {
+                    continue;
+                }
+
+                $items[] = ['question' => $question, 'answer' => $answer];
+            }
+
+            if ($items !== []) {
+                return $items;
+            }
+        }
+
+        return array_map(
+            static fn (array $faq): array => ['question' => $faq['question'], 'answer' => $faq['answer']],
+            ContactFaqs::defaults(),
+        );
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function buildSnapshot(): array
@@ -306,6 +365,8 @@ final class SettingsService
             ],
             'offices' => $this->buildOffices($settings),
             'google_maps_api_key' => $this->nullableString($settings?->google_maps_api_key),
+            'contact_hero_media_id' => $settings?->contact_hero_media_id !== null ? (int) $settings->contact_hero_media_id : null,
+            'contact_faqs' => is_array($settings?->contact_faqs) ? $settings->contact_faqs : null,
         ];
     }
 

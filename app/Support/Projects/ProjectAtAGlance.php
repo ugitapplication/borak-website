@@ -9,12 +9,17 @@ use App\Models\Project;
  * pattern with bti specs).
  *
  * Every row comes from a stored project field or from the admin-entered
- * specifications JSON — nothing is invented. "Unit size", "Space Size"
- * and "Road size" have dedicated columns now; the specifications
- * repeater is only read as a fallback, so projects entered before the
- * dedicated fields keep showing their values (an admin adds an item
- * labelled exactly "Unit size", "Space size" or "Road size" and it
- * appears here).
+ * specifications JSON — nothing is invented. "Space Size" and "Road
+ * size" have dedicated columns now; the specifications repeater is
+ * only read as a fallback, so projects entered before the dedicated
+ * fields keep showing their values (an admin adds an item labelled
+ * exactly "Space size" or "Road size" and it appears here).
+ *
+ * Unit size was merged into Space Size: the dedicated unit-size
+ * columns still hold stored values, but they render through the
+ * Space Size row (see Project::spaceSizeLabel), never as a row of
+ * their own, and a legacy "Unit size" specification item is
+ * superseded once a canonical size exists.
  *
  * Land area in katha is a conversion of the stored land area
  * (1 katha = 720 sq ft; 1 acre = 60.5 katha, approximate) and is labelled
@@ -33,8 +38,6 @@ final class ProjectAtAGlance
             'Type' => $project->category?->name,
             'Present Status' => $project->project_status->label(),
             'Total units' => $project->total_units !== null ? (string) $project->total_units : null,
-            'Unit Size' => self::unitSize($project)
-                ?? self::specificationValue($specifications, 'Unit size'),
             'Space Size' => self::spaceSize($project)
                 ?? self::specificationValue($specifications, 'Space size'),
             'Floors' => $project->floor_label
@@ -67,17 +70,18 @@ final class ProjectAtAGlance
      * the stored item (stored data is untouched; the admin infolist
      * still shows it).
      *
+     * Unit size and Space Size are one fact now, so either canonical
+     * source — a Space Size range or a stored Unit size — supersedes
+     * both labels; the value renders once, as Space Size.
+     *
      * @return list<string> Lowercased labels.
      */
     public static function supersededSpecLabels(Project $project): array
     {
         $labels = [];
 
-        if ($project->unit_size_value !== null) {
+        if ($project->unit_size_value !== null || $project->space_size_min_value !== null) {
             $labels[] = 'unit size';
-        }
-
-        if ($project->space_size_min_value !== null) {
             $labels[] = 'space size';
         }
 
@@ -89,22 +93,14 @@ final class ProjectAtAGlance
     }
 
     /**
-     * Dedicated Space Size range ("3,000 – 3,500 sq ft"), or null
-     * when unset. The model formats it and hides it for land
-     * projects, whose size is the Land area.
+     * Dedicated Space Size range ("3,000 – 3,500 sq ft"), or a stored
+     * Unit size with no range ("1,450 sq ft"), or null when unset.
+     * The model formats it and hides it for land projects, whose
+     * size is the Land area.
      */
     private static function spaceSize(Project $project): ?string
     {
         return $project->spaceSizeLabel();
-    }
-
-    /**
-     * Dedicated Unit size column ("1,450 sq ft"), or null when unset.
-     * The model formats it, the same way as Space Size.
-     */
-    private static function unitSize(Project $project): ?string
-    {
-        return $project->unitSizeLabel();
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Pages\Schemas\SettingsForm;
 use App\Filament\Resources\Enquiries\Widgets\EnquiryEmailWarningWidget;
 use App\Models\SiteSetting;
+use App\Support\Pages\ContactFaqs;
 use App\Support\Permissions;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -143,6 +144,31 @@ class ManageSettings extends Page
         $data['additional_phones'] = (array) ($data['additional_phones'] ?? []);
         $data['additional_emails'] = (array) ($data['additional_emails'] ?? []);
 
+        // The standard five FAQs are pre-filled so the admin sees them
+        // instead of an empty list. They are only a form default: if
+        // the admin deletes one and saves, it stays deleted, and if the
+        // list is emptied entirely the page falls back to these five
+        // when rendering. Pre-filling here (rather than only in the
+        // render layer) is what stops a first save from silently
+        // wiping the other four.
+        $faqs = $data['contact_faqs'] ?? null;
+
+        if (! is_array($faqs)) {
+            $faqs = [];
+        }
+
+        $faqs = array_values(array_filter(
+            $faqs,
+            static fn (mixed $faq): bool => is_array($faq) && trim((string) ($faq['question'] ?? '')) !== '',
+        ));
+
+        if ($faqs === []) {
+            $data['contact_faqs'] = array_map(
+                static fn (array $faq): array => ['question' => $faq['question'], 'answer' => $faq['answer']],
+                ContactFaqs::defaults(),
+            );
+        }
+
         return $data;
     }
 
@@ -154,6 +180,7 @@ class ManageSettings extends Page
     {
         $data['additional_phones'] = $this->cleanTagList($data['additional_phones'] ?? []);
         $data['additional_emails'] = $this->cleanTagList($data['additional_emails'] ?? []);
+        $data['contact_faqs'] = $this->cleanFaqs($data['contact_faqs'] ?? null);
 
         $validator = Validator::make($data, [
             'additional_phones.*' => ['string', 'max:50'],
@@ -207,5 +234,38 @@ class ManageSettings extends Page
             array_map(static fn (mixed $item): string => trim((string) $item), $value),
             static fn (string $item): bool => $item !== '',
         ));
+    }
+
+    /**
+     * Keep only FAQ rows with a real question and answer, trimmed and
+     * re-indexed. A row with an empty question cannot render, and an
+     * empty answer would render an empty accordion item.
+     *
+     * @return array<int, array{question: string, answer: string}>
+     */
+    private function cleanFaqs(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $faqs = [];
+
+        foreach ($value as $faq) {
+            if (! is_array($faq)) {
+                continue;
+            }
+
+            $question = trim((string) ($faq['question'] ?? ''));
+            $answer = trim((string) ($faq['answer'] ?? ''));
+
+            if ($question === '' || trim(strip_tags($answer)) === '') {
+                continue;
+            }
+
+            $faqs[] = ['question' => $question, 'answer' => $answer];
+        }
+
+        return $faqs;
     }
 }
