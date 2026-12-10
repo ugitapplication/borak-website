@@ -469,24 +469,8 @@ if (cookieBanner) {
         storedChoice = null;
     }
 
-    // The docked hero tip (≤767px) sits at the viewport bottom,
-    // exactly where this banner lands. While the banner is shown,
-    // lift the tip above it: measure the banner's height (its
-    // bottom offset is 1rem on small screens) and expose the
-    // clearance on <html> for the tip rule to use.
-    const liftDockedTips = () => {
-        document.documentElement.style.setProperty(
-            '--cookie-banner-clearance',
-            `${cookieBanner.offsetHeight + 28}px`,
-        );
-        document.documentElement.dataset.cookieBannerVisible = 'shown';
-    };
-
     if (storedChoice === null) {
         cookieBanner.hidden = false;
-
-        liftDockedTips();
-        window.addEventListener('resize', liftDockedTips);
 
         // A frame later, so the no-preference entrance transition plays.
         window.requestAnimationFrame(() => {
@@ -503,8 +487,6 @@ if (cookieBanner) {
         }
 
         cookieBanner.hidden = true;
-        delete document.documentElement.dataset.cookieBannerVisible;
-        window.removeEventListener('resize', liftDockedTips);
     };
 
     cookieBanner.querySelector('[data-cookie-accept]')?.addEventListener('click', () => recordChoice('accepted'));
