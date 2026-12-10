@@ -9,6 +9,7 @@ use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Support\Publishing\PublicationService;
+use App\Support\Reviews\ReviewService;
 use App\Support\Revisions\PendingChanges;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,7 +64,7 @@ class ProjectPendingRepeaterSaveTest extends TestCase
                     ['floor' => 'Level 6', 'unit' => 'Unit 6A', 'type' => '2 Bedroom', 'area' => '1,100 sq ft', 'status' => 'Sold', 'price' => ''],
                 ],
                 'payment_plan' => [
-                    ['label' => 'On booking', 'percent' => '10', 'note' => 'Within 30 days'],
+                    ['label' => 'On booking', 'percent' => '100', 'note' => 'Within 30 days'],
                 ],
                 'unit_types' => [
                     ['name' => 'Type A', 'bedrooms' => 3, 'bathrooms' => 2, 'size' => '1,450 sq ft'],
@@ -104,7 +105,7 @@ class ProjectPendingRepeaterSaveTest extends TestCase
             'availability' => [
                 ['floor' => 'Level 5', 'unit' => 'Unit 5A', 'type' => '3 Bedroom', 'area' => '1,450 sq ft', 'status' => 'Available', 'price' => ''],
             ],
-            'payment_plan' => [['label' => 'On booking', 'percent' => '10', 'note' => null]],
+            'payment_plan' => [['label' => 'On booking', 'percent' => '100', 'note' => null]],
         ]);
 
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
@@ -143,7 +144,7 @@ class ProjectPendingRepeaterSaveTest extends TestCase
             'availability' => [
                 ['floor' => 'Level 5', 'unit' => 'Unit 5A', 'type' => '3 Bedroom', 'area' => '1,450 sq ft', 'status' => 'Available', 'price' => ''],
             ],
-            'payment_plan' => [['label' => 'On booking', 'percent' => '10', 'note' => null]],
+            'payment_plan' => [['label' => 'On booking', 'percent' => '100', 'note' => null]],
             'tagline' => 'Old tagline',
         ]);
 
@@ -158,7 +159,7 @@ class ProjectPendingRepeaterSaveTest extends TestCase
                     ['floor' => 'Level 9', 'unit' => 'Unit 9C', 'type' => '3 Bedroom', 'area' => '1,450 sq ft', 'status' => 'Available', 'price' => ''],
                 ],
                 'payment_plan' => [
-                    ['label' => 'On handover', 'percent' => '40', 'note' => null],
+                    ['label' => 'On handover', 'percent' => '100', 'note' => null],
                 ],
                 'unit_types' => [
                     ['name' => 'Type B', 'bedrooms' => 2, 'bathrooms' => 2],
@@ -232,6 +233,143 @@ class ProjectPendingRepeaterSaveTest extends TestCase
         $this->assertTrue($fresh->isPublished());
         $this->assertSame([['text' => 'New highlight']], $fresh->highlights);
         $this->assertSame('Level 9', $fresh->availability[0]['floor']);
+    }
+
+    public function test_editing_a_published_project_holds_maps_link_internal_note_and_review_toggle_as_pending(): void
+    {
+        $project = Project::factory()->published()->create([
+            'slug' => 'pending-fields',
+            'google_maps_url' => 'https://maps.google.com/?q=23.8103,90.4125',
+            'internal_source_note' => 'Verify note one — field review.',
+            'requires_review' => false,
+        ]);
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->fillForm([
+                'google_maps_url' => 'https://maps.google.com/?q=23.75,90.39',
+                'internal_source_note' => 'Verify note two — live edit.',
+                'requires_review' => true,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $fresh = $project->fresh();
+
+        // The live row keeps the old values until Publish changes.
+        $this->assertTrue($fresh->isChanged());
+        $this->assertSame('https://maps.google.com/?q=23.8103,90.4125', $fresh->google_maps_url);
+        $this->assertSame('Verify note one — field review.', $fresh->internal_source_note);
+        $this->assertFalse($fresh->requires_review);
+
+        // The pending revision carries the new values.
+        $pending = PendingChanges::pendingRevisionFor($fresh);
+        $this->assertNotNull($pending);
+        $this->assertSame('https://maps.google.com/?q=23.75,90.39', $pending->snapshot['fields']['google_maps_url']);
+        $this->assertSame('Verify note two — live edit.', $pending->snapshot['fields']['internal_source_note']);
+        $this->assertTrue($pending->snapshot['fields']['requires_review']);
+
+        // Reopening the edit form shows the pending edits, not the live values.
+        $reopen = Livewire::test(EditProject::class, ['record' => $project->getRouteKey()]);
+        $this->assertSame('https://maps.google.com/?q=23.75,90.39', $reopen->get('data.google_maps_url'));
+        $this->assertSame('Verify note two — live edit.', $reopen->get('data.internal_source_note'));
+        $this->assertTrue($reopen->get('data.requires_review'));
+    }
+
+    public function test_publishing_pending_maps_link_internal_note_and_review_toggle_applies_them_live(): void
+    {
+        $project = Project::factory()->published()->create([
+            'slug' => 'pending-fields-publish',
+            'google_maps_url' => 'https://maps.google.com/?q=23.8103,90.4125',
+            'internal_source_note' => 'Verify note one — field review.',
+            'requires_review' => false,
+        ]);
+
+        $actor = $this->userWithRole(Roles::SUPER_ADMIN);
+        $this->actingAs($actor);
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->fillForm([
+                'google_maps_url' => 'https://maps.google.com/?q=23.75,90.39',
+                'internal_source_note' => 'Verify note two — live edit.',
+                'requires_review' => true,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue($project->fresh()->isChanged());
+
+        app(PublicationService::class)->publishChanges($project->fresh(), $actor);
+
+        $fresh = $project->fresh();
+
+        $this->assertTrue($fresh->isPublished());
+        $this->assertSame('https://maps.google.com/?q=23.75,90.39', $fresh->google_maps_url);
+        $this->assertSame('Verify note two — live edit.', $fresh->internal_source_note);
+        $this->assertTrue($fresh->requires_review);
+    }
+
+    public function test_switching_review_off_and_clearing_fields_needs_approval_before_publish(): void
+    {
+        $project = Project::factory()->published()->create([
+            'slug' => 'pending-fields-off',
+            'google_maps_url' => 'https://maps.google.com/?q=23.8103,90.4125',
+            'internal_source_note' => 'Verify note one — field review.',
+            'requires_review' => true,
+        ]);
+
+        $editor = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $this->actingAs($editor);
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->fillForm([
+                'google_maps_url' => null,
+                'internal_source_note' => null,
+                'requires_review' => false,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $fresh = $project->fresh();
+
+        // The live row keeps the old values until Publish changes.
+        $this->assertTrue($fresh->isChanged());
+        $this->assertSame('https://maps.google.com/?q=23.8103,90.4125', $fresh->google_maps_url);
+        $this->assertSame('Verify note one — field review.', $fresh->internal_source_note);
+        $this->assertTrue($fresh->requires_review);
+
+        // The pending revision carries the cleared values.
+        $pending = PendingChanges::pendingRevisionFor($fresh);
+        $this->assertNotNull($pending);
+        $this->assertNull($pending->snapshot['fields']['google_maps_url']);
+        $this->assertNull($pending->snapshot['fields']['internal_source_note']);
+        $this->assertFalse($pending->snapshot['fields']['requires_review']);
+
+        // Reopening shows the cleared values, not the stale live ones.
+        $reopen = Livewire::test(EditProject::class, ['record' => $project->getRouteKey()]);
+        $this->assertNull($reopen->get('data.google_maps_url'));
+        $this->assertNull($reopen->get('data.internal_source_note'));
+        $this->assertFalse($reopen->get('data.requires_review'));
+
+        // Switching review off cannot go live unapproved: the live gate
+        // still applies until the change itself is published.
+        $approver = $this->userWithRole(Roles::SUPER_ADMIN);
+        $this->assertNotSame([], app(PublicationService::class)->readiness($fresh, $approver));
+
+        app(ReviewService::class)->submit($project->fresh(), $editor);
+        app(ReviewService::class)->approve($project->fresh(), $approver, 'Switching review off approved');
+
+        $this->assertSame([], app(PublicationService::class)->readiness($project->fresh(), $approver));
+
+        app(PublicationService::class)->publishChanges($project->fresh(), $approver);
+
+        $published = $project->fresh();
+
+        $this->assertTrue($published->isPublished());
+        $this->assertNull($published->google_maps_url);
+        $this->assertNull($published->internal_source_note);
+        $this->assertFalse($published->requires_review);
     }
 
     public function test_clearing_repeater_fields_on_a_published_project_sticks(): void

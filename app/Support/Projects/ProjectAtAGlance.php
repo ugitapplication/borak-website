@@ -44,9 +44,7 @@ final class ProjectAtAGlance
                 : null,
             'Road Size' => self::roadSize($project)
                 ?? self::specificationValue($specifications, 'Road size'),
-            'Land Size' => $project->land_area_value !== null && $project->land_area_unit !== null
-                ? trim((string) $project->land_area_value).' '.$project->land_area_unit->label()
-                : null,
+            'Land Size' => $project->landSizeLabel(),
             'Land Area in Katha' => self::landAreaInKatha($project),
             'RAJUK Approval' => $project->rajuk_approval_ref,
         ];
@@ -102,36 +100,20 @@ final class ProjectAtAGlance
 
     /**
      * Dedicated Unit size column ("1,450 sq ft"), or null when unset.
+     * The model formats it, the same way as Space Size.
      */
     private static function unitSize(Project $project): ?string
     {
-        if ($project->unit_size_value === null) {
-            return null;
-        }
-
-        $unit = match ($project->unit_size_unit) {
-            'sqm' => 'sq m',
-            default => 'sq ft',
-        };
-
-        return trim((string) $project->unit_size_value).' '.$unit;
+        return $project->unitSizeLabel();
     }
 
     /**
      * Dedicated Road size column ("40 ft"), or null when unset.
+     * The model formats it, the same way as Space Size.
      */
     private static function roadSize(Project $project): ?string
     {
-        if ($project->road_size_value === null) {
-            return null;
-        }
-
-        $unit = match ($project->road_size_unit) {
-            'm' => 'm',
-            default => 'ft',
-        };
-
-        return trim((string) $project->road_size_value).' '.$unit;
+        return $project->roadSizeLabel();
     }
 
     /**

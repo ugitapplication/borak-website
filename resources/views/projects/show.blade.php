@@ -11,9 +11,7 @@
             'Project code' => $project->code,
             'Category' => $project->category?->name,
             'Status' => $project->project_status->label(),
-            'Land area' => $project->land_area_value !== null && $project->land_area_unit !== null
-                ? trim((string) $project->land_area_value).' '.$project->land_area_unit->label()
-                : null,
+            'Land area' => $project->landSizeLabel(),
             'Buildings' => $project->building_count !== null ? (string) $project->building_count : null,
             'Floors' => $project->floor_count !== null ? (string) $project->floor_count : null,
             'Floor label' => $project->floor_label,
@@ -47,8 +45,8 @@
             $project->actual_completion_at
                 ? ['label' => 'Completed', 'value' => $project->actual_completion_at->format('M Y')]
                 : ($project->expected_completion_at ? ['label' => 'Handover', 'value' => $project->expected_completion_at->format('M Y')] : null),
-            $project->land_area_value !== null && $project->land_area_unit !== null
-                ? ['label' => 'Land area', 'value' => trim((string) $project->land_area_value).' '.$project->land_area_unit->label()]
+            $project->landSizeLabel() !== null
+                ? ['label' => 'Land area', 'value' => $project->landSizeLabel()]
                 : null,
             $project->total_units !== null ? ['label' => 'Units', 'value' => (string) $project->total_units] : null,
             $report !== null ? ['label' => 'Construction', 'value' => $report->overallPercentage.'% complete'] : null,

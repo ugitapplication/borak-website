@@ -140,6 +140,66 @@ class ProjectFormRebuildTest extends TestCase
             ->assertHasFormErrors(['space_size_max_value']);
     }
 
+    public function test_payment_plan_must_total_100_when_every_stage_has_a_percent(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(CreateProject::class)
+            ->fillForm($this->basePayload([
+                'payment_plan' => [
+                    ['label' => 'On booking', 'percent' => '20', 'note' => null],
+                    ['label' => 'On handover', 'percent' => '40', 'note' => null],
+                ],
+            ]))
+            ->call('create')
+            ->assertHasFormErrors(['payment_plan']);
+
+        $this->assertNull(Project::query()->where('slug', 'rebuild-tower')->first());
+    }
+
+    public function test_payment_plan_totalling_100_saves(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(CreateProject::class)
+            ->fillForm($this->basePayload([
+                'payment_plan' => [
+                    ['label' => 'On booking', 'percent' => '20', 'note' => null],
+                    ['label' => 'On handover', 'percent' => '80', 'note' => null],
+                ],
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $project = Project::query()->where('slug', 'rebuild-tower')->firstOrFail();
+
+        $this->assertSame(20, $project->payment_plan[0]['percent']);
+        $this->assertSame(80, $project->payment_plan[1]['percent']);
+    }
+
+    public function test_payment_plan_with_a_blank_percent_saves_while_being_composed(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        // A stage whose percent is still blank means the plan is being
+        // composed: the draft must save, and only a fully-percented
+        // plan that does not add up is rejected.
+        Livewire::test(CreateProject::class)
+            ->fillForm($this->basePayload([
+                'payment_plan' => [
+                    ['label' => 'On booking', 'percent' => '20', 'note' => null],
+                    ['label' => 'On handover', 'percent' => null, 'note' => null],
+                ],
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $project = Project::query()->where('slug', 'rebuild-tower')->firstOrFail();
+
+        $this->assertSame(20, $project->payment_plan[0]['percent']);
+        $this->assertNull($project->payment_plan[1]['percent']);
+    }
+
     public function test_land_project_ignores_the_space_size_range(): void
     {
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));

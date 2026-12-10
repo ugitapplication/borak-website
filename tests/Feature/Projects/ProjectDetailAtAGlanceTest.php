@@ -123,7 +123,7 @@ class ProjectDetailAtAGlanceTest extends TestCase
         $this->assertStringContainsString('Completed', $glance);
         $this->assertStringContainsString('28', $glance);
         $this->assertStringContainsString('B2+G+20', $glance);
-        $this->assertStringContainsString('10.00 Katha', $glance);
+        $this->assertStringContainsString('10 Katha', $glance);
         $this->assertStringContainsString('80', $glance);
         // No numbering, no deduped rows, no moved rows in the band.
         $this->assertStringNotContainsString('project-detail__ataglance-badge', $glance);
@@ -297,10 +297,34 @@ class ProjectDetailAtAGlanceTest extends TestCase
         // only a fallback and must not render twice.
         $this->get('/projects/dedicated-sizes-tower')
             ->assertOk()
-            ->assertSee('1450.00 sq ft')
-            ->assertSee('40.00 ft')
+            ->assertSee('1,450 sq ft')
+            ->assertSee('40 ft')
             ->assertDontSee('9,999 sq ft')
             ->assertDontSee('99 ft wide');
+    }
+
+    public function test_size_values_render_without_trailing_zeros(): void
+    {
+        Project::factory()->published()->create([
+            'slug' => 'fractional-sizes-tower',
+            'unit_size_value' => 1450.5,
+            'unit_size_unit' => 'sqft',
+            'road_size_value' => 40.25,
+            'road_size_unit' => 'ft',
+            'land_area_value' => 5.5,
+            'land_area_unit' => LandAreaUnit::Katha,
+        ]);
+
+        // Space Size already formats this way ("3,000 – 3,500 sq ft");
+        // Unit, Road and Land sizes must match it, never the raw
+        // decimal-cast "1450.50" / "40.25" / "5.50".
+        $this->get('/projects/fractional-sizes-tower')
+            ->assertOk()
+            ->assertSee('1,450.5 sq ft')
+            ->assertSee('40.25 ft')
+            ->assertSee('5.5 Katha')
+            ->assertDontSee('1450.50 sq ft')
+            ->assertDontSee('5.50 Katha');
     }
 
     public function test_space_size_range_renders_in_at_a_glance_as_a_seventh_fact_and_stays_in_specifications(): void
