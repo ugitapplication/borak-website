@@ -516,10 +516,12 @@ final class ContentSnapshotFactory
         // repeaters (highlights, availability, payment plan, unit
         // types, landmarks) and the fields the project-form rebuild
         // added (type, tagline, sizes, land details, sale/rent
-        // toggles, video, feature-photo caption). Without them, an
-        // edit to a live project silently discards those fields: the
-        // pending snapshot cannot see them, so its fingerprint matches
-        // the live one and no pending revision is recorded.
+        // toggles, video, feature-photo caption) plus the Maps link,
+        // the internal source note and the review toggle. Without
+        // them, an edit to a live project silently discards those
+        // fields: the pending snapshot cannot see them, so its
+        // fingerprint matches the live one and no pending revision is
+        // recorded.
         //
         // A key appears only when set, so previously approved records
         // without the content keep their fingerprint (same
@@ -530,7 +532,7 @@ final class ContentSnapshotFactory
             $fields['type'] = $type->value;
         }
 
-        foreach (['tagline', 'video_url', 'beat_caption', 'plot_no', 'land_type', 'facing', 'deed_mutation_status'] as $key) {
+        foreach (['tagline', 'video_url', 'beat_caption', 'plot_no', 'land_type', 'facing', 'deed_mutation_status', 'google_maps_url', 'internal_source_note'] as $key) {
             if (filled($project->{$key})) {
                 $fields[$key] = $project->{$key};
             }
@@ -560,6 +562,15 @@ final class ContentSnapshotFactory
 
         if ($project->is_for_rent) {
             $fields['is_for_rent'] = true;
+        }
+
+        // The review toggle travels through the pending snapshot like
+        // the sale/rent toggles: switching it on publishes directly
+        // (the live record is ungated), while switching it off needs
+        // an approval first, because the live gate still applies
+        // until the change itself is published.
+        if ($project->requires_review) {
+            $fields['requires_review'] = true;
         }
 
         if (filled($project->highlights)) {

@@ -133,6 +133,8 @@ trait PreparesProjectData
         $data['specifications'] = ProjectSpecifications::normalize($data['specifications'] ?? null);
         $data['payment_plan'] = ProjectPaymentPlan::normalize($data['payment_plan'] ?? null);
 
+        $this->guardPaymentPlanTotal($data['payment_plan']);
+
         // Unit types are hidden for Land projects, so a hidden field must
         // never reach the normalizer as null and wipe the stored rows.
         if (array_key_exists('unit_types', $data)) {
@@ -145,6 +147,41 @@ trait PreparesProjectData
         $this->guardCompletionDates($data);
 
         return $data;
+    }
+
+    /**
+     * A payment plan whose stages all carry a percent must total
+     * exactly 100% — otherwise the public page renders a partial bar
+     * with no warning. A stage with its percent still blank means the
+     * plan is being composed, so a draft can still be saved mid-edit;
+     * only a fully-percented plan that does not add up is rejected.
+     * This is a save-time validation (not a live warning) for the
+     * same reason the work-item weights are validated: a partial plan
+     * must never reach the public page silently.
+     *
+     * @param  list<array{label: string, percent: int|null, note: string|null}>|null  $plan
+     */
+    protected function guardPaymentPlanTotal(?array $plan): void
+    {
+        if ($plan === null || $plan === []) {
+            return;
+        }
+
+        $total = 0;
+
+        foreach ($plan as $stage) {
+            if (($stage['percent'] ?? null) === null) {
+                return;
+            }
+
+            $total += (int) $stage['percent'];
+        }
+
+        if ($total !== 100) {
+            throw ValidationException::withMessages([
+                'data.payment_plan' => 'Payment plan stages must total exactly 100%. Configured total: '.$total.'%.',
+            ]);
+        }
     }
 
     /**

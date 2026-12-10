@@ -255,7 +255,7 @@ final class PendingSnapshotBuilder
             'type' => $value instanceof ProjectType ? $value->value : $value,
             'land_area_unit' => $value instanceof LandAreaUnit ? $value->value : $value,
             'is_featured' => (bool) $value,
-            'is_for_sale', 'is_for_rent' => (bool) $value,
+            'is_for_sale', 'is_for_rent', 'requires_review' => (bool) $value,
             'display_order', 'building_count', 'floor_count', 'basement_count', 'total_units', 'parking_spaces' => $value === null || $value === '' ? null : (int) $value,
             'latitude', 'longitude', 'land_area_value' => $value === null || $value === '' ? null : $value,
             'unit_size_value', 'road_size_value', 'space_size_min_value', 'space_size_max_value', 'price_per_katha' => self::projectDecimalValue($value),
@@ -287,6 +287,8 @@ final class PendingSnapshotBuilder
             'land_type',
             'facing',
             'deed_mutation_status',
+            'google_maps_url',
+            'internal_source_note',
             'unit_size_value',
             'unit_size_unit',
             'road_size_value',
@@ -297,6 +299,7 @@ final class PendingSnapshotBuilder
             'price_per_katha',
             'is_for_sale',
             'is_for_rent',
+            'requires_review',
             'highlights',
             'availability',
             'payment_plan',
@@ -317,13 +320,13 @@ final class PendingSnapshotBuilder
     {
         return match ($key) {
             'type' => $value === null || $value === '' || $value === ProjectType::Apartment->value,
-            'tagline', 'video_url', 'beat_caption', 'plot_no', 'land_type', 'facing', 'deed_mutation_status' => ! filled($value),
+            'tagline', 'video_url', 'beat_caption', 'plot_no', 'land_type', 'facing', 'deed_mutation_status', 'google_maps_url', 'internal_source_note' => ! filled($value),
             'unit_size_value', 'road_size_value', 'space_size_min_value', 'space_size_max_value', 'price_per_katha' => $value === null || $value === '',
             'unit_size_unit' => ($fields['unit_size_value'] ?? null) === null || ($fields['unit_size_value'] ?? null) === '',
             'road_size_unit' => ($fields['road_size_value'] ?? null) === null || ($fields['road_size_value'] ?? null) === '',
             'space_size_unit' => (($fields['space_size_min_value'] ?? null) === null || ($fields['space_size_min_value'] ?? null) === '')
                 && (($fields['space_size_max_value'] ?? null) === null || ($fields['space_size_max_value'] ?? null) === ''),
-            'is_for_sale', 'is_for_rent' => $value !== true,
+            'is_for_sale', 'is_for_rent', 'requires_review' => $value !== true,
             'highlights', 'availability', 'payment_plan', 'unit_types', 'landmarks' => $value === null || $value === [] || $value === '',
             default => false,
         };
@@ -342,7 +345,7 @@ final class PendingSnapshotBuilder
     {
         return match ($key) {
             'type' => ProjectType::Apartment->value,
-            'is_for_sale', 'is_for_rent' => false,
+            'is_for_sale', 'is_for_rent', 'requires_review' => false,
             default => null,
         };
     }

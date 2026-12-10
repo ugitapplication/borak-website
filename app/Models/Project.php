@@ -325,6 +325,56 @@ class Project extends Model
     }
 
     /**
+     * Land area ("10 Katha", "5.5 Katha", "12.75 Square feet"):
+     * the stored land value formatted the same way as Space Size,
+     * never the raw decimal-cast "10.00".
+     */
+    public function landSizeLabel(): ?string
+    {
+        if ($this->land_area_value === null || $this->land_area_unit === null) {
+            return null;
+        }
+
+        return self::formatSizeValue((float) $this->land_area_value).' '.$this->land_area_unit->label();
+    }
+
+    /**
+     * Typical unit size ("1,450 sq ft"): the dedicated column,
+     * formatted the same way as Space Size.
+     */
+    public function unitSizeLabel(): ?string
+    {
+        if ($this->unit_size_value === null) {
+            return null;
+        }
+
+        $unit = match ($this->unit_size_unit) {
+            'sqm' => 'sq m',
+            default => 'sq ft',
+        };
+
+        return self::formatSizeValue((float) $this->unit_size_value).' '.$unit;
+    }
+
+    /**
+     * Road size ("40 ft"): the dedicated column, formatted the same
+     * way as Space Size.
+     */
+    public function roadSizeLabel(): ?string
+    {
+        if ($this->road_size_value === null) {
+            return null;
+        }
+
+        $unit = match ($this->road_size_unit) {
+            'm' => 'm',
+            default => 'ft',
+        };
+
+        return self::formatSizeValue((float) $this->road_size_value).' '.$unit;
+    }
+
+    /**
      * A size value with thousands separators and no trailing zeros
      * ("3,000", "1,450.5") — never the raw decimal-cast "3000.00".
      */
