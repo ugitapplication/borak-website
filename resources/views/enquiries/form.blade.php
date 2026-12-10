@@ -151,12 +151,27 @@
             </div>
 
             <div>
-                <button
-                    type="submit"
-                    class="inline-flex items-center gap-2 border border-accent bg-accent px-6 py-3 text-sm font-medium text-surface transition-colors hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                    Send enquiry
-                </button>
+                @if ($pillSubmit ?? false)
+                    {{-- D6 pill submit, contact page only: the same pill
+                         the contact hero buttons use, with the rising
+                         brand fill and rolling label. Every other page
+                         that includes this partial keeps the rectangular
+                         button below. --}}
+                    <button type="submit" class="contact-era__btn">
+                        <span class="contact-era__btn-fill" aria-hidden="true"></span>
+                        <span class="contact-era__btn-label">
+                            <span>Send enquiry</span>
+                            <span aria-hidden="true">Send enquiry</span>
+                        </span>
+                    </button>
+                @else
+                    <button
+                        type="submit"
+                        class="inline-flex items-center gap-2 border border-accent bg-accent px-6 py-3 text-sm font-medium text-surface transition-colors hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                        Send enquiry
+                    </button>
+                @endif
             </div>
         </form>
     @endif

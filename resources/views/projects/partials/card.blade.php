@@ -36,9 +36,7 @@
 
     // The same facts, in the same words, as the homepage showcase.
     $facts = array_filter([
-        $project->land_area_value !== null && $project->land_area_unit !== null
-            ? trim((string) $project->land_area_value).' '.$project->land_area_unit->label()
-            : null,
+        $project->landSizeLabel(),
         $project->spaceSizeLabel(),
         $project->total_units !== null ? $project->total_units.' units' : null,
         $project->expected_completion_at ? 'Handover '.$project->expected_completion_at->format('M Y') : null,

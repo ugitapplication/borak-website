@@ -172,7 +172,7 @@ class ProjectForm
                                     ->minValue(0)
                                     ->rule('decimal:0,2')
                                     ->visible($isNotLand)
-                                    ->helperText('Typical unit size, shown in At a Glance. Leave blank if units vary — list them in Unit types instead.'),
+                                    ->helperText('Typical unit size, shown in Project facts. Leave blank if units vary — list them in Unit types instead.'),
                                 Select::make('unit_size_unit')
                                     ->label('Unit size unit')
                                     ->options([
@@ -213,7 +213,7 @@ class ProjectForm
                                     ->numeric()
                                     ->minValue(0)
                                     ->rule('decimal:0,2')
-                                    ->helperText('Width of the road in front of the project, shown in At a Glance. For land projects this is the plot road width.'),
+                                    ->helperText('Width of the road in front of the project, shown in Project facts. For land projects this is the plot road width.'),
                                 Select::make('road_size_unit')
                                     ->label('Road size unit')
                                     ->options([
@@ -460,7 +460,7 @@ class ProjectForm
                                     ->reorderable()
                                     ->addActionLabel('Add payment stage')
                                     ->defaultItems(0)
-                                    ->helperText('How the buyer pays, stage by stage. Shown on the project page; leave empty if the plan is only discussed in person.')
+                                    ->helperText('How the buyer pays, stage by stage. Shown on the project page; leave empty if the plan is only discussed in person. Once every stage has a percent, the stages must total 100%.')
                                     ->columnSpanFull(),
                                 Repeater::make('unit_types')
                                     ->label('Unit types')
