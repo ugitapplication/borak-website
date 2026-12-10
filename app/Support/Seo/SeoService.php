@@ -471,7 +471,9 @@ final class SeoService
                     'name' => (string) ($item['question'] ?? ''),
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => (string) ($item['answer'] ?? ''),
+                        // Answers may be rich text (Contact FAQs are
+                        // edited in a RichEditor); schema text is plain.
+                        'text' => trim(strip_tags((string) ($item['answer'] ?? ''))),
                     ],
                 ])
                 ->values()

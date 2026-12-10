@@ -37,6 +37,8 @@ class SiteSetting extends Model
         'seo_default_title',
         'seo_default_description',
         'google_maps_api_key',
+        'contact_hero_media_id',
+        'contact_faqs',
         'created_by',
         'updated_by',
     ];
@@ -50,6 +52,8 @@ class SiteSetting extends Model
             'logo_media_id' => 'integer',
             'logo_light_media_id' => 'integer',
             'favicon_media_id' => 'integer',
+            'contact_hero_media_id' => 'integer',
+            'contact_faqs' => 'array',
             'additional_phones' => 'array',
             'additional_emails' => 'array',
             'created_by' => 'integer',
@@ -87,6 +91,11 @@ class SiteSetting extends Model
     public function favicon(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'favicon_media_id');
+    }
+
+    public function contactHero(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'contact_hero_media_id');
     }
 
     public function creator(): BelongsTo
