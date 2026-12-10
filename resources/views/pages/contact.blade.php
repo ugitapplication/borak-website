@@ -95,25 +95,41 @@
 
                         <div class="mt-7 flex flex-wrap gap-3">
                             @if (filled($phone))
-                                <x-ui.button :href="'tel:'.preg_replace('/[^0-9+]/', '', $phone)" variant="light" size="lg">
-                                    Call now
-                                </x-ui.button>
+                                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="contact-era__btn contact-era__btn--solid-light">
+                                    <span class="contact-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="contact-era__btn-label">
+                                        <span>Call now</span>
+                                        <span aria-hidden="true">Call now</span>
+                                    </span>
+                                </a>
                             @endif
 
                             @if (filled($whatsappUrl))
-                                <x-ui.button :href="$whatsappUrl" variant="outline-light" size="lg">
-                                    WhatsApp us
-                                </x-ui.button>
+                                <a href="{{ $whatsappUrl }}" class="contact-era__btn contact-era__btn--light">
+                                    <span class="contact-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="contact-era__btn-label">
+                                        <span>WhatsApp us</span>
+                                        <span aria-hidden="true">WhatsApp us</span>
+                                    </span>
+                                </a>
                             @endif
 
                             @if (filled($email) && blank($phone))
-                                <x-ui.button :href="'mailto:'.$email" variant="light" size="lg">
-                                    Email us
-                                </x-ui.button>
+                                <a href="mailto:{{ $email }}" class="contact-era__btn contact-era__btn--solid-light">
+                                    <span class="contact-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="contact-era__btn-label">
+                                        <span>Email us</span>
+                                        <span aria-hidden="true">Email us</span>
+                                    </span>
+                                </a>
                             @endif
 
-                            <button type="button" data-book-call-open class="contact-era__book-call">
-                                Book a call →
+                            <button type="button" data-book-call-open class="contact-era__btn contact-era__btn--light">
+                                <span class="contact-era__btn-fill" aria-hidden="true"></span>
+                                <span class="contact-era__btn-label">
+                                    <span>Book a call →</span>
+                                    <span aria-hidden="true">Book a call →</span>
+                                </span>
                             </button>
                         </div>
                     </div>
@@ -153,7 +169,7 @@
     {{-- The hub: every direct channel on the left, the form as a cream
          card on the right — the same language as the homepage's enquiry
          section, completed with the channels a contact page must carry. --}}
-    <section id="enquire" class="bg-surface-dark text-on-dark">
+    <section id="enquire" class="bg-era-navy-deep text-on-dark">
         <div class="site-container py-14 md:py-20">
             <div class="grid gap-12 lg:grid-cols-12">
                 <div class="lg:col-span-5">
@@ -218,7 +234,7 @@
                 <div class="lg:col-span-7">
                     <div class="contact-era__form-card p-6 md:p-9">
                         <h3 class="contact-era__form-title font-normal">Send an enquiry</h3>
-                        @include('enquiries.form', ['bare' => true, 'enquiryProject' => null, 'sourcePage' => '/contact', 'selectedPurpose' => $selectedPurpose ?? 'enquire'])
+                        @include('enquiries.form', ['bare' => true, 'enquiryProject' => null, 'sourcePage' => '/contact', 'selectedPurpose' => $selectedPurpose ?? 'enquire', 'pillSubmit' => true])
                     </div>
                 </div>
             </div>

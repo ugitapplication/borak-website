@@ -1826,12 +1826,6 @@ html.js .hero-era__img {
         width: auto;
     }
 
-    /* While the cookie banner is shown it occupies the viewport
-       bottom, so lift the docked tip above it (clearance measured
-       in app.js) instead of letting the two overlap. */
-    html[data-cookie-banner-visible='shown'] .hero-era__tip {
-        bottom: var(--cookie-banner-clearance, 156px);
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3106,12 +3100,16 @@ body[data-lightbox-open='true'] {
     color: #b3261e;
 }
 
+/* The banner sits in the flow after the footer, at the end of the
+   page, instead of fixed over the viewport bottom — a fixed banner
+   covers whatever content is scrolled under it (on the contact page
+   it covered the intent cards). Same cream card, text and buttons;
+   only the position changes, so it never overlaps page content on
+   any page. The body is a flex column with a flex-1 main, so on
+   short pages the banner still rests at the viewport bottom. */
 .cookie-banner {
-    position: fixed;
-    left: 1rem;
-    right: 1rem;
-    bottom: 1rem;
-    z-index: 80;
+    position: static;
+    margin: 1rem;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -3124,9 +3122,7 @@ body[data-lightbox-open='true'] {
 
 @media (min-width: 768px) {
     .cookie-banner {
-        left: auto;
-        right: 1.5rem;
-        bottom: 1.5rem;
+        margin: 1.5rem 1.5rem 1.5rem auto;
         flex-direction: row;
         align-items: center;
         max-width: 32rem;
@@ -3236,23 +3232,92 @@ body[data-lightbox-open='true'] {
     line-height: 1.1;
 }
 
-.contact-era__book-call {
+/* Contact D6 pill: the site single button language, scoped to the
+   contact page only — 48px high, 999px radius, brand fill rising
+   from below over 0.7s with the domed radius flattening to 0, the
+   label rolling and flipping to cream. The fill is always Borak
+   brand #0F298F, never ink and never white. Same pattern as the
+   header pill and the projects buttons; the shared x-ui.button
+   keeps its rectangular shape everywhere else. */
+.contact-era__btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    min-height: 3rem;
-    padding: 0.75rem 1.25rem;
-    border: 1px solid rgb(255 255 255 / 0.5);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--color-on-dark);
-    transition:
-        background-color 0.2s var(--ease-out-expo),
-        border-color 0.2s var(--ease-out-expo);
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 1px solid var(--color-brand-500);
+    overflow: hidden;
+    color: var(--color-brand-500);
+    background: transparent;
+    text-decoration: none;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.048em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    white-space: nowrap;
 }
 
-.contact-era__book-call:hover {
-    background-color: rgb(255 255 255 / 0.12);
-    border-color: rgb(255 255 255 / 0.9);
+.contact-era__btn--light {
+    border-color: rgb(255 255 255 / 0.6);
+    color: #fff;
+}
+
+.contact-era__btn--solid-light {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: var(--color-ink);
+}
+
+.contact-era__btn-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.contact-era__btn:hover .contact-era__btn-fill,
+.contact-era__btn:focus-visible .contact-era__btn-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.contact-era__btn-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    line-height: 1.4;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.contact-era__btn-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.contact-era__btn:hover .contact-era__btn-label,
+.contact-era__btn:focus-visible .contact-era__btn-label {
+    color: var(--color-era-cream);
+}
+
+.contact-era__btn:hover .contact-era__btn-label > span,
+.contact-era__btn:focus-visible .contact-era__btn-label > span {
+    transform: translateY(-100%);
+}
+
+.contact-era__btn:focus-visible {
+    outline: 2px solid var(--color-brand-300);
+    outline-offset: 2px;
 }
 
 .contact-era__intent-num {
@@ -3323,16 +3388,9 @@ body[data-lightbox-open='true'] {
     outline-color: var(--color-brand-500);
 }
 
-.contact-era__form-card form button[type='submit'] {
-    background-color: var(--color-brand-500);
-    border-color: var(--color-brand-500);
-    color: var(--color-surface);
-}
-
-.contact-era__form-card form button[type='submit']:hover {
-    background-color: var(--color-brand-600);
-    color: var(--color-surface);
-}
+/* The submit on this page is a D6 pill: the enquiry form partial
+   renders .contact-era__btn when the contact page passes
+   pillSubmit, so no scoped submit override is needed here. */
 
 .contact-era__office-num {
     font-family: var(--font-display);
@@ -3400,6 +3458,12 @@ body[data-lightbox-open='true'] {
     .contact-era__intent:hover,
     .contact-era__office:hover {
         transform: none;
+    }
+
+    .contact-era__btn-fill,
+    .contact-era__btn-label,
+    .contact-era__btn-label > span {
+        transition: none;
     }
 }
 
