@@ -151,7 +151,7 @@
             </div>
 
             <aside id="enquire" class="scroll-mt-36">
-                <div class="border border-line bg-surface p-6 shadow-[0_18px_38px_-24px_rgb(11_21_49/0.3)] lg:sticky lg:top-32">
+                <div class="border border-line bg-era-cream p-6 shadow-[0_18px_38px_-24px_rgb(11_21_49/0.3)] lg:sticky lg:top-32">
                     <h2 class="font-serif text-2xl font-normal">Send an enquiry</h2>
                     <p class="mt-2 text-sm leading-6 text-muted">Tell us what you are looking for — the sales team confirms availability and pricing for your unit.</p>
 

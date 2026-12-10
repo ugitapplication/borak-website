@@ -67,6 +67,9 @@ class EnquiryFormSectionTest extends TestCase
         $response = $this->get(route('pages.show', $page->slug))->assertOk();
 
         $response->assertSee('bg-era-navy-deep', false);
+        // The form card is cream, like every other enquiry-form card on
+        // the site — a white card here would split the pattern again.
+        $response->assertSee('bg-era-cream', false);
         $response->assertSeeText("Let's connect");
         $response->assertSeeText('Share your details, and one of our team will be in touch shortly.');
         $response->assertSee('action="'.route('enquiries.store').'"', false);

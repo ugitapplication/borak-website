@@ -1138,7 +1138,7 @@
                     @endif
                 </div>
 
-                <div class="bg-surface p-6 text-ink shadow-[0_24px_64px_rgb(4_10_30/0.45)] sm:p-8">
+                <div class="bg-era-cream p-6 text-ink shadow-[0_24px_64px_rgb(4_10_30/0.45)] sm:p-8">
                     <h2 class="font-serif text-2xl font-normal">Send an enquiry</h2>
                     <p class="mt-2 text-sm leading-6 text-muted">Tell us what you are looking for — the sales team confirms availability and pricing for your unit.</p>
 
