@@ -63,9 +63,13 @@
                 <p class="mt-5 max-w-xl text-lg leading-8 text-on-dark-muted">Deciding what to do with your land is one of the most important decisions of your life. A joint venture with Borak turns it into homes people want to live in — planned, approved, built and handed over by one team, with your share written down before anything begins.</p>
 
                 <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-                    <x-ui.button href="#enquire" variant="light" size="lg">
-                        Start the conversation
-                    </x-ui.button>
+                    <a href="#enquire" class="cta-era__btn">
+                        <span class="cta-era__btn-fill" aria-hidden="true"></span>
+                        <span class="cta-era__btn-label">
+                            <span>Start the conversation</span>
+                            <span aria-hidden="true">Start the conversation</span>
+                        </span>
+                    </a>
                     <a href="{{ route('projects.index') }}" class="link-line text-[15px] font-medium text-on-dark">See what we have built</a>
                 </div>
             </div>
@@ -128,7 +132,7 @@
          form as a cream card on the right — the same language as the
          contact page's hub. Submissions land in the Enquiries inbox
          with purpose "landowner". --}}
-    <section id="enquire" class="bg-surface-dark text-on-dark" aria-labelledby="enquire-heading" data-header-theme="dark">
+    <section id="enquire" class="bg-era-navy-deep text-on-dark" aria-labelledby="enquire-heading" data-header-theme="dark">
         <div class="site-container py-14 md:py-20">
             <div class="grid gap-12 lg:grid-cols-12">
                 <div class="lg:col-span-5">
@@ -311,11 +315,12 @@
                                 </div>
 
                                 <div>
-                                    <button
-                                        type="submit"
-                                        class="inline-flex items-center gap-2 border border-accent bg-accent px-6 py-3 text-sm font-medium text-surface transition-colors hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                                    >
-                                        Send enquiry
+                                    <button type="submit" class="contact-era__btn">
+                                        <span class="contact-era__btn-fill" aria-hidden="true"></span>
+                                        <span class="contact-era__btn-label">
+                                            <span>Send enquiry</span>
+                                            <span aria-hidden="true">Send enquiry</span>
+                                        </span>
                                     </button>
                                 </div>
                             </form>

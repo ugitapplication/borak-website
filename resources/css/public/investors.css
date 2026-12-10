@@ -358,7 +358,7 @@
    Closing CTA band — dark navy
    -------------------------------------------------------------------------- */
 .inv-cta {
-    background: var(--color-era-navy);
+    background: var(--color-era-navy-deep);
     color: var(--color-on-dark);
 }
 

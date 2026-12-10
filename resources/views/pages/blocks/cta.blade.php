@@ -30,7 +30,7 @@
          gradient, two buttons, nothing else. Compact by design — on a
          phone the whole band stays a single screenful, where the
          panel's stacked contact rows ran to two. --}}
-    <section class="relative overflow-hidden bg-surface-dark text-on-dark" data-block-uuid="{{ $block->uuid }}">
+    <section class="relative overflow-hidden bg-era-navy-deep text-on-dark" data-block-uuid="{{ $block->uuid }}">
         @if ($background !== null)
             <div class="absolute inset-0" aria-hidden="true">
                 <x-ui.image
@@ -40,8 +40,8 @@
                     :placeholder="false"
                     class="h-full w-full object-cover"
                 />
-                <div class="absolute inset-0 bg-gradient-to-r from-surface-dark via-surface-dark/80 to-surface-dark/35"></div>
-                <div class="absolute inset-0 bg-surface-dark/25"></div>
+                <div class="absolute inset-0 bg-gradient-to-r from-era-navy-deep via-era-navy-deep/80 to-era-navy-deep/35"></div>
+                <div class="absolute inset-0 bg-era-navy-deep/25"></div>
             </div>
         @endif
 
@@ -92,7 +92,7 @@
         {{-- The homepage's closing chapter: a contained navy panel. A full
              band would merge into the navy footer directly below; the
              light gap keeps the panel a deliberate final statement. --}}
-        <div class="cta-era__clip bg-surface-dark text-on-dark" data-reveal>
+        <div class="cta-era__clip bg-era-navy-deep text-on-dark" data-reveal>
             <div class="px-6 py-12 md:px-12 md:py-16">
                 <div class="grid gap-10 lg:grid-cols-12 lg:gap-12">
                     <div class="lg:col-span-7">
@@ -113,20 +113,24 @@
 
                     <div class="flex flex-col items-start gap-7 lg:col-span-5 lg:items-end lg:justify-end lg:text-right">
                         <div class="flex flex-wrap gap-3 lg:justify-end">
-                            @if ($isBookCall)
-                                <x-ui.button :href="$config['button_url']" variant="light" size="lg" data-book-call-open>
-                                    {{ $config['button_label'] }}
-                                </x-ui.button>
-                            @else
-                                <x-ui.button :href="$config['button_url']" variant="light" size="lg">
-                                    {{ $config['button_label'] }}
-                                </x-ui.button>
-                            @endif
+                            {{-- D6 pill, same as the band variant above:
+                                 one block, one button language. --}}
+                            <a href="{{ $config['button_url'] }}" class="cta-era__btn" @if ($isBookCall) data-book-call-open @endif>
+                                <span class="cta-era__btn-fill" aria-hidden="true"></span>
+                                <span class="cta-era__btn-label">
+                                    <span>{{ $config['button_label'] }}</span>
+                                    <span aria-hidden="true">{{ $config['button_label'] }}</span>
+                                </span>
+                            </a>
 
                             @if ($hasSecondaryButton)
-                                <x-ui.button :href="$config['secondary_button_url']" variant="outline-light" size="lg">
-                                    {{ $config['secondary_button_label'] }}
-                                </x-ui.button>
+                                <a href="{{ $config['secondary_button_url'] }}" class="cta-era__btn cta-era__btn--ghost-light">
+                                    <span class="cta-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="cta-era__btn-label">
+                                        <span>{{ $config['secondary_button_label'] }}</span>
+                                        <span aria-hidden="true">{{ $config['secondary_button_label'] }}</span>
+                                    </span>
+                                </a>
                             @endif
                         </div>
 
