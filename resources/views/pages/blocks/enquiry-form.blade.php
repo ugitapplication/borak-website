@@ -1,7 +1,7 @@
 {{--
     Enquiry form section — the homepage's closing chapter and the
     contact page pattern at full width: invitation copy at the left,
-    the enquiry form as a white card at the right, over an optional
+    the enquiry form as a cream card at the right, over an optional
     background photograph (deep navy when none is chosen).
 
     The form posts to the existing enquiry endpoint — submissions land
@@ -96,7 +96,7 @@
             </div>
 
             <div class="lg:col-span-7" data-reveal>
-                <div class="bg-surface p-6 text-ink md:p-9 lg:ml-auto lg:max-w-2xl">
+                <div class="bg-era-cream p-6 text-ink md:p-9 lg:ml-auto lg:max-w-2xl">
                     @if (session('enquiry_sent'))
                         <div class="border border-line bg-surface-subtle px-6 py-8 text-center" role="status">
                             <p class="font-serif text-2xl">Thank you.</p>
