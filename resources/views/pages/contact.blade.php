@@ -215,7 +215,7 @@
 
                     <p class="mt-10 border-t border-white/15 pt-6 text-sm text-on-dark-muted">
                         Prefer to talk now?
-                        <button type="button" data-book-call-open class="font-semibold text-on-dark underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">Book a call →</button>
+                        <button type="button" data-book-call-open class="group font-semibold text-on-dark"><span class="roll"><span class="roll__t underline decoration-white/30 underline-offset-4 group-hover:decoration-white">Book a call →</span><span class="roll__t roll__t--2 underline decoration-white/30 underline-offset-4 group-hover:decoration-white" aria-hidden="true">Book a call →</span></span></button>
                     </p>
 
                     @if ($social !== [])
