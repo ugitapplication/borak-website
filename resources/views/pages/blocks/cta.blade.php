@@ -30,7 +30,7 @@
          gradient, two buttons, nothing else. Compact by design — on a
          phone the whole band stays a single screenful, where the
          panel's stacked contact rows ran to two. --}}
-    <section class="relative overflow-hidden bg-surface-dark text-on-dark" data-block-uuid="{{ $block->uuid }}">
+    <section class="relative overflow-hidden bg-era-navy-deep text-on-dark" data-block-uuid="{{ $block->uuid }}">
         @if ($background !== null)
             <div class="absolute inset-0" aria-hidden="true">
                 <x-ui.image
@@ -40,8 +40,8 @@
                     :placeholder="false"
                     class="h-full w-full object-cover"
                 />
-                <div class="absolute inset-0 bg-gradient-to-r from-surface-dark via-surface-dark/80 to-surface-dark/35"></div>
-                <div class="absolute inset-0 bg-surface-dark/25"></div>
+                <div class="absolute inset-0 bg-gradient-to-r from-era-navy-deep via-era-navy-deep/80 to-era-navy-deep/35"></div>
+                <div class="absolute inset-0 bg-era-navy-deep/25"></div>
             </div>
         @endif
 
@@ -92,7 +92,7 @@
         {{-- The homepage's closing chapter: a contained navy panel. A full
              band would merge into the navy footer directly below; the
              light gap keeps the panel a deliberate final statement. --}}
-        <div class="cta-era__clip bg-surface-dark text-on-dark" data-reveal>
+        <div class="cta-era__clip bg-era-navy-deep text-on-dark" data-reveal>
             <div class="px-6 py-12 md:px-12 md:py-16">
                 <div class="grid gap-10 lg:grid-cols-12 lg:gap-12">
                     <div class="lg:col-span-7">

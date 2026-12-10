@@ -44,7 +44,7 @@ class CtaSectionTest extends TestCase
 
         $response = $this->get(route('pages.show', $page->slug))->assertOk();
 
-        $response->assertSee('bg-surface-dark', false);
+        $response->assertSee('bg-era-navy-deep', false);
         $response->assertSee('cta-era__btn', false);
         $response->assertSeeText('Contact');
         $response->assertSeeText('Speak with the company');

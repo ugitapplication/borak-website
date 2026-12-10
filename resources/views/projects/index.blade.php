@@ -254,7 +254,7 @@
     {{-- The listing never dead-ends: a buyer who has not found the
          right project here is one step from the sales team. --}}
     <section class="site-container pb-16 md:pb-24">
-        <div class="bg-surface-dark px-6 py-12 text-on-dark md:p-14" data-reveal>
+        <div class="bg-era-navy-deep px-6 py-12 text-on-dark md:p-14" data-reveal>
             <p class="u-eyebrow u-eyebrow--on-dark">Talk to sales</p>
             <h2 data-reveal="blur" class="mt-4 max-w-2xl font-display text-3xl leading-tight font-normal text-balance md:text-4xl">Tell us what you are looking for</h2>
             <p class="mt-4 max-w-xl leading-7 text-on-dark-muted">
