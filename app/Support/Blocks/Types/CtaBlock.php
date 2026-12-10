@@ -52,12 +52,10 @@ final class CtaBlock extends Block
         return [
             'style' => 'panel',
             'eyebrow' => null,
-            // PLACEHOLDER (ERA port, Phase 5) — the reference template's
-            // closing line, adapted for Borak. HASAN's wording approval
-            // is still open (plan §5 Q2): an editor should replace this
-            // with Borak's own words before go-live. Never presented as
-            // a verified fact — it is a headline, not a claim.
-            'heading' => 'A short conversation is enough to understand which home fits you.',
+            // HASAN's own wording ("Speak with the company", decided
+            // 2026-12-10), so the CTA block and the book-a-call modal
+            // say the same thing. It is a headline, not a claim.
+            'heading' => 'Speak with the company',
             'heading_accent' => null,
             'description' => null,
             'background_media_id' => null,

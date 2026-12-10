@@ -36,7 +36,7 @@
             <p class="u-eyebrow">Book a call</p>
 
             <h2 id="book-call-title" class="mt-3 font-serif text-3xl leading-tight text-balance md:text-4xl">
-                A short conversation is enough.
+                Speak with the company
             </h2>
 
             <p class="mt-3 text-[15px] leading-6 text-ink-muted">

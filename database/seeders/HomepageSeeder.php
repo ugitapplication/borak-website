@@ -194,11 +194,9 @@ class HomepageSeeder extends Seeder
                 'config' => [
                     'style' => 'panel',
                     'eyebrow' => 'Contact',
-                    // PLACEHOLDER (ERA port, Phase 5) — the reference
-                    // template's closing line, adapted for Borak.
-                    // HASAN's wording approval is still open (plan
-                    // §5 Q2): replace with Borak's own words.
-                    'heading' => 'A short conversation is enough to understand which home fits you.',
+                    // HASAN's own wording ("Speak with the company",
+                    // decided 2026-12-10), matching the live homepage.
+                    'heading' => 'Speak with the company',
                     'heading_accent' => null,
                     'description' => 'Share your details, and one of our team will call you back.',
                     'background_media_id' => null,
