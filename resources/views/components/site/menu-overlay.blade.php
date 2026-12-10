@@ -120,14 +120,14 @@
                 >
                     @if (filled($address))
                         <div>
-                            <p class="menu-overlay__aside-label">Visit</p>
+                            <p class="menu-overlay__aside-label"><span class="roll"><span class="roll__t">Visit</span><span class="roll__t roll__t--2" aria-hidden="true">Visit</span></span></p>
                             <p class="leading-relaxed text-on-dark/80">{{ $address }}</p>
                         </div>
                     @endif
 
                     @if ($phones->isNotEmpty())
                         <div>
-                            <p class="menu-overlay__aside-label">Call</p>
+                            <p class="menu-overlay__aside-label"><span class="roll"><span class="roll__t">Call</span><span class="roll__t roll__t--2" aria-hidden="true">Call</span></span></p>
                             @foreach ($phones as $phoneNumber)
                                 <a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $phoneNumber) }}" class="block text-on-dark/80 transition-colors hover:text-on-dark">{{ $phoneNumber }}</a>
                             @endforeach
@@ -136,7 +136,7 @@
 
                     @if (filled($email))
                         <div>
-                            <p class="menu-overlay__aside-label">Write</p>
+                            <p class="menu-overlay__aside-label"><span class="roll"><span class="roll__t">Write</span><span class="roll__t roll__t--2" aria-hidden="true">Write</span></span></p>
                             <a href="mailto:{{ $email }}" class="text-on-dark/80 transition-colors hover:text-on-dark">{{ $email }}</a>
                         </div>
                     @endif
