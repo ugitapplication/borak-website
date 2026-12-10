@@ -317,7 +317,12 @@
                     @foreach ($faqs as $faq)
                         <details class="contact-era__faq-item group border-t border-line py-5 first:border-t-0 first:pt-0">
                             <summary class="contact-era__faq-question cursor-pointer font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ $faq['question'] }}</summary>
-                            <p class="mt-2 max-w-2xl text-[15px] leading-7 text-muted">{{ $faq['answer'] }}</p>
+                            {{-- Answers are admin-entered rich text, sanitized
+                                 in ContactFaqs before they reach this view, so
+                                 they render as HTML. A div (not a p) holds
+                                 them because rich text arrives wrapped in its
+                                 own paragraphs. --}}
+                            <div class="contact-era__faq-answer mt-2 max-w-2xl text-[15px] leading-7 text-muted [&_p]:mb-3 [&_p:last-child]:mb-0">{!! $faq['answer'] !!}</div>
                         </details>
                     @endforeach
                 </div>

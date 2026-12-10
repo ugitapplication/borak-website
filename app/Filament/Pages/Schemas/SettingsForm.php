@@ -2,8 +2,13 @@
 
 namespace App\Filament\Pages\Schemas;
 
+use App\Filament\Blocks\Components\MediaPickerField;
+use App\Filament\RichEditor\Plugins\MediaImagePlugin;
 use App\Models\Media;
+use App\Rules\ValidPublicImage;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
@@ -87,6 +92,37 @@ class SettingsForm
                         Textarea::make('general_contact')
                             ->label('General contact information')
                             ->rows(3)
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
+                Section::make('Contact page')
+                    ->description('The hero photo and the “Before you ask” questions on the Contact page. Changes apply to the live page as soon as you save — there is no review step, like the other contact details on this page.')
+                    ->schema([
+                        MediaPickerField::make('contact_hero_media_id')
+                            ->label('Contact hero image')
+                            ->helperText('Shown at the top of the Contact page. Leave empty to use the Borak Mehnur photo; when that is not in the Media Library the hero stays deep navy.')
+                            ->rule(new ValidPublicImage)
+                            ->columnSpanFull(),
+                        Repeater::make('contact_faqs')
+                            ->label('Frequently asked questions')
+                            ->schema([
+                                TextInput::make('question')
+                                    ->label('Question')
+                                    ->required()
+                                    ->maxLength(200),
+                                RichEditor::make('answer')
+                                    ->label('Answer')
+                                    ->required()
+                                    ->fileAttachments(false)
+                                    ->plugins([MediaImagePlugin::make()])
+                                    ->helperText('Answers can use live details instead of typed numbers: {phone} becomes the primary phone, {email} the primary email, {hours} the head office hours, and {office_address} becomes “ at <address>” when an address is set. When a detail is not set, {phone} and {email} fall back to pointing at this page, and a question using {hours} is hidden until hours are set — so a changed phone number never leaves a stale one in an answer.')
+                                    ->columnSpanFull(),
+                            ])
+                            ->itemLabel(fn (array $state): ?string => $state['question'] ?? null)
+                            ->reorderable()
+                            ->collapsible()
+                            ->addActionLabel('Add question')
+                            ->helperText('Shown in the “Before you ask” section on the Contact page, in this order. Leave the list empty to show the standard five questions.')
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
