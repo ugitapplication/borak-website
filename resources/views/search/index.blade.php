@@ -20,8 +20,14 @@
                 >
                 <button
                     type="submit"
-                    class="min-h-11 shrink-0 border border-accent bg-accent px-5 text-sm font-medium text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >Search</button>
+                    class="projects-era__btn projects-era__btn--sm shrink-0 self-center"
+                >
+                    <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                    <span class="projects-era__btn-label">
+                        <span>Search</span>
+                        <span aria-hidden="true">Search</span>
+                    </span>
+                </button>
             </form>
         </header>
 

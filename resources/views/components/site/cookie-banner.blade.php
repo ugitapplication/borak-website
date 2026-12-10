@@ -15,7 +15,19 @@
 
     <div class="cookie-banner__actions">
         <a href="{{ route('legal.cookies') }}" class="cookie-banner__link">Cookie policy</a>
-        <button type="button" class="btn btn--primary btn--sm" data-cookie-accept>Accept</button>
-        <button type="button" class="btn btn--outline btn--sm" data-cookie-decline>Decline</button>
+        <button type="button" class="projects-era__btn projects-era__btn--sm projects-era__btn--primary" data-cookie-accept>
+            <span class="projects-era__btn-fill" aria-hidden="true"></span>
+            <span class="projects-era__btn-label">
+                <span>Accept</span>
+                <span aria-hidden="true">Accept</span>
+            </span>
+        </button>
+        <button type="button" class="projects-era__btn projects-era__btn--sm" data-cookie-decline>
+            <span class="projects-era__btn-fill" aria-hidden="true"></span>
+            <span class="projects-era__btn-label">
+                <span>Decline</span>
+                <span aria-hidden="true">Decline</span>
+            </span>
+        </button>
     </div>
 </div>

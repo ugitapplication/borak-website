@@ -234,7 +234,7 @@
                 <div class="lg:col-span-7">
                     <div class="contact-era__form-card p-6 md:p-9">
                         <h3 class="contact-era__form-title font-normal">Send an enquiry</h3>
-                        @include('enquiries.form', ['bare' => true, 'enquiryProject' => null, 'sourcePage' => '/contact', 'selectedPurpose' => $selectedPurpose ?? 'enquire', 'pillSubmit' => true])
+                        @include('enquiries.form', ['bare' => true, 'enquiryProject' => null, 'sourcePage' => '/contact', 'selectedPurpose' => $selectedPurpose ?? 'enquire'])
                     </div>
                 </div>
             </div>
