@@ -101,7 +101,11 @@ class EnquiryFormSectionTest extends TestCase
 
         $response->assertSeeText("Let's connect");
         $response->assertSee('name="purpose"', false);
-        $response->assertDontSeeText('Speak with the company');
+        // The CTA panel is suppressed when an enquiry form exists; its
+        // D6 pill is the unique marker. The heading alone no longer
+        // proves suppression: since Batch A the global book-a-call
+        // modal carries the same "Speak with the company" heading.
+        $response->assertDontSee('cta-era__btn', false);
     }
 
     public function test_a_homepage_with_only_a_cta_still_renders_its_contact_section(): void

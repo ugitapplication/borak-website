@@ -9,7 +9,13 @@
         <p class="error-page__text">The page you are looking for does not exist or has been moved.</p>
 
         <div class="error-page__actions">
-            <a href="{{ url('/') }}" class="btn btn--primary">Go to homepage</a>
+            <a href="{{ url('/') }}" class="projects-era__btn projects-era__btn--primary">
+                <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                <span class="projects-era__btn-label">
+                    <span>Go to homepage</span>
+                    <span aria-hidden="true">Go to homepage</span>
+                </span>
+            </a>
         </div>
     </div>
 @endsection

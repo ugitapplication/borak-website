@@ -185,9 +185,13 @@
                                 <input id="{{ $fieldId }}-website" name="website" type="text" tabindex="-1" autocomplete="off" value="">
                             </div>
 
-                            <x-ui.button type="submit" variant="primary" size="lg" block>
-                                {{ $config['submit_label'] ?? 'Send enquiry' }}
-                            </x-ui.button>
+                            <button type="submit" class="contact-era__btn w-full">
+                                <span class="contact-era__btn-fill" aria-hidden="true"></span>
+                                <span class="contact-era__btn-label">
+                                    <span>{{ $config['submit_label'] ?? 'Send enquiry' }}</span>
+                                    <span aria-hidden="true">{{ $config['submit_label'] ?? 'Send enquiry' }}</span>
+                                </span>
+                            </button>
                         </form>
                     @endif
                 </div>

@@ -5170,16 +5170,8 @@ body[data-lightbox-open='true'] {
     outline-color: var(--color-brand-500);
 }
 
-.landowners-era__form-card form button[type='submit'] {
-    background-color: var(--color-brand-500);
-    border-color: var(--color-brand-500);
-    color: var(--color-surface);
-}
-
-.landowners-era__form-card form button[type='submit']:hover {
-    background-color: var(--color-brand-600);
-    color: var(--color-surface);
-}
+/* The form submit is a D6 pill (contact-era__btn) and supplies its own
+   fill and label styling; no submit override lives here. */
 
 /* FAQ: native <details>, ERA-styled. The marker is a CSS plus that
  * becomes a cross when open — no JavaScript involved. */

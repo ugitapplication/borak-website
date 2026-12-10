@@ -31,9 +31,16 @@
         </div>
 
         @if (filled($config['cta_label'] ?? null) && filled($config['cta_url'] ?? null))
-            <x-ui.button :href="$config['cta_url']" variant="{{ $dark ? 'outline-light' : 'outline' }}" size="sm" class="shrink-0">
-                {{ $config['cta_label'] }}
-            </x-ui.button>
+            {{-- D6 pill, small: the notice strip uses the same button
+                 language as the rest of the site. Dark tone keeps the
+                 white-text pill; light tone the brand-text pill. --}}
+            <a href="{{ $config['cta_url'] }}" class="projects-era__btn projects-era__btn--sm{{ $dark ? ' projects-era__btn--light' : '' }} shrink-0">
+                <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                <span class="projects-era__btn-label">
+                    <span>{{ $config['cta_label'] }}</span>
+                    <span aria-hidden="true">{{ $config['cta_label'] }}</span>
+                </span>
+            </a>
         @endif
     </div>
 </section>

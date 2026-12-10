@@ -82,8 +82,12 @@
 
                 <p class="book-call__error" data-book-call-errors role="alert" hidden></p>
 
-                <button type="submit" class="btn btn--primary btn--lg btn--block" data-book-call-submit>
-                    Request a call
+                <button type="submit" class="contact-era__btn w-full" data-book-call-submit>
+                    <span class="contact-era__btn-fill" aria-hidden="true"></span>
+                    <span class="contact-era__btn-label">
+                        <span>Request a call</span>
+                        <span aria-hidden="true">Request a call</span>
+                    </span>
                 </button>
             </form>
         </div>
@@ -99,8 +103,12 @@
                 Thank you. The Borak team will call you back.
             </p>
 
-            <button type="button" class="btn btn--primary btn--lg btn--block mt-6" data-book-call-close>
-                Done
+            <button type="button" class="contact-era__btn mt-6 w-full" data-book-call-close>
+                <span class="contact-era__btn-fill" aria-hidden="true"></span>
+                <span class="contact-era__btn-label">
+                    <span>Done</span>
+                    <span aria-hidden="true">Done</span>
+                </span>
             </button>
         </div>
     </div>

@@ -113,20 +113,24 @@
 
                     <div class="flex flex-col items-start gap-7 lg:col-span-5 lg:items-end lg:justify-end lg:text-right">
                         <div class="flex flex-wrap gap-3 lg:justify-end">
-                            @if ($isBookCall)
-                                <x-ui.button :href="$config['button_url']" variant="light" size="lg" data-book-call-open>
-                                    {{ $config['button_label'] }}
-                                </x-ui.button>
-                            @else
-                                <x-ui.button :href="$config['button_url']" variant="light" size="lg">
-                                    {{ $config['button_label'] }}
-                                </x-ui.button>
-                            @endif
+                            {{-- D6 pill, same as the band variant above:
+                                 one block, one button language. --}}
+                            <a href="{{ $config['button_url'] }}" class="cta-era__btn" @if ($isBookCall) data-book-call-open @endif>
+                                <span class="cta-era__btn-fill" aria-hidden="true"></span>
+                                <span class="cta-era__btn-label">
+                                    <span>{{ $config['button_label'] }}</span>
+                                    <span aria-hidden="true">{{ $config['button_label'] }}</span>
+                                </span>
+                            </a>
 
                             @if ($hasSecondaryButton)
-                                <x-ui.button :href="$config['secondary_button_url']" variant="outline-light" size="lg">
-                                    {{ $config['secondary_button_label'] }}
-                                </x-ui.button>
+                                <a href="{{ $config['secondary_button_url'] }}" class="cta-era__btn cta-era__btn--ghost-light">
+                                    <span class="cta-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="cta-era__btn-label">
+                                        <span>{{ $config['secondary_button_label'] }}</span>
+                                        <span aria-hidden="true">{{ $config['secondary_button_label'] }}</span>
+                                    </span>
+                                </a>
                             @endif
                         </div>
 

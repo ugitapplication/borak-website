@@ -37,7 +37,7 @@ class CtaSectionTest extends TestCase
         return $page->refresh();
     }
 
-    public function test_the_cta_renders_as_a_navy_panel_with_an_eyebrow_and_a_light_button(): void
+    public function test_the_cta_renders_as_a_navy_panel_with_an_eyebrow_and_a_d6_pill_button(): void
     {
         SiteSetting::factory()->empty()->create();
         $page = $this->makeCtaPage();
@@ -45,7 +45,7 @@ class CtaSectionTest extends TestCase
         $response = $this->get(route('pages.show', $page->slug))->assertOk();
 
         $response->assertSee('bg-surface-dark', false);
-        $response->assertSee('btn--light', false);
+        $response->assertSee('cta-era__btn', false);
         $response->assertSeeText('Contact');
         $response->assertSeeText('Speak with the company');
         $response->assertSeeText('For company and project enquiries, contact the BORAK team.');
