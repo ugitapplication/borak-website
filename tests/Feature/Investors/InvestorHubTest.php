@@ -19,7 +19,8 @@ class InvestorHubTest extends TestCase
             ->assertSee('Financial Results')
             ->assertSee('Annual Reports')
             ->assertSee('Dividends')
-            ->assertSee((string) config('site.ipo_status'), false);
+            ->assertDontSee('IPO application/preparation is in progress.')
+            ->assertDontSee('IPO status');
     }
 
     public function test_every_investor_category_page_returns_200(): void
@@ -93,11 +94,11 @@ class InvestorHubTest extends TestCase
             ->assertSee('Investor relations contact details are not published yet');
     }
 
-    public function test_ipo_page_shows_the_approved_ipo_status_wording(): void
+    public function test_ipo_page_shows_no_unverified_ipo_status_wording(): void
     {
         $this->get(route('investors.ipo'))
             ->assertOk()
-            ->assertSee((string) config('site.ipo_status'), false)
-            ->assertDontSee('BSEC rejected');
+            ->assertSee('IPO documents are not published yet')
+            ->assertDontSee('IPO application/preparation is in progress.');
     }
 }

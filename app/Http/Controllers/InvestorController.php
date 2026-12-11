@@ -54,7 +54,6 @@ class InvestorController extends Controller
             'latestFinancials' => $latestFinancials,
             'latestAnnualReport' => $latestAnnualReport,
             'heroImage' => $this->heroImage(),
-            'ipoStatus' => (string) config('site.ipo_status'),
             'seo' => $seo,
         ]);
     }
@@ -122,7 +121,6 @@ class InvestorController extends Controller
             'Initial public offering information of BORAK.',
             'IPO documents are not published yet',
             'IPO documents will be published here once verified by the Company Secretary.',
-            (string) config('site.ipo_status'),
         );
     }
 
