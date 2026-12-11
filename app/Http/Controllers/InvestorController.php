@@ -7,6 +7,7 @@ use App\Models\InvestorDocumentType;
 use App\Models\Media;
 use App\Models\Project;
 use App\Support\Seo\SeoService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -225,10 +226,26 @@ class InvestorController extends Controller
         string $emptyText,
         ?string $notice = null,
     ): View {
+        $search = trim((string) request()->query('q', ''));
+        $requestedType = (string) request()->query('type', '');
+
+        // Types that actually have published documents on this page:
+        // the type filter only ever offers a choice that leads somewhere.
+        // The select hides entirely when a hub has a single type.
+        $filterTypes = InvestorDocumentType::query()
+            ->where('hub', $hub)
+            ->whereHas('documents', fn (Builder $query): Builder => $query->published()->whereNotNull('media_id'))
+            ->ordered()
+            ->get(['id', 'name', 'slug']);
+
+        $activeType = $filterTypes->contains('slug', $requestedType) ? $requestedType : null;
+
         $documents = InvestorDocument::query()
             ->published()
             ->whereNotNull('media_id')
             ->forHub($hub)
+            ->when($search !== '', fn (Builder $query): Builder => $query->where('title', 'like', '%'.$search.'%'))
+            ->when($activeType !== null, fn (Builder $query): Builder => $query->forTypeSlug($activeType))
             ->ordered()
             ->with(['file', 'type'])
             ->get();
@@ -253,6 +270,10 @@ class InvestorController extends Controller
             'documents' => $documents,
             'documentLibrary' => $isLibrary,
             'yearGroups' => $isLibrary ? $this->groupDocumentsByFiscalYear($documents) : [],
+            'filterTypes' => $filterTypes,
+            'search' => $search,
+            'activeType' => $activeType,
+            'hasActiveFilters' => $search !== '' || $activeType !== null,
             'heroImage' => $heroImage,
             'heroOverlay' => $heroImage !== null,
             'title' => $title,

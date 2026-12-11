@@ -122,11 +122,12 @@ class InvestorDocumentForm
                         Select::make('fiscal_year_start')
                             ->label('Fiscal year (start year)')
                             ->options(self::fiscalYearOptions())
+                            ->default(fn (): int => self::currentFiscalYearStart())
                             ->nullable()
                             ->native(false)
                             ->searchable()
                             ->live()
-                            ->helperText('Pick the start year — the end year is always start + 1. A fiscal year runs July–June, so 2024 means FY 2024–2025.'),
+                            ->helperText('Defaults to the current fiscal year (July–June). Pick the start year — the end year is always start + 1.'),
                         Placeholder::make('fiscal_year_preview')
                             ->label('Fiscal year')
                             ->content(function (Get $get): string {
@@ -161,7 +162,7 @@ class InvestorDocumentForm
                             ->label('Summary')
                             ->rows(3)
                             ->maxLength(300)
-                            ->helperText('One sentence, shown under the title on the public page. Leave blank rather than typing filler.')
+                            ->helperText('One sentence, shown under the title on the meeting, dividend and shareholding pages. Leave blank rather than typing filler.')
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
@@ -324,6 +325,19 @@ class InvestorDocumentForm
         }
 
         return $grouped;
+    }
+
+    /**
+     * The fiscal year a document created today belongs to. A fiscal
+     * year runs July–June, so a December document is FY 2026–27 (start
+     * 2026) while a June document is FY 2025–26 (start 2025). This is
+     * only the starting suggestion: the editor can pick any year.
+     */
+    public static function currentFiscalYearStart(): int
+    {
+        $now = now();
+
+        return $now->month >= 7 ? $now->year : $now->year - 1;
     }
 
     /**

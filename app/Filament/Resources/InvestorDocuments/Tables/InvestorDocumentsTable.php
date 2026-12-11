@@ -20,7 +20,9 @@ use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,23 +66,10 @@ class InvestorDocumentsTable
                     ->placeholder('—')
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('file')
+                ViewColumn::make('file')
                     ->label('File')
-                    ->state(fn (InvestorDocument $record): ?string => $record->file === null
-                        ? null
-                        : ($record->file->original_name ?: $record->file->title)
-                            .' · '.strtoupper((string) $record->file->extension)
-                            .' · '.$record->file->formattedSize())
-                    ->description(fn (InvestorDocument $record): ?string => $record->file === null
-                        ? null
-                        : 'Uploaded '.$record->file->created_at->format('d M Y'))
-                    ->placeholder('— No file')
-                    ->color(fn (InvestorDocument $record): ?string => $record->file === null ? 'danger' : null)
-                    ->url(fn (InvestorDocument $record): ?string => $record->file === null
-                        ? null
-                        : $record->downloadUrl())
-                    ->openUrlInNewTab()
-                    ->wrap(),
+                    ->view('filament.resources.investor-documents.tables.columns.investor-document-file')
+                    ->tooltip(fn (InvestorDocument $record): ?string => $record->file?->original_name),
                 IconColumn::make('is_gated')
                     ->label('Sign-in required')
                     ->boolean(),
@@ -123,6 +112,15 @@ class InvestorDocumentsTable
                 SelectFilter::make('publication_status')
                     ->label('Publication')
                     ->options(PublicationStatus::filterOptions()),
+                TernaryFilter::make('needs_attention')
+                    ->label('Needs attention')
+                    ->placeholder('All documents')
+                    ->trueLabel('Needs attention')
+                    ->falseLabel('Complete')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->needsAttention(),
+                        false: fn (Builder $query): Builder => $query->whereNotNull('fiscal_year_start')->whereNotNull('media_id'),
+                    ),
                 SelectFilter::make('has_file')
                     ->label('File attached')
                     ->options([

@@ -81,7 +81,8 @@ class InvestorDocumentLibraryTest extends TestCase
         $this->get(route('investors.financials'))
             ->assertOk()
             ->assertSeeInOrder(['Q2 2025 Financial Statements', 'Q1 2025 Financial Statements'])
-            ->assertSeeInOrder(['Q2 · FY 2025–26', 'Q1 · FY 2025–26']);
+            ->assertSeeInOrder(['<span class="document-row__period">Q2</span>', '<span class="document-row__period">Q1</span>'], false)
+            ->assertDontSee('FY 2025–26');
     }
 
     public function test_row_shows_type_badge_period_published_date_format_size_and_preview_and_download(): void
@@ -100,6 +101,7 @@ class InvestorDocumentLibraryTest extends TestCase
             'title' => 'Q3 2025 Financial Statements',
             'fiscal_year_start' => 2025,
             'period_type' => 'q3',
+            'summary' => 'One sentence about this statement.',
             'media_id' => $media->getKey(),
             'published_at' => Carbon::parse('2025-11-20'),
         ]);
@@ -108,7 +110,9 @@ class InvestorDocumentLibraryTest extends TestCase
             ->assertOk()
             ->assertSee('Q3 2025 Financial Statements')
             ->assertSee('Audited financial statements')
-            ->assertSee('Q3 · FY 2025–26')
+            ->assertSee('<span class="document-row__period">Q3</span>', false)
+            ->assertDontSee('FY 2025–26')
+            ->assertDontSee('One sentence about this statement.')
             ->assertSee('20 Nov 2025')
             ->assertSee('PDF')
             ->assertSee($media->formattedSize())
@@ -186,7 +190,7 @@ class InvestorDocumentLibraryTest extends TestCase
             ->assertOk()
             ->assertSee('1 document')
             ->assertDontSee('Draft Financial Statements Nobody Sees')
-            ->assertDontSee('Q3 · FY 2025–26');
+            ->assertDontSee('<span class="document-row__period">Q3</span>', false);
     }
 
     public function test_empty_library_keeps_the_honest_empty_state(): void
@@ -279,5 +283,85 @@ class InvestorDocumentLibraryTest extends TestCase
             ->assertOk()
             ->assertSee('doc-library')
             ->assertSee('General Notice One');
+    }
+
+    public function test_library_search_filters_by_title(): void
+    {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $financials->getKey(),
+            'title' => 'Q1 2025 Financial Statements',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q1',
+            'published_at' => Carbon::parse('2025-03-10'),
+        ]);
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $financials->getKey(),
+            'title' => 'Q2 2025 Financial Statements',
+            'fiscal_year_start' => 2025,
+            'period_type' => 'q2',
+            'published_at' => Carbon::parse('2025-08-15'),
+        ]);
+
+        $this->get(route('investors.financials', ['q' => 'Q1']))
+            ->assertOk()
+            ->assertSee('Q1 2025 Financial Statements')
+            ->assertDontSee('Q2 2025 Financial Statements')
+            ->assertSee('1 document')
+            ->assertDontSee('2 documents');
+    }
+
+    public function test_library_search_with_no_match_shows_the_clear_filters_state(): void
+    {
+        $this->get(route('investors.financials', ['q' => 'nothing matches this']))
+            ->assertOk()
+            ->assertSee('No documents match your filters')
+            ->assertSee('Clear search and filters');
+    }
+
+    public function test_library_type_filter_limits_to_one_type(): void
+    {
+        $disclosure = InvestorDocumentType::query()->where('slug', 'disclosure')->firstOrFail();
+        $notice = InvestorDocumentType::query()->where('slug', 'notice')->firstOrFail();
+
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $disclosure->getKey(),
+            'title' => 'Price Sensitive Information Disclosure',
+            'fiscal_year_start' => 2025,
+            'period_type' => null,
+            'published_at' => Carbon::parse('2025-05-10'),
+        ]);
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $notice->getKey(),
+            'title' => 'General Notice One',
+            'fiscal_year_start' => 2025,
+            'period_type' => null,
+            'published_at' => Carbon::parse('2025-04-01'),
+        ]);
+
+        $this->get(route('investors.disclosures', ['type' => 'notice']))
+            ->assertOk()
+            ->assertSee('General Notice One')
+            ->assertDontSee('Price Sensitive Information Disclosure')
+            ->assertSee('1 document');
+    }
+
+    public function test_library_type_filter_ignores_an_unknown_type(): void
+    {
+        $disclosure = InvestorDocumentType::query()->where('slug', 'disclosure')->firstOrFail();
+
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $disclosure->getKey(),
+            'title' => 'Price Sensitive Information Disclosure',
+            'fiscal_year_start' => 2025,
+            'period_type' => null,
+            'published_at' => Carbon::parse('2025-05-10'),
+        ]);
+
+        $this->get(route('investors.disclosures', ['type' => 'not-a-type']))
+            ->assertOk()
+            ->assertSee('Price Sensitive Information Disclosure')
+            ->assertSee('1 document');
     }
 }
