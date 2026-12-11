@@ -128,27 +128,6 @@
             </section>
         @endif
 
-        {{-- IPO status: the configured wording, presented honestly.
-             The wording is unverified and needs Company Secretary
-             confirmation; nothing is added to it here. --}}
-        <section class="section section--tight">
-            <div class="site-container">
-                <div class="inv-status" data-reveal>
-                    <p class="inv-status__title">IPO status</p>
-                    <p class="inv-status__text">{{ $ipoStatus }}</p>
-                    <div class="inv-status__actions">
-                        <a class="inv-pill" href="{{ route('investors.ipo') }}">
-                            <span class="inv-pill__fill" aria-hidden="true"></span>
-                            <span class="inv-pill__label">
-                                <span>IPO information</span>
-                                <span aria-hidden="true">IPO information</span>
-                            </span>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         {{-- Closing CTA: dark navy band, one clear action. --}}
         <section class="section inv-cta">
             <div class="site-container">
