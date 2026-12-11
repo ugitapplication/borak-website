@@ -110,7 +110,50 @@ class ProjectCategoryMenuTest extends TestCase
         $this->assertSame(['Land'], $this->projectsRoot()->children->pluck('label')->all());
     }
 
-    public function test_footer_projects_gets_no_category_children(): void
+    public function test_footer_projects_root_gets_active_categories_excluding_other(): void
+    {
+        NavigationItem::factory()->footer()->create([
+            'label' => 'Projects',
+            'key' => 'footer-projects',
+            'page_id' => null,
+            'url' => '/projects',
+            'sort_order' => 20,
+        ]);
+
+        $this->createCategory('Residential', 'residential', 10);
+        $this->createCategory('Commercial', 'commercial', 20);
+        $this->createCategory('Other', 'other', 99);
+        ProjectCategory::factory()->create([
+            'name' => 'Land',
+            'slug' => 'land',
+            'sort_order' => 30,
+            'is_active' => false,
+        ]);
+
+        // No projects at all: the footer column is a directory of the
+        // types Borak offers, so active categories list even before
+        // their first project publishes. The Other catch-all and
+        // inactive categories stay out.
+        $footer = app(NavigationMenu::class)->forLocation(NavigationItem::LOCATION_FOOTER);
+        $footerProjects = $footer->first(
+            fn (NavigationItem $item): bool => $item->key === 'footer-projects',
+        );
+
+        $this->assertNotNull($footerProjects);
+        $this->assertSame(
+            ['Residential', 'Commercial'],
+            $footerProjects->children->pluck('label')->all(),
+        );
+        $this->assertSame(
+            [
+                '/projects?category=residential',
+                '/projects?category=commercial',
+            ],
+            $footerProjects->children->map(fn (NavigationItem $child): string => $child->resolvedUrl())->all(),
+        );
+    }
+
+    public function test_unkeyed_footer_projects_link_gets_no_category_children(): void
     {
         $this->createProjectsRoot();
 
@@ -166,7 +209,9 @@ class ProjectCategoryMenuTest extends TestCase
         // Projects now has children, so the overlay shows its expand button.
         $this->assertStringContainsString('aria-label="Show Projects pages"', $header);
 
-        // The footer Projects link stays a plain link with no category children.
+        // This footer Projects item has no system key, so it stays a plain
+        // link with no category children; only the keyed footer-projects
+        // root gets the dynamic category column.
         $this->assertStringNotContainsString('/projects?category=', $footer);
     }
 

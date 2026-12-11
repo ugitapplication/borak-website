@@ -1,9 +1,10 @@
 {{--
     ERA-style scroll rail (Phase 1): fixed left edge, scroll progress
     00→100 with a fill track and a SCROLL label. Hidden at ≤1023px
-    (navigation.css). Near the footer the label flips to TO TOP and the
-    rail becomes the back-to-top control (app.js). It is a button so the
-    action is keyboard reachable; the counter itself is decorative.
+    (navigation.css) and while the footer is in view, where it would
+    overlap the footer logo; the footer carries its own Back to top
+    button. It is a button so the action is keyboard reachable; the
+    counter itself is decorative.
 --}}
 <button
     type="button"
