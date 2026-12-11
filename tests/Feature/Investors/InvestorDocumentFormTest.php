@@ -9,6 +9,7 @@ use App\Models\Media;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Feature\Concerns\SeedsAccessControl;
@@ -127,6 +128,42 @@ class InvestorDocumentFormTest extends TestCase
         $this->assertSame(Media::CATEGORY_DOCUMENT, $media->category);
         $this->assertSame(Media::VISIBILITY_PUBLIC, $media->visibility);
         $this->assertSame('q1-2026-financial-statements.pdf', $media->original_name);
-        $this->assertSame('Q1 · FY 2026–27', $document->periodLine());
+        $this->assertSame('Q1', $document->periodLine());
+    }
+
+    public function test_fiscal_year_defaults_to_the_current_fiscal_year(): void
+    {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        // December is in the second half of the year: FY 2026–27.
+        Carbon::setTestNow('2026-12-10 12:00:00');
+
+        try {
+            Livewire::test(CreateInvestorDocument::class)
+                ->assertSee('Fiscal year: 2026–2027');
+
+            Livewire::test(CreateInvestorDocument::class)
+                ->fillForm([
+                    'title' => 'Q1 2026 Financial Statements',
+                    'type_id' => $financials->getKey(),
+                    'period_type' => 'q1',
+                    'publication_status' => 'draft',
+                ])
+                ->call('create')
+                ->assertHasNoFormErrors();
+
+            $this->assertSame(2026, InvestorDocument::query()->where('title', 'Q1 2026 Financial Statements')->sole()->fiscal_year_start);
+
+            // June is still the previous fiscal year: FY 2025–26.
+            Carbon::setTestNow('2026-06-15 12:00:00');
+
+            Livewire::test(CreateInvestorDocument::class)
+                ->assertSee('Fiscal year: 2025–2026');
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

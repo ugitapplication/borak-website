@@ -489,6 +489,113 @@
 }
 
 /* --------------------------------------------------------------------------
+   Library filter bar — one search box and one type select, a plain GET
+   form, so filtering works without JavaScript. It sits above the year
+   groups and spans the content column.
+   -------------------------------------------------------------------------- */
+.inv-page .doc-library__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+/*
+ * Below 64rem the library is a single auto grid column, so a wide
+ * child would stretch the whole column past the viewport on phones.
+ * Two such children: this filter bar, and the sticky mobile year
+ * strip (its links never wrap). Let both grid items shrink below
+ * their min-content width: the year strip scrolls internally, and
+ * the filter bar wraps, instead of either overflowing. The strip
+ * could already stretch the column on its own; the filter bar only
+ * made the clip visible on its button.
+ * (body/html clip horizontal overflow, so a document scrollWidth
+ * check alone cannot catch this — measure the button edge instead.)
+ */
+.inv-page .doc-library__content,
+.inv-page .doc-library__mobile-nav {
+    min-width: 0;
+}
+
+.inv-page .doc-library__filters input[type="search"],
+.inv-page .doc-library__filters select {
+    min-height: 3rem;
+    padding: 0 1rem;
+    border: 1px solid var(--color-line-strong, var(--color-line));
+    border-radius: 0.5rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: 0.9375rem;
+}
+
+.inv-page .doc-library__filters input[type="search"] {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.inv-page .doc-library__filters select {
+    flex: 0 1 15rem;
+    min-width: 0;
+}
+
+.inv-page .doc-library__filters input[type="search"]:focus-visible,
+.inv-page .doc-library__filters select:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+}
+
+.inv-page .doc-library__clear {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-brand-500);
+    text-decoration: none;
+}
+
+.inv-page .doc-library__clear:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Library rows are white cards, as in the demo. The flat hairline row
+   treatment stays for the non-library lists (meetings, shareholding).
+   -------------------------------------------------------------------------- */
+.inv-page .doc-library .document-list {
+    border-top: 0;
+}
+
+.inv-page .doc-library .document-row {
+    display: block;
+    background: var(--color-surface);
+    border: 1px solid rgb(35 31 32 / 0.08);
+    padding: 1.75rem 1.875rem 1.625rem;
+    margin-bottom: 1rem;
+}
+
+.inv-page .doc-library .document-row:first-child {
+    padding-top: 1.75rem;
+}
+
+@media (max-width: 48rem) {
+    .inv-page .doc-library .document-row {
+        padding: 1.375rem 1.25rem;
+    }
+}
+
+/* Sidebar and mobile counts read as quiet pills, as in the demo. */
+.inv-page .doc-library__count {
+    background: rgb(255 255 255 / 0.7);
+    border: 1px solid rgb(35 31 32 / 0.12);
+    border-radius: 999px;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.125rem 0.625rem;
+}
+
+/* --------------------------------------------------------------------------
    Empty state — premium presentation, honest copy unchanged
    -------------------------------------------------------------------------- */
 .inv-page .empty-state {

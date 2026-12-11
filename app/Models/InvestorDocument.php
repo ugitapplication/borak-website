@@ -189,6 +189,17 @@ class InvestorDocument extends Model
         return $query->orderByDesc('fiscal_year_start')->orderByDesc('published_at')->orderByDesc('id');
     }
 
+    /**
+     * Rows Finance still has to fix: no fiscal year set, or no file
+     * attached. Used by the admin "needs attention" banner and filter.
+     */
+    public function scopeNeedsAttention(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query): void {
+            $query->whereNull('fiscal_year_start')->orWhereNull('media_id');
+        });
+    }
+
     public function isPublished(): bool
     {
         return in_array($this->publication_status, [PublicationStatus::Published, PublicationStatus::Changed], true)
@@ -246,20 +257,6 @@ class InvestorDocument extends Model
     }
 
     /**
-     * The short fiscal-year label used beside a period, e.g. "FY 2026–27".
-     */
-    public function fiscalYearShortLabel(): ?string
-    {
-        if ($this->fiscal_year_start === null) {
-            return null;
-        }
-
-        $end = $this->fiscal_year_start + 1;
-
-        return 'FY '.$this->fiscal_year_start.'–'.substr((string) $end, -2);
-    }
-
-    /**
      * @return array<string, string>
      */
     public static function periodOptions(): array
@@ -280,18 +277,13 @@ class InvestorDocument extends Model
     }
 
     /**
-     * The small line under a type badge on the public card, e.g.
-     * "Q1 · FY 2026–27" or "Annual · FY 2024–25". A quarter without a
-     * fiscal year can no longer exist.
+     * The small line under a type badge on the public card: just the
+     * period ("Q1", "Annual"). The fiscal year is already the group
+     * heading, so repeating it here would be noise.
      */
     public function periodLine(): ?string
     {
-        $parts = array_filter([
-            $this->periodDisplay(),
-            $this->fiscalYearShortLabel(),
-        ]);
-
-        return $parts === [] ? null : implode(' · ', $parts);
+        return $this->periodDisplay();
     }
 
     public function downloadUrl(): string

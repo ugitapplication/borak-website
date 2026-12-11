@@ -121,6 +121,66 @@ class InvestorDocumentBulkActionsTest extends TestCase
         $this->assertSoftDeleted('investor_documents', ['id' => $second->getKey()]);
     }
 
+    public function test_needs_attention_filter_shows_only_rows_missing_a_fiscal_year_or_a_file(): void
+    {
+        $clean = $this->draftWithFile('Attention Clean Document');
+
+        $media = Media::factory()->document()->create([
+            'visibility' => Media::VISIBILITY_PUBLIC,
+        ]);
+
+        $noFiscalYear = InvestorDocument::factory()->create([
+            'title' => 'Attention No Fiscal Year',
+            'fiscal_year_start' => null,
+            'media_id' => $media->getKey(),
+        ]);
+        $noFile = InvestorDocument::factory()->create([
+            'title' => 'Attention No File',
+            'fiscal_year_start' => 2025,
+            'media_id' => null,
+        ]);
+
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListInvestorDocuments::class)
+            ->filterTable('needs_attention', true)
+            ->assertSee($noFiscalYear->title)
+            ->assertSee($noFile->title)
+            ->assertDontSee($clean->title);
+
+        Livewire::test(ListInvestorDocuments::class)
+            ->filterTable('needs_attention', false)
+            ->assertSee($clean->title)
+            ->assertDontSee($noFiscalYear->title)
+            ->assertDontSee($noFile->title);
+    }
+
+    public function test_needs_attention_banner_shows_when_rows_need_attention_and_hides_when_none_do(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        $this->draftWithFile('Attention Clean Document');
+
+        Livewire::test(ListInvestorDocuments::class)
+            ->assertDontSee('needs attention');
+
+        InvestorDocument::factory()->create([
+            'title' => 'Attention No File',
+            'fiscal_year_start' => 2025,
+            'media_id' => null,
+        ]);
+
+        Livewire::test(ListInvestorDocuments::class)
+            ->assertSee('1 document needs attention')
+            // The link must use the `filters` query key List pages bind
+            // to (#[Url(as: 'filters')]): `tableFilters` is ignored.
+            ->assertSee('filters%5Bneeds_attention%5D%5Bvalue%5D=1', false);
+    }
+
     private function draftWithFile(string $title): InvestorDocument
     {
         $media = Media::factory()->document()->create([
