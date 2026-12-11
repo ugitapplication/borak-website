@@ -685,7 +685,7 @@ body[data-menu-open='true'] {
 .site-footer__top {
     display: grid;
     gap: 2.5rem;
-    padding-block: var(--spacing-section-sm);
+    padding-block: 3.5rem 3rem;
 }
 
 @media (min-width: 48rem) {
@@ -698,7 +698,7 @@ body[data-menu-open='true'] {
 @media (min-width: 64rem) {
     .site-footer__top {
         grid-template-columns: 1.1fr 2.4fr 1.1fr;
-        padding-block: var(--spacing-section);
+        padding-block: 4.5rem 3.5rem;
     }
 }
 
@@ -713,6 +713,50 @@ body[data-menu-open='true'] {
     line-height: 1.65;
     margin-top: 1rem;
     max-width: 24rem;
+}
+
+.site-footer__since {
+    color: var(--color-brand-300);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin: 0.875rem 0 0;
+}
+
+/* Audience doors: Buyers and Landowners are top-level pages, not
+   Company links, so they sit in the brand column as pills. */
+.site-footer__audience {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    margin-top: 1.5rem;
+}
+
+.site-footer__audience-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.625rem 1.25rem;
+    border: 1px solid color-mix(in oklab, var(--color-on-dark) 35%, transparent);
+    border-radius: 999px;
+    color: var(--color-on-dark);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition:
+        background-color 0.3s var(--ease-emphasized),
+        color 0.3s var(--ease-emphasized),
+        border-color 0.3s var(--ease-emphasized);
+}
+
+.site-footer__audience-pill:hover,
+.site-footer__audience-pill:focus-visible {
+    background-color: var(--color-on-dark);
+    color: var(--color-ink);
+    border-color: var(--color-on-dark);
 }
 
 .site-footer__groups {
@@ -750,7 +794,7 @@ body[data-menu-open='true'] {
     flex-wrap: wrap;
     gap: 0.75rem;
     list-style: none;
-    margin: 0;
+    margin: 1.25rem 0 0;
     padding: 0;
 }
 
@@ -761,11 +805,23 @@ body[data-menu-open='true'] {
     transition: color var(--duration-fast) var(--ease-standard);
 }
 
+/* No underline on hover: the roll is the hover feedback, the same as
+   the header nav. */
 .site-footer__link:hover,
 .site-footer__link:focus-visible {
     color: var(--color-on-dark);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+}
+
+@media (max-width: 47.99rem) {
+    /* 44px-ish touch targets on phones. */
+    .site-footer__link {
+        display: inline-block;
+        padding-block: 0.75rem;
+    }
+
+    .site-footer__list {
+        gap: 0.125rem;
+    }
 }
 
 .site-footer__contact {
@@ -776,6 +832,10 @@ body[data-menu-open='true'] {
 
 .site-footer__contact address {
     font-style: normal;
+}
+
+.site-footer__contact p {
+    margin: 0.5rem 0;
 }
 
 .site-footer__contact a {
@@ -799,18 +859,179 @@ body[data-menu-open='true'] {
     font-size: 0.8125rem;
 }
 
+.site-footer__bottom-inner p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.site-footer__bottom-inner .dot {
+    margin-inline: 0.5rem;
+    opacity: 0.6;
+}
+
+.site-footer__legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0;
+    align-items: center;
+}
+
+.site-footer__legal ul {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.site-footer__legal li {
+    display: flex;
+    align-items: center;
+}
+
+.site-footer__legal li:not(:last-child)::after {
+    content: "";
+    flex: none;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background-color: var(--color-on-dark-muted);
+    opacity: 0.6;
+    margin-inline: 0.75rem;
+}
+
+.site-footer__legal a {
+    color: var(--color-on-dark-muted);
+    padding-block: 0.25rem;
+}
+
+.site-footer__legal a:hover,
+.site-footer__legal a:focus-visible {
+    color: var(--color-on-dark);
+}
+
+.site-footer__totop {
+    appearance: none;
+    border: 1px solid color-mix(in oklab, var(--color-on-dark) 35%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-on-dark);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.625rem 1.125rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+    transition:
+        background-color 0.3s var(--ease-emphasized),
+        color 0.3s var(--ease-emphasized);
+}
+
+.site-footer__totop:hover,
+.site-footer__totop:focus-visible {
+    background-color: var(--color-on-dark);
+    color: var(--color-ink);
+}
+
 @media (min-width: 48rem) {
     .site-footer__bottom-inner {
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
+        gap: 1.5rem;
+    }
+
+    .site-footer__legal {
+        order: 2;
+    }
+
+    .site-footer__totop {
+        order: 3;
     }
 }
 
-.site-footer__ipo {
+/* Regulatory and Government band: external authorities in their own
+   strip under the main grid, so nobody mistakes a regulator or
+   exchange link for a Borak page. */
+.site-footer__regulatory {
+    border-top: 1px solid color-mix(in oklab, var(--color-on-dark) 16%, transparent);
+}
+
+.site-footer__regulatory-inner {
+    padding-block: 1.75rem 1.5rem;
+}
+
+.site-footer__regulatory h2 {
+    color: var(--color-brand-300);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    margin: 0 0 0.875rem;
+    text-transform: uppercase;
+}
+
+.site-footer__regulatory ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.site-footer__regulatory li {
+    display: flex;
+    align-items: center;
+}
+
+.site-footer__regulatory li:not(:last-child)::after {
+    content: "";
+    flex: none;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background-color: var(--color-on-dark-muted);
+    opacity: 0.6;
+    margin-inline: 0.875rem;
+}
+
+.site-footer__regulatory a {
+    color: var(--color-on-dark);
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.site-footer__regulatory a:hover,
+.site-footer__regulatory a:focus-visible {
     color: var(--color-brand-200);
-    font-size: 0.8125rem;
-    letter-spacing: 0.01em;
+}
+
+.site-footer__regulatory a .ext {
+    font-size: 0.6875rem;
+    color: var(--color-on-dark-muted);
+    margin-left: 0.125rem;
+}
+
+@media (max-width: 47.99rem) {
+    /* Long authority names wrap on phones; a stacked list reads
+       cleaner than dot separators stranded at the right edge. */
+    .site-footer__regulatory ul {
+        flex-direction: column;
+        gap: 0.625rem;
+    }
+
+    .site-footer__regulatory li:not(:last-child)::after {
+        display: none;
+    }
+}
+
+.site-footer__reg-note {
+    color: var(--color-on-dark-muted);
+    font-size: 0.75rem;
+    line-height: 1.6;
+    margin: 0.875rem 0 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -821,6 +1042,9 @@ body[data-menu-open='true'] {
     .site-header__menu-icon > span::before,
     .site-header__menu-icon > span::after,
     .site-footer__link,
+    .site-footer__audience-pill,
+    .site-footer__totop,
+    .scroll-rail,
     .roll__t,
     .roll__t--2 {
         transition: none;
@@ -1019,6 +1243,17 @@ body[data-menu-open='true'] {
     mix-blend-mode: difference;
     cursor: pointer;
     transform: translateY(-50%);
+    transition:
+        opacity 0.3s var(--ease-emphasized),
+        visibility 0.3s var(--ease-emphasized);
+}
+
+/* While the footer is in view the rail steps aside: it would overlap
+   the footer logo, and the footer carries its own Back to top button. */
+.scroll-rail.is-at-footer {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 @media (min-width: 64rem) {

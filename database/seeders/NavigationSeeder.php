@@ -91,21 +91,22 @@ class NavigationSeeder extends Seeder
         $this->item('Company profile', '/about-us', NavigationItem::LOCATION_FOOTER, 10, $footerCompany);
         $this->item('Leadership', '/company/leadership', NavigationItem::LOCATION_FOOTER, 20, $footerCompany);
         $this->item('Careers', '/careers', NavigationItem::LOCATION_FOOTER, 30, $footerCompany);
+        $this->item('Contact', '/contact', NavigationItem::LOCATION_FOOTER, 40, $footerCompany);
         $this->item('Projects', '/projects', NavigationItem::LOCATION_FOOTER, 20, null, null, 'footer-projects');
         $footerInvestors = $this->item('Investors', '/investors', NavigationItem::LOCATION_FOOTER, 30, null, null, 'footer-investors');
-        $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_FOOTER, 10, $footerInvestors);
-        $this->item('Annual Reports', '/investors/annual-reports', NavigationItem::LOCATION_FOOTER, 20, $footerInvestors);
-        $this->item('Annual General Meetings', '/investors/agm', NavigationItem::LOCATION_FOOTER, 30, $footerInvestors);
-        $this->item('Dividends', '/investors/dividends', NavigationItem::LOCATION_FOOTER, 40, $footerInvestors);
-        $this->item('Shareholding', '/investors/shareholding', NavigationItem::LOCATION_FOOTER, 50, $footerInvestors);
-        $this->item('IPO', '/investors/ipo', NavigationItem::LOCATION_FOOTER, 60, $footerInvestors);
-        $this->item('Disclosures', '/investors/disclosures', NavigationItem::LOCATION_FOOTER, 70, $footerInvestors);
-        $this->item('Contact', '/investors/contact', NavigationItem::LOCATION_FOOTER, 80, $footerInvestors);
+        $this->item('Investor relations', '/investors', NavigationItem::LOCATION_FOOTER, 10, $footerInvestors);
+        $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_FOOTER, 20, $footerInvestors);
+        $this->item('Annual Reports', '/investors/annual-reports', NavigationItem::LOCATION_FOOTER, 30, $footerInvestors);
+        $this->item('Shareholding', '/investors/shareholding', NavigationItem::LOCATION_FOOTER, 40, $footerInvestors);
+        $this->item('Dividends', '/investors/dividends', NavigationItem::LOCATION_FOOTER, 50, $footerInvestors);
+        $this->item('Annual General Meetings', '/investors/agm', NavigationItem::LOCATION_FOOTER, 60, $footerInvestors);
+        $this->item('IPO', '/investors/ipo', NavigationItem::LOCATION_FOOTER, 70, $footerInvestors);
+        $this->item('Disclosures', '/investors/disclosures', NavigationItem::LOCATION_FOOTER, 80, $footerInvestors);
         $footerGovernance = $this->item('Governance', '/governance', NavigationItem::LOCATION_FOOTER, 40, null, null, 'footer-governance');
         $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_FOOTER, 10, $footerGovernance);
-        $this->item('Code of Conduct', '/governance/code-of-conduct', NavigationItem::LOCATION_FOOTER, 15, $footerGovernance);
         $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_FOOTER, 20, $footerGovernance);
         $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_FOOTER, 30, $footerGovernance);
+        $this->item('Code of Conduct', '/governance/code-of-conduct', NavigationItem::LOCATION_FOOTER, 40, $footerGovernance);
 
         // Legal pages are linked to their CMS pages, not custom URLs: a
         // page-linked item only renders once its page is published, so
@@ -131,6 +132,21 @@ class NavigationSeeder extends Seeder
                 }
             }
         }
+
+        // Regulatory & Government band: external authorities a visitor
+        // can check Borak against, seeded as ordinary footer items so an
+        // editor can reorder, rename, deactivate, or remove one without
+        // code. URLs verified live on 2026-12-10. The root only provides
+        // the band heading and grouping — it never renders as a link, so
+        // its URL points at the investors hub the band sits under.
+        $footerRegulatory = $this->item('Regulatory & Government', '/investors', NavigationItem::LOCATION_FOOTER, 60, null, null, 'regulatory');
+        $this->item('RJSC — Registrar of Joint Stock Companies & Firms', 'https://ebrs.rjsc.gov.bd/public/home', NavigationItem::LOCATION_FOOTER, 10, $footerRegulatory, null, null, NavigationItem::TARGET_BLANK);
+        $this->item('BSEC — Bangladesh Securities and Exchange Commission', 'https://www.sec.gov.bd/', NavigationItem::LOCATION_FOOTER, 20, $footerRegulatory, null, null, NavigationItem::TARGET_BLANK);
+        $this->item('DSE — Dhaka Stock Exchange', 'https://new.dsebd.org', NavigationItem::LOCATION_FOOTER, 30, $footerRegulatory, null, null, NavigationItem::TARGET_BLANK);
+        $this->item('CSE — Chittagong Stock Exchange', 'https://www.cse.com.bd/', NavigationItem::LOCATION_FOOTER, 40, $footerRegulatory, null, null, NavigationItem::TARGET_BLANK);
+        $this->item('CDBL — Central Depository Bangladesh', 'https://www.cdbl.com.bd/', NavigationItem::LOCATION_FOOTER, 50, $footerRegulatory, null, null, NavigationItem::TARGET_BLANK);
+        $this->item('RAJUK — Rajdhani Unnayan Kartripakkha', 'https://www.rajuk.gov.bd/', NavigationItem::LOCATION_FOOTER, 60, $footerRegulatory, null, null, NavigationItem::TARGET_BLANK);
+        $this->item('REHAB — Real Estate & Housing Association of Bangladesh', 'https://www.rehab-bd.org/', NavigationItem::LOCATION_FOOTER, 70, $footerRegulatory, null, null, NavigationItem::TARGET_BLANK);
     }
 
     /**
@@ -153,6 +169,7 @@ class NavigationSeeder extends Seeder
         ?NavigationItem $parent = null,
         ?int $pageId = null,
         ?string $key = null,
+        ?string $target = null,
     ): NavigationItem {
         $values = [
             'label' => $label,
@@ -164,7 +181,7 @@ class NavigationSeeder extends Seeder
             'url' => $pageId !== null ? null : $url,
             'sort_order' => $sortOrder,
             'is_active' => true,
-            'target' => NavigationItem::TARGET_SELF,
+            'target' => $target ?? NavigationItem::TARGET_SELF,
         ];
 
         if ($key !== null) {
