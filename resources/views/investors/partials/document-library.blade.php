@@ -6,7 +6,9 @@
     the header. A row names its file — the title links to the download
     and the actions carry Preview + Download — never a bare "Download PDF".
     A search box and a type select filter the groups. The group heading
-    already says the fiscal year, so the card shows just the period.
+    already says the fiscal year, so the row meta shows just the period.
+    One compact row per document inside a white list, so a library of
+    fifty documents stays scannable instead of a long card scroll.
 --}}
 <div class="doc-library">
     <nav aria-label="Fiscal years" class="doc-library__mobile-nav sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
@@ -77,28 +79,27 @@
                             ])->filter()->implode(' · ');
                         @endphp
                         <li class="document-row">
-                            <p class="document-row__eyebrow">
-                                <span class="document-row__type">{{ $document->type?->name ?? 'Uncategorised' }}</span>
-                                @if (filled($document->periodLine()))
-                                    <span class="document-row__period">{{ $document->periodLine() }}</span>
+                            <div class="document-row__main">
+                                <div class="document-row__heading">
+                                    <span class="document-row__type">{{ $document->type?->name ?? 'Uncategorised' }}</span>
+
+                                    @if ($file)
+                                        <a
+                                            class="document-row__link"
+                                            href="{{ $document->downloadUrl() }}"
+                                            download="{{ $file->original_name }}"
+                                        >
+                                            {{ $document->title }}
+                                        </a>
+                                    @else
+                                        <span class="document-row__link">{{ $document->title }}</span>
+                                    @endif
+                                </div>
+
+                                @if (filled($document->periodLine()) || filled($meta))
+                                    <span class="document-row__meta">@if (filled($document->periodLine()))<span class="document-row__period">{{ $document->periodLine() }}</span>@if (filled($meta)) · @endif@endif{{ $meta }}</span>
                                 @endif
-                            </p>
-
-                            @if ($file)
-                                <a
-                                    class="document-row__link"
-                                    href="{{ $document->downloadUrl() }}"
-                                    download="{{ $file->original_name }}"
-                                >
-                                    {{ $document->title }}
-                                </a>
-                            @else
-                                <span class="document-row__link">{{ $document->title }}</span>
-                            @endif
-
-                            @if (filled($meta))
-                                <span class="document-row__meta">{{ $meta }}</span>
-                            @endif
+                            </div>
 
                             @if ($file)
                                 <div class="document-row__actions">
