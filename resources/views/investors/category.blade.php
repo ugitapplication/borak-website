@@ -53,7 +53,7 @@
                             <x-ui.empty-state :title="$emptyTitle" :text="$emptyText" />
                         @endif
                     @elseif ($documentLibrary ?? false)
-                        @include('investors.partials.document-library', ['yearGroups' => $yearGroups])
+                        @include('investors.partials.document-library', ['yearGroups' => $yearGroups, 'groupTitle' => $groupTitle ?? 'Fiscal year'])
                     @else
                         @include('investors.partials.document-list', ['documents' => $documents])
                     @endif

@@ -364,4 +364,52 @@ class InvestorDocumentLibraryTest extends TestCase
             ->assertSee('Price Sensitive Information Disclosure')
             ->assertSee('1 document');
     }
+
+    public function test_price_sensitive_information_type_is_seeded_and_linked_to_its_hub(): void
+    {
+        $type = InvestorDocumentType::query()->where('slug', 'price-sensitive-information')->firstOrFail();
+
+        $this->assertTrue($type->is_active);
+        $this->assertSame(InvestorDocumentType::SCOPE_INVESTORS, $type->scope);
+        $this->assertSame(InvestorDocumentType::HUB_PRICE_SENSITIVE, $type->hub);
+        $this->assertSame('investors.price-sensitive', $type->hubRouteName());
+        $this->assertSame('Price Sensitive Information', $type->hubLabel());
+    }
+
+    public function test_price_sensitive_hub_groups_documents_by_calendar_year_newest_first(): void
+    {
+        $type = InvestorDocumentType::query()->where('slug', 'price-sensitive-information')->firstOrFail();
+
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $type->getKey(),
+            'title' => 'Price Sensitive Information for the Audited Financial Statements June 30 2025',
+            'fiscal_year_start' => null,
+            'period_type' => null,
+            'published_at' => Carbon::parse('2025-08-15'),
+        ]);
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $type->getKey(),
+            'title' => 'Price Sensitive Information for the Audited Financial Statements June 30 2026',
+            'fiscal_year_start' => null,
+            'period_type' => null,
+            'published_at' => Carbon::parse('2026-08-15'),
+        ]);
+
+        $this->get(route('investors.price-sensitive'))
+            ->assertOk()
+            ->assertSee('doc-library')
+            ->assertSeeInOrder(['href="#year-2026"', 'href="#year-2025"'])
+            ->assertSee('Price Sensitive Information for the Audited Financial Statements June 30 2026')
+            ->assertSee('Price Sensitive Information for the Audited Financial Statements June 30 2025')
+            ->assertDontSee('2025–2026');
+    }
+
+    public function test_price_sensitive_hub_keeps_the_honest_empty_state(): void
+    {
+        $this->get(route('investors.price-sensitive'))
+            ->assertOk()
+            ->assertSee('Price sensitive information is not published yet')
+            ->assertSee('once BORAK is listed')
+            ->assertDontSee('doc-library');
+    }
 }

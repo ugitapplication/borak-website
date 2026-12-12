@@ -1,7 +1,9 @@
 {{--
     Template A document library. Documents arrive grouped by fiscal-year
     range (most-recent-first, with a count per year); inside a year they
-    run in published order — no period bundles. The year sidebar is
+    run in published order — no period bundles. Year-grouped hubs pass
+    groupTitle "Year" and arrive grouped by calendar year instead. The
+    year sidebar is
     desktop-only; phones get a horizontal year selector that sticks under
     the header. A row names its file — the title links to the download
     and the actions carry Preview + Download — never a bare "Download PDF".
@@ -11,7 +13,7 @@
     fifty documents stays scannable instead of a long card scroll.
 --}}
 <div class="doc-library">
-    <nav aria-label="Fiscal years" class="doc-library__mobile-nav sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
+    <nav aria-label="{{ ($groupTitle ?? 'Fiscal year').'s' }}" class="doc-library__mobile-nav sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
         <ul class="doc-library__mobile-years">
             @foreach ($yearGroups as $group)
                 <li>
@@ -25,7 +27,7 @@
     </nav>
 
     <aside class="doc-library__sidebar hidden lg:sticky lg:top-24 lg:block">
-        <p class="doc-library__sidebar-title">Fiscal year</p>
+        <p class="doc-library__sidebar-title">{{ $groupTitle ?? 'Fiscal year' }}</p>
         <ul class="doc-library__years">
             @foreach ($yearGroups as $group)
                 <li>

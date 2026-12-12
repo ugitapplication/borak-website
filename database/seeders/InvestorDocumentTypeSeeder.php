@@ -19,6 +19,7 @@ class InvestorDocumentTypeSeeder extends Seeder
             'dividend' => ['name' => 'Dividend', 'description' => 'Dividend declarations and payment notices.', 'sort_order' => 40, 'scope' => InvestorDocumentType::SCOPE_INVESTORS, 'hub' => InvestorDocumentType::HUB_DIVIDENDS],
             'shareholding' => ['name' => 'Shareholding pattern', 'description' => 'Shareholding pattern disclosures.', 'sort_order' => 50, 'scope' => InvestorDocumentType::SCOPE_INVESTORS, 'hub' => InvestorDocumentType::HUB_SHAREHOLDING],
             'ipo' => ['name' => 'IPO', 'description' => 'Initial public offering documents and notices.', 'sort_order' => 60, 'scope' => InvestorDocumentType::SCOPE_INVESTORS, 'hub' => InvestorDocumentType::HUB_IPO],
+            'price-sensitive-information' => ['name' => 'Price Sensitive Information', 'description' => 'Price-sensitive information notices published by BORAK.', 'sort_order' => 65, 'scope' => InvestorDocumentType::SCOPE_INVESTORS, 'hub' => InvestorDocumentType::HUB_PRICE_SENSITIVE],
             'disclosure' => ['name' => 'Disclosure', 'description' => 'Price-sensitive and other regulatory disclosures.', 'sort_order' => 70, 'scope' => InvestorDocumentType::SCOPE_INVESTORS, 'hub' => InvestorDocumentType::HUB_DISCLOSURES],
             'policy' => ['name' => 'Policy', 'description' => 'Board-approved company policies.', 'sort_order' => 80, 'scope' => InvestorDocumentType::SCOPE_GOVERNANCE, 'hub' => InvestorDocumentType::HUB_POLICIES],
             'code-of-conduct' => ['name' => 'Code of Conduct', 'description' => 'Codes of conduct for the board and employees.', 'sort_order' => 90, 'scope' => InvestorDocumentType::SCOPE_GOVERNANCE, 'hub' => InvestorDocumentType::HUB_CODE_OF_CONDUCT],
@@ -27,7 +28,7 @@ class InvestorDocumentTypeSeeder extends Seeder
     }
 
     /**
-     * Seed the ten document types. Re-running never clobbers
+     * Seed the eleven document types. Re-running never clobbers
      * admin-managed edits made in the panel — only the slug is used to
      * find the row, and only brand-new rows take the seeded values.
      */
