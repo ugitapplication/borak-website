@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Support\Seo\SeoService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -208,6 +209,69 @@ class InvestorController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store, max-age=0',
         ]);
+    }
+
+    /**
+     * Admin download of a document, published or not. The only gate is
+     * the `investor_documents.view` permission — the same gate the
+     * Filament list uses — so an editor can check the PDF they attached
+     * to a draft instead of getting the public route's 404. File
+     * visibility does not block an admin: visibility protects the file
+     * from the public internet, not from an authorised editor. The
+     * public download route keeps its published check untouched.
+     */
+    public function adminDownload(InvestorDocument $document): StreamedResponse
+    {
+        Gate::authorize('view', $document);
+
+        $media = $this->resolveAdminFile($document);
+
+        $disk = Storage::disk($media->disk);
+
+        abort_unless($disk->exists($media->path), 404);
+
+        return $disk->download($media->path, $media->original_name, [
+            'Content-Type' => $media->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * Admin preview of a document, published or not — the same
+     * permission-checked file access as adminDownload, served inline
+     * in the browser's own PDF viewer.
+     */
+    public function adminPreview(InvestorDocument $document): StreamedResponse
+    {
+        Gate::authorize('view', $document);
+
+        $media = $this->resolveAdminFile($document);
+
+        $disk = Storage::disk($media->disk);
+
+        abort_unless($disk->exists($media->path), 404);
+
+        return $disk->response($media->path, $media->original_name, [
+            'Content-Type' => $media->mime_type,
+            'Content-Disposition' => 'inline; filename="'.$media->original_name.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * The file behind a document for an authorised admin: the record
+     * must have a file attached. Published state and file visibility
+     * are deliberately not checked here — the `view` gate is the check.
+     */
+    private function resolveAdminFile(InvestorDocument $document): Media
+    {
+        $media = $document->file;
+
+        abort_unless($media !== null, 404);
+
+        return $media;
     }
 
     /**

@@ -38,7 +38,7 @@ class InvestorDocumentInfolist
                             ->placeholder('No file attached')
                             ->url(fn (InvestorDocument $record): ?string => $record->file === null
                                 ? null
-                                : $record->downloadUrl())
+                                : $record->adminDownloadUrl())
                             ->openUrlInNewTab(),
                         TextEntry::make('file_preview')
                             ->label('Preview')
@@ -48,7 +48,7 @@ class InvestorDocumentInfolist
                             ->placeholder('No file attached')
                             ->url(fn (InvestorDocument $record): ?string => $record->file === null
                                 ? null
-                                : $record->previewUrl())
+                                : $record->adminPreviewUrl())
                             ->openUrlInNewTab(),
                         TextEntry::make('file_type')
                             ->label('File type')

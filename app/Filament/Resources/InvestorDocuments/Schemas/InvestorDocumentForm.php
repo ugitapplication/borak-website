@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\InvestorDocuments\Schemas;
 
 use App\Enums\PublicationStatus;
-use App\Filament\Schemas\PublicationPanel;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
 use App\Models\Media;
@@ -110,7 +109,6 @@ class InvestorDocumentForm
 
         return $schema
             ->components([
-                ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Section::make('What is this document?')
                     ->description('The title, type and fiscal year visitors see on the Investors and Governance pages. Use the verified document title. A fiscal year is always a range, never a single year.')
                     ->schema([
@@ -266,6 +264,29 @@ class InvestorDocumentForm
                             ->required(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
                             ->visible(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
                             ->helperText('Entered in '.config('publishing.timezone').' and must be in the future.'),
+                        Placeholder::make('publishing_timing')
+                            ->label('Timing')
+                            ->content(function () use ($record): string {
+                                if (! $record instanceof InvestorDocument || $record->published_at === null) {
+                                    return '—';
+                                }
+
+                                $at = $record->published_at->copy()
+                                    ->setTimezone(config('publishing.timezone'))
+                                    ->format('d M Y, H:i');
+
+                                if ($record->isScheduled()) {
+                                    return 'Publishes '.$at.' (Dhaka)';
+                                }
+
+                                if ($record->isChanged()) {
+                                    return 'Live since '.$at.' (Dhaka) — edits pending, press Publish changes';
+                                }
+
+                                return 'Published '.$at.' (Dhaka)';
+                            })
+                            ->visible(fn (): bool => $record instanceof InvestorDocument
+                                && ($record->isPublished() || $record->isScheduled() || $record->isChanged())),
                         Placeholder::make('publish_checklist')
                             ->label('Ready to publish')
                             ->content(function (Get $get) use ($record): HtmlString {

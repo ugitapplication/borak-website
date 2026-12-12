@@ -3,7 +3,7 @@
 @else
     <div class="min-w-0">
         <a
-            href="{{ $record->downloadUrl() }}"
+            href="{{ $record->adminDownloadUrl() }}"
             target="_blank"
             rel="noopener"
             title="{{ $record->file->original_name }}"

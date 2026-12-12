@@ -310,4 +310,20 @@ class InvestorDocument extends Model
     {
         return route('investors.documents.preview', ['document' => $this->getKey()]);
     }
+
+    /**
+     * Admin file links: permission-checked routes an editor can use on
+     * a draft. The public download/preview URLs 404 unpublished
+     * documents by design, so the admin list and infolist link here
+     * instead.
+     */
+    public function adminDownloadUrl(): string
+    {
+        return route('admin.investor-documents.download', ['document' => $this->getKey()]);
+    }
+
+    public function adminPreviewUrl(): string
+    {
+        return route('admin.investor-documents.preview', ['document' => $this->getKey()]);
+    }
 }

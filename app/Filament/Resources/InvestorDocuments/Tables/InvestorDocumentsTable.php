@@ -65,7 +65,7 @@ class InvestorDocumentsTable
                     ->formatStateUsing(fn (InvestorDocument $record): ?string => $record->periodDisplay())
                     ->placeholder('—')
                     ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(),
                 ViewColumn::make('file')
                     ->label('File')
                     ->view('filament.resources.investor-documents.tables.columns.investor-document-file')

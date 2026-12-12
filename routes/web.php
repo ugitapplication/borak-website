@@ -110,6 +110,27 @@ Route::get('/investors/contact', [InvestorController::class, 'contact'])->name('
 Route::get('/investors/documents/{document}/download', [InvestorController::class, 'download'])->name('investors.documents.download');
 Route::get('/investors/documents/{document}/preview', [InvestorController::class, 'preview'])->name('investors.documents.preview');
 
+/*
+|--------------------------------------------------------------------------
+| Admin preview/download of investor documents
+|--------------------------------------------------------------------------
+|
+| The public routes above 404 unpublished documents — by design — so an
+| editor checking their own draft needs a permission-checked route
+| instead. The panel's own auth middleware sends guests to the admin
+| login; the controller then enforces the `investor_documents.view`
+| gate. The public gate is untouched.
+|
+*/
+
+Route::middleware([
+    EnsureUserIsActive::class,
+    FilamentAuthenticate::class,
+])->prefix('admin/investor-documents')->name('admin.investor-documents.')->group(function (): void {
+    Route::get('/{document}/download', [InvestorController::class, 'adminDownload'])->name('download');
+    Route::get('/{document}/preview', [InvestorController::class, 'adminPreview'])->name('preview');
+});
+
 Route::get('/governance', [GovernanceController::class, 'index'])->name('governance.index');
 Route::get('/governance/committees', [GovernanceController::class, 'committees'])->name('governance.committees');
 Route::get('/governance/committees/{slug}', [GovernanceController::class, 'committee'])
