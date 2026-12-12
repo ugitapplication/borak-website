@@ -75,7 +75,7 @@
                                 ])->filter()->implode(' · ')
                                 : null;
                             $meta = collect([
-                                $document->published_at?->format('d M Y'),
+                                $document->displayDate()?->format('d M Y'),
                                 $fileMeta,
                                 $document->is_gated ? 'Sign-in required' : null,
                             ])->filter()->implode(' · ');
