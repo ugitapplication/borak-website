@@ -3,6 +3,8 @@
 namespace Tests\Feature\Investors;
 
 use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
+use App\Filament\Resources\InvestorDocuments\Pages\EditInvestorDocument;
+use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
 use App\Models\Media;
@@ -129,6 +131,47 @@ class InvestorDocumentFormTest extends TestCase
         $this->assertSame(Media::VISIBILITY_PUBLIC, $media->visibility);
         $this->assertSame('q1-2026-financial-statements.pdf', $media->original_name);
         $this->assertSame('Q1', $document->periodLine());
+    }
+
+    public function test_edit_page_no_longer_shows_the_saved_state_panel(): void
+    {
+        $document = InvestorDocument::factory()->draft()->create();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        // Publication state lives in one place now — the Publication
+        // section (status select + checklist) with the actions in the
+        // header. The duplicated "Saved state" panel is gone.
+        Livewire::test(EditInvestorDocument::class, ['record' => $document->getKey()])
+            ->assertOk()
+            ->assertDontSee('Saved state')
+            ->assertSee('Ready to publish');
+    }
+
+    public function test_edit_page_shows_the_timing_for_a_published_document(): void
+    {
+        $document = InvestorDocument::factory()->published()->create([
+            'published_at' => Carbon::create(2026, 12, 10, 6, 0, 0, 'UTC'),
+        ]);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditInvestorDocument::class, ['record' => $document->getKey()])
+            ->assertOk()
+            ->assertSee('Published 10 Dec 2026, 12:00 (Dhaka)');
+    }
+
+    public function test_period_column_is_visible_by_default_in_the_list(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListInvestorDocuments::class)
+            ->assertOk()
+            ->assertTableColumnVisible('period_type');
     }
 
     public function test_fiscal_year_defaults_to_the_current_fiscal_year(): void
