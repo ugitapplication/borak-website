@@ -723,6 +723,122 @@
 }
 
 /* --------------------------------------------------------------------------
+   Meeting table — the AGM hub renders one row per meeting, in the same
+   white list with hairline dividers as the document library. Fixed
+   layout keeps long file names from stretching the columns; on narrow
+   screens the wrapper scrolls horizontally instead of squeezing the
+   table, so nothing overflows the viewport.
+   -------------------------------------------------------------------------- */
+.inv-page .meeting-table-wrap {
+    overflow-x: auto;
+    background: var(--color-surface);
+    border: 1px solid rgb(35 31 32 / 0.08);
+}
+
+.inv-page .meeting-table {
+    width: 100%;
+    min-width: 44rem;
+    border-collapse: collapse;
+    table-layout: fixed;
+    text-align: left;
+}
+
+.inv-page .meeting-table th {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    white-space: nowrap;
+}
+
+.inv-page .meeting-table th:nth-child(1) {
+    width: 4.5rem;
+}
+
+.inv-page .meeting-table th:nth-child(2) {
+    width: 10rem;
+}
+
+.inv-page .meeting-table th:nth-child(3) {
+    width: 9rem;
+}
+
+.inv-page .meeting-table th:nth-child(6) {
+    width: 8.5rem;
+}
+
+.inv-page .meeting-table td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    vertical-align: top;
+    color: var(--color-ink);
+}
+
+.inv-page .meeting-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.inv-page .meeting-table__no {
+    color: var(--color-muted);
+    white-space: nowrap;
+}
+
+.inv-page .meeting-table__meeting {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    line-height: 1.35;
+}
+
+.inv-page .meeting-table__date {
+    white-space: nowrap;
+}
+
+.inv-page .meeting-table__link {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-brand-500);
+    text-decoration: none;
+}
+
+.inv-page .meeting-table__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.inv-page .meeting-table__preview {
+    display: inline-block;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-muted);
+    text-decoration: none;
+}
+
+.inv-page .meeting-table__preview:hover {
+    color: var(--color-brand-500);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.inv-page .meeting-table__link:focus-visible,
+.inv-page .meeting-table__preview:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+}
+
+.inv-page .meeting-table__empty {
+    color: var(--color-muted);
+}
+
+/* --------------------------------------------------------------------------
    Reduced motion — the pill fill and label roll become instant, the
    arch dome and hover lift are removed.
    -------------------------------------------------------------------------- */
@@ -746,3 +862,4 @@
         border-top-right-radius: 0;
     }
 }
+

@@ -87,8 +87,8 @@ class InvestorController extends Controller
             InvestorDocumentType::HUB_AGM,
             'Annual General Meetings',
             'Notices, agendas and minutes of annual general meetings.',
-            'Meeting notices are not published yet',
-            'Annual general meeting notices will be published here once they are approved.',
+            'No meetings are published yet',
+            'Annual general meeting details will be published here once they are approved.',
         );
     }
 
@@ -212,6 +212,62 @@ class InvestorController extends Controller
     }
 
     /**
+     * Stream a published meeting's notice PDF. The exact same checks
+     * as the main file: published, public file, and the sign-in gate.
+     */
+    public function noticeDownload(InvestorDocument $document): StreamedResponse
+    {
+        $media = $this->resolvePublicNoticeFile($document);
+
+        $disk = Storage::disk($media->disk);
+
+        abort_unless($disk->exists($media->path), 404);
+
+        return $disk->download($media->path, $media->original_name, [
+            'Content-Type' => $media->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * Open a published meeting's notice PDF in the browser's own PDF
+     * viewer (new tab). Same checks as notice download.
+     */
+    public function noticePreview(InvestorDocument $document): StreamedResponse
+    {
+        $media = $this->resolvePublicNoticeFile($document);
+
+        $disk = Storage::disk($media->disk);
+
+        abort_unless($disk->exists($media->path), 404);
+
+        return $disk->response($media->path, $media->original_name, [
+            'Content-Type' => $media->mime_type,
+            'Content-Disposition' => 'inline; filename="'.$media->original_name.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * The shared gate for the notice file: the document must be
+     * published, the notice file must exist and be public.
+     */
+    private function resolvePublicNoticeFile(InvestorDocument $document): Media
+    {
+        abort_unless($document->isPublished(), 404);
+        abort_if($document->is_gated && auth()->guest(), 403);
+
+        $media = $document->noticeFile;
+
+        abort_unless($media !== null, 404);
+        abort_unless($media->isPublic(), 403);
+
+        return $media;
+    }
+
+    /**
      * Admin download of a document, published or not. The only gate is
      * the `investor_documents.view` permission — the same gate the
      * Filament list uses — so an editor can check the PDF they attached
@@ -329,12 +385,17 @@ class InvestorController extends Controller
             // the site publish date only breaks ties (and covers rows
             // without a document date).
             $query->orderByDesc('document_date')->orderByDesc('published_at')->orderByDesc('id');
+        } elseif ($hub === InvestorDocumentType::HUB_AGM) {
+            // Meetings newest first by the meeting date itself. Rows
+            // without one (filed before meeting facts existed) sort
+            // after dated rows, then by publish date.
+            $query->orderByRaw('meeting_date IS NULL')->orderByDesc('meeting_date')->orderByDesc('published_at')->orderByDesc('id');
         } else {
             $query->ordered();
         }
 
         $documents = $query
-            ->with(['file', 'type'])
+            ->with(['file', 'noticeFile', 'type'])
             ->get();
 
         $url = route(InvestorDocumentType::HUB_ROUTES[$hub]);
@@ -356,6 +417,7 @@ class InvestorController extends Controller
         return view('investors.category', [
             'documents' => $documents,
             'documentLibrary' => $isLibrary || $isYearGrouped,
+            'meetingTable' => $hub === InvestorDocumentType::HUB_AGM,
             'yearGroups' => $isLibrary ? $this->groupDocumentsByFiscalYear($documents) : ($isYearGrouped ? $this->groupDocumentsByYear($documents) : []),
             'groupTitle' => $isYearGrouped ? 'Year' : 'Fiscal year',
             'filterTypes' => $filterTypes,
@@ -467,3 +529,4 @@ class InvestorController extends Controller
         return $project?->coverReference?->media;
     }
 }
+

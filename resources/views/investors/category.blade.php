@@ -52,6 +52,8 @@
                         @else
                             <x-ui.empty-state :title="$emptyTitle" :text="$emptyText" />
                         @endif
+                    @elseif ($meetingTable ?? false)
+                        @include('investors.partials.meeting-table', ['documents' => $documents])
                     @elseif ($documentLibrary ?? false)
                         @include('investors.partials.document-library', ['yearGroups' => $yearGroups, 'groupTitle' => $groupTitle ?? 'Fiscal year'])
                     @else
@@ -71,3 +73,4 @@
         </section>
     </div>
 @endsection
+

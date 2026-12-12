@@ -172,6 +172,60 @@ class InvestorDocumentForm
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
+                Section::make('Meeting')
+                    ->description('The meeting this record is about. These fields only appear for Annual General Meetings — other document types never see them.')
+                    ->schema([
+                        TextInput::make('meeting_no')
+                            ->label('Meeting No.')
+                            ->maxLength(100)
+                            ->required(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM)
+                            ->helperText('The meeting number as printed on the notice — for example, 25th AGM.'),
+                        DatePicker::make('meeting_date')
+                            ->label('Meeting Date')
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
+                            ->required(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM)
+                            ->helperText('The date the meeting was (or will be) held. Shown on the public table — not the upload date.'),
+                        TextInput::make('login_process_url')
+                            ->label('Log In Process')
+                            ->url()
+                            ->maxLength(2048)
+                            ->helperText('Link for joining the meeting online. Leave blank for past meetings or when there is no online login.'),
+                        FileUpload::make('notice_upload')
+                            ->label('Upload the notice (PDF)')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->maxSize($maxKilobytes)
+                            ->storeFiles(false)
+                            ->helperText('PDF only, max '.$maxSizeLabel.'. The file is stored in the Media Library as a public document when you save. Uploading here replaces the library choice below.')
+                            ->visible(fn (): bool => Auth::user() instanceof User && Auth::user()->can(Permissions::MEDIA_UPLOAD))
+                            ->columnSpanFull(),
+                        Select::make('notice_media_id')
+                            ->label('Or choose the notice from the Media Library')
+                            ->relationship(
+                                name: 'noticeFile',
+                                titleAttribute: 'title',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query
+                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
+                            )
+                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => self::fileOptionLabel($record))
+                            ->searchable()
+                            ->preload()
+                            ->native(false)
+                            ->nullable()
+                            ->live()
+                            ->exists(
+                                table: 'media',
+                                column: 'id',
+                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
+                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
+                                    ->whereNull('deleted_at'),
+                            )
+                            ->helperText('Only public PDF documents from the Media Library are available. A private document cannot be attached here — mark it public in the Media Library first.'),
+                    ])
+                    ->columns(2)
+                    ->visible(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM),
                 Section::make('File')
                     ->description('The file visitors download and preview. Upload a PDF here, or choose one already in the Media Library.')
                     ->schema([
@@ -461,3 +515,4 @@ class InvestorDocumentForm
         return $actor instanceof User && $actor->can(Permissions::INVESTOR_DOCUMENTS_PUBLISH);
     }
 }
+

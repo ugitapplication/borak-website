@@ -109,6 +109,8 @@ Route::get('/investors/price-sensitive', [InvestorController::class, 'priceSensi
 Route::get('/investors/contact', [InvestorController::class, 'contact'])->name('investors.contact');
 Route::get('/investors/documents/{document}/download', [InvestorController::class, 'download'])->name('investors.documents.download');
 Route::get('/investors/documents/{document}/preview', [InvestorController::class, 'preview'])->name('investors.documents.preview');
+Route::get('/investors/documents/{document}/notice-download', [InvestorController::class, 'noticeDownload'])->name('investors.documents.notice-download');
+Route::get('/investors/documents/{document}/notice-preview', [InvestorController::class, 'noticePreview'])->name('investors.documents.notice-preview');
 
 /*
 |--------------------------------------------------------------------------

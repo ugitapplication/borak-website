@@ -266,6 +266,10 @@ final class ContentSnapshotFactory
                 'summary' => $document->summary,
                 'media_id' => $document->media_id !== null ? (int) $document->media_id : null,
                 'is_gated' => (bool) $document->is_gated,
+                'meeting_no' => $document->meeting_no,
+                'meeting_date' => $document->meeting_date?->format('Y-m-d'),
+                'notice_media_id' => $document->notice_media_id !== null ? (int) $document->notice_media_id : null,
+                'login_process_url' => $document->login_process_url,
             ],
         ];
     }
@@ -650,3 +654,4 @@ final class ContentSnapshotFactory
         return $unique;
     }
 }
+
