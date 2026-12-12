@@ -1264,3 +1264,38 @@ a.person-card:hover .person-card__media img {
 .page__content {
     max-width: 68ch;
 }
+
+/* --------------------------------------------------------------------------
+   Code of Conduct
+   -------------------------------------------------------------------------- */
+
+/* The statement is the page intro: the opening paragraph reads as a lead,
+   the rest at body size. The statement HTML arrives without classes, so
+   the rhythm lives here instead of in the blade. */
+.coc-intro p {
+    margin: 0;
+}
+
+.coc-intro p + p {
+    margin-top: 1rem;
+}
+
+.coc-intro p:first-child {
+    color: var(--color-ink);
+    font-size: 1.25rem;
+    line-height: 1.7;
+}
+
+.coc-intro strong {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+.coc-intro :is(ul, ol) {
+    margin: 1rem 0 0;
+    padding-left: 1.25rem;
+}
+
+.coc-intro li + li {
+    margin-top: 0.5rem;
+}
