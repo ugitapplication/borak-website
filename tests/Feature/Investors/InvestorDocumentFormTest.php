@@ -209,4 +209,131 @@ class InvestorDocumentFormTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_meeting_fields_are_visible_only_for_agm_types(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm(['type_id' => $agm->getKey()])
+            ->assertFormFieldVisible('meeting_no')
+            ->assertFormFieldVisible('meeting_date')
+            ->assertFormFieldVisible('notice_media_id')
+            ->assertFormFieldVisible('login_process_url');
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm(['type_id' => $financials->getKey()])
+            ->assertFormFieldHidden('meeting_no')
+            ->assertFormFieldHidden('meeting_date')
+            ->assertFormFieldHidden('notice_media_id')
+            ->assertFormFieldHidden('login_process_url');
+    }
+
+    public function test_meeting_fields_save_on_an_agm_document(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
+                'title' => '25th Annual General Meeting',
+                'type_id' => $agm->getKey(),
+                'meeting_no' => '25th AGM',
+                'meeting_date' => '2026-12-22',
+                'login_process_url' => 'https://example.com/agm-login',
+                'publication_status' => 'draft',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $document = InvestorDocument::query()->where('title', '25th Annual General Meeting')->sole();
+
+        $this->assertSame('25th AGM', $document->meeting_no);
+        $this->assertSame('2026-12-22', $document->meeting_date->format('Y-m-d'));
+        $this->assertSame('https://example.com/agm-login', $document->login_process_url);
+    }
+
+    public function test_meeting_fields_are_required_for_agm_documents(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
+                'title' => '25th Annual General Meeting',
+                'type_id' => $agm->getKey(),
+                'publication_status' => 'draft',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['meeting_no', 'meeting_date']);
+    }
+
+    public function test_meeting_fields_clear_when_the_type_changes_away_from_agm(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        $document = InvestorDocument::factory()->draft()->create([
+            'type_id' => $agm->getKey(),
+            'title' => '25th Annual General Meeting',
+            'meeting_no' => '25th AGM',
+            'meeting_date' => '2026-12-22',
+            'login_process_url' => 'https://example.com/agm-login',
+        ]);
+
+        Livewire::test(EditInvestorDocument::class, ['record' => $document->getKey()])
+            ->fillForm(['type_id' => $financials->getKey()])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $document->refresh();
+
+        $this->assertNull($document->meeting_no);
+        $this->assertNull($document->meeting_date);
+        $this->assertNull($document->login_process_url);
+    }
+
+    public function test_notice_upload_in_the_form_attaches_the_notice_file(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
+                'title' => '25th Annual General Meeting',
+                'type_id' => $agm->getKey(),
+                'meeting_no' => '25th AGM',
+                'meeting_date' => '2026-12-22',
+                'notice_upload' => UploadedFile::fake()->createWithContent(
+                    'notice-25th-agm.pdf',
+                    "%PDF-1.4\n%fake-body\n%%EOF",
+                ),
+                'publication_status' => 'draft',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $document = InvestorDocument::query()->where('title', '25th Annual General Meeting')->sole();
+
+        $this->assertNotNull($document->notice_media_id);
+
+        $media = Media::query()->findOrFail($document->notice_media_id);
+
+        $this->assertSame(Media::CATEGORY_DOCUMENT, $media->category);
+        $this->assertSame(Media::VISIBILITY_PUBLIC, $media->visibility);
+        $this->assertSame('notice-25th-agm.pdf', $media->original_name);
+    }
 }

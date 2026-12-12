@@ -94,6 +94,62 @@ class InvestorDocumentDownloadTest extends TestCase
         $this->get($document->downloadUrl())->assertNotFound();
     }
 
+    public function test_public_published_meeting_notice_downloads_without_sign_in(): void
+    {
+        Storage::fake('local');
+
+        $document = $this->meetingWithNotice();
+
+        $response = $this->get($document->noticeDownloadUrl())->assertOk();
+
+        $this->assertStringContainsString(
+            'attachment',
+            (string) $response->headers->get('Content-Disposition'),
+        );
+    }
+
+    public function test_gated_meeting_notice_is_forbidden_for_guests_but_downloads_for_signed_in_users(): void
+    {
+        Storage::fake('local');
+
+        $document = $this->meetingWithNotice(['is_gated' => true]);
+
+        $this->get($document->noticeDownloadUrl())->assertForbidden();
+
+        $this->actingAs(User::factory()->create());
+
+        $this->get($document->noticeDownloadUrl())->assertOk();
+    }
+
+    public function test_draft_meeting_notice_download_returns_404_even_for_signed_in_users(): void
+    {
+        Storage::fake('local');
+
+        $document = $this->meetingWithNotice(['publication_status' => 'draft']);
+
+        $this->actingAs(User::factory()->create());
+
+        $this->get($document->noticeDownloadUrl())->assertNotFound();
+    }
+
+    public function test_private_notice_file_on_published_meeting_is_forbidden_for_guests(): void
+    {
+        Storage::fake('local');
+
+        $document = $this->meetingWithNotice([], false);
+
+        $this->get($document->noticeDownloadUrl())->assertForbidden();
+    }
+
+    public function test_meeting_without_a_notice_download_returns_404(): void
+    {
+        $document = InvestorDocument::factory()->published()->create([
+            'notice_media_id' => null,
+        ]);
+
+        $this->get($document->noticeDownloadUrl())->assertNotFound();
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      */
@@ -107,6 +163,22 @@ class InvestorDocumentDownloadTest extends TestCase
 
         return InvestorDocument::factory()->published()->create(array_merge([
             'media_id' => $media->getKey(),
+        ], $overrides));
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function meetingWithNotice(array $overrides = [], bool $publicNotice = true): InvestorDocument
+    {
+        $notice = Media::factory()->document()->state([
+            'visibility' => $publicNotice ? Media::VISIBILITY_PUBLIC : Media::VISIBILITY_PRIVATE,
+        ])->create();
+
+        Storage::disk('local')->put($notice->path, 'fake pdf content');
+
+        return InvestorDocument::factory()->published()->create(array_merge([
+            'notice_media_id' => $notice->getKey(),
         ], $overrides));
     }
 }

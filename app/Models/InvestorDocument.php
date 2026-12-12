@@ -83,6 +83,10 @@ class InvestorDocument extends Model
         'publication_status',
         'published_at',
         'document_date',
+        'meeting_no',
+        'meeting_date',
+        'notice_media_id',
+        'login_process_url',
         'created_by',
         'updated_by',
         'approved_by',
@@ -99,10 +103,12 @@ class InvestorDocument extends Model
             'fiscal_year_start' => 'integer',
             'year' => 'integer',
             'media_id' => 'integer',
+            'notice_media_id' => 'integer',
             'is_gated' => 'boolean',
             'publication_status' => PublicationStatus::class,
             'published_at' => 'datetime',
             'document_date' => 'date',
+            'meeting_date' => 'date',
             'approved_at' => 'datetime',
         ];
     }
@@ -147,6 +153,15 @@ class InvestorDocument extends Model
     public function file(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'media_id');
+    }
+
+    /**
+     * The meeting notice PDF: a second file role on the same meeting
+     * record, separate from the main file (proxy form / minutes).
+     */
+    public function noticeFile(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'notice_media_id');
     }
 
     public function creator(): BelongsTo
@@ -311,6 +326,36 @@ class InvestorDocument extends Model
         return route('investors.documents.preview', ['document' => $this->getKey()]);
     }
 
+    public function noticeDownloadUrl(): string
+    {
+        return route('investors.documents.notice-download', ['document' => $this->getKey()]);
+    }
+
+    public function noticePreviewUrl(): string
+    {
+        return route('investors.documents.notice-preview', ['document' => $this->getKey()]);
+    }
+
+    /**
+     * The meeting number as printed on the notice. Rows filed before
+     * meeting facts existed fall back to the document title, so the
+     * public meeting table never renders a blank row label.
+     */
+    public function meetingNoDisplay(): string
+    {
+        return $this->meeting_no ?? $this->title;
+    }
+
+    /**
+     * The date the meeting was (or will be) held. Rows without one fall
+     * back to the date on the document itself, then the site publish
+     * date, so the public table always shows a date.
+     */
+    public function meetingDateDisplay(): ?Carbon
+    {
+        return $this->meeting_date ?? $this->displayDate();
+    }
+
     /**
      * Admin file links: permission-checked routes an editor can use on
      * a draft. The public download/preview URLs 404 unpublished
@@ -327,3 +372,4 @@ class InvestorDocument extends Model
         return route('admin.investor-documents.preview', ['document' => $this->getKey()]);
     }
 }
+

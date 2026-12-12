@@ -201,23 +201,84 @@ class InvestorDocumentLibraryTest extends TestCase
             ->assertDontSee('doc-library');
     }
 
-    public function test_agm_stays_a_flat_list_without_the_library(): void
+    public function test_agm_renders_a_meeting_table_not_a_file_list(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $notice = Media::factory()->document()->state([
+            'visibility' => Media::VISIBILITY_PUBLIC,
+        ])->create();
+
+        $latest = InvestorDocument::factory()->published()->create([
+            'type_id' => $agm->getKey(),
+            'title' => '25th Annual General Meeting',
+            'meeting_no' => '25th AGM',
+            'meeting_date' => '2026-12-22',
+            'notice_media_id' => $notice->getKey(),
+            'login_process_url' => 'https://example.com/agm-login',
+            'published_at' => Carbon::parse('2026-12-10'),
+        ]);
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $agm->getKey(),
+            'title' => '24th Annual General Meeting',
+            'meeting_no' => '24th AGM',
+            'meeting_date' => '2025-12-24',
+            'published_at' => Carbon::parse('2025-12-20'),
+        ]);
+
+        $this->get(route('investors.agm'))
+            ->assertOk()
+            ->assertSee('meeting-table')
+            ->assertSeeInOrder(['25th AGM', '24th AGM'])
+            ->assertSee('22 Dec 2026')
+            ->assertSee('24 Dec 2025')
+            ->assertSee($notice->original_name)
+            ->assertSee($latest->noticeDownloadUrl())
+            ->assertSee('Login AGM')
+            ->assertDontSee('doc-library')
+            ->assertDontSee('document-list');
+    }
+
+    public function test_agm_empty_state_when_no_meetings_are_published(): void
+    {
+        $this->get(route('investors.agm'))
+            ->assertOk()
+            ->assertSee('No meetings are published yet')
+            ->assertDontSee('meeting-table');
+    }
+
+    public function test_agm_meeting_without_a_notice_or_login_renders_dashes_not_dead_links(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+
+        $meeting = InvestorDocument::factory()->published()->create([
+            'type_id' => $agm->getKey(),
+            'title' => '25th Annual General Meeting',
+            'meeting_no' => '25th AGM',
+            'meeting_date' => '2026-12-22',
+        ]);
+
+        $this->get(route('investors.agm'))
+            ->assertOk()
+            ->assertSee('25th AGM')
+            ->assertDontSee($meeting->noticeDownloadUrl())
+            ->assertDontSee('Login AGM');
+    }
+
+    public function test_agm_meeting_without_meeting_facts_falls_back_to_title_and_document_date(): void
     {
         $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
 
         InvestorDocument::factory()->published()->create([
             'type_id' => $agm->getKey(),
             'title' => 'AGM Notice 2025',
-            'fiscal_year_start' => 2025,
-            'period_type' => null,
-            'published_at' => Carbon::parse('2025-06-01'),
+            'document_date' => '2025-06-01',
+            'published_at' => Carbon::parse('2025-06-15'),
         ]);
 
         $this->get(route('investors.agm'))
             ->assertOk()
             ->assertSee('AGM Notice 2025')
-            ->assertSee('2025–2026')
-            ->assertDontSee('doc-library');
+            ->assertSee('01 Jun 2025');
     }
 
     public function test_library_hero_uses_a_featured_projects_cover_when_one_exists(): void

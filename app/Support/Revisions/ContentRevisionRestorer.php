@@ -437,6 +437,16 @@ final class ContentRevisionRestorer
             $mediaId = null;
         }
 
+        $noticeMediaId = $fields['notice_media_id'] ?? null;
+        $noticeMediaId = is_numeric($noticeMediaId) ? (int) $noticeMediaId : null;
+
+        if ($noticeMediaId !== null && ! Media::query()->whereKey($noticeMediaId)->exists()) {
+            $noticeMediaId = null;
+        }
+
+        $meetingDate = $fields['meeting_date'] ?? null;
+        $meetingDate = filled($meetingDate) ? (string) $meetingDate : null;
+
         $typeId = $fields['type_id'] ?? null;
         $typeId = is_numeric($typeId) ? (int) $typeId : null;
 
@@ -484,6 +494,10 @@ final class ContentRevisionRestorer
             'summary' => $fields['summary'] ?? null,
             'media_id' => $mediaId,
             'is_gated' => (bool) ($fields['is_gated'] ?? false),
+            'meeting_no' => $fields['meeting_no'] ?? null,
+            'meeting_date' => $meetingDate,
+            'notice_media_id' => $noticeMediaId,
+            'login_process_url' => $fields['login_process_url'] ?? null,
             'updated_by' => $actor->getKey(),
         ])->save();
     }
@@ -672,3 +686,4 @@ final class ContentRevisionRestorer
         $this->media->sync($page, Block::MEDIA_REFERENCE_FIELD, $blockIds);
     }
 }
+

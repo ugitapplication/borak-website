@@ -511,6 +511,13 @@ final class PendingSnapshotBuilder
         $snapshot['fields']['period_type'] = $data['period_type'] ?? null;
         $snapshot['fields']['media_id'] = isset($data['media_id']) && is_numeric($data['media_id']) ? (int) $data['media_id'] : null;
         $snapshot['fields']['is_gated'] = (bool) ($data['is_gated'] ?? false);
+        $snapshot['fields']['meeting_no'] = $data['meeting_no'] ?? null;
+        $meetingDate = $data['meeting_date'] ?? null;
+        $snapshot['fields']['meeting_date'] = $meetingDate instanceof \DateTimeInterface
+            ? $meetingDate->format('Y-m-d')
+            : ($meetingDate !== null && $meetingDate !== '' ? (string) $meetingDate : null);
+        $snapshot['fields']['notice_media_id'] = isset($data['notice_media_id']) && is_numeric($data['notice_media_id']) ? (int) $data['notice_media_id'] : null;
+        $snapshot['fields']['login_process_url'] = $data['login_process_url'] ?? null;
 
         return $snapshot;
     }
@@ -542,3 +549,4 @@ final class PendingSnapshotBuilder
         return $snapshot;
     }
 }
+
