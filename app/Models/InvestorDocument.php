@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * One row of the Investor Relations / Governance document library.
@@ -81,6 +82,7 @@ class InvestorDocument extends Model
         'is_gated',
         'publication_status',
         'published_at',
+        'document_date',
         'created_by',
         'updated_by',
         'approved_by',
@@ -100,6 +102,7 @@ class InvestorDocument extends Model
             'is_gated' => 'boolean',
             'publication_status' => PublicationStatus::class,
             'published_at' => 'datetime',
+            'document_date' => 'date',
             'approved_at' => 'datetime',
         ];
     }
@@ -254,6 +257,18 @@ class InvestorDocument extends Model
         }
 
         return $this->fiscal_year_start.'–'.($this->fiscal_year_start + 1);
+    }
+
+    /**
+     * The date printed on the document itself — the date the notice or
+     * statement carries, not the day it was published on this site. An
+     * old document uploaded today keeps its original date, so a 2021
+     * notice groups under 2021. Rows without one fall back to the site
+     * publish date, so nothing already live changes.
+     */
+    public function displayDate(): ?Carbon
+    {
+        return $this->document_date ?? $this->published_at;
     }
 
     /**

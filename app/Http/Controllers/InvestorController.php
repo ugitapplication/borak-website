@@ -261,7 +261,10 @@ class InvestorController extends Controller
             ->when($activeType !== null, fn (Builder $query): Builder => $query->forTypeSlug($activeType));
 
         if ($isYearGrouped) {
-            $query->orderByDesc('published_at')->orderByDesc('id');
+            // Newest document first by the date on the document itself;
+            // the site publish date only breaks ties (and covers rows
+            // without a document date).
+            $query->orderByDesc('document_date')->orderByDesc('published_at')->orderByDesc('id');
         } else {
             $query->ordered();
         }
@@ -342,10 +345,12 @@ class InvestorController extends Controller
 
     /**
      * Group published documents for a year-grouped library: calendar
-     * years most-recent-first (the query already orders by published
-     * date desc), each year in published order. Price-sensitive notices
-     * are dated announcements, so the year they were published is the
-     * grouping — never a fiscal-year range.
+     * years most-recent-first (the query already orders by document
+     * date desc), each year in document order. Price-sensitive notices
+     * are dated announcements, so the year on the document itself is
+     * the grouping — never a fiscal-year range, and never the day it
+     * was published on this site: an old notice uploaded today still
+     * belongs to its own year.
      *
      * @param  Collection<int, InvestorDocument>  $documents
      * @return array<int, array{year: int|null, label: string, anchor: string, count: int, documents: Collection<int, InvestorDocument>}>
@@ -355,7 +360,7 @@ class InvestorController extends Controller
         $groups = [];
 
         foreach ($documents as $document) {
-            $year = $document->published_at?->year;
+            $year = $document->displayDate()?->year;
             $key = $year ?? 0;
 
             if (! isset($groups[$key])) {

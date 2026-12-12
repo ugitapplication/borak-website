@@ -26,6 +26,7 @@ class InvestorDocumentFactory extends Factory
             // A fiscal-year start inside the form's accepted range, so a
             // factory row can always be saved again from the admin form.
             'fiscal_year_start' => fake()->numberBetween(2020, 2026),
+            'document_date' => null,
             'period_type' => null,
             'summary' => fake()->sentence(8),
             'media_id' => null,

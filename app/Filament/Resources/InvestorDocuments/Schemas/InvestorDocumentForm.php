@@ -10,6 +10,7 @@ use App\Models\Media;
 use App\Models\User;
 use App\Support\Media\MediaUrlResolver;
 use App\Support\Permissions;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
@@ -158,6 +159,13 @@ class InvestorDocumentForm
                             ->label('Period')
                             ->content('Period: Annual — set automatically for this type.')
                             ->visible(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_ANNUAL_REPORTS),
+                        DatePicker::make('document_date')
+                            ->label('Document date')
+                            ->default(now())
+                            ->nullable()
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
+                            ->helperText('The date on the document itself — old documents keep their original date.'),
                         Textarea::make('summary')
                             ->label('Summary')
                             ->rows(3)

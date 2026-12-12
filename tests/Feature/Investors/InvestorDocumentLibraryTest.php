@@ -404,6 +404,52 @@ class InvestorDocumentLibraryTest extends TestCase
             ->assertDontSee('2025–2026');
     }
 
+    public function test_price_sensitive_hub_groups_old_document_by_its_own_date_not_the_publish_date(): void
+    {
+        $type = InvestorDocumentType::query()->where('slug', 'price-sensitive-information')->firstOrFail();
+
+        // A 2021 notice uploaded and published today: the year on the
+        // document itself is 2021, so it must group under 2021 — never
+        // under the year it reached this site.
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $type->getKey(),
+            'title' => 'Price Sensitive Information for the Audited Financial Statements June 30 2021',
+            'fiscal_year_start' => null,
+            'period_type' => null,
+            'document_date' => Carbon::parse('2021-08-15'),
+            'published_at' => Carbon::parse('2026-12-12'),
+        ]);
+
+        $this->get(route('investors.price-sensitive'))
+            ->assertOk()
+            ->assertSee('doc-library')
+            ->assertSee('href="#year-2021"', false)
+            ->assertDontSee('href="#year-2026"', false)
+            ->assertSee('Price Sensitive Information for the Audited Financial Statements June 30 2021')
+            ->assertSee('15 Aug 2021')
+            ->assertDontSee('12 Dec 2026');
+    }
+
+    public function test_price_sensitive_hub_falls_back_to_the_publish_date_without_a_document_date(): void
+    {
+        $type = InvestorDocumentType::query()->where('slug', 'price-sensitive-information')->firstOrFail();
+
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $type->getKey(),
+            'title' => 'Price Sensitive Information for the Audited Financial Statements June 30 2025',
+            'fiscal_year_start' => null,
+            'period_type' => null,
+            'document_date' => null,
+            'published_at' => Carbon::parse('2025-08-15'),
+        ]);
+
+        $this->get(route('investors.price-sensitive'))
+            ->assertOk()
+            ->assertSee('doc-library')
+            ->assertSee('href="#year-2025"', false)
+            ->assertSee('15 Aug 2025');
+    }
+
     public function test_price_sensitive_hub_keeps_the_honest_empty_state(): void
     {
         $this->get(route('investors.price-sensitive'))
