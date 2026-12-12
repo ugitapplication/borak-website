@@ -16,12 +16,37 @@ class InvestorHubTest extends TestCase
         $this->get(route('investors.index'))
             ->assertOk()
             ->assertSee('Investor Relations')
-            ->assertSee('Financial Results')
-            ->assertSee('Annual Reports')
-            ->assertSee('Dividends')
-            ->assertSee('Price Sensitive Information')
+            ->assertSee('No investor documents are published yet')
+            ->assertDontSee('0 documents published')
             ->assertDontSee('IPO application/preparation is in progress.')
             ->assertDontSee('IPO status');
+    }
+
+    public function test_hub_hides_categories_with_no_published_documents(): void
+    {
+        $annualReport = InvestorDocumentType::query()->where('slug', 'annual-report')->firstOrFail();
+
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $annualReport->getKey(),
+            'title' => 'Annual Report 2025-26',
+        ]);
+
+        $this->get(route('investors.index'))
+            ->assertOk()
+            ->assertSee('Annual Reports')
+            ->assertSee('1 document published')
+            ->assertDontSee('0 documents published')
+            ->assertDontSee('<h3 class="inv-category__title">Financial Results</h3>', false)
+            ->assertDontSee('<h3 class="inv-category__title">Dividends</h3>', false);
+    }
+
+    public function test_hub_shows_an_empty_state_when_no_documents_are_published(): void
+    {
+        $this->get(route('investors.index'))
+            ->assertOk()
+            ->assertSee('No investor documents are published yet')
+            ->assertDontSee('0 documents published')
+            ->assertDontSee('inv-category__title', false);
     }
 
     public function test_every_investor_category_page_returns_200(): void
