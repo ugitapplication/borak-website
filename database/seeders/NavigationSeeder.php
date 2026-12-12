@@ -67,6 +67,7 @@ class NavigationSeeder extends Seeder
         $this->item('Financial Results', '/investors/financials', NavigationItem::LOCATION_HEADER, 10, $financialInformation);
         $this->item('Annual Reports', '/investors/annual-reports', NavigationItem::LOCATION_HEADER, 20, $financialInformation);
         $this->item('Disclosures', '/investors/disclosures', NavigationItem::LOCATION_HEADER, 30, $financialInformation);
+        $this->item('Price Sensitive Information', '/investors/price-sensitive', NavigationItem::LOCATION_HEADER, 40, $financialInformation);
         $dividend = $this->item('Dividend', '/investors', NavigationItem::LOCATION_HEADER, 20, $investors);
         $this->item('Dividends', '/investors/dividends', NavigationItem::LOCATION_HEADER, 10, $dividend);
         $investorsInformation = $this->item('Investors Information', '/investors', NavigationItem::LOCATION_HEADER, 30, $investors);
@@ -102,6 +103,7 @@ class NavigationSeeder extends Seeder
         $this->item('Annual General Meetings', '/investors/agm', NavigationItem::LOCATION_FOOTER, 60, $footerInvestors);
         $this->item('IPO', '/investors/ipo', NavigationItem::LOCATION_FOOTER, 70, $footerInvestors);
         $this->item('Disclosures', '/investors/disclosures', NavigationItem::LOCATION_FOOTER, 80, $footerInvestors);
+        $this->item('Price Sensitive Information', '/investors/price-sensitive', NavigationItem::LOCATION_FOOTER, 90, $footerInvestors);
         $footerGovernance = $this->item('Governance', '/governance', NavigationItem::LOCATION_FOOTER, 40, null, null, 'footer-governance');
         $this->item('Committees', '/governance/committees', NavigationItem::LOCATION_FOOTER, 10, $footerGovernance);
         $this->item('Policies', '/governance/policies', NavigationItem::LOCATION_FOOTER, 20, $footerGovernance);

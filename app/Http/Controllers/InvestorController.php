@@ -129,9 +129,20 @@ class InvestorController extends Controller
         return $this->renderCategory(
             InvestorDocumentType::HUB_DISCLOSURES,
             'Disclosures & Notices',
-            'Price-sensitive information, notices and other disclosures published by BORAK.',
+            'Notices and other disclosures published by BORAK.',
             'Disclosures are not published yet',
             'Disclosures and notices will be published here once they are approved.',
+        );
+    }
+
+    public function priceSensitive(): View
+    {
+        return $this->renderCategory(
+            InvestorDocumentType::HUB_PRICE_SENSITIVE,
+            'Price Sensitive Information',
+            'Price-sensitive information notices published by BORAK.',
+            'Price sensitive information is not published yet',
+            'Price-sensitive information will be published here once BORAK is listed.',
         );
     }
 
@@ -238,13 +249,24 @@ class InvestorController extends Controller
 
         $activeType = $filterTypes->contains('slug', $requestedType) ? $requestedType : null;
 
-        $documents = InvestorDocument::query()
+        // Year-grouped hubs list dated announcements newest-first; the
+        // library hubs keep their fiscal-year ordering.
+        $isYearGrouped = in_array($hub, InvestorDocumentType::YEAR_GROUPED_HUBS, true);
+
+        $query = InvestorDocument::query()
             ->published()
             ->whereNotNull('media_id')
             ->forHub($hub)
             ->when($search !== '', fn (Builder $query): Builder => $query->where('title', 'like', '%'.$search.'%'))
-            ->when($activeType !== null, fn (Builder $query): Builder => $query->forTypeSlug($activeType))
-            ->ordered()
+            ->when($activeType !== null, fn (Builder $query): Builder => $query->forTypeSlug($activeType));
+
+        if ($isYearGrouped) {
+            $query->orderByDesc('published_at')->orderByDesc('id');
+        } else {
+            $query->ordered();
+        }
+
+        $documents = $query
             ->with(['file', 'type'])
             ->get();
 
@@ -266,8 +288,9 @@ class InvestorController extends Controller
 
         return view('investors.category', [
             'documents' => $documents,
-            'documentLibrary' => $isLibrary,
-            'yearGroups' => $isLibrary ? $this->groupDocumentsByFiscalYear($documents) : [],
+            'documentLibrary' => $isLibrary || $isYearGrouped,
+            'yearGroups' => $isLibrary ? $this->groupDocumentsByFiscalYear($documents) : ($isYearGrouped ? $this->groupDocumentsByYear($documents) : []),
+            'groupTitle' => $isYearGrouped ? 'Year' : 'Fiscal year',
             'filterTypes' => $filterTypes,
             'search' => $search,
             'activeType' => $activeType,
@@ -305,6 +328,41 @@ class InvestorController extends Controller
                     'fiscal_year_start' => $start,
                     'label' => $start !== null ? $document->fiscalYearLabel() : 'Undated',
                     'anchor' => $start !== null ? 'year-'.$start.'-'.($start + 1) : 'year-undated',
+                    'count' => 0,
+                    'documents' => collect(),
+                ];
+            }
+
+            $groups[$key]['count']++;
+            $groups[$key]['documents']->push($document);
+        }
+
+        return array_values($groups);
+    }
+
+    /**
+     * Group published documents for a year-grouped library: calendar
+     * years most-recent-first (the query already orders by published
+     * date desc), each year in published order. Price-sensitive notices
+     * are dated announcements, so the year they were published is the
+     * grouping — never a fiscal-year range.
+     *
+     * @param  Collection<int, InvestorDocument>  $documents
+     * @return array<int, array{year: int|null, label: string, anchor: string, count: int, documents: Collection<int, InvestorDocument>}>
+     */
+    private function groupDocumentsByYear(Collection $documents): array
+    {
+        $groups = [];
+
+        foreach ($documents as $document) {
+            $year = $document->published_at?->year;
+            $key = $year ?? 0;
+
+            if (! isset($groups[$key])) {
+                $groups[$key] = [
+                    'year' => $year,
+                    'label' => $year !== null ? (string) $year : 'Undated',
+                    'anchor' => $year !== null ? 'year-'.$year : 'year-undated',
                     'count' => 0,
                     'documents' => collect(),
                 ];

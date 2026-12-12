@@ -105,6 +105,7 @@ Route::get('/investors/dividends', [InvestorController::class, 'dividends'])->na
 Route::get('/investors/shareholding', [InvestorController::class, 'shareholding'])->name('investors.shareholding');
 Route::get('/investors/ipo', [InvestorController::class, 'ipo'])->name('investors.ipo');
 Route::get('/investors/disclosures', [InvestorController::class, 'disclosures'])->name('investors.disclosures');
+Route::get('/investors/price-sensitive', [InvestorController::class, 'priceSensitive'])->name('investors.price-sensitive');
 Route::get('/investors/contact', [InvestorController::class, 'contact'])->name('investors.contact');
 Route::get('/investors/documents/{document}/download', [InvestorController::class, 'download'])->name('investors.documents.download');
 Route::get('/investors/documents/{document}/preview', [InvestorController::class, 'preview'])->name('investors.documents.preview');

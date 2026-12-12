@@ -117,6 +117,18 @@ class InvestorDocumentTypeFactory extends Factory
         ]);
     }
 
+    public function priceSensitiveInformation(): static
+    {
+        return $this->state(fn (): array => [
+            'name' => 'Price Sensitive Information',
+            'slug' => 'price-sensitive-information',
+            'description' => 'Price-sensitive information notices published by BORAK.',
+            'sort_order' => 65,
+            'scope' => InvestorDocumentType::SCOPE_INVESTORS,
+            'hub' => InvestorDocumentType::HUB_PRICE_SENSITIVE,
+        ]);
+    }
+
     public function notice(): static
     {
         return $this->state(fn (): array => [

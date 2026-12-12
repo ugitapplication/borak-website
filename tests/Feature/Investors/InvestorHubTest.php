@@ -19,6 +19,7 @@ class InvestorHubTest extends TestCase
             ->assertSee('Financial Results')
             ->assertSee('Annual Reports')
             ->assertSee('Dividends')
+            ->assertSee('Price Sensitive Information')
             ->assertDontSee('IPO application/preparation is in progress.')
             ->assertDontSee('IPO status');
     }
@@ -33,6 +34,7 @@ class InvestorHubTest extends TestCase
             'investors.shareholding',
             'investors.ipo',
             'investors.disclosures',
+            'investors.price-sensitive',
         ] as $route) {
             $this->get(route($route))->assertOk();
         }

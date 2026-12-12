@@ -81,7 +81,8 @@
                             ['route' => 'investors.agm', 'title' => 'Annual General Meetings', 'text' => 'Notices, agendas and minutes of meetings.', 'count' => $counts['agm'] ?? 0],
                             ['route' => 'investors.dividends', 'title' => 'Dividends', 'text' => 'Dividend history and announcements.', 'count' => $counts['dividend'] ?? 0],
                             ['route' => 'investors.shareholding', 'title' => 'Shareholding', 'text' => 'Shareholding pattern and share information.', 'count' => $counts['shareholding'] ?? 0],
-                            ['route' => 'investors.disclosures', 'title' => 'Disclosures & Notices', 'text' => 'Price-sensitive information and other disclosures.', 'count' => ($counts['disclosure'] ?? 0) + ($counts['notice'] ?? 0)],
+                            ['route' => 'investors.disclosures', 'title' => 'Disclosures & Notices', 'text' => 'Notices and other disclosures.', 'count' => ($counts['disclosure'] ?? 0) + ($counts['notice'] ?? 0)],
+                            ['route' => 'investors.price-sensitive', 'title' => 'Price Sensitive Information', 'text' => 'Price-sensitive information notices.', 'count' => $counts['price-sensitive-information'] ?? 0],
                         ];
                     @endphp
                     @foreach ($categories as $index => $category)
