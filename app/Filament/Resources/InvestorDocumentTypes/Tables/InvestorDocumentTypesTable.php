@@ -31,9 +31,11 @@ class InvestorDocumentTypesTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('slug')
+                    ->label('Web address')
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('scope')
+                    ->label('Area')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => InvestorDocumentType::scopeOptions()[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {

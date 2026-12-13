@@ -25,9 +25,9 @@ class RedirectResource extends Resource
 
     protected static ?string $navigationLabel = 'Redirects';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Content';
+    protected static string|\UnitEnum|null $navigationGroup = 'Settings & advanced';
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $recordTitleAttribute = 'source_path';
 

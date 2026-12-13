@@ -31,6 +31,7 @@ class ProjectCategoriesTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('slug')
+                    ->label('Web address')
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('projects_count')

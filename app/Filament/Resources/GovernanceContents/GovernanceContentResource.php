@@ -28,7 +28,7 @@ class GovernanceContentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;
 
-    protected static ?string $navigationLabel = 'Governance Pages';
+    protected static ?string $navigationLabel = 'Code of Conduct & Compliance';
 
     protected static ?string $modelLabel = 'governance page';
 
@@ -36,7 +36,7 @@ class GovernanceContentResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Investors & Governance';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 3;
 
     public static function getNavigationBadge(): ?string
     {

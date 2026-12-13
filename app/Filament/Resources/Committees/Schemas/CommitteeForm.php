@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Committees\Schemas;
 
 use App\Enums\PublicationStatus;
+use App\Filament\Resources\People\PersonResource;
 use App\Filament\Schemas\PublicationPanel;
 use App\Models\Committee;
 use App\Models\CommitteeType;
@@ -10,21 +11,65 @@ use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 class CommitteeForm
 {
     public static function configure(Schema $schema): Schema
     {
         $record = $schema->getRecord();
+
+        $typeSelect = Select::make('committee_type_id')
+            ->label('Committee type')
+            ->options(fn (?Committee $record): array => self::typeOptions($record))
+            ->required()
+            ->native(false)
+            ->helperText('Types are managed from the Committees list — use “Manage types” there, or create one here with the + button. Renaming a type updates every page that shows it.');
+
+        if (Auth::user() instanceof User && Auth::user()->can(Permissions::COMMITTEE_TYPES_CREATE)) {
+            $typeSelect
+                ->createOptionForm([
+                    TextInput::make('name')
+                        ->label('Name')
+                        ->required()
+                        ->maxLength(255)
+                        ->unique(table: CommitteeType::class)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                            if (blank($get('slug')) && filled($state)) {
+                                $set('slug', Str::slug((string) $state));
+                            }
+                        }),
+                    TextInput::make('slug')
+                        ->required()
+                        ->maxLength(255)
+                        ->unique(table: CommitteeType::class)
+                        ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                        ->helperText('Lowercase letters, numbers and single hyphens.'),
+                    Textarea::make('description')
+                        ->rows(2)
+                        ->maxLength(1000),
+                ])
+                ->createOptionUsing(fn (array $data): int => CommitteeType::create([
+                    'name' => $data['name'],
+                    'slug' => $data['slug'],
+                    'description' => $data['description'] ?? null,
+                    'sort_order' => 0,
+                    'is_active' => true,
+                ])->getKey());
+        }
 
         return $schema
             ->components([
@@ -40,12 +85,7 @@ class CommitteeForm
                             ->label('Web address')
                             ->maxLength(150)
                             ->helperText('Leave blank to generate it from the name. Letters, numbers and hyphens only, for example “audit-committee”.'),
-                        Select::make('committee_type_id')
-                            ->label('Committee type')
-                            ->options(fn (?Committee $record): array => self::typeOptions($record))
-                            ->required()
-                            ->native(false)
-                            ->helperText('Types are managed under Investors & Governance → Committee Types. Renaming a type updates every page that shows it.'),
+                        $typeSelect,
                         TextInput::make('display_order')
                             ->label('Display order')
                             ->numeric()
@@ -64,17 +104,10 @@ class CommitteeForm
                 Section::make('Membership')
                     ->description('Only published board members can be chosen. The chair is shown first on the public page.')
                     ->schema([
-                        TextInput::make('members_heading')
-                            ->label('Members heading')
-                            ->maxLength(150)
-                            ->placeholder('e.g. NR Committee Members')
-                            ->helperText('Heading shown above the members on the public committee page. Leave empty to use the committee name followed by “Members”.')
-                            ->columnSpanFull(),
-                        TextInput::make('chair_heading')
-                            ->label('Chair heading')
-                            ->maxLength(150)
-                            ->placeholder('e.g. Chairman of the Committee')
-                            ->helperText('Heading shown above the chair on the public committee page. Leave empty to use “Chair of the committee”.')
+                        Placeholder::make('no_board_members')
+                            ->label('')
+                            ->content(fn (): HtmlString => new HtmlString('No published board members yet. <a href="'.e(PersonResource::getUrl('index')).'">Add them under Leadership</a> first, then come back here.'))
+                            ->visible(fn (): bool => self::memberOptions() === [])
                             ->columnSpanFull(),
                         Select::make('chair_person_id')
                             ->label('Chair')
@@ -88,6 +121,7 @@ class CommitteeForm
                             ->preload()
                             ->native(false)
                             ->nullable()
+                            ->visible(fn (?Committee $record): bool => $record !== null || filled(self::memberOptions()))
                             ->helperText('The committee chair, shown first on the public page. Choosing a chair adds them to the members below — set their role there (for example “Chairman” or “Chairperson”).'),
                         Repeater::make('members')
                             ->label('Members')
@@ -142,9 +176,27 @@ class CommitteeForm
                                 return $person?->name ?? 'Committee member';
                             })
                             ->helperText('Published board members of this committee. Every member’s role is shown on the public page.')
+                            ->visible(fn (?Committee $record): bool => $record !== null || filled(self::memberOptions()))
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
+                Section::make('Headings (optional)')
+                    ->description('Only if this committee needs different headings from the defaults.')
+                    ->collapsed()
+                    ->schema([
+                        TextInput::make('members_heading')
+                            ->label('Members heading')
+                            ->maxLength(150)
+                            ->placeholder('e.g. NR Committee Members')
+                            ->helperText('Heading shown above the members on the public committee page. Leave empty to use the committee name followed by “Members”.')
+                            ->columnSpanFull(),
+                        TextInput::make('chair_heading')
+                            ->label('Chair heading')
+                            ->maxLength(150)
+                            ->placeholder('e.g. Chairman of the Committee')
+                            ->helperText('Heading shown above the chair on the public committee page. Leave empty to use “Chair of the committee”.')
+                            ->columnSpanFull(),
+                    ]),
                 Section::make('Publication')
                     ->description('Drafts and unpublished committees never appear on the public site. A committee needs approval by a user with approval permission before it can be published.')
                     ->schema([

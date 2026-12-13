@@ -33,6 +33,7 @@ class AmenitiesTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('slug')
+                    ->label('Web address')
                     ->searchable()
                     ->toggleable(),
                 ViewColumn::make('icon')

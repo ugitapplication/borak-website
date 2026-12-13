@@ -25,9 +25,9 @@ class RoleResource extends Resource
 
     protected static ?string $navigationLabel = 'Roles & Permissions';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Access Control';
+    protected static string|\UnitEnum|null $navigationGroup = 'Settings & advanced';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 8;
 
     protected static ?string $recordTitleAttribute = 'name';
 

@@ -25,9 +25,9 @@ class AmenityResource extends Resource
 
     protected static ?string $navigationLabel = 'Amenities';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Content';
+    protected static string|\UnitEnum|null $navigationGroup = 'Settings & advanced';
 
-    protected static ?int $navigationSort = 13;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $recordTitleAttribute = 'name';
 

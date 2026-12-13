@@ -51,7 +51,7 @@ class PagesTable
                         : null)
                     ->toggleable(),
                 TextColumn::make('slug')
-                    ->label('Slug')
+                    ->label('Web address')
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('status')

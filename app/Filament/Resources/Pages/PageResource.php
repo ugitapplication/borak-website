@@ -14,7 +14,6 @@ use App\Filament\Resources\Pages\Tables\PagesTable;
 use App\Filament\Widgets\WorkQueueStatsWidget;
 use App\Models\Page;
 use BackedEnum;
-use Filament\Navigation\NavigationItem;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -31,9 +30,9 @@ class PageResource extends Resource
 
     protected static ?string $navigationLabel = 'Pages';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Content';
+    protected static string|\UnitEnum|null $navigationGroup = 'Website';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'title';
 
@@ -56,35 +55,13 @@ class PageResource extends Resource
         return 'info';
     }
 
-    /**
-     * @return array<NavigationItem>
-     */
-    public static function getNavigationItems(): array
-    {
-        $items = parent::getNavigationItems();
-
-        // Filament v5 has no per-badge URL — the badge is rendered inside
-        // the nav item link — so while pages await review the sidebar
-        // item itself points at the filtered list (audit §4.5: "1 page
-        // waiting for review" goes to the pages waiting for review).
-        // With no badge the item is the plain list, and breadcrumbs are
-        // untouched because they use getNavigationUrl(), not this. The
-        // query key is "filters": Filament v5 syncs the table filters
-        // to ?filters[...] (ListRecords #[Url(as: 'filters')]).
-        if (static::awaitingReviewCount() > 0 && isset($items[0])) {
-            $items[0]->url(static::getUrl('index', [
-                'filters' => ['awaiting_review' => ['isActive' => true]],
-            ]));
-        }
-
-        return $items;
-    }
-
     private static function awaitingReviewCount(): int
     {
         // One shared definition with the dashboard widget (audit §6.2):
         // Draft with a pending submission, or Draft/Changed with an
-        // approval that no longer matches the content.
+        // approval that no longer matches the content. The sidebar item
+        // itself always opens the full list; the review shortcut lives
+        // on the dashboard widget, not on the badge click.
         return WorkQueueStatsWidget::awaitingReviewCount(Page::class, 'status');
     }
 
