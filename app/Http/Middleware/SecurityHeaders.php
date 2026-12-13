@@ -20,7 +20,11 @@ use Symfony\Component\HttpFoundation\Response;
  *   itself ships: the Google Maps JavaScript API and its tile/font
  *   hosts (homepage project map, when an API key is set), the Google
  *   Maps embed frame (project pages), and OpenStreetMap tiles (the
- *   project map's no-key engine). The admin avatar host
+ *   project map's no-key engine). Google Analytics 4 is allowed the
+ *   same way, only when a measurement ID is configured and the
+ *   visitor has accepted cookies: gtag.js from
+ *   www.googletagmanager.com and measurement beacons to
+ *   www.google-analytics.com. The admin avatar host
  *   (ui-avatars.com, Filament's default avatar provider) is allowed
  *   for images only, so the top-right user avatar loads instead of
  *   breaking on every admin screen. Hosts are named exactly — no
@@ -37,11 +41,11 @@ final class SecurityHeaders
 
         $csp = implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://www.googletagmanager.com",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-            "img-src 'self' data: blob: https://tile.openstreetmap.org https://maps.googleapis.com https://maps.gstatic.com https://ui-avatars.com",
+            "img-src 'self' data: blob: https://tile.openstreetmap.org https://maps.googleapis.com https://maps.gstatic.com https://ui-avatars.com https://www.google-analytics.com",
             "font-src 'self' https://fonts.gstatic.com",
-            "connect-src 'self' https://maps.googleapis.com",
+            "connect-src 'self' https://maps.googleapis.com https://www.google-analytics.com",
             "frame-src 'self' https://www.google.com",
             "frame-ancestors 'self'",
             "base-uri 'self'",

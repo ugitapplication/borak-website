@@ -197,6 +197,13 @@ class SettingsForm
                             ->autocomplete(false)
                             ->helperText('Optional upgrade for the project locations map on the homepage: with a key the map is Google Maps, without one it uses OpenStreetMap. To use Google: create a browser key in Google Cloud, enable the Maps JavaScript API, and restrict the key to this website.')
                             ->columnSpanFull(),
+                        TextInput::make('google_analytics_measurement_id')
+                            ->label('Google Analytics measurement ID')
+                            ->maxLength(255)
+                            ->placeholder('G-XXXXXXXXXX')
+                            ->autocomplete(false)
+                            ->helperText('The GA4 measurement ID from the Google Analytics property — it starts with G-. Leave empty to keep analytics off: no tracking tag renders anywhere until an ID is saved here.')
+                            ->columnSpanFull(),
                     ]),
                 Section::make('Default SEO')
                     ->description('Fallback metadata used when a page has none of its own.')
