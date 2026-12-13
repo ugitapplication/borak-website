@@ -33,11 +33,10 @@ use Illuminate\Database\Eloquent\Model;
  * parentage, the stored media reference order, the untouched columns —
  * exactly as it is live, so a pending snapshot that matches the live
  * snapshot means "no content change" and publishes to the identical
- * fingerprint.
- *
- * Every value is normalized with the same rules the live snapshot and
- * the model's sync methods use, so the fingerprint of a published
- * pending revision equals the fingerprint of the live record afterwards.
+ * fingerprint. Every value is normalized with the same rules the live
+ * snapshot and the model's sync methods use, so the fingerprint of a
+ * published pending revision equals the fingerprint of the live record
+ * afterwards.
  */
 final class PendingSnapshotBuilder
 {
@@ -146,8 +145,6 @@ final class PendingSnapshotBuilder
         $uuids = array_map(static fn (array $row): string => (string) ($row['uuid'] ?? ''), $blockRows);
         $merged = array_values(array_intersect_key($byUuid, array_flip($uuids)));
 
-        // Deterministic order: the live query orders by sort_order, and
-        // the payload rows already carry sequential sort orders.
         usort($merged, static fn (array $a, array $b): int => $a['sort_order'] <=> $b['sort_order']);
 
         return $merged;

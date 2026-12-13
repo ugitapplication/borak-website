@@ -223,7 +223,6 @@ class PageBlocksPersistenceTest extends TestCase
 
         $page = Page::query()->where('slug', 'mode-switch')->firstOrFail();
 
-        // Switch to blocks mode and add a block; the HTML must survive.
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
             ->fillForm([
                 'title' => $page->title,
@@ -245,7 +244,6 @@ class PageBlocksPersistenceTest extends TestCase
         $this->assertSame($html, $page->content);
         $this->assertSame(1, $page->blocks()->count());
 
-        // Switch back to rich text; the block must survive.
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
             ->fillForm([
                 'title' => $page->title,

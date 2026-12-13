@@ -111,7 +111,6 @@ class VisualEditorPendingChangesTest extends TestCase
         $this->assertTrue($page->published_at->equalTo($publishedAt));
         $this->assertSame($contentVersion, $page->content_version);
 
-        // The live blocks are untouched — the public site is unchanged.
         $this->assertSame('Live heading', $page->blocks()->first()->config['heading']);
 
         $pending = ContentRevision::query()
@@ -175,7 +174,6 @@ class VisualEditorPendingChangesTest extends TestCase
         $this->assertSame(ReviewDecision::Submitted->value, $response->json('decision'));
         $this->assertSame((int) $save->json('revision_id'), (int) $response->json('revision_id'));
 
-        // Submitting does not touch the live blocks either.
         $this->assertSame('Live heading', $page->fresh()->blocks()->first()->config['heading']);
         $this->assertSame(PageStatus::Changed, $page->fresh()->status);
     }
@@ -243,7 +241,6 @@ class VisualEditorPendingChangesTest extends TestCase
         ]))->assertStatus(200);
         $this->assertSame(PageStatus::Changed, $page->fresh()->status);
 
-        // Reverting the edit in the editor leaves nothing pending.
         $this->postJson(route('api.visual-editor.save', $page), $this->document([
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01', 'Live heading'),
         ]))->assertStatus(200);

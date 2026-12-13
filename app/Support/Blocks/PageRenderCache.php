@@ -7,12 +7,11 @@ use App\Models\PageBlock;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Cache keys for rendered block pages.
- *
- * A rendered page is cached under a key built from the page id, a
- * per-page generation counter, the page's content version and the newest
- * block update time — so any edit, republish or restore produces a
- * different key and can never serve stale HTML.
+ * Cache keys for rendered block pages. A rendered page is cached under a
+ * key built from the page id, a per-page generation counter, the page's
+ * content version and the newest block update time — so any edit,
+ * republish or restore produces a different key and can never serve
+ * stale HTML.
  *
  * Busts happen two ways, deliberately redundant:
  * - the key itself changes when the page or any block is updated, and

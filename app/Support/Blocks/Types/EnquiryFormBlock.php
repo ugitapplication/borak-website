@@ -11,10 +11,9 @@ use Filament\Support\Icons\Heroicon;
 /**
  * Enquiry form — the public enquiry form as a page section: invitation
  * copy beside the form card, over an optional background photograph.
- * Submissions post to the existing enquiry endpoint and land in the
- * admin Enquiries inbox; the block owns presentation only. On the
- * homepage this is the contact section, preferred over the plainer
- * Call to Action block.
+ * Submissions post to the existing enquiry endpoint and land in the admin
+ * Enquiries inbox; the block owns presentation only. On the homepage this
+ * is the contact section, preferred over the plainer Call to Action block.
  */
 final class EnquiryFormBlock extends Block
 {

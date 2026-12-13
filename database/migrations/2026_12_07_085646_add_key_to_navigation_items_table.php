@@ -29,9 +29,6 @@ return new class extends Migration
         $this->backfillKeys();
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         if (Schema::hasColumn('navigation_items', 'key')) {

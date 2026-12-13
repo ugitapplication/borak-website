@@ -62,8 +62,6 @@ class CreateProject extends CreateRecord
     }
 
     /**
-     * Create the Project and its media references atomically.
-     *
      * Filament's panel does not enable database transactions by default
      * (`databaseTransactions()` is false), so the boundary is opened here.
      * A validation or synchronization failure rolls the Project insert back.

@@ -17,8 +17,7 @@ use Illuminate\Validation\ValidationException;
 trait PreparesCommitteeData
 {
     /**
-     * Normalise the form payload into persisted columns and enforce the
-     * publication lifecycle independently of action visibility.
+     * Enforces the publication lifecycle independently of action visibility.
      *
      * Maker-checker rules (see MakerCheckerGate, decided 2026-11-22):
      * a user with the approve permission publishes directly: creating
@@ -132,8 +131,8 @@ trait PreparesCommitteeData
     }
 
     /**
-     * Whether the normalised payload changes any stored content field
-     * (including the membership list).
+     * Whether the normalised payload changes any stored content field,
+     * membership list included.
      *
      * @param  array<string, mixed>  $data
      */

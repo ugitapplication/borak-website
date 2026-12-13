@@ -1,7 +1,7 @@
 {{--
-    General application — the way in when no named role fits, or when
-    the applicant's role is not listed. The form posts with no job
-    attached; HR sees it in the inbox as a general application.
+    General application — the way in when no named role fits. The
+    form posts with no job attached; HR sees it in the inbox as a
+    general application.
 --}}
 @extends('layouts.site')
 

@@ -258,7 +258,6 @@ class RedirectTest extends TestCase
 
         $viewer = $this->userWithRole(Roles::VIEWER);
 
-        // Viewers are not permitted to create or edit redirect rules.
         $this->actingAs($viewer)
             ->get('/admin/redirects/create')
             ->assertForbidden();

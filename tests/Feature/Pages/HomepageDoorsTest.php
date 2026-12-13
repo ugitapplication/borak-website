@@ -43,8 +43,8 @@ class HomepageDoorsTest extends TestCase
         $content = (string) $this->get('/')->assertOk()->getContent();
 
         // The Featured heading renders one word per line since the
-        // ERA restyle (2026-12-05), so the contiguous heading never
-        // appears in the markup — the first word is the marker.
+        // ERA restyle, so the contiguous heading never appears in
+        // the markup — the first word is the marker.
         $featured = strpos($content, 'Signature');
         $architecture = strpos($content, 'ARCHITECTURE');
         $doors = strpos($content, 'id="doors"');
@@ -74,7 +74,6 @@ class HomepageDoorsTest extends TestCase
         $response->assertSee('Build with us,');
         $response->assertSee('live with us');
 
-        // Buyers first, Landowners second.
         $response->assertSee('For Buyers');
         $response->assertSee('Find your next address');
         $response->assertSee('Explore residences and commercial spaces crafted for comfort, light and lasting value in Dhaka\'s most established neighbourhoods.');
@@ -92,7 +91,6 @@ class HomepageDoorsTest extends TestCase
             strpos($content, 'For Buyers')
         );
 
-        // No Careers panel.
         $response->assertDontSee('Careers');
         $response->assertDontSee('I want to build.');
         $response->assertDontSee('See open roles');
@@ -108,9 +106,9 @@ class HomepageDoorsTest extends TestCase
         $content = (string) $this->get('/')->assertOk()->getContent();
         $doors = $this->doorsSection($content);
 
-        // Descriptions are present (the Dec 3 no-description rule was
-        // superseded by the ERA reference, 2026-12-06) and short —
-        // each default is well under the 200-character CMS cap.
+        // Descriptions are present (the no-description rule was
+        // superseded by the ERA reference) and short — each default
+        // is well under the 200-character CMS cap.
         $this->assertStringContainsString('Explore residences and commercial spaces', $doors);
         $this->assertStringContainsString('Unlock the true potential of your land', $doors);
 
@@ -129,7 +127,6 @@ class HomepageDoorsTest extends TestCase
 
         $doors = $this->doorsSection($content);
 
-        // No Bangla glosses anywhere in the section.
         $this->assertStringNotContainsString('জমি', $doors);
         $this->assertStringNotContainsString('ঠিকানা', $doors);
         $this->assertStringNotContainsString('কর্মজীবন', $doors);
@@ -259,7 +256,7 @@ class HomepageDoorsTest extends TestCase
     public function test_doors_section_renders_without_javascript(): void
     {
         // The no-JS fallback is structural: both panels are present,
-        // equal width, with their headlines and calls to action in the
+        // equal width, with headlines and calls to action in the
         // server markup — and there is no accordion JS to miss.
         $this->makeHomepage([
             ['doors', $this->doorsConfig()],

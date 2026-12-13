@@ -2,21 +2,16 @@
     Shared leader-message dialog — the full-screen reading overlay
     in the menu overlay's navy, clip-revealed from the top.
 
-    One native <dialog class="leader-dialog">: a sticky bar (name,
-    position, Close), then the letter — centred portrait, eyebrow,
-    pull-quote, the full message, a sign-off, and a "Close message"
-    button. Escape, the backdrop and both Close buttons close it,
-    and closing plays the reveal in reverse (see the script below
-    and the .leader-dialog rules in motion.css). While the dialog
-    is open Lenis is stopped (window.__lenis?.stop()), exactly like
-    the menu overlay and the book-a-call modal, so a wheel over the
-    letter scrolls the dialog instead of the page underneath; every
-    close path restarts it.
+    While the dialog is open Lenis is stopped (window.__lenis?.stop()),
+    exactly like the menu overlay and the book-a-call modal, so a wheel
+    over the letter scrolls the dialog instead of the page underneath;
+    every close path restarts it. Closing plays the reveal in reverse,
+    so leaving never snaps.
 
-    Used by the leadership grid (one dialog per leader with a
-    message) and by the Trust leader ("View full message"). The
-    dialog's wiring travels with it, so neither blade needs its own
-    copy of the script and app.js stays out of it.
+    Used by the leadership grid (one dialog per leader with a message)
+    and by the Trust leader ("View full message"). The dialog's wiring
+    travels with it, so neither blade needs its own copy of the script
+    and app.js stays out of it.
 
     Parameters (all required unless noted):
     - string $dialogId: the dialog's id, also the value of the
@@ -100,9 +95,8 @@
         var dialog = document.getElementById('{{ $dialogId }}');
         if (!dialog) { return; }
 
-        // The trigger lives wherever the dialog is used (the
-        // leadership grid's "Read the message", the Trust leader's
-        // "View full message"); it opens this dialog by id.
+        // The trigger lives wherever the dialog is used; it opens
+        // this dialog by id.
         document.querySelectorAll('[data-message-open="{{ $dialogId }}"]').forEach(function (button) {
             button.addEventListener('click', function () {
                 if (typeof dialog.showModal === 'function') {
@@ -119,8 +113,6 @@
 
         var closing = false;
 
-        // Closing plays the reveal in reverse before the dialog
-        // actually closes, so leaving never snaps.
         function closeDialog() {
             if (closing) { return; }
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

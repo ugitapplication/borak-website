@@ -153,8 +153,6 @@ final class IconPickerField extends Field
     }
 
     /**
-     * Visual page of the Media Library eligible as a custom icon.
-     *
      * @return array{items: list<array<string, mixed>>, total: int, page: int, perPage: int, lastPage: int, existing: list<string>}
      */
     #[Exposed]

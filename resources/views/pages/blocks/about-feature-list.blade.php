@@ -3,10 +3,9 @@
 
     Two renderings, chosen by `tone` — never a scroll stage, the About
     page is editorial and calm, so every item is always visible:
-    - dark: the Our Values band — a deep navy chapter, numbered panels
-      01–07 in three columns, rising in sequence.
+    - dark: the Our Values band.
     - default: Vision and Mission — two parallel statements as calm
-      light panels, headings mask-rising, copy staggering in.
+      light panels.
 
     Item photographs (Vision/Mission panels may carry one) render above
     the title; an item without one is a text card, never an empty box.

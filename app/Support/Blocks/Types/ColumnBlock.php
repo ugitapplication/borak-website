@@ -9,14 +9,13 @@ use Illuminate\Validation\Rule;
 
 /**
  * Column — a single column inside a Columns block. It holds any child
- * blocks and carries no content of its own.
- *
- * Note: the block has no required configuration of its own. It keeps a
- * single optional `align` key instead of an empty ruleset, because the
- * registry contract requires every registered block to declare at least
- * one validation rule (BlockRegistryTest asserts non-empty rules).
- * `validatedConfig` itself handles an empty ruleset, but the nullable
- * key keeps the contract test green without changing behaviour.
+ * blocks and carries no content of its own. The block has no required
+ * configuration of its own; it keeps a single optional `align` key
+ * instead of an empty ruleset, because the registry contract requires
+ * every registered block to declare at least one validation rule
+ * (BlockRegistryTest asserts non-empty rules). `validatedConfig` itself
+ * handles an empty ruleset, but the nullable key keeps the contract
+ * test green without changing behaviour.
  */
 final class ColumnBlock extends Block
 {

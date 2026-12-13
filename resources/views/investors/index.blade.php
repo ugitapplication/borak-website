@@ -2,9 +2,6 @@
 
 @section('content')
     <div class="inv-page">
-        {{-- ERA hero: dark navy, the featured project cover under a dark
-             gradient when one exists, breadcrumbs, kicker, Gloock title,
-             and the two actions that matter most. --}}
         <section class="inv-hero">
             @if (($heroImage ?? null) !== null)
                 <div class="absolute inset-0" aria-hidden="true">
@@ -63,8 +60,7 @@
             </div>
         </section>
 
-        {{-- Investor information: the six categories as editorial cards.
-             The dome echoes the homepage arch; the hero padding clears it. --}}
+        {{-- The dome echoes the homepage arch; the hero padding clears it. --}}
         <section class="section inv-arch" id="investor-sections">
             <div class="site-container">
                 <div class="inv-section-head" data-reveal>
@@ -143,7 +139,6 @@
             </section>
         @endif
 
-        {{-- Closing CTA: dark navy band, one clear action. --}}
         <section class="section inv-cta">
             <div class="site-container">
                 <div class="max-w-3xl" data-reveal>

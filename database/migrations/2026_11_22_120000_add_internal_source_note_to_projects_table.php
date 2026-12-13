@@ -7,13 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Internal note recording where a project's details came from
-     * (e.g. "Source: https://borakbd.com/projects.html — name only;
-     * details to be supplied by Sales").
-     *
-     * Admin-only: never rendered publicly. Added in Phase 0 so seeded
-     * projects carry a verifiable source instead of invented specs
-     * (plan §3.7, seed rule 2).
+     * Admin-only: never rendered publicly. Seeded projects carry a
+     * verifiable source here instead of invented specs.
      */
     public function up(): void
     {

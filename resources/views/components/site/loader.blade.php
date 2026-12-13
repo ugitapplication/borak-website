@@ -1,16 +1,11 @@
 {{--
-    Brand loader: the Borak tower fills bottom-to-top in white while the
-    wordmark wipes in, "Bangladesh" sits below the logo in script, and "Since
-    1991" plus a progress line and the tagline sit pinned near the bottom.
-    The exit is an arch wipe — the stage slides up with an arched bottom
-    edge. The entrance is one finite 2.2s run, so the tower, wordmark and
-    bar all finish before the lift starts. It shows on every homepage
-    entry (refresh, direct visit, external link) and on the first load
-    of a tab session elsewhere (sessionStorage gate); it never replays
-    on in-app navigation to home, and never on draft previews. The
-    inline script must stay in this partial: it runs while the page is
-    parsing, before first paint, so a gated visit never flashes the
-    loader and scrolling is locked from the start.
+    Brand loader. It shows on every homepage entry (refresh, direct
+    visit, external link) and on the first load of a tab session
+    elsewhere (sessionStorage gate); it never replays on in-app
+    navigation to home, and never on draft previews. The inline script
+    must stay in this partial: it runs while the page is parsing,
+    before first paint, so a gated visit never flashes the loader and
+    scrolling is locked from the start.
 --}}
 {{-- Without JS no script ever hides the overlay, so it would trap the
      visitor behind a brand screen on a page whose content is otherwise

@@ -16,13 +16,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Appends immutable revisions for a record.
- *
- * Unchanged content (identical fingerprint) produces no new revision, so
- * routine saves do not bloat history. Restoration always yields a new
- * revision, as does every review submission that carries new content.
- * Numbering is serialized per record via a row lock, and callers are
- * expected to run inside their own transaction (this method joins it).
+ * Appends immutable revisions for a record. Unchanged content (identical
+ * fingerprint) produces no new revision, so routine saves do not bloat
+ * history. Restoration always yields a new revision, as does every
+ * review submission that carries new content. Numbering is serialized
+ * per record via a row lock, and callers are expected to run inside
+ * their own transaction (this method joins it).
  */
 final class ContentRevisionRecorder
 {

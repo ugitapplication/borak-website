@@ -1,14 +1,9 @@
 {{--
-    Landmarks — a full-bleed showcase of Borak's renowned landmarks
-    (ERA design, 2026-12-06, HASAN).
+    Landmarks — a full-bleed showcase of Borak's renowned landmarks.
 
-    One landmark per slide, click-driven (no auto-advance): a meta row
-    (levels + category on the left, description + optional Explore
-    button on the right), a HUGE centred Gloock category title whose
-    lower part overlaps the top of the full-width photograph, and a
-    prev / counter / next pager below the photo. With a single
-    landmark the pager hides; with no landmarks the section renders
-    nothing at all.
+    One landmark per slide, click-driven (no auto-advance). With a
+    single landmark the pager hides; with no landmarks the section
+    renders nothing at all.
 
     Landmarks are for SHOWING, not selling — the Westin is a hotel
     and the Unique Trade Centre a commercial complex — so the Explore

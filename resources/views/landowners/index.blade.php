@@ -3,22 +3,14 @@
 @php
     use App\Models\Media;
 
-    // Word-masked headline (the shared data-word-reveal system, as on
-    // the homepage hero): "Your land," on its own line, the rest below.
     $headingFirst = ['Your', 'land,'];
     $headingRest = ['in', 'trusted', 'hands.'];
 @endphp
 
 @section('content')
-    {{-- ERA restyle: the same sections in the same order, in the ERA
-         design language — Gloock display type, numbered rows, calm
-         editorial motion, cream form card, FAQ plus/cross indicator.
-         Copy, form behaviour and hero-photo logic are unchanged. --}}
     <div class="landowners-era">
-    {{-- Photographic hero: open land under the dark gradient, breadcrumbs,
-         the statement, and the way in — the enquiry form below. The
-         photograph is the Media Library record "Landowners — Hero" when
-         one exists, otherwise the bundled land photograph. --}}
+    {{-- The hero photograph is the Media Library record "Landowners — Hero"
+         when one exists, otherwise the bundled land photograph. --}}
     <section class="landowners-era__hero relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark">
         @if (($heroImage ?? null) !== null)
             <div data-parallax="0.08" class="absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -103,9 +95,6 @@
         </div>
     </section>
 
-    {{-- How it works: four steps, no surprises — share the details, a
-         free feasibility study, a written proposal, then build and
-         handover. --}}
     <section class="section section--subtle" aria-labelledby="steps-heading" data-header-theme="light">
         <div class="site-container">
             <div class="company-section__header" data-reveal>
@@ -331,8 +320,6 @@
         </div>
     </section>
 
-    {{-- The questions every landowner asks before saying yes — answered
-         honestly, before they have to ask. --}}
     <section class="border-t border-line bg-surface-subtle" aria-labelledby="landowner-faq-heading" data-header-theme="light">
         <div class="site-container grid gap-10 py-14 md:py-20 lg:grid-cols-12">
             <div class="lg:col-span-4">

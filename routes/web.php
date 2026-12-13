@@ -397,14 +397,6 @@ Route::get('/api/visual-editor/manifest', ManifestController::class)
     ])
     ->name('api.visual-editor.manifest');
 
-/*
-|--------------------------------------------------------------------------
-| Visual Editor write operations (VE-5)
-|
-| Save, autosave, review workflow, publication and preview snapshot
-| endpoints. All require Filament authentication and an active user.
-*/
-
 use App\Http\Controllers\VisualEditor\MediaController;
 use App\Http\Controllers\VisualEditor\MediaUploadController;
 

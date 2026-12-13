@@ -16,15 +16,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * A board committee (Audit, Nomination & Remuneration, Investment & Risk,
- * CSR & Sustainability).
- *
- * Members are published leadership records (Person) attached through the
- * pivot — a director's name and biography live in exactly one place.
- * The charter is plain text written by the Company Secretary. Like
- * investor documents, a committee is maker-checker gated (MakerCheckerGate)
- * and is only public once published and approved by a user with approval
- * permission.
+ * Members are published leadership records attached through the pivot,
+ * so a director's name and biography live in exactly one place.
+ * Maker-checker gated (MakerCheckerGate): only public once published
+ * and approved by a user with approval permission.
  */
 class Committee extends Model
 {
@@ -107,13 +102,10 @@ class Committee extends Model
     }
 
     /**
-     * The role the chair holds in THIS committee, as entered in admin on
-     * the chair's membership row (for example "Chairman"). Null when the
-     * chair has no membership row, or when the row carries only the
-     * generic "Member" label — that label is not a title, so callers
-     * fall back to the person's position title then. The role is never
-     * invented. Reads the already-loaded members first to avoid a query
-     * per committee.
+     * The role from the chair's membership row, as entered in admin.
+     * Null when there is no membership row, or the row carries only the
+     * generic "Member" label — that is not a title, so callers fall back
+     * to the person's position title. The role is never invented.
      */
     public function chairRole(): ?string
     {
@@ -140,10 +132,6 @@ class Committee extends Model
     }
 
     /**
-     * Replace this committee's membership rows. Each row carries a
-     * person_id plus the pivot values; rows for unknown people are
-     * dropped and duplicate people keep the first row.
-     *
      * @param  array<int, array{person_id: mixed, role?: mixed, display_order?: mixed}>  $members
      */
     public function syncMembers(array $members): void
@@ -184,23 +172,12 @@ class Committee extends Model
         return $this->type?->name ?? 'Committee';
     }
 
-    /**
-     * Whether the type label adds anything next to the committee name:
-     * it does not when the type and the name are the same text (the
-     * common case — an "Audit Committee" of type "Audit Committee"
-     * would otherwise print twice on the card).
-     */
+    /** False when type and name are the same text, so the label is not printed twice. */
     public function showsTypeLabel(): bool
     {
         return strcasecmp(trim($this->typeLabel()), trim((string) $this->name)) !== 0;
     }
 
-    /**
-     * The heading above the members on the public committee page: the
-     * admin-entered heading when set ("NR Committee Members"),
-     * otherwise the committee name followed by "Members"
-     * ("Audit Committee Members").
-     */
     public function membersHeading(): string
     {
         return filled($this->members_heading)
@@ -208,11 +185,6 @@ class Committee extends Model
             : $this->name.' Members';
     }
 
-    /**
-     * The heading above the chair on the public committee page: the
-     * admin-entered heading when set ("Chairman of the Committee"),
-     * otherwise the generic "Chair of the committee" label.
-     */
     public function chairHeading(): string
     {
         return filled($this->chair_heading)
@@ -220,11 +192,6 @@ class Committee extends Model
             : 'Chair of the committee';
     }
 
-    /**
-     * The chair, for public lists — null when there is no chair or the
-     * chair's leadership record is not published. Same rule as the
-     * committee detail page.
-     */
     public function publicChair(): ?Person
     {
         $chair = $this->chair;
@@ -232,10 +199,6 @@ class Committee extends Model
         return $chair !== null && $chair->isPublished() ? $chair : null;
     }
 
-    /**
-     * Published members other than the chair, for public lists. Reads
-     * the already-loaded members first to avoid a query per committee.
-     */
     public function publicMembers(): Collection
     {
         $members = $this->relationLoaded('members')
@@ -288,9 +251,6 @@ class Committee extends Model
             && $this->published_at->lte(now());
     }
 
-    /**
-     * Live on the public site, but with pending edits that are not live yet.
-     */
     public function isChanged(): bool
     {
         return $this->publication_status === PublicationStatus::Changed
@@ -308,10 +268,7 @@ class Committee extends Model
             && $this->published_at !== null;
     }
 
-    /**
-     * Approved by a user with approval permission — including the author
-     * themselves, when they hold that permission (see MakerCheckerGate).
-     */
+    /** Including the author themselves, when they hold the approval permission. */
     public function isApproved(): bool
     {
         return $this->approved_by !== null

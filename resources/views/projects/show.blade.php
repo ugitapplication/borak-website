@@ -93,21 +93,16 @@
             ->all();
         $hasAvailability = $availabilityRows !== [];
 
-        // A video link renders with the gallery, only when a URL is set.
         $hasVideo = filled($project->video_url);
 
-        // The feature photo (beat) arrives from the controller as $beat
-        // plus $beatCaption: an admin-chosen image with a caption, or
-        // nothing at all. It never falls back to a gallery image.
+        // The feature photo never falls back to a gallery image.
 
         $moreFacts = collect($facts)->except([
             'Category', 'Status', 'Land area', 'Floors', 'Floor label',
             'Basement floors', 'Total units', 'RAJUK approval',
         ])->all();
 
-        // One merged facts band: the At A Glance rows plus the remaining
-        // stored facts, each label rendered once. The old second grid
-        // ("More details") showed the same facts a second time.
+        // Each label rendered once.
         $mergedFacts = collect($atAGlance)
             ->merge(collect($moreFacts)->map(fn ($value, $label) => ['label' => $label, 'value' => (string) $value])->values())
             ->unique(fn (array $row) => mb_strtolower($row['label']))
@@ -171,7 +166,7 @@
             ->all();
 
         // Highlights are admin-entered short lines (ProjectForm repeater,
-        // max 5). Blank rows never render; the list hides when empty.
+        // max 5).
         $highlights = collect($project->highlights ?? [])
             ->map(fn ($value) => is_array($value) ? ($value['text'] ?? null) : $value)
             ->map(fn ($value) => is_string($value) ? trim($value) : null)
@@ -212,11 +207,8 @@
         $mapFallbackQuery = $locationLines !== [] ? urlencode(implode(', ', $locationLines)) : null;
     @endphp
 
-    {{-- Photographic hero: decode-gated kenburns with parallax drift
-         and a word-masked Gloock headline, the same treatment as the
-         projects list and leadership heroes. Without a cover the hero
-         is shorter on purpose: a flat navy slab is never dressed up
-         with a fake photo. --}}
+    {{-- Without a cover the hero is shorter on purpose: a flat navy
+         slab is never dressed up with a fake photo. --}}
     <section class="relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark" data-project-hero>
         @if ($cover)
             <div data-parallax="0.08" class="absolute inset-0 overflow-hidden" aria-hidden="true">

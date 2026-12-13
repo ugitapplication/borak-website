@@ -7,12 +7,11 @@ use App\Models\ContentRevision;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Establishes the safe baseline revision for a company profile that already
- * existed when revision governance was introduced.
- *
- * The baseline is an immutable snapshot only. It deliberately records no
- * approval: existing live content keeps rendering because publication is
- * tracked separately, but any later content change still requires a fresh
+ * Establishes the safe baseline revision for a company profile that
+ * already existed when revision governance was introduced. The baseline
+ * is an immutable snapshot only. It deliberately records no approval:
+ * existing live content keeps rendering because publication is tracked
+ * separately, but any later content change still requires a fresh
  * maker-checker approval before it can be published again.
  */
 final class CompanyProfileBaseline

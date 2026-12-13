@@ -15,7 +15,7 @@ use Filament\Support\Icons\Heroicon;
  * Two photographic panels — Buyers first, Landowners second — each one
  * a link, on a cream section under a centred serif headline. Each panel
  * shows its kicker, its serif headline, a short description and a pill
- * button. There is no Careers panel.
+ * button.
  *
  * Everything is CMS-driven: the section eyebrow and headline, and each
  * panel's kicker, headline, description, button label, link and
@@ -27,8 +27,7 @@ use Filament\Support\Icons\Heroicon;
  * photograph. The admin swaps any panel's photograph by picking one in
  * the editor or uploading an image under the matching title.
  *
- * Descriptions are capped at 200 characters so the panels never look
- * messy (HASAN, 2026-12-06).
+ * Descriptions are capped at 200 characters so the panels never look messy.
  */
 final class DoorsBlock extends Block
 {
@@ -119,11 +118,11 @@ final class DoorsBlock extends Block
             'headline' => ['nullable', 'string', 'max:200'],
             'buyers' => ['required', 'array:kicker,headline,description,button_label,link,photo_media_id'],
             'landowners' => ['required', 'array:kicker,headline,description,button_label,link,photo_media_id'],
-            // Legacy key from the pre-CMS shape (the block only carried
-            // a note). Existing rows still store it; the renderer merges
-            // defaults then rejects unknown keys, so dropping it here
-            // would make every already-seeded Doors section vanish
-            // until the seeder backfill runs. The blade ignores it.
+            // Legacy key from the pre-CMS shape. Existing rows still store
+            // it; the renderer merges defaults then rejects unknown keys,
+            // so dropping it here would make every already-seeded Doors
+            // section vanish until the seeder backfill runs. The blade
+            // ignores it.
             'note' => ['nullable', 'string', 'max:500'],
         ];
 

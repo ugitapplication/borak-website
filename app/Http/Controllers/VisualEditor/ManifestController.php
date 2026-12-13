@@ -10,16 +10,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Block manifest endpoint for the Visual Editor.
- *
- * Returns the registered block types with their labels, categories and
- * schema versions so the React component registry can render the correct
- * component for each block type. Backend validation rules remain the
- * single source of truth and are not duplicated here.
- *
- * Also returns the Phase 3 patterns and starters: insertable sections and
- * whole-page templates. Their block configs are validated against the
- * registry by tests — the manifest never invents content of its own.
+ * Block manifest for the Visual Editor: registered block types with
+ * labels, categories and schema versions, plus patterns and starters
+ * (insertable sections and whole-page templates). Backend validation
+ * rules remain the single source of truth and are not duplicated here.
  */
 final class ManifestController extends Controller
 {

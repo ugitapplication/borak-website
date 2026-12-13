@@ -32,12 +32,9 @@ class HomepageHeroTest extends TestCase
         // the hero must not render it again above the eyebrow.
         $response->assertDontSee('hero-tower', false);
         $response->assertDontSee('hero-tower-mark', false);
-        // Headline: every word rises from behind its own mask.
         $response->assertSee('data-word-reveal', false);
         $response->assertSee('word-mask', false);
-        // The full heading still reads as one statement (tags stripped).
         $response->assertSeeText('Building Homes for Generations');
-        // The word "for" keeps its light-italic treatment.
         $response->assertSee('<em class="font-light italic text-brand-300">for</em>', false);
     }
 
@@ -53,7 +50,6 @@ class HomepageHeroTest extends TestCase
         $response->assertDontSee('hero-tower', false);
         // No flat light band: the stage stays dark and full-viewport.
         $response->assertSee('min-h-[100svh] overflow-hidden bg-surface-dark text-on-dark', false);
-        // No photograph markup at all.
         $response->assertDontSee('data-hero-photo', false);
     }
 
@@ -75,7 +71,6 @@ class HomepageHeroTest extends TestCase
         // drifts against the scroll inside its parallax wrapper.
         $response->assertSee('data-hero-photo', false);
         $response->assertSee('data-parallax="0.08"', false);
-        // The scroll cue hands over to the search section below.
         $response->assertSee('hero-scroll-cue', false);
     }
 

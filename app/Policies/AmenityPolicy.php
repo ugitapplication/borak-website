@@ -30,17 +30,15 @@ class AmenityPolicy
 
     public function delete(User $actor, Amenity $amenity): bool
     {
-        // Referenced-amenity blocking is enforced by the delete action itself
-        // (HandlesAmenityDeletion) plus the pivot's restrict constraint, so the
-        // administrator gets an actionable message. The permission is still
-        // required.
+        // Referenced-amenity blocking is enforced by the delete action
+        // itself plus the pivot's restrict constraint, so the admin gets
+        // an actionable message. The permission is still required.
         return $actor->can(Permissions::AMENITIES_DELETE);
     }
 
     public function restore(User $actor, Amenity $amenity): bool
     {
-        // Restoring keeps the record as it was, so it follows update
-        // semantics rather than delete ones.
+        // Restoring keeps the record as it was, so it follows update semantics, not delete ones.
         return $this->update($actor, $amenity);
     }
 

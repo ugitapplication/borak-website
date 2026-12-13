@@ -68,9 +68,6 @@ class ProjectFactory extends Factory
         ]);
     }
 
-    /**
-     * A land project: no building facts, only land facts.
-     */
     public function land(): static
     {
         return $this->state(fn (): array => [

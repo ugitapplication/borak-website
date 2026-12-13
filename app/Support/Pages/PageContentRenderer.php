@@ -9,12 +9,11 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 /**
- * Single rendering boundary for stored page content.
- *
- * Legacy pages render their stored, sanitized HTML. Block pages render the
- * page's enabled blocks through the shared block renderer, which applies
- * the registry and a fresh server-side validation to every block before
- * its partial is rendered.
+ * Single rendering boundary for stored page content. Legacy pages render
+ * their stored, sanitized HTML. Block pages render the page's enabled
+ * blocks through the shared block renderer, which applies the registry
+ * and a fresh server-side validation to every block before its partial
+ * is rendered.
  */
 final class PageContentRenderer
 {

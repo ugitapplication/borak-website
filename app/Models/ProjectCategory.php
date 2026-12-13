@@ -50,11 +50,7 @@ class ProjectCategory extends Model
         return $query->orderBy('sort_order')->orderBy('id');
     }
 
-    /**
-     * A category may only be removed when nothing points at it — including
-     * soft-deleted projects, which still hold a foreign key and would break a
-     * later restore or a hard delete.
-     */
+    /** Including soft-deleted projects: they still hold a foreign key and would break a later restore or hard delete. */
     public function isDeletable(): bool
     {
         return ! Project::query()
@@ -63,10 +59,6 @@ class ProjectCategory extends Model
             ->exists();
     }
 
-    /**
-     * Normalise slugs so public category lookups stay canonical even when a
-     * caller bypasses the Filament form.
-     */
     protected function slug(): Attribute
     {
         return Attribute::make(

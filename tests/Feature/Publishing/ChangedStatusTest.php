@@ -93,7 +93,6 @@ class ChangedStatusTest extends TestCase
     {
         $admin = $this->userWithRole(Roles::SUPER_ADMIN);
 
-        // Maker-checker: a Changed committee with no approval stamped.
         Committee::factory()->create([
             'publication_status' => PublicationStatus::Changed,
             'published_at' => now()->subDay(),

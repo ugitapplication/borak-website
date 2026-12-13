@@ -15,9 +15,6 @@ enum GovernanceContentPage: string
         };
     }
 
-    /**
-     * The public route that renders this page.
-     */
     public function routeName(): string
     {
         return match ($this) {

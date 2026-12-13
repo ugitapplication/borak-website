@@ -12,12 +12,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 /**
- * A leadership group (Board of Directors, Executive Management, …).
- *
- * Groups are admin-managed data, not code: an editor can rename a group,
- * reorder it, deactivate it, or add a new one without a deploy. The single
- * group flagged `is_board` is the board — committee chairs and members
- * must come from it, and the public board page renders it first.
+ * Groups are admin-managed data, not code. The single group flagged
+ * `is_board` is the board — committee chairs and members must come from
+ * it, and the public board page renders it first.
  */
 class LeadershipGroup extends Model
 {
@@ -93,20 +90,12 @@ class LeadershipGroup extends Model
         return $query->where('is_board', true);
     }
 
-    /**
-     * The board group, or null when no group is flagged (for example on a
-     * fresh database before the seeder runs).
-     */
     public static function board(): ?self
     {
         return static::query()->board()->first();
     }
 
-    /**
-     * A group may only be removed when nothing points at it — including
-     * soft-deleted people, which still hold a membership and would break
-     * a later restore.
-     */
+    /** Including soft-deleted people: they still hold a membership and would break a later restore. */
     public function isDeletable(): bool
     {
         return ! Person::query()
@@ -115,10 +104,6 @@ class LeadershipGroup extends Model
             ->exists();
     }
 
-    /**
-     * Normalise slugs so public group lookups stay canonical even when a
-     * caller bypasses the Filament form.
-     */
     protected function slug(): Attribute
     {
         return Attribute::make(

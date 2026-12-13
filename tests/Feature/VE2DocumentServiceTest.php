@@ -121,7 +121,6 @@ class VE2DocumentServiceTest extends TestCase
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01'),
         ]));
 
-        // Resume: resolve active branch should return the same branch head.
         $resumed = $this->service()->resolveActiveBranch($page, $actor);
 
         $this->assertNotNull($resumed);
@@ -138,17 +137,13 @@ class VE2DocumentServiceTest extends TestCase
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01'),
         ]));
 
-        // Submit the branch head.
         $this->service()->submitForReview($page, $actor, 'Please review');
 
-        // The branch head should now have a Submitted decision.
         $submitted = ContentRevision::query()->find($result1['revision_id']);
         $this->assertSame(ReviewDecision::Submitted, $submitted->latestDecision());
 
-        // Active branch should now be null (no open generation).
         $this->assertNull($this->service()->resolveActiveBranch($page, $actor));
 
-        // Next save starts a new generation with a new branch_id.
         $result2 = $this->service()->saveDraft($page, $actor, $this->document([
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-4aaa-8aaa-aaaaaaaaaaa02'),
         ]));
@@ -165,7 +160,6 @@ class VE2DocumentServiceTest extends TestCase
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01'),
         ]));
 
-        // Submit the branch head.
         $this->service()->submitForReview($page, $actor, 'Please review');
 
         // Attempting to save to the submitted branch head should start a new
@@ -176,7 +170,6 @@ class VE2DocumentServiceTest extends TestCase
 
         $this->assertNotSame($result1['branch_id'], $result2['branch_id']);
 
-        // The submitted revision must remain unchanged.
         $submitted = ContentRevision::query()->find($result1['revision_id']);
         $this->assertSame(ReviewDecision::Submitted, $submitted->latestDecision());
     }
@@ -190,12 +183,10 @@ class VE2DocumentServiceTest extends TestCase
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01'),
         ]));
 
-        // Another session saves, changing the etag.
         $this->service()->saveDraft($page, $actor, $this->document([
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-4aaa-8aaa-aaaaaaaaaaa02'),
         ]));
 
-        // The original session's etag is now stale.
         $this->expectException(HttpResponseException::class);
 
         try {
@@ -224,7 +215,6 @@ class VE2DocumentServiceTest extends TestCase
 
         $this->assertNotSame($resultA['branch_id'], $resultB['branch_id']);
 
-        // Each author sees only their own active branch.
         $branchA = $this->service()->resolveActiveBranch($page, $authorA);
         $branchB = $this->service()->resolveActiveBranch($page, $authorB);
 
@@ -289,7 +279,6 @@ class VE2DocumentServiceTest extends TestCase
         $actor = $this->actor();
         $page = $this->blocksPage($actor, 'branch-baseline');
 
-        // Create and publish the page to establish a canonical baseline.
         $page->forceFill(['status' => PageStatus::Published])->save();
         app(ContentRevisionRecorder::class)->record($page, $actor, 'Initial', ContentRevision::ORIGIN_CREATE);
 
@@ -314,7 +303,6 @@ class VE2DocumentServiceTest extends TestCase
         $page->forceFill(['status' => PageStatus::Published])->save();
         app(ContentRevisionRecorder::class)->record($page, $actor, 'Publish', ContentRevision::ORIGIN_RESTORE);
 
-        // The branch should now be stale.
         $this->assertTrue($this->service()->isBranchStale($page, $branchHead->fresh()));
     }
 }

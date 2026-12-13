@@ -11,10 +11,9 @@ use Filament\Support\Icons\Heroicon;
 /**
  * Timeline — About (ERA). Our Journey: the company's verified
  * milestones as a timeline whose progress line is scroll-linked — the
- * fill grows as the visitor scrolls through the section, and each
- * year marker reveals in turn. Milestones come from the block's items,
+ * fill grows as the visitor scrolls through the section, and each year
+ * marker reveals in turn. Milestones come from the block's items,
  * falling back to the company profile, like the generic Timeline.
- *
  * Config shape is identical to the generic Timeline block, so an
  * existing About timeline converts by type change only.
  */

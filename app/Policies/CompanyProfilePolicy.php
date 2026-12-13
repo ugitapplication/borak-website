@@ -20,11 +20,10 @@ class CompanyProfilePolicy
 
     public function update(User $actor, CompanyProfile $profile): bool
     {
-        // Anyone holding the update permission may edit a live profile:
-        // saving never publishes — edits on a live record are held as
+        // Saving never publishes — edits on a live record are held as
         // pending (Changed) until someone with the publish permission
-        // publishes them. The publish gate lives at publish time only;
-        // the two-person approval gate still applies at publish time.
+        // publishes them; the two-person approval gate still applies
+        // at publish time.
         return $actor->can(Permissions::COMPANY_PROFILE_UPDATE);
     }
 

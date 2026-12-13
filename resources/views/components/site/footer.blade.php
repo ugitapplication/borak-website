@@ -12,14 +12,12 @@
 
     $footerNav = app(NavigationMenu::class)->forLocation(NavigationItem::LOCATION_FOOTER);
 
-    // The footer renders four link columns (Company, Projects, Investors,
-    // Governance), a Regulatory & Government band, legal links in the
-    // bottom bar, and a Contact column from settings. The columns, band
-    // and legal links are managed through the footer navigation location:
-    // root items carrying the matching system key provide each group.
-    // Any root item without a known key renders as its own column, so a
-    // CMS-managed link is never silently hidden. Contact comes only from
-    // verified settings — never from invented defaults.
+    // The columns, band and legal links are managed through the footer
+    // navigation location: root items carrying the matching system key
+    // provide each group. Any root item without a known key renders as
+    // its own column, so a CMS-managed link is never silently hidden.
+    // Contact comes only from verified settings — never from invented
+    // defaults.
     $columnKeys = [
         'company' => 'Company',
         'footer-projects' => 'Projects',

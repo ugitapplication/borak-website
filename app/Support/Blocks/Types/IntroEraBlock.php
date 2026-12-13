@@ -14,14 +14,9 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Company intro — ERA (clean homepage rebuild, 2026-12-05).
- *
- * The same company introduction as the legacy `company_intro` block —
- * same admin fields, same verified copy — rendered in the ERA design
- * language: a cream band that rises with the arch dome after the
- * search strip, the tall main image with an optional smaller
- * overlapping second image beside an eyebrow, a serif word-masked
- * headline and two link calls to action.
+ * Company intro — ERA. The same company introduction as the legacy
+ * `company_intro` block — same admin fields, same verified copy —
+ * rendered in the ERA design language.
  *
  * The legacy `company_intro` block and its blade are NOT touched by
  * this type: they stay registered and usable on other pages, and the

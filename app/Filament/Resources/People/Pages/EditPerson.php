@@ -175,10 +175,7 @@ class EditPerson extends EditRecord
         ];
     }
 
-    /**
-     * The Save button is a pill, like the Pages editor. The label still
-     * comes from the trait ("Save changes" on a live record).
-     */
+    // The Save button is a pill, like the Pages editor.
     protected function getSaveFormAction(): Action
     {
         return $this->traitGetSaveFormAction()

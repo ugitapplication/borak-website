@@ -7,14 +7,12 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Location — ERA horizontal scroll (Phase 4 of the ERA homepage port).
- *
- * A 420vh pinned section that scrolls sideways on desktop: concept
- * panel → big place names (Banani / Gulshan / Baridhara) → a coastline
- * SVG path that draws itself as you scroll, from Hazrat Shahjalal
- * International Airport to Hatirjheel. Content lives in code (the
- * blade). CONTENT RULE: no drive times or distances anywhere — the
- * reference template lists none, and none are invented here. The
+ * Location — ERA horizontal scroll. A 420vh pinned section that scrolls
+ * sideways on desktop: concept panel → big place names (Banani / Gulshan /
+ * Baridhara) → a coastline SVG path that draws itself as you scroll, from
+ * Hazrat Shahjalal International Airport to Hatirjheel. Content lives in
+ * code (the blade). CONTENT RULE: no drive times or distances anywhere —
+ * the reference template lists none, and none are invented here. The
  * place names are real Dhaka addresses and the path sub-labels are
  * real Borak project names from the CMS (Borak Mehnur, Acropolis,
  * Borak Park Valley).

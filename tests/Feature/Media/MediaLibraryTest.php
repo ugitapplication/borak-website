@@ -103,7 +103,6 @@ class MediaLibraryTest extends TestCase
             ->call('save')
             ->assertHasFormErrors(['visibility']);
 
-        // Visibility, disk, and stored file are unchanged after the rejection.
         $this->assertSame('public', $media->fresh()->visibility);
         $this->assertSame('public', $media->fresh()->disk);
         $this->assertTrue(Storage::disk('public')->exists($media->fresh()->path));

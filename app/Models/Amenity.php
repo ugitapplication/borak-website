@@ -43,10 +43,6 @@ class Amenity extends Model
         return $this->belongsToMany(Project::class)->withTimestamps();
     }
 
-    /**
-     * Optional custom icon image from the Media Library. Rendered on the
-     * public site instead of the curated icon when it is a public image.
-     */
     public function customIconMedia(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'custom_icon_media_id');
@@ -63,9 +59,9 @@ class Amenity extends Model
     }
 
     /**
-     * Amenities are never silently removed while a project still references
-     * them; the deletion action and the pivot's restrict constraint both
-     * enforce this. Soft-deleted projects keep their pivot rows until a hard
+     * Never silently removed while a project still references it; the
+     * deletion action and the pivot's restrict constraint both enforce
+     * this. Soft-deleted projects keep their pivot rows until a hard
      * delete, so restores stay intact.
      */
     public function isDeletable(): bool
@@ -75,10 +71,6 @@ class Amenity extends Model
             ->exists();
     }
 
-    /**
-     * Normalise slugs so the taxonomy stays canonical even when a caller
-     * bypasses the Filament form.
-     */
     protected function slug(): Attribute
     {
         return Attribute::make(

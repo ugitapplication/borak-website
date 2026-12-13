@@ -25,8 +25,7 @@ class CommitteePolicy
 
     public function update(User $actor, Committee $committee): bool
     {
-        // Anyone holding the update permission may edit a live committee:
-        // saving never publishes — edits on a live record are held as
+        // Saving never publishes — edits on a live record are held as
         // pending (Changed) until someone with the publish permission
         // publishes them. The publish gate lives at publish time only.
         return $actor->can(Permissions::COMMITTEES_UPDATE);

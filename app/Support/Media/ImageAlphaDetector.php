@@ -3,14 +3,13 @@
 namespace App\Support\Media;
 
 /**
- * Whether an image file actually uses its alpha channel.
- *
- * A logo or graphic with real transparency renders differently from a
- * photograph: the blurred placeholder may never sit behind it (the
- * placeholder shows through the transparent pixels as a smeared box),
- * and it must never be cover-cropped. JPEGs cannot carry alpha; for
- * the other formats a sampled grid settles it — one meaningfully
- * transparent pixel is enough, so the sampling stays coarse.
+ * Whether an image file actually uses its alpha channel. A logo or
+ * graphic with real transparency renders differently from a photograph:
+ * the blurred placeholder may never sit behind it (the placeholder shows
+ * through the transparent pixels as a smeared box), and it must never be
+ * cover-cropped. JPEGs cannot carry alpha; for the other formats a
+ * sampled grid settles it — one meaningfully transparent pixel is enough,
+ * so the sampling stays coarse.
  */
 final class ImageAlphaDetector
 {

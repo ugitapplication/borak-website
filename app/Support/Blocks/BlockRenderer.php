@@ -12,16 +12,14 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The single rendering pipeline for block-based page content.
+ * The single rendering pipeline for block-based page content, used by the
+ * public renderer AND the authenticated preview — there is no separate
+ * preview-only path. Every block passes through the registry and a fresh
+ * server-side config validation before its partial is rendered; anything
+ * unverifiable is skipped (fail closed).
  *
- * Used by the public renderer AND the authenticated preview — there is no
- * separate preview-only path. Every block passes through the registry and a
- * fresh server-side config validation before its partial is rendered;
- * anything unverifiable is skipped (fail closed).
- *
- * Builds a nested tree from `parent_uuid` and renders recursively. Root
- * blocks have `parent_uuid IS NULL`. Child blocks are nested under their
- * parent. Container blocks (isContainer()) render their children through
+ * Builds a nested tree from `parent_uuid` and renders recursively.
+ * Container blocks (isContainer()) render their children through
  * `childWrapperView()` or inline.
  */
 final class BlockRenderer
@@ -51,9 +49,9 @@ final class BlockRenderer
             return $this->renderUncached($page, $blocks);
         }
 
-        // Persisted pages render through the cache. The key changes on
-        // any page/block update and on publish (see PageRenderCache), so
-        // a republish can never serve the previous revision.
+        // The cache key changes on any page/block update and on publish
+        // (see PageRenderCache), so a republish can never serve the
+        // previous revision.
         $html = Cache::rememberForever(
             $this->renderCache->keyFor($page),
             fn (): string => (string) $this->renderUncached($page, null),
@@ -63,15 +61,12 @@ final class BlockRenderer
     }
 
     /**
-     * Render the homepage's sections in the fixed registry order
-     * (HomepageSections), not the editor's block order.
-     *
-     * Persisted pages render through the same page cache as every other
-     * block page: the key changes on any block update, so toggling a
-     * section or editing its content can never serve stale HTML. Unsaved
-     * preview snapshots (a Page without an id) render uncached, like any
-     * explicit block set — caching them could serve one editor's draft
-     * to another request.
+     * Renders the homepage's sections in the fixed registry order
+     * (HomepageSections), not the editor's block order. Persisted pages
+     * render through the same page cache as every other block page.
+     * Unsaved preview snapshots (a Page without an id) render uncached,
+     * like any explicit block set — caching them could serve one
+     * editor's draft to another request.
      */
     public function renderHomepage(Page $page): HtmlString
     {
@@ -107,13 +102,10 @@ final class BlockRenderer
     }
 
     /**
-     * Build a nested block tree indexed by root blocks.
-     *
-     * Roots normally render in editor order (sort_order). When
-     * $preserveOrder is true the caller has already ordered the roots —
-     * the homepage's fixed section order — and re-sorting them here
-     * would undo it. Children inside a container always keep editor
-     * order either way.
+     * When $preserveOrder is true the caller has already ordered the
+     * roots — the homepage's fixed section order — and re-sorting them
+     * here would undo it. Children inside a container always keep
+     * editor order either way.
      *
      * @return Collection<int, PageBlock> Root blocks with children loaded via
      *                                    the `children` relationship (eager-loaded where possible).
@@ -158,8 +150,8 @@ final class BlockRenderer
                 continue;
             }
 
-            // Attach child to parent using a dynamic attribute so the
-            // renderer can traverse without additional queries.
+            // Attach via a dynamic attribute so the renderer can traverse
+            // without additional queries.
             $linked[$parent->uuid][] = $block;
         }
 
@@ -169,8 +161,6 @@ final class BlockRenderer
     }
 
     /**
-     * Recursively attach children to their parent blocks.
-     *
      * @param  Collection<int, PageBlock>  $parents
      * @param  array<string, array<int, PageBlock>>  $linked  uuid => children
      */
@@ -191,9 +181,6 @@ final class BlockRenderer
         }
     }
 
-    /**
-     * @param  int  $depth  Current nesting depth (0 = root)
-     */
     private function renderBlock(Page $page, PageBlock $block, int $depth): ?string
     {
         if ($depth > self::MAX_RENDER_DEPTH) {

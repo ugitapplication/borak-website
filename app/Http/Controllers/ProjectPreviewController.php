@@ -20,11 +20,10 @@ use Illuminate\Support\Facades\Gate;
 class ProjectPreviewController extends Controller
 {
     /**
-     * Authenticated preview for draft or scheduled projects. Renders the
-     * public project page exactly as PublicProjectController::show() does,
-     * except the publication scope is not applied — an editor must never
-     * have to publish a project to see it. Drafts are never served without
-     * authentication, and preview responses are noindex/no-store.
+     * Renders the public project page exactly as PublicProjectController
+     * does, except the publication scope is not applied — an editor must
+     * never have to publish a project to see it. Drafts are never served
+     * without authentication; preview responses are noindex/no-store.
      */
     public function __invoke(Project $project, SeoService $seo): Response
     {
@@ -45,8 +44,7 @@ class ProjectPreviewController extends Controller
         $cover = $this->publicImages(collect([$project->coverReference]))->first();
         $gallery = $this->publicImages($project->galleryReferences);
 
-        // Same beat rule as the public page: admin-chosen photo plus a
-        // caption, or no beat at all.
+        // Same beat rule as the public page: admin-chosen photo plus a caption, or no beat at all.
         $beat = $this->publicImages(collect([$project->beatReference]))->first();
         $beatCaption = filled($project->beat_caption) ? trim((string) $project->beat_caption) : null;
 

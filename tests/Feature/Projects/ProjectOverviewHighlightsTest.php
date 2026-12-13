@@ -26,7 +26,6 @@ class ProjectOverviewHighlightsTest extends TestCase
 
         $html = $this->get('/projects/highlight-tower')->assertOk()->getContent();
 
-        // ERA split: eyebrow left, lead + Highlights right, on cream.
         $this->assertStringContainsString('project-detail__overview', $html);
         $this->assertStringContainsString('project-detail__overview-split', $html);
         $this->assertStringContainsString('project-detail__overview-lead', $html);
@@ -35,14 +34,9 @@ class ProjectOverviewHighlightsTest extends TestCase
         $this->assertStringContainsString('project-detail__highlights-list', $html);
         $this->assertStringContainsString('Rooftop garden with city views', $html);
         $this->assertStringContainsString('Double-height lobby', $html);
-        // The blank row never renders: exactly two highlight items.
         $this->assertSame(2, substr_count($html, 'project-detail__highlights-text'));
-        // The detailed description still renders below the Highlights.
         $this->assertStringContainsString('Full description here.', $html);
-        // The old stacked H2 is gone; the eyebrow carries the label now.
         $this->assertStringNotContainsString('Project overview', $html);
-        // Facts live in their own sky band after the Overview, as
-        // hairline rows, not white cells inside the cream section.
         $this->assertStringContainsString('project-detail__ataglance', $html);
         $this->assertStringContainsString('project-detail__ataglance-fact', $html);
         $this->assertStringContainsString('At A Glance', $html);

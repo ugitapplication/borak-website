@@ -76,9 +76,6 @@ class AboutEraTest extends TestCase
             'Explore projects',
         ]);
 
-        // The ERA treatments are in the markup: the Journey list is
-        // scroll-linked, the Values band is dark with numbered panels,
-        // and the leader sections carry their anchors.
         $response->assertSee('data-journey', false);
         $response->assertSee('journey-track__fill', false);
         $response->assertSee('id="core-values"', false);

@@ -175,13 +175,11 @@ class ProjectPendingRepeaterSaveTest extends TestCase
 
         $fresh = $project->fresh();
 
-        // The live row keeps the old content until Publish changes.
         $this->assertTrue($fresh->isChanged());
         $this->assertSame('Old highlight', $fresh->highlights[0]['text']);
         $this->assertSame('Level 5', $fresh->availability[0]['floor']);
         $this->assertSame('Old tagline', $fresh->tagline);
 
-        // The pending revision carries the new values.
         $pending = PendingChanges::pendingRevisionFor($fresh);
         $this->assertNotNull($pending);
         $this->assertSame([['text' => 'New highlight']], $pending->snapshot['fields']['highlights']);
@@ -192,7 +190,6 @@ class ProjectPendingRepeaterSaveTest extends TestCase
         $this->assertSame('New tagline', $pending->snapshot['fields']['tagline']);
         $this->assertTrue($pending->snapshot['fields']['is_for_sale']);
 
-        // Reopening the edit form shows the pending edits, not the live values.
         $reopen = Livewire::test(EditProject::class, ['record' => $project->getRouteKey()]);
         $this->assertSame([['text' => 'New highlight']], array_values($reopen->get('data.highlights')));
         $this->assertSame('Level 9', array_values($reopen->get('data.availability'))[0]['floor']);
@@ -257,7 +254,6 @@ class ProjectPendingRepeaterSaveTest extends TestCase
 
         $fresh = $project->fresh();
 
-        // The live row keeps the old values until Publish changes.
         $this->assertTrue($fresh->isChanged());
         $this->assertSame('https://maps.google.com/?q=23.8103,90.4125', $fresh->google_maps_url);
         $this->assertSame('Verify note one — field review.', $fresh->internal_source_note);
@@ -339,14 +335,12 @@ class ProjectPendingRepeaterSaveTest extends TestCase
         $this->assertSame('Verify note one — field review.', $fresh->internal_source_note);
         $this->assertTrue($fresh->requires_review);
 
-        // The pending revision carries the cleared values.
         $pending = PendingChanges::pendingRevisionFor($fresh);
         $this->assertNotNull($pending);
         $this->assertNull($pending->snapshot['fields']['google_maps_url']);
         $this->assertNull($pending->snapshot['fields']['internal_source_note']);
         $this->assertFalse($pending->snapshot['fields']['requires_review']);
 
-        // Reopening shows the cleared values, not the stale live ones.
         $reopen = Livewire::test(EditProject::class, ['record' => $project->getRouteKey()]);
         $this->assertNull($reopen->get('data.google_maps_url'));
         $this->assertNull($reopen->get('data.internal_source_note'));
@@ -394,7 +388,6 @@ class ProjectPendingRepeaterSaveTest extends TestCase
 
         $this->assertTrue($fresh->isChanged());
 
-        // Reopening shows the cleared (empty) state, not the stale live values.
         $reopen = Livewire::test(EditProject::class, ['record' => $project->getRouteKey()]);
         $this->assertSame([], array_values($reopen->get('data.highlights')));
         $this->assertSame([], array_values($reopen->get('data.availability')));
@@ -430,7 +423,6 @@ class ProjectPendingRepeaterSaveTest extends TestCase
 
         $fresh = $project->fresh();
 
-        // Live row keeps the apartment type until Publish changes.
         $this->assertTrue($fresh->isChanged());
         $this->assertSame(ProjectType::Apartment, $fresh->type);
         $this->assertSame('Type A', $fresh->unit_types[0]['name']);
@@ -440,7 +432,6 @@ class ProjectPendingRepeaterSaveTest extends TestCase
         $this->assertSame(ProjectType::Land->value, $pending->snapshot['fields']['type']);
         $this->assertSame('Plot 12', $pending->snapshot['fields']['plot_no']);
 
-        // Reopening shows Land, not the stale live Apartment type.
         $reopen = Livewire::test(EditProject::class, ['record' => $project->getRouteKey()]);
         $this->assertSame(ProjectType::Land->value, $reopen->get('data.type'));
     }
@@ -466,7 +457,6 @@ class ProjectPendingRepeaterSaveTest extends TestCase
 
         $fresh = $project->fresh();
 
-        // Live row keeps the empty range until Publish changes.
         $this->assertTrue($fresh->isChanged());
         $this->assertNull($fresh->space_size_min_value);
         $this->assertNull($fresh->space_size_max_value);
@@ -477,9 +467,8 @@ class ProjectPendingRepeaterSaveTest extends TestCase
         $this->assertSame('3500.00', $pending->snapshot['fields']['space_size_max_value']);
         $this->assertSame('sqft', $pending->snapshot['fields']['space_size_unit']);
 
-        // Reopening shows the pending range, not the empty live values.
-        // (The form holds the raw submitted '3000'; the snapshot and the
-        // stored column hold the decimal-cast '3000.00'.)
+        // (The form holds the raw submitted '3000'; the snapshot and
+        // the stored column hold the decimal-cast '3000.00'.)
         $reopen = Livewire::test(EditProject::class, ['record' => $project->getRouteKey()]);
         $this->assertSame('3000', (string) $reopen->get('data.space_size_min_value'));
         $this->assertSame('3500', (string) $reopen->get('data.space_size_max_value'));

@@ -24,12 +24,10 @@ class StoreEnquiryRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:255'],
             'project_id' => ['nullable', 'integer', 'exists:projects,id'],
             'purpose' => ['required', 'string', Rule::in(EnquiryPurpose::values())],
-            // Site-visit enquiries carry the visit with them: the day,
-            // the time and the party size. They are folded into the
-            // stored message by the controller — the Enquiry row has no
-            // columns for them. All three stay nullable: older
-            // site-visit posts (and the existing submission tests) send
-            // no visit fields, and they must keep working.
+            // The Enquiry row has no columns for the day, the time or the
+            // party size; the controller folds them into the stored
+            // message. All three stay nullable: older site-visit posts
+            // send no visit fields, and they must keep working.
             'visit_date' => [
                 'nullable',
                 'date_format:Y-m-d',
@@ -48,8 +46,8 @@ class StoreEnquiryRequest extends FormRequest
             'message' => ['required', 'string', 'max:2000'],
             'source_page' => ['nullable', 'string', 'max:255'],
             'consent' => ['accepted'],
-            // Honeypot: a real visitor never fills this field in. A bot that
-            // does is rejected without storing anything.
+            // Honeypot: a real visitor never fills this field in; a bot
+            // that does is rejected without storing anything.
             'website' => ['nullable', 'string', 'max:0'],
         ];
     }

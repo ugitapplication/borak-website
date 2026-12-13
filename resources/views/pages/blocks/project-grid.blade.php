@@ -1,14 +1,8 @@
 {{--
-    Featured Projects — homepage project showcase (reference grid,
-    2026-12-05).
+    Featured Projects — homepage project showcase.
 
     Exactly the template's project grid (ProjectsPage.tsx +
-    index.css, read 2026-12-05): a huge stacked serif title
-    ("Landmarks of Borak", one word per line), a "View all projects"
-    pill whose fill rises from below on hover, and big landscape
-    cards in a two-column grid — two per row, one per row on mobile
-    (gap 48px vertical / 24px horizontal on desktop, 40px on
-    mobile). No carousel, no arrows, no drag, no autoplay: the
+    index.css). No carousel, no arrows, no drag, no autoplay: the
     reference is a calm editorial grid, not a catalogue strip.
     Projects come from the block config: "featured" mode lists
     published projects flagged featured in the admin; "manual"

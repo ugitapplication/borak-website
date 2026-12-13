@@ -100,7 +100,6 @@ export function EditorShell({
     canRedo,
     undo,
     redo,
-    // VE-5 save
     saveStatus,
     dirty,
     save,
@@ -118,7 +117,6 @@ export function EditorShell({
   const [rightOpen, setRightOpen] = useState(true);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [manifest, setManifest] = useState<BlockManifest | null>(null);
-  // VE-5 workflow state
   const [reviewStatus, setReviewStatus] = useState<ReviewStatus | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
@@ -151,7 +149,6 @@ export function EditorShell({
     };
   }, [dirty]);
 
-  // Load document and manifest on mount.
   useEffect(() => {
     let cancelled = false;
 
@@ -165,7 +162,6 @@ export function EditorShell({
         if (!cancelled) {
           loadDocument(documentData);
           setManifest(manifestData);
-          // Fetch review status after document is loaded.
           try {
             const status = await fetchReviewStatus(reviewStatusUrl);
             setReviewStatus(status);
@@ -193,7 +189,6 @@ export function EditorShell({
     };
   }, [documentUrl, manifestUrl, loadDocument, setLoading, setError, reviewStatusUrl]);
 
-  // Track whether the document has been loaded (for autosave gating).
   const [documentLoaded, setDocumentLoaded] = useState(false);
   useEffect(() => {
     if (blocks.length > 0) {
@@ -237,19 +232,16 @@ export function EditorShell({
     }
   }, [save, saveUrl, saveStatus.saving, saveStatus.conflict, saveStatus.etag]);
 
-  // VE-5: Handle submit for review.
   const handleSubmit = useCallback(async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
       await submitForReview(submitUrl);
       setIsSubmitting(false);
-      // Refresh review status after submit.
       try {
         const status = await fetchReviewStatus(reviewStatusUrl);
         setReviewStatus(status);
       } catch {
-        // Non-fatal.
       }
     } catch (err: any) {
       setIsSubmitting(false);
@@ -258,7 +250,6 @@ export function EditorShell({
     }
   }, [submitUrl, isSubmitting, fetchReviewStatus, reviewStatusUrl]);
 
-  // VE-5: Handle approve.
   const handleApprove = useCallback(async () => {
     if (isApproving) return;
     setIsApproving(true);
@@ -269,7 +260,6 @@ export function EditorShell({
         const status = await fetchReviewStatus(reviewStatusUrl);
         setReviewStatus(status);
       } catch {
-        // Non-fatal.
       }
     } catch (err: any) {
       setIsApproving(false);
@@ -278,7 +268,6 @@ export function EditorShell({
     }
   }, [approveUrl, isApproving, fetchReviewStatus, reviewStatusUrl]);
 
-  // VE-5: Handle request changes.
   const handleRequestChanges = useCallback(async () => {
     if (isRequestingChanges) return;
     setIsRequestingChanges(true);
@@ -296,7 +285,6 @@ export function EditorShell({
         const status = await fetchReviewStatus(reviewStatusUrl);
         setReviewStatus(status);
       } catch {
-        // Non-fatal.
       }
     } catch (err: any) {
       setIsRequestingChanges(false);
@@ -305,7 +293,6 @@ export function EditorShell({
     }
   }, [requestChangesUrl, isRequestingChanges, apiRequestChanges, fetchReviewStatus, reviewStatusUrl]);
 
-  // VE-5: Handle publish.
   const handlePublish = useCallback(async () => {
     if (isPublishing) return;
     setIsPublishing(true);
@@ -313,7 +300,6 @@ export function EditorShell({
     try {
       await publishPage(publishUrl);
       setIsPublishing(false);
-      // Refresh the document and review status after successful publish.
       try {
         const [docData, status] = await Promise.all([
           fetchDocument(documentUrl),
@@ -322,7 +308,6 @@ export function EditorShell({
         loadDocument(docData);
         setReviewStatus(status);
       } catch {
-        // Non-fatal.
       }
     } catch (err: any) {
       setIsPublishing(false);
@@ -331,7 +316,6 @@ export function EditorShell({
     }
   }, [publishUrl, isPublishing, documentUrl, loadDocument, fetchReviewStatus, reviewStatusUrl]);
 
-  // VE-5: Handle preview — create a snapshot, then open the preview URL.
   const handlePreview = useCallback(async () => {
     if (!editorDocument) return;
     try {
@@ -349,7 +333,6 @@ export function EditorShell({
         },
         blocks: editorDocument.blocks,
       });
-      // Open preview in a new tab or modal. Here we open in a new tab.
       window.open(preview_url, '_blank');
     } catch (err: any) {
       setPublishError(
@@ -413,9 +396,6 @@ export function EditorShell({
     setCanvasReloadKey((k) => k + 1);
   }, [documentUrl, loadDocument]);
 
-  // Insert one pattern block (and its children, recursively) using the
-  // normal addBlock flow, then apply the pattern's config over the block
-  // defaults. Returns the new block's uuid.
   function insertPatternBlock(
     patternBlock: PatternBlock,
     parentUuid: string | null

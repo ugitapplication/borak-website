@@ -10,8 +10,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Table configuration for the RichEditor media picker.
- *
  * Only public images are ever listed. The same constraint is re-applied
  * server-side when the picker inserts an image, so a crafted request cannot
  * select a private file or a document by its ID.

@@ -32,8 +32,8 @@ class NavigationItem extends Model
     protected $fillable = [
         'label',
         // System key: a stable identifier the header and footer use to
-        // find structural menu roots. It is never a display label and
-        // is never shown to visitors; most rows have no key.
+        // find structural menu roots. Never a display label, never shown
+        // to visitors; most rows have no key.
         'key',
         'parent_id',
         'location',
@@ -125,9 +125,6 @@ class NavigationItem extends Model
             && self::isAbsoluteUrl((string) $this->url);
     }
 
-    /**
-     * Whether a custom URL is an absolute http(s) address.
-     */
     public static function isAbsoluteUrl(string $url): bool
     {
         return filter_var($url, FILTER_VALIDATE_URL) !== false
@@ -135,10 +132,9 @@ class NavigationItem extends Model
     }
 
     /**
-     * Whether a custom URL is a root-relative application path, such as
-     * "/projects" or "/projects?category=residential". Protocol-relative
-     * URLs ("//host"), whitespace, control characters and backslashes are
-     * rejected so a menu link can never escape the application origin.
+     * Protocol-relative URLs ("//host"), whitespace, control characters
+     * and backslashes are rejected, so a menu link can never escape the
+     * application origin.
      */
     public static function isRootRelativeUrl(string $url): bool
     {
@@ -150,10 +146,7 @@ class NavigationItem extends Model
         return $this->target === self::TARGET_BLANK;
     }
 
-    /**
-     * Resolve the public destination for a valid item. Homepage pages always
-     * point at `/`, matching the public route structure.
-     */
+    /** Homepage pages always point at `/`, matching the public route structure. */
     public function resolvedUrl(): string
     {
         if ($this->page_id !== null) {
@@ -165,9 +158,7 @@ class NavigationItem extends Model
 
     /**
      * Only renderable items reach a public menu: active, and either a
-     * published page, an absolute HTTP(S) URL, or a site path. Admin-managed
-     * internal paths let menus link to application routes without hardcoded
-     * configuration.
+     * published page, an absolute HTTP(S) URL, or a site path.
      */
     public function isRenderable(): bool
     {
@@ -199,9 +190,7 @@ class NavigationItem extends Model
         return $path === '' ? request()->is('/') : request()->is($path);
     }
 
-    /**
-     * Number of ancestors above this item. Detects cycles defensively.
-     */
+    /** Detects cycles defensively. */
     public function depth(): int
     {
         $depth = 0;
@@ -249,8 +238,7 @@ class NavigationItem extends Model
     protected static function booted(): void
     {
         // Defense in depth: the Filament form validates first, but direct
-        // model writes must never create ambiguous or structurally invalid
-        // menu records.
+        // model writes must never create ambiguous or invalid menu records.
         static::saving(function (NavigationItem $item): void {
             $item->label = trim((string) $item->label);
             $item->url = filled($item->url) ? trim((string) $item->url) : null;

@@ -47,12 +47,7 @@ class Page extends Model
 
     public const CONTENT_TYPE_HTML = 'html';
 
-    /**
-     * Reserved for the future block-based Visual Page Builder.
-     *
-     * The storage envelope (content_type + content_version + content) lets a
-     * later phase write versioned JSON blocks without another schema change.
-     */
+    /** Storage envelope (content_type + content_version + content) holds versioned JSON blocks. */
     public const CONTENT_TYPE_BLOCKS = 'blocks';
 
     /**
@@ -85,10 +80,8 @@ class Page extends Model
     }
 
     /**
-     * Whether an approver has stamped this record — either by
-     * approving a flagged submission, or by publishing it directly
-     * (approver-publish). The stamp is voided whenever new edits are
-     * saved on a live record.
+     * Approver stamp, from approving a submission or publishing directly.
+     * Voided whenever new edits are saved on a live record.
      */
     public function isApproved(): bool
     {
@@ -105,9 +98,9 @@ class Page extends Model
                 return;
             }
 
-            // Scheduled and Changed pages keep their publication datetime:
-            // Scheduled so the scheduler can act on it later, Changed so
-            // the still-live version keeps its original publication date.
+            // Scheduled and Changed keep their publication datetime: the
+            // scheduler acts on the former, the live version keeps its
+            // original date on the latter.
             if ($page->status === PageStatus::Scheduled || $page->status === PageStatus::Changed) {
                 return;
             }
@@ -115,10 +108,8 @@ class Page extends Model
             $page->published_at = null;
         });
 
-        // Any save of a page busts its cached block render — this is the
-        // single bust point for every publish path (visual-editor publish,
-        // review approve, scheduled publisher, Filament edit), so no flow
-        // has to remember to bust the cache itself.
+        // Any save busts the cached block render: the single bust point
+        // for every publish path, so no flow has to remember it itself.
         static::updated(static function (Page $page): void {
             app(PageRenderCache::class)->forget($page);
         });
@@ -145,18 +136,11 @@ class Page extends Model
         return $this->morphMany(ContentReview::class, 'reviewable');
     }
 
-    /**
-     * Block instances, in deterministic render/editor order.
-     */
     public function blocks(): HasMany
     {
         return $this->hasMany(PageBlock::class)->orderBy('sort_order')->orderBy('id');
     }
 
-    /**
-     * Open Graph image for the merged visual editor (Phase 3). Falls back
-     * to the hero/cover image at render time when unset.
-     */
     public function ogImage(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'og_image_id');
@@ -180,9 +164,6 @@ class Page extends Model
             ->where('published_at', '<=', now());
     }
 
-    /**
-     * Limit the query to the configured homepage record.
-     */
     public function scopeHomepage(Builder $query): Builder
     {
         return $query->where('slug', self::homeSlug());
@@ -207,9 +188,6 @@ class Page extends Model
             && $this->published_at->lte(now());
     }
 
-    /**
-     * Live on the public site, but with pending edits that are not live yet.
-     */
     public function isChanged(): bool
     {
         return $this->status === PageStatus::Changed
@@ -227,17 +205,12 @@ class Page extends Model
         return $this->status === PageStatus::Draft;
     }
 
-    /**
-     * The configured public address of the homepage record.
-     */
     public static function homeSlug(): string
     {
         return (string) config('pages.home_slug', 'home');
     }
 
-    /**
-     * Homepage identity is slug-based; no separate database flag exists.
-     */
+    /** Homepage identity is slug-based; no separate database flag exists. */
     public function isHomepage(): bool
     {
         return $this->slug === self::homeSlug();
@@ -250,8 +223,6 @@ class Page extends Model
         }
 
         if ($this->content_type === self::CONTENT_TYPE_BLOCKS) {
-            // A blocks page is publishable when at least one enabled block
-            // exists and its type is still supported by the registry.
             if ($this->relationLoaded('blocks')) {
                 return $this->blocks->contains(
                     fn (PageBlock $block): bool => $block->is_enabled
@@ -278,7 +249,7 @@ class Page extends Model
     public function templateView(): string
     {
         // The homepage slug always renders through the developer-controlled
-        // homepage template, independently of the page's stored template.
+        // homepage template, regardless of the stored template.
         if ($this->isHomepage()) {
             return 'pages.templates.home';
         }
@@ -327,10 +298,6 @@ class Page extends Model
         return in_array(strtolower($slug), config('pages.reserved_slugs', []), true);
     }
 
-    /**
-     * Normalise slugs so the public lookup stays canonical even if a caller
-     * bypasses the Filament form.
-     */
     protected function slug(): Attribute
     {
         return Attribute::make(

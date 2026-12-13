@@ -13,11 +13,6 @@
     --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/*
- * The reference design's easings, exposed as Tailwind utilities
- * (ease-out-expo, ease-in-out-quart). --ease-emphasized above is the
- * same curve as --ease-out-expo.
- */
 @theme {
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
@@ -216,7 +211,6 @@ html.js [data-reveal='blur'].is-visible {
  * revealed content.
  */
 
-/* Photograph: slow hover zoom. */
 .doors-card__img {
     transition: transform 1.8s var(--ease-out-expo);
 }
@@ -398,9 +392,6 @@ html.js [data-clip-reveal].is-visible .media-caption {
     opacity: 1;
 }
 
-/* A framed image inside a clip-revealing column settles from a slight
-   zoom as it fades in — the intro-media treatment, generalised to the
-   site-wide media frame. */
 html.js [data-clip-reveal] .media-frame img {
     transform: scale(1.06);
     transition:
@@ -432,7 +423,6 @@ html.js [data-clip-reveal].is-visible .media-frame img {
     }
 }
 
-/* Animated underline for text links (header nav, hero secondary CTA). */
 .link-line {
     position: relative;
 }
@@ -651,9 +641,6 @@ html.js figure[data-clip-reveal].is-visible .intro-media__caption {
     background: var(--color-brand-500);
 }
 
-/* Right column: the eyebrow carries a short gold rule and the section
-   marker, and the statement is an italic serif line with a gold left
-   rule between the copy and the links. */
 .intro-eyebrow {
     display: flex;
     align-items: center;
@@ -758,7 +745,6 @@ html.js figure[data-clip-reveal].is-visible .intro-media__caption {
     transform: rotate(180deg);
 }
 
-/* Link CTA with an arrow that nudges on hover (pairs with .link-line). */
 .cta-arrow {
     display: inline-flex;
     align-items: center;
@@ -810,8 +796,6 @@ html.js figure[data-clip-reveal].is-visible .intro-media__caption {
     }
 }
 
-/* Timeline draw: a brand line grows down the rail when the list enters
-   view, and each dot pops in sequence (staggered by --reveal-delay). */
 .timeline-track {
     position: absolute;
     top: 0;
@@ -919,7 +903,6 @@ html.js [data-reveal].is-visible .timeline-dot {
         clip-path: none;
     }
 
-    /* The hero scroll cue is motion, not content: hide it outright. */
     .hero-scroll-cue {
         display: none;
     }
@@ -2154,7 +2137,6 @@ html.js .hero-era__img {
  * never sees a pin at all. All motion is transform/opacity.
  */
 
-/* ---------- Location: horizontal scroll ---------- */
 
 .location-era__area {
     position: relative;
@@ -2215,8 +2197,6 @@ html.js .hero-era__img {
     object-fit: cover;
 }
 
-/* Stacked layout: the wide SVG becomes a numbered list — the
-   drawing is desktop-only, but the places stay readable. */
 .location-era__path {
     display: none;
 }
@@ -2378,7 +2358,6 @@ html.js .hero-era__img {
     fill: var(--color-era-navy);
 }
 
-/* ---------- Master Plan: draggable aerial ---------- */
 
 .masterplan-era {
     position: relative;
@@ -2506,7 +2485,6 @@ html.js .hero-era__img {
     }
 }
 
-/* ---------- Amenities: pinned tabs ---------- */
 
 /* Default: five stacked cards, fully visible. The tabs, the
    highlight bar, the scrim and the book link are desktop-pin
@@ -2790,7 +2768,6 @@ html.js .hero-era__img {
     transform: translateY(-100%);
 }
 
-/* ---------- Interior: parallax pair + drag gallery ---------- */
 
 .interior-era {
     padding-top: 272px;
@@ -2935,7 +2912,6 @@ html.js .hero-era__img {
     }
 }
 
-/* ---------- Architecture: pinned big type ---------- */
 
 .architecture-era__area {
     position: relative;
@@ -3266,7 +3242,6 @@ body[data-lightbox-open='true'] {
     text-underline-offset: 3px;
 }
 
-/* ---------- About — ERA: Journey scroll-linked progress line ---------- */
 
 /*
  * Our Journey (about-timeline): the progress line is scroll-linked,
@@ -3535,8 +3510,6 @@ body[data-lightbox-open='true'] {
     overflow: hidden;
 }
 
-/* FAQ: native <details>, ERA-styled. The marker is a CSS plus that
- * becomes a cross when open — no JavaScript involved. */
 .contact-era__faq-item summary {
     list-style: none;
 }
@@ -3604,13 +3577,6 @@ body[data-lightbox-open='true'] {
     letter-spacing: -0.01em;
 }
 
-/*
- * Projects list (ERA rebuild, 2026-12-07): the same Gloock hero
- * title as the buyers and contact pages, word-masked on entrance
- * (the buyers word-mask system, same delays). The hero keeps the
- * dark photographic treatment of the other main pages; only the
- * type is new.
- */
 .projects-era__hero-title {
     font-family: var(--font-display);
     font-size: clamp(3rem, 8vw, 5.5rem);
@@ -3634,7 +3600,6 @@ body[data-lightbox-open='true'] {
     color: var(--color-on-dark);
 }
 
-/* Numbered rows (promise) and steps: Gloock numerals in brand blue. */
 .buyers-era__num {
     font-family: var(--font-display);
     font-size: clamp(1.75rem, 3vw, 2.25rem);
@@ -3664,7 +3629,6 @@ body[data-lightbox-open='true'] {
     transform: translateY(-2px);
 }
 
-/* Enquiry channels: Gloock, like the contact hub's channels. */
 .buyers-era__channel {
     font-family: var(--font-display);
     font-size: 1.25rem;
@@ -3714,8 +3678,6 @@ body[data-lightbox-open='true'] {
     color: var(--color-surface);
 }
 
-/* FAQ: native <details>, ERA-styled. The marker is a CSS plus that
- * becomes a cross when open — no JavaScript involved. */
 .buyers-era__faq-item summary {
     list-style: none;
 }
@@ -3750,8 +3712,6 @@ body[data-lightbox-open='true'] {
     transform: rotate(45deg);
 }
 
-/* Calculator results: cream panel on the dark calculator section,
- * figures in Gloock. */
 .buyers-era__calc-results {
     background-color: var(--color-era-cream);
     color: var(--color-ink);
@@ -3768,8 +3728,6 @@ body[data-lightbox-open='true'] {
     font-size: clamp(1.75rem, 3vw, 2.25rem);
 }
 
-/* Visit day/slot pickers: pill buttons; the selected one is solid ink
- * on cream, matching the filter-chip language. */
 .buyers-era__pick {
     border: 1px solid rgb(35 31 32 / 0.25);
     border-radius: 999px;
@@ -4164,7 +4122,6 @@ body[data-lightbox-open='true'] {
     outline-offset: 2px;
 }
 
-/* Sections */
 .careers-era__section {
     padding: clamp(3.5rem, 8vw, 5rem) 0;
 }
@@ -4193,7 +4150,6 @@ body[data-lightbox-open='true'] {
     color: var(--color-on-dark);
 }
 
-/* Filters */
 .careers-era__filters {
     margin-top: 2.5rem;
 }
@@ -4217,7 +4173,6 @@ body[data-lightbox-open='true'] {
     gap: 1rem;
 }
 
-/* Form fields (shared by the filters and the apply form). */
 .careers-era__field {
     display: flex;
     flex-direction: column;
@@ -4276,7 +4231,6 @@ body[data-lightbox-open='true'] {
     color: var(--color-muted);
 }
 
-/* Role list */
 .careers-era__roles-count {
     margin-top: 2rem;
     font-size: 0.875rem;
@@ -4400,7 +4354,6 @@ body[data-lightbox-open='true'] {
     margin-top: 1.5rem;
 }
 
-/* Principles: dark accordion, native details. */
 .careers-era__accordion {
     margin-top: 2.5rem;
     border-top: 1px solid rgb(255 255 255 / 0.15);
@@ -4454,7 +4407,6 @@ body[data-lightbox-open='true'] {
     color: var(--color-on-dark-muted);
 }
 
-/* Benefits payslip */
 .careers-era__payslip {
     margin: 2.5rem 0 0;
     max-width: 48rem;
@@ -4482,7 +4434,6 @@ body[data-lightbox-open='true'] {
     color: var(--color-ink-soft);
 }
 
-/* Hiring steps */
 .careers-era__steps {
     list-style: none;
     margin: 2.5rem 0 0;
@@ -4527,7 +4478,6 @@ body[data-lightbox-open='true'] {
     color: var(--color-ink-soft);
 }
 
-/* Gallery: draggable horizontal strip. */
 .careers-era__gallery-head {
     display: flex;
     align-items: end;
@@ -4599,7 +4549,6 @@ body[data-lightbox-open='true'] {
     border-radius: 2px;
 }
 
-/* General CTA */
 .careers-era__cta-text {
     margin: 1rem 0 0;
     max-width: 38rem;
@@ -4621,7 +4570,6 @@ body[data-lightbox-open='true'] {
     color: var(--color-brand-500);
 }
 
-/* FAQ: same native details pattern as the Landowners page. */
 .careers-era__faq-grid {
     display: grid;
     gap: 2.5rem;
@@ -4732,7 +4680,6 @@ body[data-lightbox-open='true'] {
     }
 }
 
-/* Detail hero */
 .careers-era__detail-hero {
     padding: 8rem 0 3.5rem;
 }
@@ -4800,7 +4747,6 @@ body[data-lightbox-open='true'] {
     color: var(--color-on-dark);
 }
 
-/* Detail layout + sticky sidebar */
 .careers-era__detail-grid {
     display: grid;
     gap: 3rem;
@@ -4961,7 +4907,6 @@ body[data-lightbox-open='true'] {
     align-self: flex-start;
 }
 
-/* Apply form */
 .careers-era__section--apply .careers-era__section-title {
     margin-bottom: 2.5rem;
 }
@@ -5220,7 +5165,6 @@ body[data-lightbox-open='true'] {
     color: var(--color-on-dark);
 }
 
-/* Numbered rows (trust) and steps: Gloock numerals in brand blue. */
 .landowners-era__num {
     font-family: var(--font-display);
     font-size: clamp(1.75rem, 3vw, 2.25rem);
@@ -5250,7 +5194,6 @@ body[data-lightbox-open='true'] {
     transform: translateY(-2px);
 }
 
-/* Enquiry channels: Gloock, like the contact hub channels. */
 .landowners-era__channel {
     font-family: var(--font-display);
     font-size: 1.25rem;
@@ -5287,11 +5230,7 @@ body[data-lightbox-open='true'] {
     outline-color: var(--color-brand-500);
 }
 
-/* The form submit is a D6 pill (contact-era__btn) and supplies its own
-   fill and label styling; no submit override lives here. */
 
-/* FAQ: native <details>, ERA-styled. The marker is a CSS plus that
- * becomes a cross when open — no JavaScript involved. */
 .landowners-era__faq-item summary {
     list-style: none;
 }

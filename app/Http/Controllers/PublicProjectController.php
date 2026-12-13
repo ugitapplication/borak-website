@@ -37,10 +37,9 @@ class PublicProjectController extends Controller
             abort_if($activeCategory === null, 404);
         }
 
-        // A location with no published projects is treated like a
-        // category with none: it 404s, so a guessed value is
-        // indistinguishable from a missing one. Unknown size, status and
-        // sort values are simply ignored by the filter service.
+        // A location with no published projects 404s like a category
+        // with none, so a guessed value is indistinguishable from a
+        // missing one. Unknown size, status and sort values are ignored.
         if ($request->filled('location')
             && ! $filters->locations()->contains((string) $request->query('location'))) {
             abort(404);
@@ -64,9 +63,6 @@ class PublicProjectController extends Controller
             ->filter(fn ($value) => filled($value))
             ->isNotEmpty();
 
-        // Active filters as removable chips: each chip links to this
-        // same view with only its own parameter dropped, so a
-        // visitor can peel filters off one at a time.
         $chipLabels = array_filter([
             'search' => filled($activeFilters['search']) ? '“'.$activeFilters['search'].'”' : null,
             'category' => filled($activeFilters['category']) ? $categories->firstWhere('slug', $activeFilters['category'])?->name : null,
@@ -88,11 +84,10 @@ class PublicProjectController extends Controller
             return ['label' => $label, 'url' => route('projects.index', $query)];
         });
 
-        // Instant filtering: the page's script asks for the same URL
-        // with this header and swaps in only the results fragment.
-        // The address, the SEO and the no-JavaScript path are
-        // untouched — the full page below is what crawlers and
-        // direct visits still get.
+        // Instant filtering: the script asks for the same URL with this
+        // header and swaps in only the results fragment. The address,
+        // SEO and no-JavaScript path are untouched — crawlers and direct
+        // visits still get the full page below.
         if ($request->header('X-Projects-Fragment')) {
             return response()->view('projects.partials.results', [
                 'projects' => $projects,
@@ -111,9 +106,8 @@ class PublicProjectController extends Controller
             'locations' => $filters->locations(),
             'activeCategory' => $activeCategory,
             'heroImage' => $heroImage,
-            // The listing opens with a photographic hero like the
-            // About and Contact pages, so the header overlays it
-            // whenever a published project cover can carry the hero.
+            // The header overlays the hero whenever a published project
+            // cover can carry it.
             'heroOverlay' => $heroImage !== null,
             'activeFilters' => $activeFilters,
             'hasActiveFilters' => $hasActiveFilters,
@@ -126,11 +120,9 @@ class PublicProjectController extends Controller
     }
 
     /**
-     * The hero photograph for the listing: the cover of the first
-     * featured published project (or the first published one with a
-     * cover), scoped to the active category when one is selected.
-     * Null when no published project carries a public cover — the
-     * hero then renders on deep navy and the solid header stays.
+     * Scoped to the active category when one is selected. Null when no
+     * published project carries a public cover — the hero then renders
+     * on deep navy and the solid header stays.
      */
     private function heroImage(?ProjectCategory $category): ?Media
     {
@@ -170,9 +162,9 @@ class PublicProjectController extends Controller
         $cover = $this->publicImages(collect([$project->coverReference]))->first();
         $gallery = $this->publicImages($project->galleryReferences);
 
-        // The feature photo (beat) is admin-chosen and only renders with
-        // a caption: an uncaptioned photo is hidden rather than shown
-        // full-bleed. It never falls back to a gallery image.
+        // The feature photo only renders with a caption: an uncaptioned
+        // photo is hidden, never shown full-bleed. It never falls back
+        // to a gallery image.
         $beat = $this->publicImages(collect([$project->beatReference]))->first();
         $beatCaption = filled($project->beat_caption) ? trim((string) $project->beat_caption) : null;
 
@@ -198,10 +190,6 @@ class PublicProjectController extends Controller
 
         $report = app(ConstructionProgressCalculator::class)->resolve($project);
 
-        // Prev/next neighbours in list order (display order, then id),
-        // the same peer pattern as the leadership detail pager: the
-        // neighbours are the published projects before and after this
-        // one in the order the list page shows them.
         $previous = null;
         $next = null;
         $peers = Project::query()->published()->ordered()->get();
@@ -240,12 +228,9 @@ class PublicProjectController extends Controller
     }
 
     /**
-     * Detailed construction progress breakdown for a published project.
-     *
-     * Shares the same availability rule as the project detail summary
-     * (ConstructionProgressCalculator::resolve). Only a project with valid,
-     * publicly displayable progress is reachable here; drafts, scheduled,
-     * deleted, unknown projects and projects without a valid report all 404.
+     * Shares the availability rule of the detail summary
+     * (ConstructionProgressCalculator::resolve): anything without a
+     * valid, publicly displayable report 404s.
      */
     public function constructionProgress(string $slug, SeoService $seo): View
     {

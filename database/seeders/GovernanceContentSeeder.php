@@ -9,9 +9,6 @@ use Illuminate\Database\Seeder;
 
 class GovernanceContentSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
         // One draft record per public governance page. The content stays

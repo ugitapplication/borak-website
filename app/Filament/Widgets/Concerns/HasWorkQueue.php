@@ -42,8 +42,6 @@ use Illuminate\Support\Facades\Gate;
 trait HasWorkQueue
 {
     /**
-     * The six publishable types, in dashboard order.
-     *
      * @return array<int, array{model: class-string<Model>, resource: class-string, label: string, singular: string, title_column: string, status_column: string, filter: string, workflow: string, approve_permission: string, publish_permission: string}>
      */
     protected static function publishableTypes(): array
@@ -154,9 +152,6 @@ trait HasWorkQueue
         ]);
     }
 
-    /**
-     * Edit URL for one record.
-     */
     protected static function recordEditUrl(array $type, Model $record): string
     {
         return $type['resource']::getUrl('edit', ['record' => $record]);
@@ -327,9 +322,7 @@ trait HasWorkQueue
     }
 
     /**
-     * Records with the given status whose approval no longer matches the
-     * current content: the latest review decision is Approved, but the
-     * approved revision's fingerprint differs from the live content.
+     * Same definition as the count above, as records.
      *
      * @param  class-string<Model>  $modelClass
      * @return array<int, Model>

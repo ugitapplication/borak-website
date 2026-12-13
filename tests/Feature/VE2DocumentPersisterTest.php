@@ -135,7 +135,6 @@ class VE2DocumentPersisterTest extends TestCase
         $page->refresh();
 
         $this->assertSame(1, $page->blocks()->count());
-        // The upsert overwrites the retained block's config with the row's config.
         $this->assertSame('Test', $page->blocks()->first()->config['heading']);
         $this->assertDatabaseMissing('page_blocks', ['uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01']);
     }
@@ -146,7 +145,6 @@ class VE2DocumentPersisterTest extends TestCase
         $pageA = $this->makePage('foreign-a');
         $pageB = $this->makePage('foreign-b');
 
-        // Create a block on page A.
         $pageA->blocks()->create([
             'uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01',
             'block_type' => 'cta',
@@ -157,7 +155,6 @@ class VE2DocumentPersisterTest extends TestCase
             'updated_by' => $actorId,
         ]);
 
-        // Attempt to persist that same uuid on page B.
         $rows = [
             array_merge($this->row('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01'), ['config' => ['heading' => 'Hijacked', 'button_label' => 'Go', 'button_url' => '/contact']]),
         ];
@@ -166,7 +163,6 @@ class VE2DocumentPersisterTest extends TestCase
 
         $this->persister()->persist($pageB, $rows, $actorId);
 
-        // The block must still belong to page A.
         $pageA->refresh();
         $this->assertSame('On page A', $pageA->blocks()->first()->config['heading']);
     }

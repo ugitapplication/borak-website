@@ -11,13 +11,12 @@ use App\Support\Permissions;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Maker-checker for the Phase 1 corporate records (investor documents,
- * committees and governance pages).
+ * Maker-checker for the corporate records (investor documents,
+ * committees, governance pages and popup notices).
  *
- * Rule (decided by HASAN 2026-11-22, replacing the stricter Phase 1
- * rule): the approval permission is what matters, not authorship. A user
- * who holds the approve permission may approve any record — including
- * one they created or edited — and may publish it directly; the approval
+ * The approval permission is what matters, not authorship. A user who
+ * holds the approve permission may approve any record — including one
+ * they created or edited — and may publish it directly; the approval
  * is recorded on the record itself (approved_by / approved_at), so the
  * audit trail stays visible in the admin infolist. A user WITHOUT the
  * approve permission (for example an Editor) can neither approve nor
@@ -28,9 +27,9 @@ use Illuminate\Validation\ValidationException;
  * Why a dedicated gate instead of extending ReviewService: that service —
  * with ReviewIntegrity, ContentSnapshotFactory and the revision recorder —
  * is typed to exactly four record types (Page, Project, Person,
- * CompanyProfile) across seven classes. Extending it blind for two more
+ * CompanyProfile) across seven classes. Extending it blind for more
  * types would risk the existing, already-tested review workflow. These
- * two record types therefore get the same rule, enforced in one place.
+ * record types therefore get the same rule, enforced in one place.
  */
 final class MakerCheckerGate
 {

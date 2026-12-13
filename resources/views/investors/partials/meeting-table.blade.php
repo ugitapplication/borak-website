@@ -1,9 +1,7 @@
 {{--
-    Meeting table for the AGM hub. One row per meeting: the meeting
-    number and date as printed on the notice, the main file (proxy
-    form / minutes) under Documents, the notice PDF under Notice, and
-    the online login link when one exists. A meeting without a notice
-    or login link renders an honest dash, never a dead link.
+    Meeting table for the AGM hub — one row per meeting. A meeting
+    without a notice or login link renders an honest dash, never a
+    dead link.
 --}}
 <div class="meeting-table-wrap">
     <table class="meeting-table">

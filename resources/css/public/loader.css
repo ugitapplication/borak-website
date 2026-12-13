@@ -37,8 +37,6 @@
     align-items: center;
     background: #0f298f;
     padding: 48px 24px;
-    /* Arched bottom edge from the first paint, like the template: the
-       corners sweep up first and the centre last as the stage lifts. */
     border-bottom-left-radius: 50% 14%;
     border-bottom-right-radius: 50% 14%;
     transition:
@@ -47,15 +45,12 @@
 }
 
 #bre-loader.is-hidden {
-    /* Arch wipe: the stage rises and the bottom arch deepens as it goes.
-       No opacity fade — the template lifts fully opaque. */
     transform: translate3d(0, -104%, 0);
     border-bottom-left-radius: 50% 60%;
     border-bottom-right-radius: 50% 60%;
     pointer-events: none;
 }
 
-/* Centre group: vertically centred in the space above the bottom block. */
 .loader-center {
     margin: auto 0;
     display: flex;
@@ -142,8 +137,6 @@
     70%, 100%{ clip-path: inset(0 0 0 0); transform: translateY(0); }
 }
 
-/* "Dhaka" in script below the logo, overlapping it slightly like the
-   template (margin-top -0.05em). */
 .loader-dhaka {
     margin: -0.05em 0 0;
     color: #9cc0ff;
@@ -152,7 +145,6 @@
     line-height: 1;
 }
 
-/* Bottom block: pinned near the bottom by the centre group auto margins. */
 .loader-bottom {
     display: flex;
     flex-direction: column;

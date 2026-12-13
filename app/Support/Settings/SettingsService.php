@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\Cache;
  * values that are safe to expose (never media URLs or private data) are
  * cached; logo and favicon are resolved fresh from their Media ID on each
  * call so a missing, trashed or private record falls back gracefully.
- *
  * Empty settings fall back to config/site.php so the public site keeps
  * working before anything is configured in the admin panel.
  */
@@ -85,10 +84,7 @@ final class SettingsService
         return $this->snapshot()['whatsapp_number'] ?? null;
     }
 
-    /**
-     * The wa.me destination for the WhatsApp number, or null when no
-     * number is set. wa.me wants digits only, country code included.
-     */
+    /** wa.me wants digits only, country code included. */
     public function whatsappUrl(?string $prefill = null): ?string
     {
         $number = $this->whatsappNumber();
@@ -126,9 +122,8 @@ final class SettingsService
     }
 
     /**
-     * The dedicated inbox for website enquiries, or null when no
-     * separate address has been set. Never falls back on its own: use
-     * enquiryRecipient() for the address mail actually goes to.
+     * Never falls back on its own: use enquiryRecipient() for the
+     * address mail actually goes to.
      */
     public function enquiryEmail(): ?string
     {
@@ -136,9 +131,8 @@ final class SettingsService
     }
 
     /**
-     * The address website enquiries are emailed to: the dedicated
-     * enquiry inbox when set, otherwise the public Primary email.
-     * Null when neither is configured — enquiries are then stored
+     * The dedicated enquiry inbox when set, otherwise the public Primary
+     * email. Null when neither is configured — enquiries are then stored
      * only, with no mail attempted.
      */
     public function enquiryRecipient(): ?string
@@ -146,10 +140,6 @@ final class SettingsService
         return $this->enquiryEmail() ?? $this->primaryEmail();
     }
 
-    /**
-     * True when enquiries are going to the Primary email because no
-     * dedicated enquiry address has been set.
-     */
     public function enquiryRecipientIsPrimaryFallback(): bool
     {
         return $this->enquiryEmail() === null && $this->primaryEmail() !== null;
@@ -214,9 +204,9 @@ final class SettingsService
     }
 
     /**
-     * Footer contact payload, matching the previous config('site.contact')
-     * shape so existing views keep working. Only filled values are meaningful;
-     * consumers render what is present.
+     * Matches the previous config('site.contact') shape so existing views
+     * keep working. Only filled values are meaningful; consumers render
+     * what is present.
      *
      * @return array{phone: string|null, whatsapp: string|null, email: string|null, address: string|null}
      */
@@ -230,20 +220,13 @@ final class SettingsService
         ];
     }
 
-    /**
-     * The browser key for the Google Maps JavaScript API, or null when
-     * no key has been configured — map sections then render their
-     * no-key fallback instead of a live map.
-     */
+    /** Null when no key is configured — map sections then render their no-key fallback instead of a live map. */
     public function googleMapsApiKey(): ?string
     {
         return $this->snapshot()['google_maps_api_key'] ?? null;
     }
 
-    /**
-     * The Google Analytics 4 measurement ID (G-...), or null when
-     * none has been configured — no analytics tag renders then.
-     */
+    /** Null when none is configured — no analytics tag renders then. */
     public function googleAnalyticsMeasurementId(): ?string
     {
         return $this->snapshot()['google_analytics_measurement_id'] ?? null;
@@ -263,8 +246,8 @@ final class SettingsService
     }
 
     /**
-     * The logo for dark backgrounds (hero photo, menu overlay, footer).
-     * No configured default: callers fall back to the built-in light logo.
+     * For dark backgrounds (hero photo, menu overlay, footer). No
+     * configured default: callers fall back to the built-in light logo.
      */
     public function logoLightUrl(string $variant = 'medium'): ?string
     {
@@ -289,9 +272,8 @@ final class SettingsService
     }
 
     /**
-     * The admin-picked hero image for the Contact page, or null when
-     * none is picked (or the picked record is missing, trashed or
-     * private) — the caller then falls back to the Borak Mehnur photo.
+     * Null when none is picked (or the picked record is missing, trashed
+     * or private) — the caller then falls back to the Borak Mehnur photo.
      */
     public function contactHeroMedia(): ?Media
     {
@@ -299,12 +281,11 @@ final class SettingsService
     }
 
     /**
-     * The CMS-managed Contact FAQs: the stored list, cleaned to
-     * question/answer pairs, or the five standard questions when
-     * nothing has been saved yet — so existing installs render
-     * identically with no admin action and no seeder run. Answers
-     * still carry their live-facts tokens here; ContactFaqs resolves
-     * them at render time.
+     * The stored list, cleaned to question/answer pairs, or the five
+     * standard questions when nothing has been saved yet — so existing
+     * installs render identically with no admin action and no seeder
+     * run. Answers still carry their live-facts tokens here;
+     * ContactFaqs resolves them at render time.
      *
      * @return array<int, array{question: string, answer: string}>
      */

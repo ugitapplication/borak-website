@@ -29,15 +29,10 @@ class CompanyLeadershipController extends Controller
 
         $boardGroup = LeadershipGroup::board();
 
-        // The board first: people with a membership in the flagged board
-        // group. A person in several teams appears under every one of
-        // them, with that team's designation.
         $board = $boardGroup !== null
             ? $this->membersOf($people, $boardGroup)
             : collect();
 
-        // Every other group in sort order, empty groups skipped. Board
-        // and management are never mixed in one list.
         $executiveGroups = LeadershipGroup::query()
             ->ordered()
             ->where('is_board', false)
@@ -79,19 +74,13 @@ class CompanyLeadershipController extends Controller
             'boardGroup' => $boardGroup,
             'executiveGroups' => $executiveGroups,
             'heroImage' => $heroImage,
-            // The header overlays the hero whenever a published project
-            // cover can carry it; the compact gradient hero keeps the
-            // solid header.
+            // The header overlays the hero only when a project cover can carry it.
             'heroOverlay' => $heroImage !== null,
             'seo' => $seoData,
         ]);
     }
 
     /**
-     * The members of one team, each with the designation they hold in
-     * that team. Ordered by the membership order, then the person's
-     * own display order.
-     *
      * @param  Collection<int, Person>  $people
      * @return Collection<int, array{person: Person, designation: string}>
      */
@@ -118,10 +107,8 @@ class CompanyLeadershipController extends Controller
     }
 
     /**
-     * The hero photograph: the cover of the first featured published
-     * project (or the first published one with a cover). Mirrors
-     * PublicProjectController::heroImage — null when no published
-     * project carries a public cover, and the page falls back to the
+     * Mirrors PublicProjectController::heroImage. Null when no published
+     * project carries a public cover; the page then falls back to the
      * compact gradient hero.
      */
     private function heroImage(): ?Media
@@ -148,11 +135,10 @@ class CompanyLeadershipController extends Controller
             ->with(['photo', 'groups', 'messageDocument'])
             ->first();
 
-        // A retired address redirects instead of 404ing: the Redirect row
-        // a slug change saves is only honoured here, because the global
-        // redirect middleware defers to this route (it matches every slug).
-        // The person lookup runs first, so a stale row can never hijack an
-        // address a published person holds now.
+        // A retired address redirects instead of 404ing. The Redirect row
+        // is only honoured here: the global middleware defers to this
+        // route (it matches every slug). The person lookup runs first, so
+        // a stale row can never hijack an address a published person holds.
         if ($person === null) {
             return $this->redirectForRetiredSlug($slug, $request);
         }
@@ -160,9 +146,6 @@ class CompanyLeadershipController extends Controller
         $memberships = $person->groups;
         $committees = $this->personCommittees($person);
 
-        // The neighbours in the person's primary team, in team order
-        // (display order, then id). A person with no team, or the only
-        // person in it, has no neighbours and the pager stays hidden.
         $previous = null;
         $next = null;
 
@@ -181,8 +164,6 @@ class CompanyLeadershipController extends Controller
         }
 
         $title = $person->name.' — '.$person->position_title;
-        // Biographies are RichEditor HTML now — strip tags first so raw
-        // markup never leaks into the meta description.
         $description = filled($person->bio)
             ? Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $person->bio)) ?? ''), 160)
             : 'Board and executive leadership of BORAK.';
@@ -229,11 +210,9 @@ class CompanyLeadershipController extends Controller
     }
 
     /**
-     * The redirect for a retired leadership address, or a 404 when no
-     * rule covers it. Mirrors the global HandleRedirects middleware
-     * (same hit recording, 410 handling, query passthrough and cache
-     * header) for the one case it cannot serve: this route matches
-     * every slug, so the middleware defers to it.
+     * Mirrors the global HandleRedirects middleware for the one case it
+     * cannot serve: this route matches every slug, so the middleware
+     * defers to it.
      */
     private function redirectForRetiredSlug(string $slug, Request $request): RedirectResponse
     {
@@ -270,12 +249,9 @@ class CompanyLeadershipController extends Controller
     }
 
     /**
-     * The committees a person belongs to: pivot memberships plus
-     * committees they chair. The role always comes from the pivot row
-     * the admin set ("Member" when the row carries no role); a chair
-     * without a pivot row — data created outside the form — shows with
-     * no role rather than an invented one. Ordered by the committee's
-     * display order.
+     * Pivot memberships plus committees they chair. The role always comes
+     * from the pivot row the admin set; a chair without a pivot row shows
+     * with no role rather than an invented one.
      *
      * @return Collection<int, array{committee: Committee, role: string|null}>
      */
@@ -283,10 +259,8 @@ class CompanyLeadershipController extends Controller
     {
         $byId = [];
 
-        // The relation already orders by pivot display order; the final
-        // sort below (display order, then id) keeps member and chaired
-        // committees in one stable sequence. No ->ordered() here: its
-        // unqualified display_order is ambiguous across the pivot join.
+        // No ->ordered() here: its unqualified display_order is ambiguous
+        // across the pivot join.
         $memberCommittees = $person->committees()
             ->published()
             ->with('type')

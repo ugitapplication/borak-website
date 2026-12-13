@@ -16,10 +16,9 @@ use Illuminate\Validation\Rule;
  * Values, Vision and Mission): numbered panels on a dark band for
  * Values, calm light panels for Vision and Mission. No scroll stage —
  * the About page is editorial and calm; every item is always visible.
- *
- * Config shape mirrors the generic Feature list, plus `tone` (the
- * Values band is dark, Vision and Mission are light). An existing
- * About feature list converts by type change only.
+ * Config shape mirrors the generic Feature list, plus `tone` (the Values
+ * band is dark, Vision and Mission are light). An existing About feature
+ * list converts by type change only.
  */
 final class AboutFeatureListBlock extends Block
 {

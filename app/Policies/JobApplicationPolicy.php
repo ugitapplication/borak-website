@@ -7,10 +7,9 @@ use App\Models\User;
 use App\Support\Permissions;
 
 /**
- * Applications arrive from the public site — nobody creates one
- * from the admin. HR reads the inbox, marks rows reviewed, and
- * downloads CVs. Deleting removes a candidate record, so it is a
- * separate permission.
+ * Applications arrive from the public site — nobody creates one from
+ * the admin. Deleting removes a candidate record, so it is a separate
+ * permission.
  */
 class JobApplicationPolicy
 {

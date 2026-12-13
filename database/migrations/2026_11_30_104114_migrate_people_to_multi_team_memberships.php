@@ -21,9 +21,6 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         // Every step below is guarded so a re-run after a half-applied run
@@ -147,9 +144,6 @@ return new class extends Migration
         $insertChairRows($chairedCommittees);
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('people', function (Blueprint $table): void {

@@ -1,10 +1,3 @@
-/**
- * API helpers for the Visual Editor.
- *
- * Uses same-origin Laravel session authentication with CSRF protection.
- * All endpoints are authenticated; no draft content is exposed publicly.
- */
-
 import type {
   BlockManifest,
   PageDocument,
@@ -138,10 +131,6 @@ interface SaveDraftResponse {
   etag: string;
 }
 
-/**
- * Save the full document draft. Returns the revision id, branch id,
- * content version and etag (fingerprint) from the server.
- */
 export async function saveDraft(
   url: string,
   body: SaveDraftRequest,
@@ -187,9 +176,6 @@ interface PreviewSnapshotResponse {
   preview_url: string;
 }
 
-/**
- * Store a nonce-bound preview snapshot and return the preview URL.
- */
 export async function createPreviewSnapshot(
   url: string,
   body: PreviewSnapshotRequest,
@@ -219,9 +205,6 @@ interface SubmitReviewResponse {
   decision: string;
 }
 
-/**
- * Submit the active branch head for review.
- */
 export async function submitForReview(
   url: string,
   body?: SubmitReviewRequest,
@@ -255,9 +238,6 @@ interface ApproveReviewResponse {
   revision_id: number;
 }
 
-/**
- * Approve the pending review submission (maker-checker enforced).
- */
 export async function approveReview(
   url: string,
   body?: ApproveReviewRequest,
@@ -286,9 +266,6 @@ interface RequestChangesResponse {
   revision_id: number;
 }
 
-/**
- * Request changes on the pending review submission.
- */
 export async function requestChanges(
   url: string,
   body: RequestChangesRequest,
@@ -313,9 +290,6 @@ interface PublishResponse {
   event_id: number | null;
 }
 
-/**
- * Publish the exact approved revision.
- */
 export async function publishPage(url: string): Promise<PublishResponse> {
   const response = await fetch(url, {
     method: 'POST',
@@ -336,9 +310,6 @@ export async function publishPage(url: string): Promise<PublishResponse> {
   return (await response.json()) as PublishResponse;
 }
 
-/**
- * Fetch the current review status summary for the page.
- */
 export async function fetchReviewStatus(url: string): Promise<ReviewStatus> {
   const response = await fetch(url, {
     method: 'GET',
@@ -379,9 +350,6 @@ interface RevisionListResponse {
   revisions: RevisionListItem[];
 }
 
-/**
- * Fetch the revision history for the page, newest first.
- */
 export async function fetchRevisions(url: string): Promise<RevisionListItem[]> {
   const response = await fetch(url, {
     method: 'GET',
@@ -403,10 +371,6 @@ interface RestoreRevisionResponse {
   etag: string;
 }
 
-/**
- * Restore a prior revision as the current draft. Returns the new revision
- * id, content version and etag from the server.
- */
 export async function restoreRevision(
   url: string,
   revisionId: number,
@@ -435,9 +399,6 @@ interface EntitySearchResponse {
   data: EntitySearchResult[];
 }
 
-/**
- * Search linkable records (projects or people) for the entity picker.
- */
 export async function fetchEntities(
   url: string,
   type: 'project' | 'person',
@@ -466,9 +427,6 @@ interface MediaResponse {
   media: MediaItem[];
 }
 
-/**
- * Fetch authorized public image media for the media picker.
- */
 export async function fetchMedia(url: string, search?: string): Promise<MediaItem[]> {
   const qs = search ? '?search=' + encodeURIComponent(search) : '';
   const response = await fetch(url + qs, {
@@ -489,11 +447,6 @@ interface MediaUploadResponse {
   media: MediaItem;
 }
 
-/**
- * Upload one image file to the media library. The upload endpoint lives
- * next to the list endpoint (`<mediaUrl>/upload`); the file is stored as
- * public media through the central storage service.
- */
 export async function uploadMedia(url: string, file: File): Promise<MediaItem> {
   const headers = apiHeaders() as Record<string, string>;
   // Let the browser set the multipart boundary; a JSON content type
@@ -523,12 +476,6 @@ export async function uploadMedia(url: string, file: File): Promise<MediaItem> {
   return data.media;
 }
 
-/**
- * Import an image from a remote URL into the media library. The import
- * endpoint lives next to the list endpoint (`<mediaUrl>/from-url`); the
- * server downloads and re-validates the image before storing it as
- * public media.
- */
 export async function importMediaFromUrl(
   url: string,
   imageUrl: string,

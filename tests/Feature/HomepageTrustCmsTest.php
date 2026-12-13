@@ -14,22 +14,17 @@ use Tests\TestCase;
 /**
  * Trust accordion — CMS-driven, ERA reference design (2026-12-06).
  *
- * The section is cream with the eyebrow, a thin vertical
- * divider, and large navy serif titles in capitals, each with a thin
- * "+" that rotates to "×" when open. All rows start closed; only one
- * opens at a time. The items come from a repeater in admin (0 to 6);
- * a block with no items and no eyebrow configured renders nothing
- * at all — there is no default copy anywhere in this section
- * (HASAN, 2026-12-13: whatever is not there must have NO fallback).
- * Below the accordion sits ONE featured leader (the
- * Founder & Managing Director on seeded homepages) in the retired
- * Quote section's premium dark-navy design — a large serif quote, a
- * short description and the leader's large photo, all CMS-driven,
- * each rendering only when filled. The long leader message never
- * renders inline: only a short excerpt plus a "View full message"
- * overlay. Never a board grid, never the Chairperson, and never a
- * person's stored quote. The standalone Quote section retired
- * 2026-12-06 — a quote-era block row never renders on the homepage.
+ * Cream section: eyebrow, thin vertical divider, large navy serif
+ * titles in capitals, each with a "+" that rotates to "×" when open.
+ * All rows start closed; only one opens at a time. Items come from
+ * a repeater in admin (0 to 6); a block with no items and no eyebrow
+ * renders nothing — no default copy anywhere (HASAN, 2026-12-13:
+ * whatever is not there must have NO fallback). Below the accordion
+ * sits ONE featured leader in the retired Quote section's dark-navy
+ * design; a long leader message renders only as an excerpt plus a
+ * "View full message" overlay. Never a board grid, never the
+ * Chairperson, never a person's stored quote. The standalone Quote
+ * section retired 2026-12-06 — a quote-era block row never renders.
  */
 class HomepageTrustCmsTest extends TestCase
 {
@@ -45,10 +40,8 @@ class HomepageTrustCmsTest extends TestCase
     public function test_trust_renders_nothing_for_legacy_block_with_no_items_configured(): void
     {
         // A block seeded before the repeater existed carries only
-        // ['note' => null] — with no items and no eyebrow configured
-        // it renders nothing at all: no default items, no ERA
-        // tagline, no leader. (HASAN, 2026-12-13: empty renders
-        // nothing — there is no fallback copy.)
+        // ['note' => null] — with no items and no eyebrow it renders
+        // nothing at all (HASAN, 2026-12-13: empty renders nothing).
         $this->createHomepageWithTrust(['note' => null]);
 
         $html = $this->get('/')->assertOk()->getContent();
@@ -90,7 +83,6 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertStringContainsString('data-trust-toggle="1"', $html);
         $this->assertStringNotContainsString('data-trust-toggle="2"', $html);
 
-        // The four defaults do not leak through a configured block.
         $this->assertStringNotContainsString('>Developer<', $html);
         $this->assertStringNotContainsString('>RAJUK approved<', $html);
         $this->assertStringNotContainsString('Three decades of landmarks', $html);
@@ -119,9 +111,7 @@ class HomepageTrustCmsTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        // Dark-navy premium design (the retired Quote section's
-        // look): the leader's name, position and photo — but no
-        // quote and no description are configured, so no default
+        // No quote and no description are configured, so no default
         // text appears anywhere (HASAN, 2026-12-13: empty renders
         // nothing).
         $this->assertStringContainsString('data-trust-leader', $html);
@@ -137,16 +127,12 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertStringContainsString('Founder &amp; Managing Director', $html);
         $this->assertStringContainsString($md->publicUrl(), $html);
 
-        // A short message renders in full, inline — no excerpt, no
-        // "View full message" button, no overlay. The actions row
-        // still renders with "More about us".
         $this->assertStringContainsString('We build homes that outlive us.', $html);
         $this->assertStringNotContainsString('View full message', $html);
         $this->assertStringNotContainsString('leader-dialog', $html);
         $this->assertStringNotContainsString('data-message-open', $html);
         $this->assertStringContainsString('data-trust-leader-actions', $html);
 
-        // No stored quote, no Chairperson, no board grid.
         $this->assertStringNotContainsString('more than just constructing buildings', $html);
         $this->assertStringNotContainsString('Do good', $html);
         $this->assertStringNotContainsString('Mrs Salina Ali', $html);
@@ -179,7 +165,6 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertStringContainsString('We build for the next generation.', $html);
         $this->assertStringContainsString('Homes that hold their value for decades.', $html);
 
-        // The defaults do not leak through a configured block.
         $this->assertStringNotContainsString('Exceeding today', $html);
         $this->assertStringNotContainsString('Setting trends, shaping new standards', $html);
     }
@@ -219,10 +204,9 @@ class HomepageTrustCmsTest extends TestCase
 
         // The overlay is the site's leader-message dialog — the same
         // full-screen navy overlay the leadership grid has always
-        // used (native <dialog>, clip reveal from the top, portrait
-        // + name + quote + full message), shared through the
-        // leader-message-dialog partial. NOT the book-a-call modal
-        // and NOT a second custom modal.
+        // used (native <dialog>, clip reveal from the top), shared
+        // through the leader-message-dialog partial. NOT the
+        // book-a-call modal and NOT a second custom modal.
         $this->assertStringContainsString('class="leader-dialog"', $html);
         $this->assertStringContainsString('id="trust-message-', $html);
         $this->assertStringContainsString('data-message-open="trust-message-', $html);
@@ -237,9 +221,9 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertStringNotContainsString('data-trust-message-modal', $html);
         $this->assertStringNotContainsString('data-trust-message-open', $html);
 
-        // The two actions sit in one flex row with a clear gap, never
-        // stuck together on one line: the wrapper opens before
-        // "View full message", which comes before "More about us".
+        // The two actions sit in one flex row with a clear gap: the
+        // wrapper opens before "View full message", which comes
+        // before "More about us".
         $this->assertStringContainsString('data-trust-leader-actions', $html);
         $this->assertStringContainsString('flex flex-wrap items-center gap-x-8 gap-y-3', $html);
 
@@ -252,8 +236,6 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertLessThan($buttonAt, $actionsAt);
         $this->assertLessThan($linkAt, $buttonAt);
 
-        // The tail appears exactly once in the whole page — inside
-        // the hidden overlay, never inline in the leader block.
         $this->assertSame(1, substr_count($html, $tail));
     }
 
@@ -280,18 +262,15 @@ class HomepageTrustCmsTest extends TestCase
         // Lenis smooth-scrolls the page by hijacking wheel events:
         // while the dialog is open it must be stopped, or a wheel
         // over the letter scrolls the page underneath instead of
-        // the dialog. The wiring travels with the dialog in the
-        // shared partial, so the calls are in the rendered page.
-        // Optional chaining: window.__lenis is null under reduced
-        // motion, where there is no Lenis at all.
+        // the dialog. Optional chaining: window.__lenis is null
+        // under reduced motion, where there is no Lenis at all.
         $this->assertStringContainsString('window.__lenis?.stop()', $html);
         $this->assertStringContainsString('window.__lenis?.start()', $html);
 
         // Order pins the calls to the right paths: stop is in the
         // open handler (right after showModal), start is inside
-        // closeDialog (both the animated finish and the
-        // reduced-motion branch), which every close path — both
-        // Close buttons, Escape, backdrop — funnels through.
+        // closeDialog, which every close path — both Close buttons,
+        // Escape, backdrop — funnels through.
         $showModalAt = strpos($html, 'dialog.showModal()');
         $stopAt = strpos($html, 'window.__lenis?.stop()');
         $closeAt = strpos($html, 'function closeDialog()');
@@ -306,10 +285,9 @@ class HomepageTrustCmsTest extends TestCase
 
         // Stopping Lenis alone cannot make the dialog scrollable:
         // Lenis's wheel handler preventDefaults every wheel event
-        // while stopped, so the dialog needs the opt-out — the
-        // <dialog> carries data-lenis-prevent, which Lenis checks
-        // before its stopped branch and lets through to the dialog's
-        // native scroll (overflow-y: auto).
+        // while stopped, so the <dialog> carries data-lenis-prevent,
+        // which Lenis checks before its stopped branch and lets
+        // through to the dialog's native scroll (overflow-y: auto).
         $this->assertStringContainsString('<dialog', $html);
         $dialogAt = strpos($html, '<dialog');
         $preventAt = strpos($html, 'data-lenis-prevent', $dialogAt);
@@ -380,16 +358,12 @@ class HomepageTrustCmsTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
 
         // Empty quote/description render nothing — no default text
-        // is applied anywhere (HASAN, 2026-12-13: whatever is not
-        // there must have NO fallback). The leader block still
-        // renders the name and position.
+        // (HASAN, 2026-12-13: whatever is not there must have NO
+        // fallback). The leader block still renders name + position.
         $this->assertStringNotContainsString('Exceeding today’s blueprint is our passion.', $html);
         $this->assertStringNotContainsString('Setting trends, shaping new standards of lifestyle', $html);
         $this->assertStringNotContainsString('&ldquo;&rdquo;', $html);
 
-        // Rendered order is clean: eyebrow → name/position. No
-        // quote blockquote and no description paragraph sit between
-        // them.
         $eyebrowAt = strpos($html, 'Who we are');
         $nameAt = strpos($html, 'Mr Mohd Noor Ali');
         $this->assertNotFalse($eyebrowAt);
@@ -429,8 +403,8 @@ class HomepageTrustCmsTest extends TestCase
     {
         // The setup creates a quote-era block row (as a fresh
         // homepage would have had one). It must never render: the
-        // section retired 2026-12-06 and its design now lives in the
-        // Trust leader.
+        // section retired 2026-12-06 and its design now lives in
+        // the Trust leader.
         $this->createHomepageWithTrust(['note' => null]);
 
         $html = $this->get('/')->assertOk()->getContent();
@@ -516,7 +490,6 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertNull($config['leader_description']);
         $this->assertArrayNotHasKey('note', $config);
 
-        // Second run: still one trust block, config untouched.
         $this->seed(Phase3BlocksSeeder::class);
 
         $this->assertSame(1, $page->blocks()->where('block_type', 'trust')->count());

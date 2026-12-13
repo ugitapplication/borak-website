@@ -73,9 +73,8 @@ class HomepageIntroEraTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
 
         // The legacy blade's section class must be absent; the ERA
-        // section renders once, with its own class. The headline is
-        // word-masked with double spaces, so count it in the
-        // whitespace-normalized stripped text.
+        // section renders once. The headline is word-masked with
+        // double spaces, so count it in the normalized stripped text.
         $this->assertStringNotContainsString('intro-section', $html);
         $text = (string) preg_replace('/\s+/', ' ', strip_tags($html));
         $this->assertSame(1, substr_count($text, 'Building Dhaka since 1991.'));
@@ -161,7 +160,6 @@ class HomepageIntroEraTest extends TestCase
         $this->assertSame(2, (int) $intros->first()->sort_order);
         $this->assertTrue((bool) $intros->first()->is_enabled);
 
-        // The legacy block is untouched: same row, same sort, still on.
         $legacy = $page->blocks()->where('block_type', 'company_intro')->first();
         $this->assertSame(12, (int) $legacy->sort_order);
         $this->assertTrue((bool) $legacy->is_enabled);

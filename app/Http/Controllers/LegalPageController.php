@@ -7,11 +7,9 @@ use App\Support\Seo\SeoService;
 use Illuminate\View\View;
 
 /**
- * Legal pages managed as CMS pages.
- *
- * The slugs are reserved, so these pages need explicit routes instead of
- * the catch-all. The content lives in the CMS (draft until verified legal
- * text is supplied); a draft page is never reachable here.
+ * Legal pages managed as CMS pages. The slugs are reserved, so these
+ * pages need explicit routes instead of the catch-all. A draft page is
+ * never reachable here.
  */
 class LegalPageController extends Controller
 {

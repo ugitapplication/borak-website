@@ -61,8 +61,6 @@ final class PropertySearchBlock extends Block
 
     public function formSchema(): array
     {
-        // No editable fields: the glass bar shows no heading and every
-        // option comes from the database.
         return [];
     }
 

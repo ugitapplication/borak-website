@@ -3,27 +3,18 @@
 @php
     use App\Models\Media;
 
-    // Word-masked headline (the shared data-word-reveal system, as on
-    // the Landowners page): "Find your" on its own line, "address."
-    // below.
     $headingFirst = ['Find', 'your'];
     $headingRest = ['address.'];
 @endphp
 
 @section('content')
-    {{-- Buyers page (ERA roadmap, final item): the same fixed-code
-         pattern as the Landowners page — copy in code, enquiry inbox,
-         contact channels, project list and hero photograph dynamic.
-         Prices are never shown: Borak sells on "enquire for price",
+    {{-- Prices are never shown: Borak sells on "enquire for price",
          so the calculator works from a price per sq ft the visitor
          enters. No booking percentage, allotment days, defect-care
          months or testimonials are claimed anywhere here. --}}
     <div class="buyers-era">
-    {{-- Photographic hero: a Borak living room under the dark gradient,
-         breadcrumbs, the statement, and the finder — search that GETs
-         to the projects list. The photograph is the Media Library
-         record "Buyers — Hero" when one exists, otherwise the bundled
-         photograph. --}}
+    {{-- The hero photograph is the Media Library record "Buyers — Hero"
+         when one exists, otherwise the bundled photograph. --}}
     <section class="buyers-era__hero relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark">
         @if (($heroImage ?? null) !== null)
             <div data-parallax="0.08" class="absolute inset-0 overflow-hidden" aria-hidden="true">

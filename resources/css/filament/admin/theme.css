@@ -14,7 +14,6 @@
 @source '../../../../resources/views/filament/**/*.blade.php';
 
 @layer base {
-    /* Panel-scoped refinement of the shared focus ring (inputs sit flush). */
     .fi input:focus-visible,
     .fi select:focus-visible,
     .fi textarea:focus-visible,
@@ -24,7 +23,6 @@
 }
 
 @layer components {
-    /* Sidebar: confident brand presence, quieter every chrome element. */
     .fi-sidebar {
         border-right: 1px solid var(--color-gray-200, #e7e5e4);
     }
@@ -37,14 +35,12 @@
         padding-block: 1rem;
     }
 
-    /* Tables: slightly heavier header label and calmer row hover. */
     .fi-ta-header-cell-label {
         letter-spacing: 0.04em;
         text-transform: uppercase;
         font-size: 0.7rem;
     }
 
-    /* Badges: consistent casing and tracking, used by status/priority pills. */
     .fi-badge > span:not(:empty) {
         letter-spacing: 0.02em;
     }

@@ -157,9 +157,7 @@ class Phase5bFieldRenamesTest extends TestCase
 
         $html = $this->decodedHtml($test);
 
-        // The live 0/160 counter sits under the search description field.
         $this->assertStringContainsString('(19/160 characters)', $html);
-        // The Google preview shows the search title, address and text.
         $this->assertStringContainsString('About Borak — Real Estate', $html);
         $this->assertStringContainsString('A short description', $html);
         $this->assertStringContainsString('/'.$page->slug, $html);

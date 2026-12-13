@@ -17,8 +17,6 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
 /**
- * The job form HR uses to add and edit open roles.
- *
  * The Published toggle is the two-tier publish gate (D1): only an
  * actor holding jobs.publish can change it. Without that permission
  * the toggle is disabled and the create/edit pages force the record

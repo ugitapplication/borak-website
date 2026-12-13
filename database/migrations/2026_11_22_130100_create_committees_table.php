@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Board committees with their members.
-     *
      * Membership is a pivot to published leadership records (Person), so a
      * director's name, role and biography are never duplicated here — the
      * committee page renders the same verified Person rows as

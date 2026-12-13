@@ -7,25 +7,17 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * HTTP cache headers for public GET responses (Phase 4).
- *
  * Published public pages get a short shared cache — `public,
  * max-age=300, stale-while-revalidate=60` — so a repeat visit inside
  * five minutes is cheap while an edit is never more than five minutes
  * stale (and the render cache busts on publish anyway). Anything that
  * must never be cached — previews, the admin panel, API routes, private
  * media, enquiry submissions — gets `no-store` instead.
- *
- * This middleware only sets Cache-Control; it never changes the response
- * type, so existing tests asserting view data are unaffected. It does
- * not touch SecurityHeaders.
  */
 final class CacheHeaders
 {
     /**
-     * Public GET routes that are safe to cache for 5 minutes.
-     *
-     * @var array<int, string>
+     * @var array<int, string> Public GET routes safe to cache for 5 minutes.
      */
     private const CACHEABLE_ROUTES = [
         'home',
@@ -71,8 +63,7 @@ final class CacheHeaders
         }
 
         if ($response->headers->has('Cache-Control')) {
-            // A controller that set its own cache policy (preview is
-            // no-store, downloads are private) keeps it.
+            // A controller that set its own cache policy keeps it.
             return $response;
         }
 

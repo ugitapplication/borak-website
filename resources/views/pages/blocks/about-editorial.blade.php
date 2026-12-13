@@ -4,15 +4,13 @@
     Company Profile, Company Charter) in the calm ERA treatment.
 
     Same config shape as the generic Editorial block; only the
-    presentation differs: blur-settling serif headings (the site-wide
-    section-heading entrance — headings stay one contiguous run of
-    text for find-in-page and extraction), images that enter
-    slowly from their own side (decode-gated, 1s on the
-    cubic-bezier(0.22, 1, 0.36, 1) curve), portraits that drift on
-    desktop parallax, logos rendered whole and never cropped. The
-    body copy rises as one column — except the Logo statement, whose
-    four paragraphs reveal one by one (the fixed-design section is
-    matched by label, as the seeder's sync does).
+    presentation differs: headings stay one contiguous run of text
+    (for find-in-page and extraction), images enter slowly from their
+    own side, portraits drift on desktop parallax, logos render whole
+    and never cropped. The body copy rises as one column — except the
+    Logo statement, whose four paragraphs reveal one by one (the
+    fixed-design section is matched by label, as the seeder's sync
+    does).
 
     On mobile the order is heading, then image, then copy — the visitor
     learns what the section is before meeting its picture.

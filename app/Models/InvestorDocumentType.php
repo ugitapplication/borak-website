@@ -12,13 +12,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 /**
- * A document type (Audited financial statements, Annual report, …).
- *
- * Types are admin-managed data, not code: an editor can rename a type,
- * reorder it, deactivate it, link it to a public page, or add a new
- * one without a deploy. The public pages are fixed; a type's `hub`
- * says which page lists its documents, or null when it lists nowhere
- * yet.
+ * Types are admin-managed data, not code. A type's `hub` says which
+ * public page lists its documents, or null when it lists nowhere yet.
  */
 class InvestorDocumentType extends Model
 {
@@ -52,9 +47,8 @@ class InvestorDocumentType extends Model
     public const HUB_CODE_OF_CONDUCT = 'code-of-conduct';
 
     /**
-     * Hub key => public route name. The hub is the only mapping between
-     * a type and the public site: new types become visible by picking a
-     * hub in the type manager, never by editing code.
+     * The hub is the only mapping between a type and the public site:
+     * new types become visible by picking a hub, never by editing code.
      *
      * @var array<string, string>
      */
@@ -73,8 +67,7 @@ class InvestorDocumentType extends Model
 
     /**
      * Hubs rendered with the Template A document library (fiscal-year
-     * sidebar, grouped by fiscal-year range). The other hubs keep their
-     * flat document list.
+     * sidebar, grouped by fiscal-year range).
      *
      * @var array<int, string>
      */
@@ -86,10 +79,9 @@ class InvestorDocumentType extends Model
     ];
 
     /**
-     * Hubs rendered with the Template A document library grouped by
-     * calendar year instead of fiscal-year range. Price-sensitive
-     * notices are dated announcements, not fiscal-year statements, so
-     * they list under the year they were published.
+     * Template A hubs grouped by calendar year instead of fiscal-year
+     * range: price-sensitive notices are dated announcements, not
+     * fiscal-year statements.
      *
      * @var array<int, string>
      */
@@ -189,22 +181,12 @@ class InvestorDocumentType extends Model
         return $this->hub !== null && in_array($this->hub, self::LIBRARY_HUBS, true);
     }
 
-    /**
-     * Quarterly statements are the financials hub: only documents of a
-     * type linked there carry a quarter. Every other type's period is
-     * derived from the type itself (Annual for annual reports, none
-     * otherwise).
-     */
     public function isQuarterly(): bool
     {
         return $this->hub === self::HUB_FINANCIALS;
     }
 
-    /**
-     * A type may only be removed when nothing points at it — including
-     * soft-deleted documents, which still hold a foreign key and would
-     * break a later restore.
-     */
+    /** Including soft-deleted documents: they still hold a foreign key and would break a later restore. */
     public function isDeletable(): bool
     {
         return ! InvestorDocument::query()
@@ -213,10 +195,6 @@ class InvestorDocumentType extends Model
             ->exists();
     }
 
-    /**
-     * Normalise slugs so public type lookups stay canonical even when a
-     * caller bypasses the Filament form.
-     */
     protected function slug(): Attribute
     {
         return Attribute::make(

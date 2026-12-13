@@ -1,8 +1,6 @@
 {{--
     About — ERA leader message. One leader's complete first-person
-    message: portrait with desktop parallax and a decode-gated
-    entrance, mask-rise name, pull-quote, the full text revealing
-    paragraph by paragraph, closed by a letter-style sign-off.
+    message.
 
     Everything personal comes from the People record — the block only
     chooses who and which side the portrait sits on. A person who is

@@ -73,8 +73,7 @@ class SiteSetting extends Model
 
     protected static function booted(): void
     {
-        // The settings record is a singleton: it is created once (from the
-        // admin page) and only ever edited afterwards.
+        // Singleton: created once (from the admin page) and only ever edited afterwards.
         static::creating(function (SiteSetting $setting): void {
             if (static::query()->exists()) {
                 throw ValidationException::withMessages([

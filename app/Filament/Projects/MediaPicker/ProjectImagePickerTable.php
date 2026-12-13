@@ -10,8 +10,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Table configuration for the project image picker.
- *
  * The same public-images-only constraint is re-applied server-side when a
  * save re-resolves the submitted IDs, so a crafted request cannot attach a
  * private file or a document to a public project role.

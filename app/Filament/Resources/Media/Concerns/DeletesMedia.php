@@ -10,9 +10,9 @@ use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Shared "delete media" action. All deletion flows funnel into the central
- * storage service, which enforces reference protection server-side and
- * removes the original and every generated variant when permitted.
+ * All deletion flows funnel into the central storage service, which
+ * enforces reference protection server-side and removes the original and
+ * every generated variant when permitted.
  */
 trait DeletesMedia
 {

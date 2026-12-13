@@ -19,11 +19,7 @@ enum PageStatus: string
         };
     }
 
-    /**
-     * Plain-language explanation shown in the publication panel. An
-     * "Edits pending" page is still live — only its latest edits are
-     * waiting.
-     */
+    /** An "Edits pending" page is still live — only its latest edits are waiting. */
     public function description(): string
     {
         return match ($this) {
@@ -35,8 +31,7 @@ enum PageStatus: string
     }
 
     /**
-     * Statuses an editor may choose when saving. Changed is never
-     * choosable: it is only ever the result of saving a published page.
+     * Changed is never choosable: it is only ever the result of saving a published page.
      *
      * @return array<string, string>
      */
@@ -50,9 +45,9 @@ enum PageStatus: string
     }
 
     /**
-     * Every status, for table filters. Changed is filterable — an editor
-     * must be able to isolate the pages whose latest edits are not live
-     * yet — but it is never a choosable save status (see options()).
+     * Changed is filterable — an editor must be able to isolate pages
+     * whose latest edits are not live yet — but never a choosable save
+     * status (see options()).
      *
      * @return array<string, string>
      */

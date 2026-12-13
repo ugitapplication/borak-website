@@ -2,36 +2,28 @@
     Architecture — ERA pinned big type (Phase 4), CMS-driven and
     company-level.
 
-    A 230vh pinned section: the word ARCHITECTURE at 13vw over a
-    parallax photograph, then a quote and a "Book a call" button.
-    The eyebrow and quote are CMS-driven fields on this block,
-    falling back to the placeholder ERA copy when empty — that copy
-    is the reference template's, adapted to Borak, and is a
-    PLACEHOLDER until HASAN approves Borak's own wording. The
-    attribution has NO fallback: it defaults to empty and renders
-    nothing when empty. The old template attribution ("Panel of
-    World-Renowned & National Architects") is unverified template
-    wording and must never render by default — it appears only if
-    an admin explicitly types Borak's real attribution into the
-    field.
+    The eyebrow and quote are CMS-driven fields on this block, falling
+    back to the placeholder ERA copy when empty — that copy is the
+    reference template's, adapted to Borak, and is a PLACEHOLDER until
+    HASAN approves Borak's own wording. The attribution has NO
+    fallback: it defaults to empty and renders nothing when empty. The
+    old template attribution ("Panel of World-Renowned & National
+    Architects") is unverified template wording and must never render
+    by default — it appears only if an admin explicitly types Borak's
+    real attribution into the field.
 
-    Company-level: the section is about how Borak designs and
-    builds. It names no specific project's architects and claims
-    no specific panel.
+    Company-level: the section is about how Borak designs and builds.
+    It names no specific project's architects and claims no specific
+    panel.
 
     Photograph: Media Library image titled "Architecture — Photo",
     else the bundled Borak Biz Centre photograph.
 
-    Motion: pure CSS sticky — the area is 230vh, the background
-    stays sticky for the first 100vh of travel while the content
-    scrolls over it, and the photograph parallaxes via the global
-    [data-parallax] handler (desktop fine pointers only, off under
-    prefers-reduced-motion). On mobile (≤1023px) and under
-    prefers-reduced-motion the pin is off: the photograph is a
-    static 60vh band and the content stacks beneath it. No JS is
-    needed for this section to read. "Book a call" opens the
-    book-a-call modal (Phase 5); its href stays as the no-JS
-    fallback to the contact page.
+    Motion: pure CSS sticky; on mobile (≤1023px) and under
+    prefers-reduced-motion the pin is off — the photograph is a static
+    60vh band and the content stacks beneath it. No JS is needed for
+    this section to read. "Book a call" opens the book-a-call modal
+    (Phase 5); its href stays as the no-JS fallback to the contact page.
 --}}
 @php
     use App\Models\Media;
@@ -43,9 +35,6 @@
         ->where('visibility', Media::VISIBILITY_PUBLIC)
         ->first();
 
-    // The eyebrow and quote are CMS-driven fields on this block,
-    // falling back to the placeholder ERA copy when empty — never
-    // hardcoded.
     $eyebrow = trim((string) ($config['eyebrow'] ?? ''));
 
     if ($eyebrow === '') {
@@ -58,12 +47,6 @@
         $quote = ArchitectureBlock::defaultQuote();
     }
 
-    // The attribution has NO fallback: it defaults to empty and
-    // renders nothing when empty. The old template line ("Panel of
-    // World-Renowned & National Architects") is unverified template
-    // wording and must never render by default. One attribution
-    // line per row; each renders as its own small caps line under
-    // the quote.
     $attribution = trim((string) ($config['attribution'] ?? ''));
     $attributionLines = array_values(array_filter(
         array_map('trim', preg_split('/\r\n|\r|\n/', $attribution) ?: []),

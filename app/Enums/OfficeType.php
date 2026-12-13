@@ -2,9 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * The role an office plays in the company's public presence.
- */
 enum OfficeType: string
 {
     case Registered = 'registered';

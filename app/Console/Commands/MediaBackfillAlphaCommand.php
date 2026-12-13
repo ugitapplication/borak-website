@@ -13,9 +13,6 @@ use Illuminate\Support\Facades\Storage;
 #[Description('Detect real transparency on image media stored before the has_alpha flag existed, and record it.')]
 class MediaBackfillAlphaCommand extends Command
 {
-    /**
-     * Execute the console command.
-     */
     public function handle(): int
     {
         $updated = 0;
@@ -37,8 +34,7 @@ class MediaBackfillAlphaCommand extends Command
                     $path = $disk->path($record->path);
 
                     if (! is_file($path)) {
-                        // A non-local disk cannot be sampled; the record
-                        // keeps the safe default (treated as a photo).
+                        // A non-local disk cannot be sampled; the record keeps the safe default (treated as a photo).
                         continue;
                     }
 

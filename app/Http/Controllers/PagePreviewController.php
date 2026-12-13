@@ -15,13 +15,11 @@ use Illuminate\Support\Facades\Gate;
 class PagePreviewController extends Controller
 {
     /**
-     * Authenticated preview for pages whose publication status is draft or
-     * scheduled. Without a `state` nonce the saved record is rendered; with
-     * a fresh nonce the editor's validated draft snapshot is rendered.
-     *
-     * `?embed=1` returns the page itself (for the shell's iframe); otherwise
-     * the responsive preview shell is returned. Drafts are never served
-     * without authentication, and preview responses are noindex/no-store.
+     * Authenticated preview for draft or scheduled pages. Without a
+     * `state` nonce the saved record is rendered; with a fresh nonce the
+     * editor's validated draft snapshot is rendered. Drafts are never
+     * served without authentication, and preview responses are
+     * noindex/no-store.
      */
     public function __invoke(Request $request, Page $page): Response
     {
@@ -69,9 +67,8 @@ class PagePreviewController extends Controller
     }
 
     /**
-     * The legacy featured strip only exists on the HTML homepage. Blocks-mode
-     * previews use authored Project Grid blocks instead, so the query is
-     * skipped entirely.
+     * The legacy featured strip only exists on the HTML homepage;
+     * blocks-mode previews use authored Project Grid blocks instead.
      *
      * @return Collection<int, Project>
      */
@@ -85,9 +82,8 @@ class PagePreviewController extends Controller
     }
 
     /**
-     * Build a non-persisted Page carrying the draft payload. The rest of
-     * the render pipeline is identical to a public render — same template,
-     * same sanitizer, same block renderer.
+     * A non-persisted Page carrying the draft payload; the rest of the
+     * render pipeline is identical to a public render.
      *
      * @param  array<string, mixed>  $snapshot
      */

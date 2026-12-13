@@ -5,13 +5,10 @@ namespace App\Support\Pages;
 use App\Support\Settings\SettingsService;
 
 /**
- * The contact page's frequently asked questions.
- *
- * The list itself is managed in Site Settings (the "Contact page"
- * section): the admin adds, edits, deletes and reorders questions, and
- * the answers are rich text. When nothing has been saved yet the five
- * standard questions below are used, so existing installs render
- * identically with no admin action.
+ * The contact page's frequently asked questions, managed in Site
+ * Settings (the "Contact page" section). When nothing has been saved
+ * yet the five standard questions below are used, so existing installs
+ * render identically with no admin action.
  *
  * Answers must never hard-type a phone number, email address or office
  * hours: they use live-facts tokens instead, replaced at render time
@@ -39,10 +36,10 @@ use App\Support\Settings\SettingsService;
 final class ContactFaqs
 {
     /**
-     * The five standard questions, used when the admin has saved no
-     * FAQs yet — and pre-filled into the settings form so the admin
-     * sees them instead of an empty list. Answers use live-facts
-     * tokens, never literal contact details.
+     * Used when the admin has saved no FAQs yet — and pre-filled into
+     * the settings form so the admin sees them instead of an empty
+     * list. Answers use live-facts tokens, never literal contact
+     * details.
      *
      * @return array<int, array{question: string, answer: string, requires_any?: list<string>}>
      */
@@ -188,9 +185,8 @@ final class ContactFaqs
     }
 
     /**
-     * Replace the live-facts tokens in an answer. Returns null when the
-     * answer cannot be shown honestly: it uses {hours} while no hours
-     * are set, or a token is left unreplaced.
+     * Returns null when the answer cannot be shown honestly: it uses
+     * {hours} while no hours are set, or a token is left unreplaced.
      *
      * @param  array{phone: string|null, email: string|null, hours: string|null, office_address: string|null}  $live
      */

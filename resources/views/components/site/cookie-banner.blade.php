@@ -1,9 +1,8 @@
 {{--
-    Cookie banner (ERA port, Phase 5).
+    Cookie banner — never the reference template's opaque .decor
+    overlay that painted over its own copy (template bug #2).
 
-    Plain cream card, visible text — never the reference template's
-    opaque .decor overlay that painted over its own copy (template
-    bug #2). Accept and Decline both dismiss it; the choice is kept in
+    Accept and Decline both dismiss it; the choice is kept in
     localStorage so the banner does not return on the next page. Hidden
     by default; the `hidden` attribute is only removed by JS when no
     choice is stored yet.

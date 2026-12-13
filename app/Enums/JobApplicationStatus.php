@@ -2,11 +2,7 @@
 
 namespace App\Enums;
 
-/**
- * Where an application sits in the HR inbox. New arrivals are
- * `new`; an HR user marks one `reviewed` once it has been read and
- * followed up (or set aside).
- */
+/** New arrivals are `new`; HR marks one `reviewed` once it has been read and followed up (or set aside). */
 enum JobApplicationStatus: string
 {
     case New = 'new';

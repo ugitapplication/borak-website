@@ -1,26 +1,15 @@
 {{--
-    Company intro — ERA (clean homepage rebuild, 2026-12-05).
+    Company intro — ERA.
 
     The same company introduction as the legacy `company_intro` block —
     same admin fields, same verified copy — rendered in the ERA design
-    language: a sky band that rises with the arch dome straight after
-    the search strip, the tall main image with an optional smaller
-    overlapping second image beside an eyebrow, a serif word-masked
-    headline and two link calls to action.
-
-    The legacy `company-intro.blade.php` is NOT touched: it stays as the
-    old design until HASAN deletes it. This blade is the only rendering
-    of the `intro-era` block type, wired as the homepage's intro section
-    (HomepageSections, after Search).
+    language. The legacy `company-intro.blade.php` is NOT touched: it
+    stays as the old design until HASAN deletes it.
 
     Motion: the section carries data-arch, so the dome flattens as it
-    arrives (entry-driven, like the other plain ERA sections). The top
-    padding is pt-36 (144px) so the image's top-left corner clears the
-    200px desktop dome at the container edge — the same clearance the
-    Doors section uses. The image entrance is the Borak rule (main image
-    rises, secondary starts right and below, 200ms later, decode-gated);
-    the headline rises word by word; the copy reveals with staggered
-    delays. On mobile the columns stack: image first, copy below.
+    arrives. The top padding is pt-36 (144px) so the image's top-left
+    corner clears the 200px desktop dome at the container edge — the
+    same clearance the Doors section uses.
 
     Photographs: the block's Media Library images, else text only —
     never a broken image or an admin hint.
@@ -67,15 +56,13 @@
     <div class="intro-era__sticky">
     @if (filled($config['eyebrow'] ?? null))
         {{--
-            Dome title (ERA, 2026-12-05): the CMS eyebrow, curved along
-            the dome's top edge — the live ERA site's "THREE REASONS TO
-            CHOOSE ERA" on its Benefits dome. The arc is drawn by JS
-            (app.js arch updater) from the same --arch that flattens the
-            dome, so the title rides the dome while it arrives. It never
-            flattens: as --arch → 0 it fades out (motion.css) and the
-            plain eyebrow in the copy below takes over. aria-hidden —
-            the plain eyebrow is the accessible text. Without JS the path
-            stays empty and nothing renders.
+            The CMS eyebrow, curved along the dome's top edge. The arc is
+            drawn by JS (app.js arch updater) from the same --arch that
+            flattens the dome, so the title rides the dome while it
+            arrives. It never flattens: as --arch → 0 it fades out
+            (motion.css) and the plain eyebrow in the copy below takes
+            over. aria-hidden — the plain eyebrow is the accessible text.
+            Without JS the path stays empty and nothing renders.
         --}}
         <svg class="intro-dome-title" data-dome-title aria-hidden="true" focusable="false">
             <defs>
@@ -227,11 +214,11 @@
     </div>
 
     {{--
-        Pin spacer (ERA, 2026-12-05): the pin length. The section's
-        height is the sticky stage (the content) + this spacer, so the
-        pin driver in app.js travels 80vh while the stage is stuck.
-        Height 0 unless .intro-era--js engages (desktop, JS, motion
-        allowed) — without it there is no extra space at all.
+        The pin length. The section's height is the sticky stage (the
+        content) + this spacer, so the pin driver in app.js travels
+        80vh while the stage is stuck. Height 0 unless .intro-era--js
+        engages (desktop, JS, motion allowed) — without it there is no
+        extra space at all.
     --}}
     <div class="intro-era__spacer" aria-hidden="true"></div>
 

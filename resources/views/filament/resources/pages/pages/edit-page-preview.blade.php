@@ -1,9 +1,9 @@
 {{--
-    Preview tab (Phase 3, one editor): the page rendered exactly as
-    visitors see it, read-only, inside the editor. The iframe shows the
-    last saved version until "Preview my unsaved edits" builds a draft
-    snapshot from the current form state. There are no Save, Approve or
-    editing controls here — editing happens on the Edit tab.
+    Preview tab — the page rendered exactly as visitors see it,
+    read-only. The iframe shows the last saved version until "Preview
+    my unsaved edits" builds a draft snapshot from the current form
+    state. There are no Save, Approve or editing controls here —
+    editing happens on the Edit tab.
 --}}
 <div class="space-y-4">
     <p class="text-sm text-gray-500">

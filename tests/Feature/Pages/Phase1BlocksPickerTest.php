@@ -108,7 +108,6 @@ class Phase1BlocksPickerTest extends TestCase
             $grouped[$group],
         );
 
-        // Common blocks first, specialised ones after.
         $this->assertSame(
             ['heading', 'rich_text', 'editorial', 'quote', 'faq', 'list', 'statistics', 'notice', 'leadership_grid', 'timeline', 'feature_list', 'leader_message', 'company_intro', 'icon', 'intro-era', 'about-editorial', 'about-feature-list', 'about-timeline', 'about-leader-message'],
             $types('Content'),
@@ -134,13 +133,11 @@ class Phase1BlocksPickerTest extends TestCase
 
         $html = html_entity_decode($this->editPageHtml($page), ENT_QUOTES);
 
-        // Grouped + searchable picker.
         $this->assertStringContainsString('Type to find a section…', $html);
         $this->assertStringContainsString('fi-fo-builder-block-picker-group-label', $html);
         $this->assertStringContainsString('>Content<', $html);
         $this->assertStringContainsString('>Layout<', $html);
 
-        // Auto-names from the first content field.
         $this->assertStringContainsString("Rich Text — 'A company with a long history of building homes.'", $html);
         $this->assertStringContainsString("Heading — 'Our story so far'", $html);
 
@@ -150,7 +147,6 @@ class Phase1BlocksPickerTest extends TestCase
         $this->assertStringContainsString('Section name (only you see this)', $html);
         $this->assertStringNotContainsString('Administrative label', $html);
 
-        // Normal pages keep working drag handles.
         $this->assertStringContainsString('x-sortable-handle', $html);
         $this->assertStringNotContainsString('The homepage order is fixed', $html);
     }

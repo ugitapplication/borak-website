@@ -1,10 +1,6 @@
 @extends('layouts.site')
 
 @section('content')
-    {{-- A photographic hero like /company/leadership: a published project's
-         cover under the dark gradient (deep navy when no cover exists),
-         breadcrumbs, the page intro, and anchor navigation to the three
-         governance pillars. --}}
     <section class="relative overflow-hidden bg-surface-dark text-on-dark">
         @if (($heroImage ?? null) !== null)
             <div class="absolute inset-0" aria-hidden="true">
@@ -36,7 +32,6 @@
         </div>
     </section>
 
-    {{-- Sticky section navigation, same pattern as /company/leadership. --}}
     <nav aria-label="On this page" class="leadership-nav sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <div class="site-container">
             <ul class="leadership-nav__list">

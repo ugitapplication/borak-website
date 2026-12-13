@@ -1,18 +1,11 @@
 {{--
     Leadership — the leaders' own messages, not a board directory.
 
-    The layout adapts to how many leaders are published. A single
-    leader gets a grand spread: a large portrait and an oversized
-    pull-quote, in the pattern of a "leader speak" feature. Two or
-    more get alternating editorial rows — portrait left, then right —
-    divided by hairlines. Each feature carries the leader's label
-    ("Message from the Managing Director", taken from their position
-    title), their pull-quote, an excerpt of the message, and a
-    "Read the message" button that opens the full message as a
-    full-screen reading overlay — a native dialog in the menu
-    overlay's navy, clip-revealed language — so the homepage journey
-    is never broken; the same full text lives on the leadership page
-    for sharing and search.
+    The layout adapts to how many leaders are published: one leader
+    gets a grand spread, two or more get alternating editorial rows.
+    The full message opens as a full-screen reading overlay, so the
+    homepage journey is never broken; the same full text lives on the
+    leadership page for sharing and search.
     A leader without a message shows their biography excerpt and no
     button — the feature never promises text that is not there.
 --}}
@@ -117,10 +110,7 @@
                 </article>
 
                 @if ($hasMessage)
-                    {{-- The full message as a full-screen reading overlay,
-                         in the menu overlay's language: a navy stage, a
-                         downward clip reveal, staggered content. The
-                         dialog lives in the shared partial so the Trust
+                    {{-- The dialog lives in the shared partial, so the Trust
                          leader's "View full message" opens the same
                          overlay. --}}
                     @include('pages.blocks.partials.leader-message-dialog', [

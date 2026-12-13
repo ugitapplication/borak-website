@@ -14,13 +14,6 @@
    touching the shared stylesheets.
    -------------------------------------------------------------------------- */
 
-/* --------------------------------------------------------------------------
-   ERA pill button — the single button language site wide
-   48px high, 0 32px padding, 1px border, radius 999px, overflow hidden.
-   The fill rises on hover (translateY 101 percent to 0, domed radius
-   to 0, 0.7s). The label rolls (two spans, 0.45s) and flips colour.
-   Fill is always Borak blue.
-   -------------------------------------------------------------------------- */
 .inv-pill {
     position: relative;
     display: inline-flex;
@@ -90,15 +83,11 @@
     outline-offset: 3px;
 }
 
-/* Light pill for dark surfaces: white border and text, same blue fill. */
 .inv-pill--light {
     border-color: rgb(255 255 255 / 0.6);
     color: #fff;
 }
 
-/* --------------------------------------------------------------------------
-   Hero — dark navy, photographic cover under a dark gradient
-   -------------------------------------------------------------------------- */
 .inv-hero {
     position: relative;
     overflow: hidden;
@@ -185,9 +174,6 @@
     background: var(--color-era-cream);
 }
 
-/* --------------------------------------------------------------------------
-   Section headings — ERA editorial
-   -------------------------------------------------------------------------- */
 .inv-section-head {
     max-width: 48rem;
 }
@@ -211,9 +197,6 @@
     color: var(--color-muted);
 }
 
-/* --------------------------------------------------------------------------
-   Hub category cards — editorial, generous, numbered
-   -------------------------------------------------------------------------- */
 .inv-categories {
     margin-top: 3rem;
     display: grid;
@@ -322,9 +305,6 @@
     transform: translateX(4px);
 }
 
-/* --------------------------------------------------------------------------
-   IPO status panel — honest status, premium presentation
-   -------------------------------------------------------------------------- */
 .inv-status {
     margin-top: 3rem;
     border: 1px solid var(--color-line);
@@ -354,9 +334,6 @@
     margin-top: 1.25rem;
 }
 
-/* --------------------------------------------------------------------------
-   Closing CTA band — dark navy
-   -------------------------------------------------------------------------- */
 .inv-cta {
     background: var(--color-era-navy-deep);
     color: var(--color-on-dark);
@@ -388,10 +365,6 @@
     align-items: center;
 }
 
-/* --------------------------------------------------------------------------
-   Document rows and library — ERA polish, scoped under .inv-page
-   Class names are unchanged: the feature tests assert on them.
-   -------------------------------------------------------------------------- */
 .inv-page .document-list {
     list-style: none;
     margin: 0;
@@ -629,11 +602,6 @@
     margin-top: 0;
 }
 
-/*
- * Phones: the title takes the full width under its badge, the meta
- * line follows, and the two pills sit in a row below with their
- * 44px touch height. Nothing is squeezed beside the title.
- */
 @media (max-width: 48rem) {
     .inv-page .doc-library .document-row {
         flex-direction: column;
@@ -666,7 +634,6 @@
     }
 }
 
-/* Sidebar and mobile counts read as quiet pills, as in the demo. */
 .inv-page .doc-library__count {
     background: rgb(255 255 255 / 0.7);
     border: 1px solid rgb(35 31 32 / 0.12);
@@ -677,9 +644,6 @@
     padding: 0.125rem 0.625rem;
 }
 
-/* --------------------------------------------------------------------------
-   Empty state — premium presentation, honest copy unchanged
-   -------------------------------------------------------------------------- */
 .inv-page .empty-state {
     padding: 3rem 1.5rem;
     text-align: center;
@@ -704,7 +668,6 @@
     color: var(--color-muted);
 }
 
-/* Back link row under category and contact pages. */
 .inv-back {
     display: inline-flex;
     align-items: center;

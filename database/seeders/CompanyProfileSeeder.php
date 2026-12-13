@@ -8,8 +8,6 @@ use App\Support\Revisions\CompanyProfileBaseline;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeds the verified BORAK company profile.
- *
  * Only facts already recorded in the project brief are used. Mission, vision,
  * values and claims are intentionally left empty: they must be supplied and
  * verified by the company before publication.

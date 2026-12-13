@@ -41,7 +41,6 @@ export interface PageDocument {
     content_type: string;
     content_version: number;
     template: string | null;
-    /** Publication status from the backend (`draft` | `scheduled` | `published`). */
     status: string;
   };
   blocks: BlockNode[];
@@ -66,10 +65,6 @@ export interface BlockManifest {
   starters?: PatternDef[];
 }
 
-/**
- * A reusable group of blocks served by the backend manifest. Inserted into
- * the document in order; `children` nest under their parent block.
- */
 export interface PatternBlock {
   type: string;
   config: Record<string, unknown>;
@@ -103,9 +98,6 @@ export interface SaveStatus {
   revisionId: number | null;
 }
 
-/**
- * Review workflow status summary returned by the backend.
- */
 export interface ReviewStatus {
   status: 'draft' | 'in_review' | 'changes_requested' | 'approved';
   label: string;
@@ -114,9 +106,6 @@ export interface ReviewStatus {
   approved_revision: number | null;
 }
 
-/**
- * Publication state of the page.
- */
 export interface PublishState {
   status: string;
   published_at: string | null;
@@ -125,9 +114,6 @@ export interface PublishState {
   publishing: boolean;
 }
 
-/**
- * Undo/redo history stack. Each entry is a full document snapshot.
- */
 export interface EditorHistory {
   past: PageDocument[];
   future: PageDocument[];
@@ -144,9 +130,6 @@ export const VIEWPORT_SIZES: Record<EditorViewport['device'], number> = {
   mobile: 375,
 };
 
-/**
- * Maximum number of history entries to keep. Older entries are discarded.
- */
 export const HISTORY_LIMIT = 80;
 
 /**
@@ -155,10 +138,6 @@ export const HISTORY_LIMIT = 80;
  */
 export const TEXT_EDIT_DEBOUNCE_MS = 300;
 
-/**
- * Property field descriptor for the Inspector. Describes a single editable
- * property of a block's configuration.
- */
 export interface PropertyField {
   key: string;
   label: string;
@@ -173,9 +152,6 @@ export interface PropertyField {
   description?: string;
   section?: string;
   rows?: number;
-  /**
-   * Only for `type: 'entity'`: which kind of record the picker searches.
-   */
   entityType?: 'project' | 'person';
   /**
    * Only for `type: 'entity'`: allow picking several records (stored as an
@@ -184,10 +160,6 @@ export interface PropertyField {
   multiple?: boolean;
 }
 
-/**
- * Default configuration for each block type, mirroring the backend
- * `defaultConfig()`. Used when inserting a new block.
- */
 export interface BlockDefaults {
   [blockType: string]: BlockConfig;
 }

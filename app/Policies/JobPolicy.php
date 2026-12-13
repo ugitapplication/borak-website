@@ -35,8 +35,7 @@ class JobPolicy
 
     public function restore(User $actor, Job $job): bool
     {
-        // Restoring keeps the record as it was, so it follows update
-        // semantics rather than delete ones.
+        // Restoring keeps the record as it was, so it follows update semantics, not delete ones.
         return $this->update($actor, $job);
     }
 
@@ -45,11 +44,7 @@ class JobPolicy
         return $this->delete($actor, $job);
     }
 
-    /**
-     * Two-tier publish (D1): an actor holding jobs.publish
-     * publishes a job directly. Without it, HR can create and edit
-     * a job but the job stays unpublished.
-     */
+    /** Two-tier publish: an actor holding jobs.publish publishes directly; without it HR can create and edit but the job stays unpublished. */
     public function publish(User $actor, Job $job): bool
     {
         return $actor->can(Permissions::JOBS_PUBLISH);

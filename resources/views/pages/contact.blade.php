@@ -37,16 +37,10 @@
             : (filled($primaryOffice['address'] ?? $address) ? urlencode((string) ($primaryOffice['address'] ?? $address)) : null);
     @endphp
 
-    {{-- ERA rebuild: the same sections in the same order, in the ERA
-         design language — Gloock display type, numbered cards, calm
-         editorial motion (mask-rise headlines, decode-gated photo,
-         desktop parallax). No pinned hero, no Day/Night. Every channel
-         still comes from the settings; nothing is invented here. --}}
+    {{-- Every channel comes from the settings; nothing is invented here. --}}
     <div class="contact-era">
-    {{-- A dedicated hero, like every other main page: the brand
-         photograph under a dark gradient, the way in (breadcrumbs),
-         the headline — and the hotline, because a visitor who lands
-         here has already decided to talk. --}}
+    {{-- The hotline sits in the hero because a visitor who lands here
+         has already decided to talk. --}}
     <section class="contact-era__hero grain relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark">
         @if ($heroImage !== null)
             <div class="absolute inset-0" aria-hidden="true" data-parallax="0.08">
@@ -241,9 +235,6 @@
         </div>
     </section>
 
-    {{-- Offices and the map: the same structured settings the admin
-         manages, with the head office on a live map — by coordinates
-         when an office carries them, by its address when it does not. --}}
     @if ($displayOffices !== [])
         <section class="site-container py-14 md:py-20" aria-labelledby="offices-heading">
             <p class="u-eyebrow">Offices</p>

@@ -16,7 +16,6 @@ return new class extends Migration
             $table->string('source_path', 255)->unique();
             $table->string('target_url', 2048)->nullable();
 
-            // 301 permanent, 302 temporary, 410 gone.
             $table->unsignedSmallInteger('status_code')->default(301);
 
             $table->boolean('is_active')->default(true);

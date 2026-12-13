@@ -91,11 +91,9 @@ class HomepageSectionsTest extends TestCase
             'Dhaka · Est. 1991 · A concern of Unique Group',
             'Search by name, area or location',
             // ERA port (Phase 1): Featured sits third and Leadership
-            // fourth — the user-first order is find, then trust. The
-            // intro still comes before history and "What we do".
+            // fourth — the user-first order is find, then trust.
             'The people steering the company',
             'A company with a long history',
-            // History sits directly after the intro.
             'Milestones in our history',
             'Development and building materials',
             'IPO application/preparation is in progress.',

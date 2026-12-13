@@ -10,9 +10,9 @@
     $address = $contact['address'] ?? null;
     $hasDirectChannels = filled($phone) || filled($email);
 
-    // ERA port, Phase 5: when the editor picks the book-a-call action,
-    // the primary button opens the call-request modal instead of
-    // navigating — the href stays as the no-JS fallback either way.
+    // When the editor picks the book-a-call action, the primary button
+    // opens the call-request modal instead of navigating — the href
+    // stays as the no-JS fallback either way.
     $isBookCall = ($config['button_action'] ?? 'link') === 'book_a_call';
     $isBand = ($config['style'] ?? 'panel') === 'band';
     $background = $isBand && filled($config['background_media_id'] ?? null)
@@ -26,10 +26,8 @@
 @endphp
 
 @if ($isBand)
-    {{-- The full-width close for story pages: a photograph under a dark
-         gradient, two buttons, nothing else. Compact by design — on a
-         phone the whole band stays a single screenful, where the
-         panel's stacked contact rows ran to two. --}}
+    {{-- Compact by design — on a phone the whole band stays a single
+         screenful, where the panel's stacked contact rows ran to two. --}}
     <section class="relative overflow-hidden bg-era-navy-deep text-on-dark" data-block-uuid="{{ $block->uuid }}">
         @if ($background !== null)
             <div class="absolute inset-0" aria-hidden="true">
@@ -46,10 +44,10 @@
         @endif
 
         <div class="site-container relative">
-            {{-- Clip-path reveal (ERA, Phase 5): the closing statement
-                 uncurtains from the bottom as it enters the viewport;
-                 the shared [data-reveal] rise is neutralised for this
-                 element in motion.css so only the clip plays. --}}
+            {{-- Clip-path reveal: the closing statement uncurtains from
+                 the bottom as it enters the viewport; the shared
+                 [data-reveal] rise is neutralised for this element in
+                 motion.css so only the clip plays. --}}
             <div class="cta-era__clip max-w-2xl py-12 md:py-20 lg:py-24" data-reveal>
                 @if (filled($config['eyebrow'] ?? null))
                     <p class="u-eyebrow u-eyebrow--on-dark">{{ $config['eyebrow'] }}</p>

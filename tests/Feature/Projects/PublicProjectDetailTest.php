@@ -112,13 +112,11 @@ class PublicProjectDetailTest extends TestCase
 
         $this->get('/projects/gallery-project')
             ->assertOk()
-            // Cream band with the Gallery eyebrow above the heading.
             ->assertSee('project-detail__gallery-section', false)
             ->assertSee('>Gallery</p>', false)
             // One pill only: the grey count pill is gone.
             ->assertSee('View all 2 photos', false)
             ->assertDontSee('project-detail__count-pill', false)
-            // The first tile carries the feature class for the ken-burns.
             ->assertSee('project-detail__gallery-feature', false);
     }
 

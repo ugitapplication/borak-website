@@ -40,15 +40,13 @@ class UserPolicy
 
     public function restore(User $actor, User $target): bool
     {
-        // Restoring keeps the record as it was, so it follows update
-        // semantics rather than delete ones.
+        // Restoring keeps the record as it was, so it follows update semantics, not delete ones.
         return $this->update($actor, $target);
     }
 
     public function forceDelete(User $actor, User $target): bool
     {
-        // Same guards as delete: never yourself, never the last super
-        // admin, and only a user you may manage.
+        // Same guards as delete: never yourself, never the last super admin, and only a user you may manage.
         return $this->delete($actor, $target);
     }
 

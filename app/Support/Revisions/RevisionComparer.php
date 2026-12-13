@@ -5,12 +5,11 @@ namespace App\Support\Revisions;
 use App\Models\ContentRevision;
 
 /**
- * Compares two revisions of the same record.
- *
- * Returns structured differences for the admin UI: scalar/SEO field
- * changes, relation/media changes (projects), and a block-level diff
- * (pages) that classifies blocks as added, removed, modified or
- * reordered. No external diff library is used.
+ * Compares two revisions of the same record. Returns structured
+ * differences for the admin UI: scalar/SEO field changes, relation/
+ * media changes (projects), and a block-level diff (pages) that
+ * classifies blocks as added, removed, modified or reordered. No
+ * external diff library is used.
  */
 final class RevisionComparer
 {

@@ -1,21 +1,13 @@
 {{--
-    Showcase card — the homepage featured-projects card (reference
-    grid, 2026-12-05).
+    Showcase card — the homepage featured-projects card.
 
     Exactly the template's project grid card (ProjectsPage.tsx +
-    index.css, read 2026-12-05): a big landscape photograph at
-    aspect 4/3, then below it the editorial line — the address in
-    small caps on the left (11px, regular, 0.6 opacity), the
-    construction status as an outlined pill on the right (9px bold,
-    28px high) — then the uppercase serif name at
-    clamp(28px, 2.4vw, 40px) in the display font, a 13px
-    description, and a visible "View project" link (11px bold).
-    Availability (For sale / For rent) is a second, blue-outlined
-    pill next to the status — static and quiet, never an animated
-    banner on the photograph. No category tag on the image, no
-    hover panel: the reference card is a statement, not a tool.
-    A description that only repeats the project name is hidden —
-    it reads as a mistake, not a description.
+    index.css). Availability (For sale / For rent) is a second,
+    blue-outlined pill next to the status — static and quiet, never
+    an animated banner on the photograph. No category tag on the
+    image, no hover panel: the reference card is a statement, not a
+    tool. A description that only repeats the project name is hidden
+    — it reads as a mistake, not a description.
 --}}
 @php
     $coverMedia = $project->coverReference?->media;

@@ -8,15 +8,13 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Quote + Who We Are — ERA (Phase 3 of the ERA homepage port).
- *
- * The founder's quote beside a short Who We Are introduction, linking
- * to the About page. The quote text is the ONLY verified company line:
- * "Exceeding today's blueprint is our passion." (About page seed).
- * The unverified "Do good and do well" line must never appear here.
- * The portrait is the block's image, else the Media Library image
- * titled "Quote — Founder Portrait", else no portrait — the quote
- * stands alone rather than showing a wrong face.
+ * Quote + Who We Are — ERA. The founder's quote beside a short Who We
+ * Are introduction, linking to the About page. The quote text is the
+ * ONLY verified company line: "Exceeding today's blueprint is our
+ * passion." (About page seed). The unverified "Do good and do well" line
+ * must never appear here. The portrait is the block's image, else the
+ * Media Library image titled "Quote — Founder Portrait", else no
+ * portrait — the quote stands alone rather than showing a wrong face.
  */
 final class QuoteEraBlock extends Block
 {

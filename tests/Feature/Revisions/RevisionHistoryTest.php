@@ -75,7 +75,6 @@ class RevisionHistoryTest extends TestCase
             'updated_by' => $actor->id,
         ]);
 
-        // Seed baseline revision as the app would.
         app(ContentRevisionRecorder::class)->record($page, $actor, 'Baseline', ContentRevision::ORIGIN_CREATE);
 
         $this->actingAs($actor);
@@ -264,14 +263,11 @@ class RevisionHistoryTest extends TestCase
         $page = Page::factory()->create(['title' => 'Unpub', 'slug' => 'unpub-restore', 'content' => '<p>A</p>', 'template' => 'default']);
         $r1 = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
-        // r1 submitted but never approved.
-        // Change to B (rev2), approve rev2.
         $page->forceFill(['content' => '<p>B</p>'])->save();
         app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $manager);
 
-        // Publish page, then try restoring unapproved r1 -> blocked.
         $this->actingAs($manager);
         app(PublicationService::class)->publish($page, $manager);
 
@@ -303,11 +299,9 @@ class RevisionHistoryTest extends TestCase
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $manager);
 
-        // Publish approved content.
         $this->actingAs($manager);
         app(PublicationService::class)->publish($page, $manager);
 
-        // Change content (unapproved).
         $page->forceFill(['content' => '<p>Changed</p>'])->save();
         app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
 

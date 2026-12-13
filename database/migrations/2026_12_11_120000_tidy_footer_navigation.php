@@ -112,8 +112,5 @@ return new class extends Migration
      * removed duplicate stays in the trash for an admin to restore, and
      * link order is admin-editable from the navigation tree.
      */
-    public function down(): void
-    {
-        //
-    }
+    public function down(): void {}
 };

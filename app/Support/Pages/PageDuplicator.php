@@ -10,14 +10,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Deep-copy a page's design into a new Draft.
- *
- * Added in Phase 0 (CMS usability addendum, 2026-11-22): an admin must be
- * able to copy a page's design and edit the copy in the visual editor.
- * The copy is always a Draft with a new slug, so duplicating never
- * publishes anything and never changes the original page. Revisions,
- * reviews and publication events are NOT copied — the copy starts with a
- * fresh history.
+ * Deep-copy a page's design into a new Draft, so an admin can copy a
+ * page's design and edit the copy in the visual editor. The copy is
+ * always a Draft with a new slug, so duplicating never publishes
+ * anything and never changes the original page. Revisions, reviews and
+ * publication events are NOT copied — the copy starts with a fresh
+ * history.
  */
 class PageDuplicator
 {
