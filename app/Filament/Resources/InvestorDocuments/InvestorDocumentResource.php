@@ -51,7 +51,7 @@ class InvestorDocumentResource extends Resource
     {
         $count = static::awaitingApprovalCount();
 
-        return $count > 0 ? ($count === 1 ? '1 document awaiting approval' : "{$count} documents awaiting approval") : null;
+        return $count > 0 ? ($count === 1 ? '1 document waiting for approval' : "{$count} documents waiting for approval") : null;
     }
 
     public static function getNavigationBadgeColor(): string|array|null

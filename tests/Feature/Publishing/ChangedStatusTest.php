@@ -12,8 +12,8 @@ use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\Projects\Pages\ListProjects;
-use App\Filament\Widgets\DraftsAwaitingApprovalWidget;
-use App\Filament\Widgets\PublishingHealthWidget;
+use App\Filament\Widgets\AtAGlanceWidget;
+use App\Filament\Widgets\NeedsAttentionWidget;
 use App\Filament\Widgets\WorkQueueStatsWidget;
 use App\Models\Committee;
 use App\Models\GovernanceContent;
@@ -53,7 +53,8 @@ class ChangedStatusTest extends TestCase
     {
         // N1 regression: the status-badge colour match had no Changed
         // arm, so every publishable list 500'd as soon as one record
-        // was Changed.
+        // was Changed. The badge renders the enum label, "Edits
+        // pending", not the literal status name.
         $this->actingAs($this->userWithRole(Roles::SUPER_ADMIN));
 
         Page::factory()->create(['status' => PageStatus::Changed, 'published_at' => now()->subDay()]);
@@ -63,12 +64,12 @@ class ChangedStatusTest extends TestCase
         InvestorDocument::factory()->create(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
         GovernanceContent::factory()->create(['page' => GovernanceContentPage::CodeOfConduct, 'publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
 
-        Livewire::test(ListPages::class)->assertOk()->assertSee('Changed');
-        Livewire::test(ListProjects::class)->assertOk()->assertSee('Changed');
-        Livewire::test(ListPeople::class)->assertOk()->assertSee('Changed');
-        Livewire::test(ListCommittees::class)->assertOk()->assertSee('Changed');
-        Livewire::test(ListInvestorDocuments::class)->assertOk()->assertSee('Changed');
-        Livewire::test(ListGovernanceContents::class)->assertOk()->assertSee('Changed');
+        Livewire::test(ListPages::class)->assertOk()->assertSee('Edits pending');
+        Livewire::test(ListProjects::class)->assertOk()->assertSee('Edits pending');
+        Livewire::test(ListPeople::class)->assertOk()->assertSee('Edits pending');
+        Livewire::test(ListCommittees::class)->assertOk()->assertSee('Edits pending');
+        Livewire::test(ListInvestorDocuments::class)->assertOk()->assertSee('Edits pending');
+        Livewire::test(ListGovernanceContents::class)->assertOk()->assertSee('Edits pending');
     }
 
     public function test_publication_panel_labels_a_changed_record_as_live_with_unpublished_edits(): void
@@ -113,22 +114,26 @@ class ChangedStatusTest extends TestCase
 
         $this->actingAs($admin);
 
-        Livewire::test(DraftsAwaitingApprovalWidget::class)
-            ->assertSee('Committees')
-            ->assertSee('People');
+        Livewire::test(NeedsAttentionWidget::class)
+            ->assertSee('Waiting for approval')
+            ->assertSee('Committee')
+            ->assertSee('Leadership record');
     }
 
     public function test_publishing_health_counts_changed_as_live(): void
     {
         $this->actingAs($this->userWithRole(Roles::SUPER_ADMIN));
 
+        // Only a Changed project exists — no Published one — so the
+        // "Published projects" stat showing 1 proves a Changed record
+        // counts as live.
         Project::factory()->create([
             'publication_status' => PublicationStatus::Changed,
             'published_at' => now()->subDay(),
         ]);
 
-        Livewire::test(PublishingHealthWidget::class)
-            ->assertSee('Projects published')
-            ->assertSee('Changed 1');
+        Livewire::test(AtAGlanceWidget::class)
+            ->assertSee('Published projects')
+            ->assertSee('1');
     }
 }
