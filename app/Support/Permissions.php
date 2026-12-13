@@ -184,6 +184,18 @@ final class Permissions
 
     public const GOVERNANCE_CONTENTS_APPROVE = 'governance_contents.approve';
 
+    public const POPUP_NOTICES_VIEW = 'popup_notices.view';
+
+    public const POPUP_NOTICES_CREATE = 'popup_notices.create';
+
+    public const POPUP_NOTICES_UPDATE = 'popup_notices.update';
+
+    public const POPUP_NOTICES_DELETE = 'popup_notices.delete';
+
+    public const POPUP_NOTICES_PUBLISH = 'popup_notices.publish';
+
+    public const POPUP_NOTICES_APPROVE = 'popup_notices.approve';
+
     public const COMMITTEE_TYPES_VIEW = 'committee_types.view';
 
     public const COMMITTEE_TYPES_CREATE = 'committee_types.create';
@@ -344,6 +356,12 @@ final class Permissions
             self::GOVERNANCE_CONTENTS_DELETE => 'Delete governance pages',
             self::GOVERNANCE_CONTENTS_PUBLISH => 'Publish and unpublish governance pages',
             self::GOVERNANCE_CONTENTS_APPROVE => 'Approve governance pages for publication',
+            self::POPUP_NOTICES_VIEW => 'View popup notices',
+            self::POPUP_NOTICES_CREATE => 'Create popup notices',
+            self::POPUP_NOTICES_UPDATE => 'Update popup notices',
+            self::POPUP_NOTICES_DELETE => 'Delete popup notices',
+            self::POPUP_NOTICES_PUBLISH => 'Publish and unpublish popup notices',
+            self::POPUP_NOTICES_APPROVE => 'Approve popup notices for publication',
             self::COMMITTEE_TYPES_VIEW => 'View committee types',
             self::COMMITTEE_TYPES_CREATE => 'Create committee types',
             self::COMMITTEE_TYPES_UPDATE => 'Update committee types',
@@ -409,6 +427,7 @@ final class Permissions
             'Leadership Groups' => self::leadershipGroupOptions(),
             'Investor Documents' => self::investorDocumentOptions(),
             'Governance Pages' => self::governanceContentOptions(),
+            'Popup Notices' => self::popupNoticeOptions(),
             'Committees' => self::committeeOptions(),
             'Committee Types' => self::committeeTypeOptions(),
             'Enquiries' => self::enquiryOptions(),
@@ -619,6 +638,18 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'governance_contents.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function popupNoticeOptions(): array
+    {
+        return array_filter(
+            self::definitions(),
+            static fn (string $name): bool => str_starts_with($name, 'popup_notices.'),
             ARRAY_FILTER_USE_KEY,
         );
     }
