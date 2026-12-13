@@ -48,7 +48,7 @@ class PageResource extends Resource
     {
         $count = static::awaitingReviewCount();
 
-        return $count > 0 ? ($count === 1 ? '1 page awaiting review' : "{$count} pages awaiting review") : null;
+        return $count > 0 ? ($count === 1 ? '1 page waiting for approval' : "{$count} pages waiting for approval") : null;
     }
 
     public static function getNavigationBadgeColor(): string|array|null

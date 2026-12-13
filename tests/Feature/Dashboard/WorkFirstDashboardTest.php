@@ -3,23 +3,28 @@
 namespace Tests\Feature\Dashboard;
 
 use App\Enums\PageStatus;
+use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
-use App\Filament\Widgets\DraftsAwaitingApprovalWidget;
-use App\Filament\Widgets\LiveEditsAwaitingPublicationWidget;
+use App\Filament\Widgets\AtAGlanceWidget;
+use App\Filament\Widgets\NeedsAttentionWidget;
 use App\Filament\Widgets\NewEnquiriesWidget;
-use App\Filament\Widgets\PublishingHealthWidget;
-use App\Filament\Widgets\ScheduledItemsWidget;
+use App\Filament\Widgets\RecentActivityWidget;
+use App\Filament\Widgets\SiteHealthWidget;
 use App\Models\Committee;
 use App\Models\Enquiry;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
+use App\Models\JobApplication;
 use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
+use App\Models\PublicationEvent;
+use App\Models\SiteSetting;
 use App\Models\User;
 use App\Support\Permissions;
 use App\Support\Reviews\ReviewService;
 use App\Support\Roles;
+use App\Support\Settings\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Feature\Concerns\SeedsAccessControl;
@@ -35,17 +40,17 @@ class WorkFirstDashboardTest extends TestCase
         $this->seedAccessControl();
     }
 
-    public function test_dashboard_shows_work_queues_with_counts_and_links(): void
+    public function test_dashboard_shows_merged_queue_enquiries_glance_and_activity(): void
     {
         $admin = $this->userWithRole(Roles::SUPER_ADMIN);
 
-        // Awaiting approval: a page with a pending review submission, an
-        // unapproved investor document, and a person whose approval no
-        // longer matches the content (approved, then edited).
+        // Waiting for approval: a page with a pending review submission,
+        // an unapproved investor document, and a person whose approval
+        // no longer matches the content (approved, then edited).
         $page = Page::factory()->create();
         app(ReviewService::class)->submit($page, $admin);
 
-        InvestorDocument::factory()->create();
+        $document = InvestorDocument::factory()->create();
 
         $person = Person::factory()->create();
         app(ReviewService::class)->submit($person, $admin);
@@ -57,7 +62,7 @@ class WorkFirstDashboardTest extends TestCase
 
         // Scheduled: one ready project, one page that still needs
         // approval, one project blocked by a missing short description.
-        Project::factory()->create([
+        $scheduledProject = Project::factory()->create([
             'publication_status' => PublicationStatus::Scheduled,
             'published_at' => now()->addDay(),
         ]);
@@ -77,132 +82,206 @@ class WorkFirstDashboardTest extends TestCase
             'short_description' => '',
         ]);
 
-        // One published project for the health widget.
+        // One published project for At a glance.
         Project::factory()->published()->create();
+
+        // A draft page whose current content matches an approval, so the
+        // Ready to publish group renders too. Cross-user approval: an
+        // admin self-approving a page auto-publishes it (ReviewService),
+        // so the submitter must be someone else.
+        $submitter = User::factory()->create();
+        $submitter->givePermissionTo([Permissions::PAGES_VIEW, Permissions::PAGES_UPDATE]);
+        $readyPage = Page::factory()->create();
+        app(ReviewService::class)->submit($readyPage, $submitter);
+        app(ReviewService::class)->approve($readyPage, $admin);
 
         $this->actingAs($admin);
 
         $response = $this->get('/admin');
         $response->assertOk();
-        // The work-queue widgets opt out of Filament's lazy loading, so
+        // The dashboard widgets opt out of Filament's lazy loading, so
         // they render in the first payload; asserting their class names
         // proves the dashboard registers them.
-        $response->assertSee('DraftsAwaitingApprovalWidget');
+        $response->assertSee('NeedsAttentionWidget');
         $response->assertSee('NewEnquiriesWidget');
-        $response->assertSee('ScheduledItemsWidget');
-        $response->assertSee('PublishingHealthWidget');
-        $response->assertSee('AccountWidget');
+        $response->assertSee('AtAGlanceWidget');
+        $response->assertSee('RecentActivityWidget');
+        $response->assertSee('SiteHealthWidget');
+        // The four old queue widgets and the Account widget are gone.
+        $response->assertDontSee('DraftsAwaitingApprovalWidget');
+        $response->assertDontSee('LiveEditsAwaitingPublicationWidget');
+        $response->assertDontSee('ScheduledItemsWidget');
+        $response->assertDontSee('PublishingHealthWidget');
+        $response->assertDontSee('AccountWidget');
+        // Quick actions in the header.
+        $response->assertSee('New page');
+        $response->assertSee('New project');
+        $response->assertSee('View enquiries');
 
-        Livewire::test(DraftsAwaitingApprovalWidget::class)
-            ->assertSee('Pages')
-            ->assertSee('People')
-            ->assertSee('Investor documents')
-            ->assertSee('/admin/pages?tableFilters%5Bstatus%5D%5Bvalue%5D=draft')
-            ->assertSee('/admin/investor-documents?tableFilters%5Bpublication_status%5D%5Bvalue%5D=draft');
+        Livewire::test(NeedsAttentionWidget::class)
+            ->assertSee('Needs attention')
+            ->assertSee('Waiting for approval')
+            ->assertSee($page->title)
+            ->assertSee($document->title)
+            ->assertSee('Changed Name')
+            ->assertSee('Ready to publish')
+            ->assertSee($readyPage->title)
+            ->assertSee('Scheduled')
+            ->assertSee('Needs approval')
+            ->assertSee('Blocked')
+            ->assertSee($scheduledProject->name)
+            ->assertSee("/admin/pages/{$page->getKey()}/edit");
 
         Livewire::test(NewEnquiriesWidget::class)
             ->assertSee('New enquiries')
             ->assertSee('2')
-            ->assertSee('/admin/enquiries?tableFilters%5Bstatus%5D%5Bvalue%5D=new');
+            ->assertSee('Reply')
+            ->assertSee('/admin/enquiries?filters%5Bstatus%5D%5Bvalue%5D=new');
 
-        Livewire::test(ScheduledItemsWidget::class)
-            ->assertSee('Ready to publish')
-            ->assertSee('Needs approval')
-            ->assertSee('Blocked')
-            ->assertSee('1 project')
-            ->assertSee('1 page')
-            ->assertSee('/admin/projects?tableFilters%5Bpublication_status%5D%5Bvalue%5D=scheduled')
-            ->assertSee('/admin/pages?tableFilters%5Bstatus%5D%5Bvalue%5D=scheduled');
+        Livewire::test(AtAGlanceWidget::class)
+            ->assertSee('Published projects')
+            ->assertSee('Published pages')
+            ->assertSee('Published documents')
+            ->assertSee('/admin/projects?filters%5Bpublication_status%5D%5Bvalue%5D=published');
 
-        Livewire::test(PublishingHealthWidget::class)
-            ->assertSee('Projects published')
-            ->assertSee('Pages published')
-            ->assertSee('Draft 0 · Scheduled 2')
-            ->assertSee('Draft 1 · Scheduled 1');
+        Livewire::test(RecentActivityWidget::class)
+            ->assertSee('Recent activity')
+            ->assertSee('submitted for approval')
+            ->assertSee($page->title);
+
+        Livewire::test(SiteHealthWidget::class)
+            ->assertSee('Site health')
+            ->assertSee('Google Analytics is not set up')
+            ->assertSee('Mail is not configured');
     }
 
-    public function test_live_edits_widget_counts_changed_records_and_drafts_widget_does_not(): void
+    public function test_ready_to_publish_group_shows_approved_records_only_to_publishers(): void
     {
         $admin = $this->userWithRole(Roles::SUPER_ADMIN);
 
-        // A Changed page with a pending review submission.
+        // A draft page whose current content matches an approval.
+        // Cross-user approval: an admin self-approving a page
+        // auto-publishes it (ReviewService), so the submitter must be
+        // someone else.
+        $submitter = User::factory()->create();
+        $submitter->givePermissionTo([Permissions::PAGES_VIEW, Permissions::PAGES_UPDATE]);
         $page = Page::factory()->create();
-        app(ReviewService::class)->submit($page, $admin);
-        $page->forceFill(['status' => PageStatus::Changed, 'published_at' => now()->subDay()])->save();
+        app(ReviewService::class)->submit($page, $submitter);
+        app(ReviewService::class)->approve($page, $admin);
 
-        // A Changed investor document with no approval stamped.
-        InvestorDocument::factory()->create([
-            'publication_status' => PublicationStatus::Changed,
-            'published_at' => now()->subDay(),
+        // A draft investor document with an approval stamped.
+        $document = InvestorDocument::factory()->create([
+            'publication_status' => PublicationStatus::Draft,
+            'approved_by' => $admin->getKey(),
+            'approved_at' => now(),
         ]);
 
         $this->actingAs($admin);
 
-        // The drafts widget must not count live records with pending edits.
-        $this->assertFalse(DraftsAwaitingApprovalWidget::canView());
+        Livewire::test(NeedsAttentionWidget::class)
+            ->assertSee('Ready to publish')
+            ->assertSee($page->title)
+            ->assertSee($document->title)
+            ->assertDontSee('Waiting for approval');
 
-        // The live-edits widget counts them, linking to the Changed filter.
-        $this->assertTrue(LiveEditsAwaitingPublicationWidget::canView());
+        // An editor without the publish permission sees no Ready group.
+        $editor = User::factory()->create();
+        $editor->givePermissionTo([Permissions::PAGES_VIEW]);
 
-        Livewire::test(LiveEditsAwaitingPublicationWidget::class)
-            ->assertSee('Live records with unpublished edits')
-            ->assertSee('Pages')
-            ->assertSee('Investor documents')
-            ->assertSee('/admin/pages?tableFilters%5Bstatus%5D%5Bvalue%5D=changed')
-            ->assertSee('/admin/investor-documents?tableFilters%5Bpublication_status%5D%5Bvalue%5D=changed');
+        $this->actingAs($editor);
+
+        Livewire::test(NeedsAttentionWidget::class)
+            ->assertDontSee('Ready to publish')
+            ->assertSee('All clear');
     }
 
-    public function test_empty_dashboard_hides_all_queue_widgets(): void
+    public function test_editor_without_approve_permission_sees_only_own_submissions(): void
+    {
+        $admin = $this->userWithRole(Roles::SUPER_ADMIN);
+
+        $editor = User::factory()->create();
+        // submitReview is gated on pages.update, not on a separate
+        // submit permission; the editor holds neither approve nor
+        // publish for pages.
+        $editor->givePermissionTo([Permissions::PAGES_VIEW, Permissions::PAGES_UPDATE]);
+
+        $ownPage = Page::factory()->create();
+        app(ReviewService::class)->submit($ownPage, $editor);
+
+        $otherPage = Page::factory()->create();
+        app(ReviewService::class)->submit($otherPage, $admin);
+
+        $this->actingAs($editor);
+
+        Livewire::test(NeedsAttentionWidget::class)
+            ->assertSee('Waiting for approval')
+            ->assertSee($ownPage->title)
+            ->assertSee('Submitted by you')
+            ->assertDontSee($otherPage->title)
+            ->assertDontSee('Ready to publish');
+    }
+
+    public function test_empty_dashboard_shows_designed_empty_states(): void
     {
         $admin = $this->userWithRole(Roles::SUPER_ADMIN);
         $this->actingAs($admin);
 
-        $this->assertFalse(DraftsAwaitingApprovalWidget::canView());
-        $this->assertFalse(NewEnquiriesWidget::canView());
-        $this->assertFalse(ScheduledItemsWidget::canView());
-        $this->assertFalse(PublishingHealthWidget::canView());
-
         $response = $this->get('/admin');
         $response->assertOk();
-        $response->assertDontSee('Drafts awaiting approval');
-        $response->assertDontSee('New enquiries');
-        $response->assertDontSee('Scheduled items');
-        $response->assertDontSee('Publishing health');
+        $response->assertSee('All clear');
+        $response->assertSee('No new enquiries');
+        $response->assertSee('No activity yet');
+        $response->assertSee('Site health');
+
+        Livewire::test(AtAGlanceWidget::class)
+            ->assertSee('Published projects')
+            ->assertSee('0');
     }
 
-    public function test_widgets_only_count_records_the_user_may_view(): void
+    public function test_widgets_only_show_records_the_user_may_view(): void
     {
         $admin = $this->userWithRole(Roles::SUPER_ADMIN);
 
+        // The limited user submits the page themselves: without the
+        // approve permission they see only their own submissions.
+        $limited = User::factory()->create();
+        $limited->givePermissionTo([Permissions::PAGES_VIEW, Permissions::PAGES_UPDATE]);
+
         $page = Page::factory()->create();
-        app(ReviewService::class)->submit($page, $admin);
+        app(ReviewService::class)->submit($page, $limited);
 
         InvestorDocument::factory()->create();
         Enquiry::factory()->create();
 
-        $limited = User::factory()->create();
-        $limited->givePermissionTo([Permissions::PAGES_VIEW]);
-
         $this->actingAs($limited);
 
-        $this->assertTrue(DraftsAwaitingApprovalWidget::canView());
+        $this->assertTrue(NeedsAttentionWidget::canView());
         $this->assertFalse(NewEnquiriesWidget::canView());
+        $this->assertTrue(RecentActivityWidget::canView());
 
-        // Only the page the user may view is counted; the unapproved
+        // Only the page the user may view is shown; the unapproved
         // document and the new enquiry are invisible to them.
-        Livewire::test(DraftsAwaitingApprovalWidget::class)
-            ->assertSee('Pages')
-            ->assertDontSee('Investor documents');
+        Livewire::test(NeedsAttentionWidget::class)
+            ->assertSee($page->title)
+            ->assertDontSee('Investor document');
+
+        Livewire::test(AtAGlanceWidget::class)
+            ->assertSee('Published pages')
+            ->assertDontSee('Published documents');
+
+        Livewire::test(RecentActivityWidget::class)
+            ->assertSee('submitted for approval')
+            ->assertSee($page->title);
     }
 
-    public function test_scheduled_item_needing_approval_is_not_counted_as_ready_or_blocked(): void
+    public function test_scheduled_rows_show_readiness_tags_per_viewer(): void
     {
         $admin = $this->userWithRole(Roles::SUPER_ADMIN);
 
         // A scheduled committee with no approval: the signed-in admin
         // holds the approve permission, so their own publish would stamp
         // the approval — it is Ready, not stuck needing approval.
-        Committee::factory()->create([
+        $committee = Committee::factory()->create([
             'publication_status' => PublicationStatus::Scheduled,
             'published_at' => now()->addDay(),
         ]);
@@ -216,9 +295,10 @@ class WorkFirstDashboardTest extends TestCase
 
         $this->actingAs($admin);
 
-        Livewire::test(ScheduledItemsWidget::class)
-            ->assertSee('Ready to publish')
-            ->assertSee('1 committee')
+        Livewire::test(NeedsAttentionWidget::class)
+            ->assertSee('Scheduled')
+            ->assertSee('Ready')
+            ->assertSee($committee->name)
             ->assertDontSee('Needs approval');
 
         $editor = User::factory()->create();
@@ -229,9 +309,94 @@ class WorkFirstDashboardTest extends TestCase
 
         $this->actingAs($editor);
 
-        Livewire::test(ScheduledItemsWidget::class)
+        Livewire::test(NeedsAttentionWidget::class)
             ->assertSee('Needs approval')
-            ->assertSee('1 governance page')
-            ->assertDontSee('Ready to publish');
+            ->assertSee($governance->page->label())
+            ->assertDontSee('Ready');
+    }
+
+    public function test_at_a_glance_counts_live_records_and_links_to_filtered_lists(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::SUPER_ADMIN));
+
+        // Two live projects: one Published, one Changed (a Changed
+        // record's old content is what visitors see, so it counts).
+        Project::factory()->published()->create();
+        Project::factory()->create([
+            'publication_status' => PublicationStatus::Changed,
+            'published_at' => now()->subDay(),
+        ]);
+
+        Page::factory()->create(['status' => PageStatus::Published, 'published_at' => now()]);
+        InvestorDocument::factory()->create([
+            'publication_status' => PublicationStatus::Published,
+            'published_at' => now(),
+        ]);
+        JobApplication::factory()->create();
+
+        Livewire::test(AtAGlanceWidget::class)
+            ->assertSee('Published projects')
+            ->assertSee('2')
+            ->assertSee('Published pages')
+            ->assertSee('Published documents')
+            ->assertSee('Open applications')
+            ->assertSee('/admin/projects?filters%5Bpublication_status%5D%5Bvalue%5D=published')
+            ->assertSee('/admin/pages?filters%5Bstatus%5D%5Bvalue%5D=published');
+    }
+
+    public function test_recent_activity_shows_revisions_publications_enquiries_and_applications(): void
+    {
+        $admin = $this->userWithRole(Roles::SUPER_ADMIN);
+
+        $page = Page::factory()->create();
+        app(ReviewService::class)->submit($page, $admin);
+
+        $project = Project::factory()->create();
+        PublicationEvent::create([
+            'eventable_type' => $project->getMorphClass(),
+            'eventable_id' => $project->getKey(),
+            'event' => PublicationEventType::Published,
+            'changed_by' => $admin->getKey(),
+        ]);
+
+        $enquiry = Enquiry::factory()->create();
+        $application = JobApplication::factory()->create();
+
+        $this->actingAs($admin);
+
+        Livewire::test(RecentActivityWidget::class)
+            ->assertSee('Recent activity')
+            ->assertSee('submitted for approval')
+            ->assertSee($page->title)
+            ->assertSee('published')
+            ->assertSee($project->name)
+            ->assertSee('sent an enquiry')
+            ->assertSee($enquiry->name)
+            ->assertSee('applied')
+            ->assertSee($application->name);
+    }
+
+    public function test_site_health_hides_once_analytics_and_mail_are_configured(): void
+    {
+        $admin = $this->userWithRole(Roles::SUPER_ADMIN);
+        $this->actingAs($admin);
+
+        $this->assertTrue(SiteHealthWidget::canView());
+
+        Livewire::test(SiteHealthWidget::class)
+            ->assertSee('Google Analytics is not set up')
+            ->assertSee('Mail is not configured');
+
+        // Update the first settings row: the services read
+        // SiteSetting::query()->first(), so a second row would be ignored.
+        $settings = SiteSetting::query()->first() ?? new SiteSetting;
+        $settings->forceFill([
+            'google_analytics_measurement_id' => 'G-TEST123456',
+            'mail_host' => 'smtp.example.test',
+        ])->save();
+
+        SettingsService::forget();
+
+        $this->assertFalse(SiteHealthWidget::canView());
     }
 }

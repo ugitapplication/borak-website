@@ -52,7 +52,7 @@ class PersonResource extends Resource
     {
         $count = static::awaitingReviewCount();
 
-        return $count > 0 ? ($count === 1 ? '1 leadership record awaiting review' : "{$count} leadership records awaiting review") : null;
+        return $count > 0 ? ($count === 1 ? '1 leadership record waiting for approval' : "{$count} leadership records waiting for approval") : null;
     }
 
     private static function awaitingReviewCount(): int

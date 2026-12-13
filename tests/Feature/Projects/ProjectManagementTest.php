@@ -587,7 +587,7 @@ class ProjectManagementTest extends TestCase
         app(ReviewService::class)->submit($project, $author);
 
         $this->assertSame('1', ProjectResource::getNavigationBadge());
-        $this->assertSame('1 project awaiting review', ProjectResource::getNavigationBadgeTooltip());
+        $this->assertSame('1 project waiting for approval', ProjectResource::getNavigationBadgeTooltip());
 
         app(ReviewService::class)->approve($project, $reviewer, 'Looks good');
 

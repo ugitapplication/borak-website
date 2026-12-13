@@ -51,7 +51,7 @@ class CommitteeResource extends Resource
     {
         $count = static::awaitingApprovalCount();
 
-        return $count > 0 ? ($count === 1 ? '1 committee awaiting approval' : "{$count} committees awaiting approval") : null;
+        return $count > 0 ? ($count === 1 ? '1 committee waiting for approval' : "{$count} committees waiting for approval") : null;
     }
 
     public static function getNavigationBadgeColor(): string|array|null

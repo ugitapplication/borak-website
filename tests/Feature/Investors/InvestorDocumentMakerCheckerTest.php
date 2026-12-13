@@ -234,7 +234,7 @@ class InvestorDocumentMakerCheckerTest extends TestCase
         app(MakerCheckerGate::class)->approve($approved, $author);
 
         $this->assertSame('1', InvestorDocumentResource::getNavigationBadge());
-        $this->assertSame('1 document awaiting approval', InvestorDocumentResource::getNavigationBadgeTooltip());
+        $this->assertSame('1 document waiting for approval', InvestorDocumentResource::getNavigationBadgeTooltip());
     }
 
     private function publicDocumentMedia(): Media

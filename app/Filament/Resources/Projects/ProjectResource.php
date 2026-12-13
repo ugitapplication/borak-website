@@ -48,7 +48,7 @@ class ProjectResource extends Resource
     {
         $count = static::awaitingReviewCount();
 
-        return $count > 0 ? ($count === 1 ? '1 project awaiting review' : "{$count} projects awaiting review") : null;
+        return $count > 0 ? ($count === 1 ? '1 project waiting for approval' : "{$count} projects waiting for approval") : null;
     }
 
     public static function getNavigationBadgeColor(): string|array|null
