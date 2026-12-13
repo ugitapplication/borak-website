@@ -13,6 +13,7 @@ use App\Support\Publishing\PublicationSchedule;
 use App\Support\Publishing\PublicationService;
 use App\Support\Revisions\PendingChanges;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
@@ -85,12 +86,18 @@ class EditInvestorDocument extends EditRecord
                 }),
             ViewAction::make()
                 ->authorize('view'),
-            RestoreAction::make()
-                ->authorize('restore')
-                ->visible(fn (InvestorDocument $record): bool => $record->trashed()),
-            DeleteAction::make()
-                ->authorize('delete')
-                ->visible(fn (InvestorDocument $record): bool => ! $record->trashed()),
+            ActionGroup::make([
+                RestoreAction::make()
+                    ->authorize('restore')
+                    ->visible(fn (InvestorDocument $record): bool => $record->trashed()),
+                DeleteAction::make()
+                    ->authorize('delete')
+                    ->visible(fn (InvestorDocument $record): bool => ! $record->trashed()),
+            ])
+                ->label('More')
+                ->icon(Heroicon::OutlinedEllipsisVertical)
+                ->color('gray')
+                ->button(),
         ];
     }
 

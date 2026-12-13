@@ -30,9 +30,9 @@ class InvestorDocumentResource extends Resource
 
     protected static ?string $navigationLabel = 'Documents';
 
-    protected static ?string $modelLabel = 'investor document';
+    protected static ?string $modelLabel = 'document';
 
-    protected static ?string $pluralModelLabel = 'investor documents';
+    protected static ?string $pluralModelLabel = 'documents';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Investors & Governance';
 

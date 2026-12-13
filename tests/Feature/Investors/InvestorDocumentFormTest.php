@@ -186,7 +186,7 @@ class InvestorDocumentFormTest extends TestCase
 
         try {
             Livewire::test(CreateInvestorDocument::class)
-                ->assertSee('Fiscal year: 2026–2027');
+                ->assertFormSet(['fiscal_year_start' => 2026]);
 
             Livewire::test(CreateInvestorDocument::class)
                 ->fillForm([
@@ -204,7 +204,7 @@ class InvestorDocumentFormTest extends TestCase
             Carbon::setTestNow('2026-06-15 12:00:00');
 
             Livewire::test(CreateInvestorDocument::class)
-                ->assertSee('Fiscal year: 2025–2026');
+                ->assertFormSet(['fiscal_year_start' => 2025]);
         } finally {
             Carbon::setTestNow();
         }
