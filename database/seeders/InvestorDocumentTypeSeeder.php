@@ -28,9 +28,9 @@ class InvestorDocumentTypeSeeder extends Seeder
     }
 
     /**
-     * Seed the eleven document types. Re-running never clobbers
-     * admin-managed edits made in the panel — only the slug is used to
-     * find the row, and only brand-new rows take the seeded values.
+     * Re-running never clobbers admin-managed edits made in the panel —
+     * only the slug is used to find the row, and only brand-new rows
+     * take the seeded values.
      */
     public function run(): void
     {

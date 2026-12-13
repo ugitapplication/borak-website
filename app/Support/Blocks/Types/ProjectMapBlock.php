@@ -10,12 +10,12 @@ use Filament\Support\Icons\Heroicon;
 /**
  * Project map — every published project with coordinates, pinned on
  * a map. The pins come from the project records themselves
- * (latitude/longitude, filled by hand or from a pasted Maps link);
- * the block owns only the section's copy. With a Google Maps API key
- * in site settings the map is Google Maps; without one it is Leaflet
- * over OpenStreetMap — no key, no billing. If a map cannot run, the
- * same projects render as a location list, and with no located
- * projects the section renders nothing at all.
+ * (latitude/longitude, filled by hand or from a pasted Maps link); the
+ * block owns only the section's copy. With a Google Maps API key in
+ * site settings the map is Google Maps; without one it is Leaflet over
+ * OpenStreetMap — no key, no billing. If a map cannot run, the same
+ * projects render as a location list, and with no located projects the
+ * section renders nothing at all.
  */
 final class ProjectMapBlock extends Block
 {

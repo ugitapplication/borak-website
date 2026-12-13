@@ -15,13 +15,9 @@ use Intervention\Image\ImageManager;
 use Throwable;
 
 /**
- * Central upload / storage lifecycle for media files.
- *
- * Every media write goes through this service: validation, unique filename
- * generation, disk selection by visibility, original storage, metadata
- * extraction, variant generation, record creation, failure cleanup,
- * replacement, visibility migration and deletion. Filament resources and
- * future integrations must not bypass it by storing files directly.
+ * Central upload / storage lifecycle for media files. Every media write
+ * goes through this service — Filament resources and future integrations
+ * must not bypass it by storing files directly.
  */
 final class MediaStorageService
 {
@@ -30,8 +26,6 @@ final class MediaStorageService
     ) {}
 
     /**
-     * Store an uploaded file and create its media record.
-     *
      * @param  array{title?: ?string, alt_text?: ?string, description?: ?string, visibility?: string}  $attributes
      *
      * @throws MediaValidationException
@@ -102,9 +96,6 @@ final class MediaStorageService
     }
 
     /**
-     * Replace the file behind an existing media record, preserving its
-     * identity (ID, uuid, references, metadata fields such as title).
-     *
      * Replacement is restricted to the same category: an image may be
      * replaced by an image and a PDF by a PDF, never across.
      *
@@ -121,20 +112,18 @@ final class MediaStorageService
         }
 
         $disk = $media->disk;
-        // The record's uuid is the media identity: page references and any
-        // external links must survive replacement. The file set is therefore
-        // written to the canonical uuid-based paths, with the old files moved
-        // aside first so a failure can restore them exactly.
+        // The uuid is the media identity: page references and external links
+        // must survive replacement, so the new file set keeps the same
+        // canonical uuid-based paths and the old files move aside first.
         $uuid = $media->uuid;
         $filename = $uuid.'.'.$validated['extension'];
         $originalPath = trim(config('media.originals_path', 'media/originals'), '/').'/'.$filename;
         $oldVariantPaths = $this->existingVariantPaths($media);
         $oldOriginalPath = $media->path;
 
-        // Move the old file set out of the way before anything new is stored.
-        // The new files share the same canonical paths (the uuid is kept), so
-        // the old bytes would otherwise be overwritten in place and could no
-        // longer be restored on failure.
+        // Move the old file set out of the way first: the new files share
+        // the same canonical paths, so the old bytes would otherwise be
+        // overwritten in place and unrecoverable on failure.
         $backups = [];
 
         foreach (array_merge([$oldOriginalPath], $oldVariantPaths) as $path) {
@@ -193,7 +182,6 @@ final class MediaStorageService
                 return $media;
             });
 
-            // The new file set is safely recorded; the backup copies are disposable.
             $this->deleteFiles($disk, array_keys($backups));
         } catch (Throwable $e) {
             $this->deleteFiles($disk, $storedFiles);
@@ -206,7 +194,6 @@ final class MediaStorageService
     }
 
     /**
-     * Move a media file (and its variants) between public and private disks.
      * The record is only updated after the move; on failure everything is
      * moved back so visibility never diverges from storage reality.
      *
@@ -273,9 +260,6 @@ final class MediaStorageService
     }
 
     /**
-     * Delete unreferenced media: remove the original and every generated
-     * variant from storage, then soft delete the record.
-     *
      * Referenced media is never silently deleted: a MediaInUseException is
      * thrown listing every reference, and both files and record remain.
      *
@@ -301,10 +285,9 @@ final class MediaStorageService
 
             $this->deleteStoredFiles($locked);
 
-            // Authorize exactly this locked instance, for exactly this
-            // operation. The model's deleting listener refuses every other
-            // delete()/forceDelete() call; the flag is scoped to the
-            // instance and revoked immediately afterwards.
+            // One-shot authorization for exactly this locked instance:
+            // the model's deleting listener refuses every other
+            // delete()/forceDelete() call. Revoked immediately afterwards.
             $locked->deletionAuthorized = true;
 
             try {
@@ -316,13 +299,11 @@ final class MediaStorageService
     }
 
     /**
-     * Permanently remove a media record that is already in the trash.
-     *
      * Reserved for `media:prune-trashed`: the retention window is the
-     * operator's recovery guarantee, so it is enforced here as well as in the
-     * command. The row is re-locked and every safety condition re-checked
-     * immediately before the irreversible step, so a concurrent restore,
-     * reference, or second pruner cannot race it.
+     * operator's recovery guarantee, so it is enforced here as well as in
+     * the command. The row is re-locked and every safety condition
+     * re-checked immediately before the irreversible step, so a concurrent
+     * restore, reference, or second pruner cannot race it.
      *
      * Returns false when the record is no longer a soft-deleted candidate
      * (restored, already purged, or not old enough), which keeps repeated
@@ -365,8 +346,6 @@ final class MediaStorageService
     }
 
     /**
-     * Remove the original file and every variant that still exists.
-     *
      * A missing file is drift, not a failure: there is nothing left to
      * protect. A file that cannot be removed (or reports success while
      * remaining) throws so the caller keeps the database record.
@@ -387,8 +366,6 @@ final class MediaStorageService
     }
 
     /**
-     * Validate an upload against size, extension, MIME and content limits.
-     *
      * @return array{mime_type: string, extension: string, category: string, variantable: bool, width: ?int, height: ?int}
      *
      * @throws MediaValidationException
@@ -503,9 +480,6 @@ final class MediaStorageService
     }
 
     /**
-     * Generate a single variant. Returns the stored path, or null if the
-     * variant could not be produced (never silently half-generated).
-     *
      * Variants configured with `'optional' => true` (WebP / AVIF /
      * placeholder) return null on encode failure instead of throwing:
      * whether the server's GD build can encode AVIF, for example, must
@@ -548,10 +522,6 @@ final class MediaStorageService
     }
 
     /**
-     * Encoded extension for one variant. A configured `format` wins;
-     * otherwise GIF originals encode as PNG and everything else keeps its
-     * original extension.
-     *
      * @param  array{mime_type: string, extension: string, category: string, variantable: bool, width: ?int, height: ?int}  $validated
      * @param  array{width: int, height: int, fit: string, format?: string, optional?: bool}  $config
      */
@@ -623,9 +593,8 @@ final class MediaStorageService
     }
 
     /**
-     * Move backed-up files back to their canonical paths after a failed
-     * replacement. Best effort: a restore failure must not mask the original
-     * exception, but every remaining backup keeps the old bytes recoverable.
+     * Best effort: a restore failure must not mask the original exception,
+     * but every remaining backup keeps the old bytes recoverable.
      *
      * @param  array<string, string>  $backups  map of backup path => original path
      */

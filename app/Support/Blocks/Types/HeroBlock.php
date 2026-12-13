@@ -15,12 +15,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Hero — full-width statement with eyebrow, heading, supporting copy, an
- * optional background image and up to two calls to action.
- *
- * The first call to action is the primary button; the second is a quiet
- * text link (for example, "For landowners"). An optional spotlight card
- * links one published, ongoing project ("Now selling"); the card is hidden
- * whenever no such project is selected.
+ * optional background image and up to two calls to action. The first call
+ * to action is the primary button; the second is a quiet text link (for
+ * example, "For landowners"). An optional spotlight card links one
+ * published, ongoing project ("Now selling"); the card is hidden whenever
+ * no such project is selected.
  */
 final class HeroBlock extends Block
 {

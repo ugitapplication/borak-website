@@ -50,14 +50,13 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
-                // The Account widget (user card) adds no working
-                // information to a business dashboard, so it is not
-                // registered (decision D-D8); the user menu already
-                // shows who is signed in.
+                // The Account widget adds no working information to a
+                // business dashboard, so it is not registered; the user
+                // menu already shows who is signed in.
                 // Lives under Resources/Enquiries/Widgets, so discovery
                 // never finds it: register it explicitly so the warning
-                // also shows on the dashboard, not only on the Enquiries
-                // list. Its canView() hides it once a recipient exists.
+                // also shows on the dashboard. Its canView() hides it
+                // once a recipient exists.
                 EnquiryEmailWarningWidget::class,
             ])
             ->middleware([

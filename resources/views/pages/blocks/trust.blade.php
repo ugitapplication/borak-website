@@ -1,67 +1,22 @@
 {{--
-    Trust accordion + MD messaging — ERA reference design (Phase 3).
+    Trust accordion + MD messaging.
 
-    Two parts, one block. First the cream accordion: eyebrow (a
-    small line in capitals, empty shows none), a thin vertical
-    divider, then large navy serif titles in capitals, centred, each
-    with a thin "+" that rotates to "×" when open, separated by
-    hairline dividers. All rows start CLOSED; only one opens at a
-    time. The panel expands with a grid-rows animation
-    (see motion.css .trust-era__panel).
+    No fallback anywhere: a block with no items and no eyebrow renders
+    nothing at all, and an empty quote, description or message renders
+    nothing. The accordion works with 0–6 items.
 
-    CMS-driven: the items come from the block config (a repeater in
-    admin), so the editor can add, remove and reorder them — the
-    section works with 0 to 6 items. A block with no items and no
-    eyebrow configured renders nothing at all: there is no default
-    copy anywhere in this section (HASAN, 2026-12-13 — whatever is
-    not there must have NO fallback).
+    The RAJUK item makes NO blanket company claim — approval is per
+    project, and the item says so; it still needs Sales / Company
+    Secretary verification. The Sales & Marketing item carries NO phone
+    numbers or email — verified contact details do not exist yet.
 
-    The seeded accordion copy is the company's own verified seed
-    copy. The RAJUK item
-    makes NO blanket company claim — approval is per project, and the
-    item says so; it still needs Sales / Company Secretary
-    verification (port plan §5 Q3). The Sales & Marketing item carries
-    NO phone numbers or email — verified contact details do not exist
-    yet, and Sales must supply them.
-
-    Second, the MD messaging block below the accordion, in the
-    retired Quote section's premium dark-navy design (the standalone
-    Quote section left the homepage 2026-12-06 because it duplicated
-    this leader — same person, same words, back to back). Dark navy
-    surface, "Who we are" eyebrow, a LARGE serif quote, a short
-    description, and the leader's LARGE photo on the right. The quote
-    and description are CMS-driven fields on this block (never
-    hardcoded) and render only when filled — an empty quote shows no
-    blockquote, an empty description shows no paragraph; the name and
-    position come from the configured Person (admin-entered data,
-    never hardcoded).
-
-    The leader's long message is NEVER rendered inline on the
-    homepage — it lives on the About page. When a message is set and
-    longer than ~160 characters, only a short excerpt shows, cut at a
-    word boundary so it never ends mid-word, plus a
-    "View full message" button that opens the whole message in the
-    site's leader-message dialog — the same full-screen navy overlay
-    the leadership grid has always used (native <dialog>, clip
-    reveal from the top, portrait + name + quote + full message;
-    see pages.blocks.partials.leader-message-dialog). A short
-    message renders inline in full, with no button. An empty message
-    renders nothing. The two actions ("View full message" and "More
-    about us") sit in one flex row with a clear gap, never stuck
-    together.
-
-    NO board grid, NO Chairperson, and NO stored quote is ever
-    rendered here: the Chairperson's stored quote contains the
-    unverified "Do good and do well" line, which must not ship. When
-    no leader is configured the leader block renders nothing and the
-    accordion still renders.
+    NO board grid, NO Chairperson, and NO stored quote is ever rendered
+    here: the Chairperson's stored quote contains the unverified
+    "Do good and do well" line, which must not ship.
 --}}
 @php
     use App\Models\Person;
 
-    // CMS config first. No fallback: a block with no items
-    // configured renders no accordion rows, and an empty eyebrow,
-    // quote or description renders nothing.
     $configured = array_values(array_filter(
         (array) ($config['items'] ?? []),
         fn ($item) => is_array($item)
@@ -73,8 +28,8 @@
 
     $eyebrow = trim((string) ($config['eyebrow'] ?? ''));
 
-    // The single featured leader. Only an explicitly configured,
-    // published person renders — an empty choice means no leader.
+    // Only an explicitly configured, published person renders —
+    // an empty choice means no leader.
     $leader = null;
     $leaderPersonId = (int) ($config['leader_person_id'] ?? 0);
 
@@ -86,17 +41,12 @@
             ->first();
     }
 
-    // The leader's quote and description are CMS-driven fields on
-    // this block (the retired Quote section's copy). Empty renders
-    // nothing — no default is applied.
     $leaderQuote = trim((string) ($config['leader_quote'] ?? ''));
     $leaderDescription = trim((string) ($config['leader_description'] ?? ''));
 
-    // The leader's long message, plain text. A long message never
-    // renders inline: only a short excerpt plus a "View full
-    // message" overlay. A short message renders in full, no button.
-    // The excerpt is cut at a word boundary so it never ends
-    // mid-word.
+    // A long message never renders inline: only a short excerpt plus
+    // a "View full message" overlay. The excerpt is cut at a word
+    // boundary so it never ends mid-word.
     $leaderMessagePlain = trim(strip_tags((string) ($config['leader_message'] ?? '')));
     $leaderMessageIsLong = mb_strlen($leaderMessagePlain) > 160;
     $leaderMessageExcerpt = null;

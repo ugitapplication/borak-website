@@ -16,19 +16,15 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Upload and URL-import endpoints for the Visual Editor media picker.
- *
  * Both create a public image through the central MediaStorageService —
  * the same path the Media Library admin uses — so validation, variant
- * generation and storage stay in one place. The picker only ever lists
- * public images, so everything created here is public.
+ * generation and storage stay in one place.
  */
 final class MediaUploadController extends Controller
 {
     /**
-     * Raster image MIME types the picker accepts. SVG is deliberately
-     * excluded (config/media.php: it can carry scripts and must never be
-     * rendered inline by the CMS), and PDFs are documents, not images.
+     * SVG is deliberately excluded: it can carry scripts and must never
+     * be rendered inline by the CMS. PDFs are documents, not images.
      *
      * @var array<string, string> MIME type => extension
      */
@@ -43,15 +39,12 @@ final class MediaUploadController extends Controller
         private readonly MediaStorageService $storage,
     ) {}
 
-    /**
-     * Store one uploaded image file as public media.
-     */
     public function upload(Request $request): JsonResponse
     {
         abort_unless($request->user()->can(Permissions::MEDIA_UPLOAD), 403);
 
-        // Same cap as the Media Library (config/media.php) — the storage
-        // service enforces it again, this keeps the 422 message honest.
+        // Same cap as the Media Library; the storage service enforces it
+        // again, this keeps the 422 message honest.
         $maxKilobytes = (int) ceil(config('media.max_file_size', 50 * 1024 * 1024) / 1024);
 
         $validated = $request->validate([
@@ -75,12 +68,10 @@ final class MediaUploadController extends Controller
     }
 
     /**
-     * Download an image from a URL and store it as public media.
-     *
      * Only http/https URLs are fetched, and only raster image responses
      * are accepted. The downloaded bytes are re-validated by the storage
-     * service exactly like an upload (MIME, dimensions, size), so a URL
-     * that does not actually serve an image is rejected.
+     * service exactly like an upload, so a URL that does not actually
+     * serve an image is rejected.
      */
     public function fromUrl(Request $request): JsonResponse
     {
@@ -110,8 +101,8 @@ final class MediaUploadController extends Controller
         // sits in memory, so a server that lies about (or omits) its
         // Content-Length cannot OOM the worker. Deliberately no
         // `stream => true`: the PHP stream handler's TLS stack is
-        // unreliable in this environment (intermittent "wrong version
-        // number" handshake failures), while the cURL handler works.
+        // unreliable here (intermittent "wrong version number" handshake
+        // failures), while the cURL handler works.
         try {
             $response = Http::timeout(10)->withOptions(['sink' => $tempPath])->get($url);
         } catch (ConnectionException) {
@@ -150,8 +141,7 @@ final class MediaUploadController extends Controller
             ], 422);
         }
 
-        // The sink wrote the body to disk: enforce the cap on what
-        // actually arrived, not what the server claimed.
+        // Enforce the cap on what actually arrived, not what the server claimed.
         if (filesize($tempPath) > $maxBytes) {
             @unlink($tempPath);
 
@@ -205,11 +195,7 @@ final class MediaUploadController extends Controller
         ], 201);
     }
 
-    /**
-     * Reject URLs that must never be fetched server-side: anything that
-     * is not http/https, anything without a host, and IP-literal hosts in
-     * private or reserved ranges (SSRF guard for the trivial cases).
-     */
+    /** SSRF guard: only http/https, with a host, and no IP-literal host in a private or reserved range. */
     private function assertFetchableUrl(string $url): void
     {
         $parts = parse_url($url);
@@ -235,11 +221,6 @@ final class MediaUploadController extends Controller
         }
     }
 
-    /**
-     * The URL the download actually came from, following redirects.
-     * Guzzle records the effective URI on the response; fall back to
-     * the requested URL when it is unavailable (e.g. faked responses).
-     */
     private function finalUrl(Response $response, string $requestedUrl): string
     {
         $effective = (string) $response->effectiveUri();
@@ -256,9 +237,8 @@ final class MediaUploadController extends Controller
             return 'image.'.$extension;
         }
 
-        // Many image URLs carry no extension (e.g. /200/300): the storage
-        // service matches the extension against the file's MIME type, so
-        // give the download the extension its content type implies.
+        // Many image URLs carry no extension (e.g. /200/300): give the
+        // download the extension its content type implies.
         $current = strtolower((string) pathinfo($basename, PATHINFO_EXTENSION));
 
         if (! in_array($current, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {

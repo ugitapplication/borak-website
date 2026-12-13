@@ -28,9 +28,6 @@ class ContentReview extends Model
 
     public const UPDATED_AT = null;
 
-    /**
-     * Authorities under which a self-approval may be permitted.
-     */
     public const AUTHORITY_SUPER_ADMIN = 'super_admin';
 
     public const AUTHORITY_CREATE_APPROVE = 'create_approve';
@@ -47,8 +44,6 @@ class ContentReview extends Model
     /**
      * How many records of a reviewable type are currently awaiting a
      * review decision: their latest review decision is Submitted.
-     *
-     * This is the count form of ReviewService::pendingSubmissionFor().
      * Soft-deleted reviewables are excluded by their own model's scopes.
      */
     public static function awaitingReviewCountFor(string $reviewableClass): int

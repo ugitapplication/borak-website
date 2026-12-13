@@ -13,10 +13,9 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /**
- * Leadership grid — renders currently published Person records.
- *
- * The block stores presentation only. Names, roles and photographs always
- * come from the leadership module, so a draft or deleted person can never be
+ * Leadership grid — renders currently published Person records. The block
+ * stores presentation only. Names, roles and photographs always come from
+ * the leadership module, so a draft or deleted person can never be
  * surfaced by stale block configuration.
  */
 final class LeadershipGridBlock extends Block

@@ -14,9 +14,7 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Needs attention — the dashboard's main body. One merged queue, one
- * row per waiting item, replacing the four overlapping queue widgets
- * (drafts awaiting approval, live edits, scheduled items, publishing
- * health).
+ * row per waiting item.
  *
  * Groups, in order:
  * 1. Waiting for approval — Draft or Changed records submitted for

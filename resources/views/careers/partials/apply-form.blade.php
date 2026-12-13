@@ -148,7 +148,6 @@
 
     <script>
         (function () {
-            // Cover-note character counter.
             document.querySelectorAll('[data-cover-note]').forEach(function (note) {
                 var counter = note.closest('.careers-era__field').querySelector('[data-cover-count]');
                 if (!counter) return;
@@ -157,8 +156,6 @@
                 update();
             });
 
-            // CV dropzone: drag-and-drop fills the file input and shows
-            // the chosen file name. The label itself opens the picker.
             document.querySelectorAll('[data-dropzone]').forEach(function (zone) {
                 if (zone.dataset.ready) return;
                 zone.dataset.ready = '1';

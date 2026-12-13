@@ -8,14 +8,12 @@ use App\Support\Blocks\BlockRegistry;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Validates Visual Editor document trees before persistence.
- *
- * Enforces: parent existence and same-page ownership, container rules,
- * cycle prevention, maximum nesting depth, maximum total node count,
- * valid block types, and deterministic sibling ordering.
- *
- * All failures throw ValidationException under Block::VALIDATION_KEY so the
- * caller can surface a single clear error.
+ * Validates Visual Editor document trees before persistence. Enforces:
+ * parent existence and same-page ownership, container rules, cycle
+ * prevention, maximum nesting depth, maximum total node count, valid
+ * block types, and deterministic sibling ordering. All failures throw
+ * ValidationException under Block::VALIDATION_KEY so the caller can
+ * surface a single clear error.
  */
 final class PageDocumentValidator
 {
@@ -26,8 +24,6 @@ final class PageDocumentValidator
     ) {}
 
     /**
-     * Validate a full block document tree for a page.
-     *
      * @param  list<array{uuid: string, parent_uuid?: string|null, block_type: string, sort_order?: int, config?: array<string, mixed>, design?: array<string, mixed>|null, label?: string|null, is_enabled?: bool}>  $blocks
      *
      * @throws ValidationException
@@ -47,8 +43,6 @@ final class PageDocumentValidator
     }
 
     /**
-     * Validate a single block's config and design through its definition.
-     *
      * @param  array<string, mixed>  $config
      * @param  array<string, mixed>|null  $design
      * @return array{config: array<string, mixed>, design: array<string, mixed>|null}
@@ -65,8 +59,8 @@ final class PageDocumentValidator
             ]);
         }
 
-        // Phase 3: permission-gated blocks (e.g. raw HTML) fail closed when
-        // the saving user lacks the permission — the editor must never be
+        // Permission-gated blocks (e.g. raw HTML) fail closed when the
+        // saving user lacks the permission — the editor must never be
         // able to smuggle a gated block in by hiding the picker entry.
         $requiredPermission = $definition->requiresPermission();
 
@@ -85,12 +79,10 @@ final class PageDocumentValidator
     }
 
     /**
-     * Strict completeness gate for publication. Every enabled block must
+     * Strict completeness gate for publication: every enabled block must
      * satisfy its full rules (required fields included), and the page
      * must have at least one enabled block. Draft saves are lenient —
-     * this is what keeps an incomplete block off the public site. Used
-     * by submit-for-review, the Pages table publish action, the
-     * publishability check and the scheduled publisher.
+     * this is what keeps an incomplete block off the public site.
      *
      * @param  list<array{block_type: string, config?: array<string, mixed>, is_enabled?: bool}>  $blocks
      *
@@ -212,8 +204,6 @@ final class PageDocumentValidator
     }
 
     /**
-     * Detect circular references (a node cannot be its own ancestor).
-     *
      * @throws ValidationException
      */
     private function validateCycles(array $blocks): void
@@ -258,8 +248,6 @@ final class PageDocumentValidator
     }
 
     /**
-     * Enforce max nesting depth and max total node count.
-     *
      * @throws ValidationException
      */
     private function validateDepthAndNodeCount(array $blocks): void
@@ -302,7 +290,6 @@ final class PageDocumentValidator
     }
 
     /**
-     * Compute the nesting depth of a block by walking up parent links.
      * Results are memoized for O(n) total.
      *
      * @param  array<string, array{parent_uuid?: string|null}>  $byUuid
@@ -329,8 +316,6 @@ final class PageDocumentValidator
     }
 
     /**
-     * Sibling blocks (same parent_uuid) must have unique sort_order values.
-     *
      * @throws ValidationException
      */
     private function validateSiblingOrdering(array $blocks): void

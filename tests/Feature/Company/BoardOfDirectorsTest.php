@@ -379,7 +379,6 @@ class BoardOfDirectorsTest extends TestCase
         $response->assertSee('href="'.$first->publicUrl().'"', false);
         $response->assertSee('href="'.$last->publicUrl().'"', false);
 
-        // The first person has a next neighbour but no previous one.
         $this->get('/company/leadership/'.$first->slug)
             ->assertOk()
             ->assertDontSee('Previous')

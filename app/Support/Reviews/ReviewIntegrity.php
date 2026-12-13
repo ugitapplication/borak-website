@@ -14,9 +14,7 @@ use App\Support\Revisions\PendingChanges;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Publication-time integrity gate.
- *
- * Two-tier model (audit §2.7): a record is gated into the review
+ * Publication-time integrity gate. A record is gated into the review
  * workflow only when it must be — the company profile always is, and
  * any other record only when its opt-in "requires review" flag is
  * switched on. An ungated record publishes by permission alone: past

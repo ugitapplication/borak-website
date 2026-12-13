@@ -74,10 +74,9 @@ class ApproverPublishTest extends TestCase
 
     public function test_editor_with_publish_permission_publishes_directly(): void
     {
-        // The gate is purely permission-based: an Editor-role user who is
+        // The gate is purely permission-based: an Editor-role user
         // granted the publish permission publishes directly, with no
-        // Submit/Approve detour. No role name is checked anywhere in the
-        // publish path.
+        // Submit/Approve detour. No role name is checked in the path.
         $editor = $this->userWithRole(Roles::EDITOR);
         $editor->givePermissionTo(Permissions::PAGES_PUBLISH);
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't-editor-pub', 'content' => '<p>Body</p>', 'template' => 'default']);
@@ -224,10 +223,8 @@ class ApproverPublishTest extends TestCase
         // directly with no review detour, even though the page once
         // entered review. This used to fail validation ("The selected
         // status is invalid."): after the save flips the record to
-        // Changed, the form still holds "published", and Published was
-        // neither an option nor an enabled status for a Changed record.
-        // The form now keeps Published as a valid option for Changed
-        // records, so the single-session flow works.
+        // Changed, the form still held "published", and Published was
+        // not a valid option for a Changed record.
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
             ->fillForm([
                 'title' => 'T',

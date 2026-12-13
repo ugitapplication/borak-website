@@ -13,8 +13,6 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 /**
- * One open role HR manages from the Filament admin.
- *
  * The public Careers page lists only rows that are published, open,
  * and not past their deadline (see the `listable` scope). The table
  * ships empty — HR adds real roles; no seed jobs exist anywhere.
@@ -83,10 +81,7 @@ class Job extends Model
         });
     }
 
-    /**
-     * Roles the public listing may show: published, open, and not
-     * past their deadline. A null deadline is a rolling vacancy.
-     */
+    /** A null deadline is a rolling vacancy. */
     public function scopeListable(Builder $query): Builder
     {
         return $query
@@ -111,11 +106,6 @@ class Job extends Model
         return $this->deadline === null || $this->deadline->isToday() || $this->deadline->isFuture();
     }
 
-    /**
-     * A RichEditor field rendered for the public page, sanitized
-     * the same way as the project's other RichEditor content
-     * (see Project::renderedDescription()).
-     */
     public function renderedHtml(string $field): HtmlString
     {
         if (blank($this->getAttribute($field))) {
@@ -127,11 +117,7 @@ class Job extends Model
         );
     }
 
-    /**
-     * The salary as HR entered it, or null when no figure was
-     * entered — the listing omits the cell entirely in that case.
-     * "Negotiable" is never printed; it is itself a claim.
-     */
+    /** "Negotiable" is never printed; it is itself a claim. */
     public function salaryDisplay(): ?string
     {
         $min = $this->salary_min;
@@ -157,10 +143,6 @@ class Job extends Model
         return $this->vacancies === 1 ? '1 opening' : $this->vacancies.' openings';
     }
 
-    /**
-     * Days from today until the deadline, or null for a rolling
-     * vacancy. Negative once the deadline has passed.
-     */
     public function daysUntilDeadline(): ?int
     {
         if ($this->deadline === null) {

@@ -1,11 +1,10 @@
 {{--
-    Public enquiry form (Phase 2).
-    Used on a project page ($enquiryProject is the Project, or null) and on
-    the contact page ($enquiryProject is null). Submissions are stored in
-    the admin Enquiries inbox first and emailed to sales second — a mail
-    failure never loses the enquiry. No prices are shown or asked for:
-    decision Q7 is unanswered, so the visitor is told to enquire for
-    pricing instead.
+    Public enquiry form.
+    Used on a project page and on the contact page ($enquiryProject is
+    the Project, or null). Submissions are stored in the admin Enquiries
+    inbox first and emailed to sales second — a mail failure never loses
+    the enquiry. No prices are shown or asked for: the visitor is told
+    to enquire for pricing instead.
 
     With $bare, only the success message and the form itself render —
     the contact page's hub card supplies its own heading and frame.
@@ -151,10 +150,8 @@
             </div>
 
             <div>
-                {{-- D6 pill submit, the site single submit language: the
-                     same pill the contact hero buttons use, with the
-                     rising brand fill and rolling label. Every page
-                     that includes this partial gets the pill. --}}
+                {{-- D6 pill submit — the site's single submit language.
+                     Every page that includes this partial gets the pill. --}}
                 <button type="submit" class="contact-era__btn">
                     <span class="contact-era__btn-fill" aria-hidden="true"></span>
                     <span class="contact-era__btn-label">

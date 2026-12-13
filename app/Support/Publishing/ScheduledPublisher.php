@@ -23,9 +23,8 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Publishes scheduled content whose publication time has arrived.
- *
- * Each record is re-read under a row lock inside its own transaction and its
+ * Publishes scheduled content whose publication time has arrived. Each
+ * record is re-read under a row lock inside its own transaction and its
  * status is checked again before the transition, so concurrent or repeated
  * runs can never publish a record twice or emit duplicate audit events.
  *

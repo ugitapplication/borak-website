@@ -57,7 +57,6 @@ class WorkFirstDashboardTest extends TestCase
         app(ReviewService::class)->approve($person, $admin);
         $person->update(['name' => 'Changed Name']);
 
-        // New enquiries.
         Enquiry::factory()->count(2)->create();
 
         // Scheduled: one ready project, one page that still needs
@@ -82,13 +81,12 @@ class WorkFirstDashboardTest extends TestCase
             'short_description' => '',
         ]);
 
-        // One published project for At a glance.
         Project::factory()->published()->create();
 
-        // A draft page whose current content matches an approval, so the
-        // Ready to publish group renders too. Cross-user approval: an
-        // admin self-approving a page auto-publishes it (ReviewService),
-        // so the submitter must be someone else.
+        // A draft page whose current content matches an approval, so
+        // the Ready to publish group renders too. Cross-user approval:
+        // an admin self-approving a page auto-publishes it, so the
+        // submitter must be someone else.
         $submitter = User::factory()->create();
         $submitter->givePermissionTo([Permissions::PAGES_VIEW, Permissions::PAGES_UPDATE]);
         $readyPage = Page::factory()->create();
@@ -107,13 +105,11 @@ class WorkFirstDashboardTest extends TestCase
         $response->assertSee('AtAGlanceWidget');
         $response->assertSee('RecentActivityWidget');
         $response->assertSee('SiteHealthWidget');
-        // The four old queue widgets and the Account widget are gone.
         $response->assertDontSee('DraftsAwaitingApprovalWidget');
         $response->assertDontSee('LiveEditsAwaitingPublicationWidget');
         $response->assertDontSee('ScheduledItemsWidget');
         $response->assertDontSee('PublishingHealthWidget');
         $response->assertDontSee('AccountWidget');
-        // Quick actions in the header.
         $response->assertSee('New page');
         $response->assertSee('New project');
         $response->assertSee('View enquiries');
@@ -161,15 +157,13 @@ class WorkFirstDashboardTest extends TestCase
 
         // A draft page whose current content matches an approval.
         // Cross-user approval: an admin self-approving a page
-        // auto-publishes it (ReviewService), so the submitter must be
-        // someone else.
+        // auto-publishes it, so the submitter must be someone else.
         $submitter = User::factory()->create();
         $submitter->givePermissionTo([Permissions::PAGES_VIEW, Permissions::PAGES_UPDATE]);
         $page = Page::factory()->create();
         app(ReviewService::class)->submit($page, $submitter);
         app(ReviewService::class)->approve($page, $admin);
 
-        // A draft investor document with an approval stamped.
         $document = InvestorDocument::factory()->create([
             'publication_status' => PublicationStatus::Draft,
             'approved_by' => $admin->getKey(),
@@ -184,7 +178,6 @@ class WorkFirstDashboardTest extends TestCase
             ->assertSee($document->title)
             ->assertDontSee('Waiting for approval');
 
-        // An editor without the publish permission sees no Ready group.
         $editor = User::factory()->create();
         $editor->givePermissionTo([Permissions::PAGES_VIEW]);
 
@@ -259,8 +252,6 @@ class WorkFirstDashboardTest extends TestCase
         $this->assertFalse(NewEnquiriesWidget::canView());
         $this->assertTrue(RecentActivityWidget::canView());
 
-        // Only the page the user may view is shown; the unapproved
-        // document and the new enquiry are invisible to them.
         Livewire::test(NeedsAttentionWidget::class)
             ->assertSee($page->title)
             ->assertDontSee('Investor document');

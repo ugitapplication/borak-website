@@ -15,15 +15,15 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * Featured Projects — ERA restyle (2026-12-05): the template's
- * "Landmarks of Dhaka" header (a huge stacked serif title, one word
- * per line, with the fill-rising "View all projects" pill), the
- * reference grid card (two big landscape cards per row, huge
- * uppercase serif name, address in small caps, status as an outlined
- * pill, a visible View project link, no filter chips, no category
- * tag, no hover panel), and the availability pills (For sale /
- * For rent — two independent toggles, both on renders one
- * "For sale & rent" pill).
+ * Featured Projects — ERA restyle: the template's "Landmarks of
+ * Dhaka" header (a huge stacked serif title, one word per line,
+ * with the fill-rising "View all projects" pill), the reference
+ * grid card (two big landscape cards per row, huge uppercase serif
+ * name, address in small caps, status as an outlined pill, a
+ * visible View project link, no filter chips, no category tag, no
+ * hover panel), and the availability pills (For sale / For rent —
+ * two independent toggles, both on renders one "For sale & rent"
+ * pill).
  */
 class HomepageFeaturedEraTest extends TestCase
 {
@@ -65,8 +65,6 @@ class HomepageFeaturedEraTest extends TestCase
         $this->assertStringNotContainsString('Landmarks of Borak', $html);
         $this->assertStringContainsString('Selected Projects', $html);
 
-        // The View all pill carries the template's rising fill and
-        // the rolling label.
         $this->assertStringContainsString('featured-era__view-all', $html);
         $this->assertStringContainsString('featured-era__view-all-fill', $html);
         $this->assertStringContainsString('featured-era__view-all-label', $html);
@@ -141,11 +139,11 @@ class HomepageFeaturedEraTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        // The reference grid (2026-12-05): two big landscape cards
-        // per row — no carousel track, no arrows, no vertical
-        // category tag, no hover panel. The card measures are the
-        // template's own (ProjectsPage.tsx + index.css): image 4/3,
-        // name clamp(28px, 2.4vw, 40px), status pill 9px bold,
+        // The reference grid: two big landscape cards per row — no
+        // carousel track, no arrows, no vertical category tag, no
+        // hover panel. The card measures are the template's own
+        // (ProjectsPage.tsx + index.css): image 4/3, name
+        // clamp(28px, 2.4vw, 40px), status pill 9px bold,
         // description 13px, View project link 11px bold.
         $this->assertStringContainsString('md:grid-cols-2', $html);
         $this->assertStringContainsString('aspect-[4/3]', $html);
@@ -162,15 +160,14 @@ class HomepageFeaturedEraTest extends TestCase
         // stored title-case name is uppercased by CSS, so the markup
         // keeps the name intact for SEO and screen readers. The font
         // is the template's display serif (Gloock), not the body
-        // serif — that is the difference HASAN saw on mobile. The
-        // size is the template's clamp, not a guessed 40px/48px.
+        // serif — that is the difference HASAN saw on mobile.
         $this->assertStringContainsString('font-display text-[clamp(28px,2.4vw,40px)]', $html);
         $this->assertStringContainsString('leading-none tracking-[-0.02em]', $html);
         $this->assertStringContainsString('Borak Test Residence', $html);
 
         // The meta row: location 11px regular at 0.6 opacity, status
-        // pill 9px bold, 28px high. The description is 13px; the
-        // View project link is 11px bold, small-caps, always visible.
+        // pill 9px bold, 28px high; description 13px; View project
+        // link 11px bold, small-caps, always visible.
         $this->assertStringContainsString('text-[11px] leading-[1.455] font-normal tracking-[0.048em]', $html);
         $this->assertStringContainsString('h-7 items-center rounded-full border border-line px-3.5 text-[9px] font-bold tracking-[0.16em]', $html);
         $this->assertStringContainsString('text-[13px] leading-[1.6] tracking-[-0.024em]', $html);
@@ -181,8 +178,7 @@ class HomepageFeaturedEraTest extends TestCase
     public function test_featured_title_uses_the_template_display_font(): void
     {
         // The "Landmarks of Borak" title is a display heading, so it
-        // uses the template's display serif (Gloock) — the same font
-        // as the card names — not the body serif.
+        // uses the template's display serif (Gloock), not the body serif.
         $css = (string) file_get_contents(resource_path('css/design-system/motion.css'));
 
         $this->assertStringContainsString('.featured-era__title', $css);

@@ -4,7 +4,6 @@ namespace App\Support\Blocks;
 
 /**
  * A reusable arrangement of blocks an editor can insert in one click.
- *
  * Patterns are data, not code: each entry is a block type plus the config
  * the editor starts from. Every config must validate against the
  * BlockRegistry — patterns never reference media IDs or invented Borak

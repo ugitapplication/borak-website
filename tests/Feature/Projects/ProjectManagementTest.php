@@ -502,7 +502,6 @@ class ProjectManagementTest extends TestCase
 
     public function test_deleting_a_project_soft_deletes_it_and_keeps_media_references(): void
     {
-        // Deleting projects is restricted to the administrator role.
         $admin = $this->userWithRole(Roles::ADMINISTRATOR);
         $project = $this->createProject();
 

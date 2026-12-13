@@ -147,7 +147,6 @@ class PersonViewRebuildTest extends TestCase
         $this->assertSame(0, $copy->revisions()->count());
         $this->assertSame(0, $copy->publicationEvents()->count());
 
-        // The original is untouched.
         $person->refresh();
 
         $this->assertSame('Ayesha Rahman', $person->name);

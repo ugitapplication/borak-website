@@ -25,8 +25,7 @@ class ProjectPolicy
 
     public function update(User $actor, Project $project): bool
     {
-        // Anyone holding the update permission may edit a live project:
-        // saving never publishes — edits on a live record are held as
+        // Saving never publishes — edits on a live record are held as
         // pending (Changed) until someone with the publish permission
         // publishes them. The publish gate lives at publish time only.
         return $actor->can(Permissions::PROJECTS_UPDATE);
@@ -39,8 +38,8 @@ class ProjectPolicy
 
     public function restore(User $actor, Project $project): bool
     {
-        // Restoring keeps the record (including its publication state) as it
-        // was, so it follows update semantics rather than delete ones.
+        // Restoring keeps the record (including its publication state)
+        // as it was, so it follows update semantics, not delete ones.
         return $this->update($actor, $project);
     }
 

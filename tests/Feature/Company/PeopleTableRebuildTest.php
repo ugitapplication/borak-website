@@ -50,7 +50,6 @@ class PeopleTableRebuildTest extends TestCase
         $this->assertSame(PublicationStatus::Draft, $first->fresh()->publication_status);
         $this->assertSame(PublicationStatus::Draft, $second->fresh()->publication_status);
 
-        // A Content Manager holds PEOPLE_PUBLISH: both rows publish.
         $this->actingAs($manager);
 
         Livewire::test(ListPeople::class)
@@ -60,7 +59,6 @@ class PeopleTableRebuildTest extends TestCase
         $this->assertSame(PublicationStatus::Published, $first->fresh()->publication_status);
         $this->assertSame(PublicationStatus::Published, $second->fresh()->publication_status);
 
-        // The same gate applies in reverse: the Editor cannot unpublish.
         $this->actingAs($editor);
 
         Livewire::test(ListPeople::class)
@@ -157,20 +155,16 @@ class PeopleTableRebuildTest extends TestCase
         $withoutTeam->refresh();
         $inBoard->refresh();
 
-        // No teams before: the new team becomes primary, order 0.
         $this->assertSame(1, $withoutTeam->groups()->count());
         $this->assertSame($executive->getKey(), $withoutTeam->primaryGroup()->getKey());
         $this->assertSame(0, (int) $withoutTeam->groups->first()->pivot->display_order);
 
-        // Already in the Board: the new team is non-primary, appended
-        // after the existing membership (order 0 -> 1).
         $this->assertSame(2, $inBoard->groups()->count());
         $this->assertSame($board, $inBoard->primaryGroup()->getKey());
         $executiveMembership = $inBoard->groups->firstWhere('id', $executive->getKey());
         $this->assertFalse((bool) $executiveMembership->pivot->is_primary);
         $this->assertSame(1, (int) $executiveMembership->pivot->display_order);
 
-        // Assigning the same team again assigns nothing.
         Livewire::test(ListPeople::class)
             ->callTableBulkAction('assign_team', [$withoutTeam], ['leadership_group_id' => $executive->getKey()])
             ->assertNotified('No team assigned');

@@ -12,10 +12,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Notice — a single, prominent editorial statement.
- *
- * The approved investor wording is supplied as copy by the editor; this
- * block never generates corporate or regulatory claims on its own.
+ * Notice — a single, prominent editorial statement. The approved
+ * investor wording is supplied as copy by the editor; this block never
+ * generates corporate or regulatory claims on its own.
  */
 final class NoticeBlock extends Block
 {

@@ -1,10 +1,8 @@
 {{--
     One open role, as shown in the Open Roles list and the "More roles"
-    row on a job detail page.
-
-    The salary cell renders only when HR entered a figure for the job;
-    when no figure was entered the cell is omitted entirely — the page
-    never prints "Negotiable".
+    row on a job detail page. The salary cell renders only when HR
+    entered a figure for the job; when no figure was entered the cell
+    is omitted entirely — the page never prints "Negotiable".
 --}}
 @props(['job'])
 @php

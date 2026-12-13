@@ -11,9 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * A single public URL redirect rule.
- *
- * The rule is deliberately small: one canonical source path, one optional
+ * Deliberately small: one canonical source path, one optional
  * destination, one status code. Loops, unsafe destinations and duplicate
  * sources are rejected at write time so the resolver can stay a simple,
  * indexed lookup.
@@ -81,11 +79,9 @@ class Redirect extends Model
     }
 
     /**
-     * Destination for an incoming request.
-     *
      * The original query string is carried over only when the configured
-     * destination does not define one of its own — a configured query is an
-     * explicit decision, while a bare path should not lose filters or
+     * destination does not define one of its own — a configured query is
+     * an explicit decision, while a bare path should not lose filters or
      * tracking parameters.
      */
     public function resolveTarget(Request $request): ?string
@@ -109,10 +105,7 @@ class Redirect extends Model
         return $target.'?'.$query;
     }
 
-    /**
-     * Record a served redirect without firing model events or touching
-     * `updated_at`: usage volume is operational data, not an edit.
-     */
+    /** Usage volume is operational data, not an edit: no model events, no `updated_at` touch. */
     public function recordHit(): void
     {
         static::query()
@@ -123,9 +116,6 @@ class Redirect extends Model
             ]);
     }
 
-    /**
-     * Whether adding this rule would create a direct or transitive loop.
-     */
     public static function wouldCreateLoop(string $sourcePath, ?string $targetUrl, ?int $ignoreId = null): bool
     {
         $source = RedirectPath::normalize($sourcePath);
@@ -173,8 +163,7 @@ class Redirect extends Model
             $redirect->source_path = $source;
             $redirect->note = filled($redirect->note) ? trim((string) $redirect->note) : null;
 
-            // Redirects are de-duplicated on the canonical source path. The
-            // unique index is the backstop; this produces a readable error.
+            // The unique index is the backstop; this produces a readable error.
             $exists = static::query()
                 ->where('source_path', $source)
                 ->when($redirect->getKey() !== null, fn (Builder $query): Builder => $query->whereKeyNot($redirect->getKey()))

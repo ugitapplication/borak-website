@@ -33,11 +33,8 @@ class HomepageArchWipeTest extends TestCase
         $appJs = (string) file_get_contents(base_path('resources/js/app.js'));
 
         $this->assertStringContainsString("document.querySelectorAll('.page--home [data-arch]')", $appJs);
-        // Pinned sections: full dome while rising, flat after the first
-        // 30% of the pin — the clone's Benefits curve.
         $this->assertStringContainsString("hasAttribute('data-pinned-progress')", $appJs);
         $this->assertStringContainsString('p / 0.3', $appJs);
-        // Plain sections: flatten as the top travels into view.
         $this->assertStringContainsString('(viewportHeight - rect.top) / (viewportHeight * 0.85)', $appJs);
     }
 
@@ -72,9 +69,8 @@ class HomepageArchWipeTest extends TestCase
         // the section's top padding (160px desktop, 96px mobile)
         // clears the 120px arch overlap, and the search strip keeps
         // bottom room so the intro dome's overlap never covers the
-        // form — pb-40 since 2026-12-05 (160px minus the 120px
-        // overlap = 40px of navy below the pill, matching the 40px
-        // above it).
+        // form — pb-40 (160px minus the 120px overlap = 40px of navy
+        // below the pill, matching the 40px above it).
         $doors = (string) file_get_contents(base_path('resources/views/pages/blocks/doors.blade.php'));
         $this->assertStringContainsString('md:py-40', $doors);
         $search = (string) file_get_contents(base_path('resources/views/pages/blocks/property-search.blade.php'));

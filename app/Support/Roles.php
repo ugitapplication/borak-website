@@ -334,8 +334,6 @@ final class Roles
     }
 
     /**
-     * Role options that the given user is allowed to assign.
-     *
      * @return array<string, string>
      */
     public static function assignableOptions(User $actor): array

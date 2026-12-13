@@ -11,14 +11,14 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * CMS-driven Reasons (2026-12-06): the reasons come from the block
- * config repeater, so the editor can add, remove and reorder them.
- * The pin length, the pager total and the eyebrow all derive
- * from the actual count — 2, 3 or 4 reasons must each render
- * correctly, and a block with no reasons configured falls back to
- * the three placeholder defaults instead of rendering empty.
- * The rotating badge was removed 2026-12-06 (HASAN's call) and
- * the background is sky (bg-era-sky), like the intro section.
+ * CMS-driven Reasons: the reasons come from the block config
+ * repeater, so the editor can add, remove and reorder them. The
+ * pin length, the pager total and the eyebrow all derive from the
+ * actual count — 2, 3 or 4 reasons must each render correctly, and
+ * a block with no reasons configured falls back to the three
+ * placeholder defaults instead of rendering empty. The rotating
+ * badge was removed (HASAN's call) and the background is sky
+ * (bg-era-sky), like the intro section.
  */
 class HomepageReasonsCmsTest extends TestCase
 {
@@ -47,10 +47,8 @@ class HomepageReasonsCmsTest extends TestCase
         $this->assertStringContainsString('Boutique', $html);
         $this->assertStringContainsString('Near the city’s best addresses.', $html);
         $this->assertStringContainsString('A community, not a complex', $html);
-        // The optional per-reason label renders as a kicker.
         $this->assertStringContainsString('>02<', $html);
 
-        // Count-derived: pin var, pager total, slide range.
         $this->assertStringContainsString('--reasons-n: 3', $html);
         $this->assertStringContainsString('/ 03', $html);
         $this->assertStringContainsString('data-reasons-slide="2"', $html);
@@ -59,8 +57,8 @@ class HomepageReasonsCmsTest extends TestCase
         $this->assertStringContainsString('data-reasons-prev', $html);
         $this->assertStringContainsString('data-reasons-next', $html);
 
-        // No rotating badge (removed 2026-12-06); sky background
-        // like the intro section; taller photo frame (56vh cap).
+        // No rotating badge; sky background like the intro
+        // section; taller photo frame (56vh cap).
         $this->assertStringNotContainsString('reasons-era__badge', $html);
         $this->assertStringContainsString('bg-era-sky', $html);
         $this->assertStringNotContainsString('bg-era-cream', $html);
@@ -74,10 +72,10 @@ class HomepageReasonsCmsTest extends TestCase
         $this->assertStringContainsString('text-[clamp(2.75rem,7vw,4rem)]', $html);
         $this->assertStringContainsString('text-era-navy', $html);
 
-        // Stacked, centred layout (ERA reference): title on top, wide
-        // landscape photo, description below — never the 2-col grid
-        // with its portrait image that overflowed the stage and let
-        // the pager cut through the description.
+        // Stacked, centred layout (ERA reference): title on top,
+        // wide landscape photo, description below — never the 2-col
+        // grid whose portrait image overflowed the stage and let the
+        // pager cut through the description.
         $this->assertStringContainsString('aspect-[16/9]', $html);
         $this->assertStringContainsString('max-w-5xl', $html);
         $this->assertStringNotContainsString('lg:grid-cols-2', $html);
@@ -176,7 +174,6 @@ class HomepageReasonsCmsTest extends TestCase
         $this->assertSame('Real-Life Location', $config['reasons'][0]['title']);
         $this->assertArrayNotHasKey('note', $config);
 
-        // A second run changes nothing and creates no second block.
         $this->seed(Phase3BlocksSeeder::class);
 
         $this->assertSame(1, $page->blocks()->where('block_type', 'reasons')->count());

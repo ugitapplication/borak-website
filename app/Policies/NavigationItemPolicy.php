@@ -35,8 +35,7 @@ class NavigationItemPolicy
 
     public function restore(User $actor, NavigationItem $item): bool
     {
-        // Restoring keeps the record as it was, so it follows update
-        // semantics rather than delete ones.
+        // Restoring keeps the record as it was, so it follows update semantics, not delete ones.
         return $this->update($actor, $item);
     }
 

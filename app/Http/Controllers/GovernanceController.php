@@ -53,11 +53,9 @@ class GovernanceController extends Controller
     }
 
     /**
-     * The hero photograph: the cover of the first featured published
-     * project (or the first published one with a cover). Mirrors
-     * CompanyLeadershipController::heroImage — null when no published
-     * project carries a public cover, and the page falls back to the
-     * compact gradient hero.
+     * Mirrors CompanyLeadershipController::heroImage. Null when no
+     * published project carries a public cover; the page falls back to
+     * the compact gradient hero.
      */
     private function heroImage(): ?Media
     {
@@ -112,9 +110,8 @@ class GovernanceController extends Controller
             ->with(['chair', 'members', 'type'])
             ->firstOrFail();
 
-        // Only currently published people render. A member whose leadership
-        // record was unpublished or deleted never appears here. The chair
-        // renders separately above the grid, so they are excluded here.
+        // Only currently published people render; the chair renders
+        // separately above the grid, so they are excluded here.
         $membersQuery = $committee->members()
             ->published()
             ->ordered()
@@ -192,10 +189,9 @@ class GovernanceController extends Controller
     }
 
     /**
-     * The Code of Conduct page: the board-approved statement and topics
-     * written by the Company Secretary, plus the full Code of Conduct
-     * document to download. Until the content is published, the page
-     * shows an honest empty state.
+     * The board-approved statement and topics written by the Company
+     * Secretary, plus the full Code of Conduct document to download.
+     * Until the content is published, the page shows an honest empty state.
      */
     public function codeOfConduct(): View
     {

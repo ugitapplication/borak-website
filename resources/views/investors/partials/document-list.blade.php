@@ -1,6 +1,6 @@
 {{--
-    Public document list. The meta line names the fiscal year and the
-    period, so a row reads correctly without its group heading. A
+    The meta line names the fiscal year and the period, so a row reads
+    correctly without its group heading. A
     document without an attached file still lists, honestly marked as
     awaiting its file, so an admin can see the gap and a visitor is
     never sent to a dead download.

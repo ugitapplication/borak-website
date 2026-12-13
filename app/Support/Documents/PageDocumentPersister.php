@@ -10,16 +10,13 @@ use App\Support\Media\MediaReferenceSynchronizer;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Persists Visual Editor block documents to page_blocks.
- *
- * Responsibilities:
- * - Upsert blocks by uuid with page-ownership check (foreign-page UUID
- *   reassignment is impossible).
- * - Delete blocks that are no longer in the document.
- * * Sync media references recursively through the block tree.
- * - Increment content_version on the page.
- * - All work runs inside the caller's transaction; failure rolls back
- *   cleanly with no partial document state.
+ * Persists Visual Editor block documents to page_blocks: upserts blocks
+ * by uuid with a page-ownership check (foreign-page UUID reassignment
+ * is impossible), deletes blocks no longer in the document, syncs media
+ * references recursively through the block tree, and increments
+ * content_version on the page. All work runs inside the caller's
+ * transaction; failure rolls back cleanly with no partial document
+ * state.
  */
 final class PageDocumentPersister
 {
@@ -29,8 +26,6 @@ final class PageDocumentPersister
     ) {}
 
     /**
-     * Persist a validated block document for a page.
-     *
      * Existing blocks whose uuid is absent from $rows are deleted. New and
      * existing blocks are upserted by uuid with a page-ownership check.
      * Media references are collected recursively (including nested children)
@@ -89,9 +84,6 @@ final class PageDocumentPersister
     }
 
     /**
-     * Collect media IDs from all blocks (recursively, including nested
-     * children) and sync via MediaReferenceSynchronizer.
-     *
      * @param  list<array{config: array<string, mixed>, design?: array<string, mixed>|null}>  $rows
      */
     private function syncMedia(Page $page, array $rows): void

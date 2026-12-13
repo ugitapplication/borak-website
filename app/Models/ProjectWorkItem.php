@@ -10,9 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/**
- * A construction work item that belongs to a Project.
- */
 class ProjectWorkItem extends Model
 {
     /** @use HasFactory<ProjectWorkItemFactory> */
@@ -43,25 +40,16 @@ class ProjectWorkItem extends Model
         return $this->hasMany(ProjectProgressHistory::class);
     }
 
-    /**
-     * Work items are active only if they have not been soft-deleted.
-     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->whereNull('deleted_at');
     }
 
-    /**
-     * Whether the work item participates in automatic calculations.
-     */
     public function isActive(): bool
     {
         return $this->deleted_at === null;
     }
 
-    /**
-     * Derive a status label from progress percentage.
-     */
     public function status(): string
     {
         if ($this->progress_percentage >= 100) {

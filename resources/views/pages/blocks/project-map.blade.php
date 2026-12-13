@@ -1,11 +1,8 @@
 {{--
     Project locations — every published project with coordinates,
-    pinned on a map, in the ERA design language. The section sits
-    between the notice strip and the Final CTA: cream background,
-    a big Gloock display heading, and the map full width edge to
-    edge. No list below the map: with 50+ projects a full list
-    would run the section on for screens. Two engines, one data
-    source:
+    pinned on a map, in the ERA design language. No list below the
+    map: with 50+ projects a full list would run the section on for
+    screens. Two engines, one data source:
 
     - With a Google Maps API key in site settings: the Google Maps
       JavaScript API (cooperative gestures, so it never traps the
@@ -21,12 +18,10 @@
     slow load), the section quietly switches to the OpenStreetMap
     engine instead of degrading, and only if that fails too does it
     show the location list. Either map loads lazily when the
-    section approaches the viewport. Pins are the brand blue; a
-    pin's popup carries the project's cover, name, location, status
-    and page link. With no located projects the section renders
-    nothing. No dome on this section: the notice strip directly
-    above it is only ~70px tall, and a 7.5rem arch overlap would
-    swallow it whole.
+    section approaches the viewport.
+
+    No dome on this section: the notice strip directly above it is
+    only ~70px tall, and a 7.5rem arch overlap would swallow it whole.
 --}}
 @php
     use App\Models\Media;

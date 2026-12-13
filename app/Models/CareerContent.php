@@ -10,12 +10,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * One admin-editable Careers copy item: a Principle (dark
- * accordion), a Benefits row (the payslip), or an FAQ answer.
- *
- * The table ships empty — HR writes the copy. A public section stays
- * hidden until at least one active row of its type exists, so no
- * invented text ever renders.
+ * One admin-editable Careers copy item: a Principle, a Benefits row,
+ * or an FAQ answer. The table ships empty — HR writes the copy. A
+ * public section stays hidden until at least one active row of its
+ * type exists, so no invented text ever renders.
  */
 class CareerContent extends Model
 {
@@ -57,10 +55,6 @@ class CareerContent extends Model
         return $query->orderBy('sort_order')->orderBy('id');
     }
 
-    /**
-     * Rows the public page may show for a section: active, in the
-     * order HR set.
-     */
     public function scopeVisible(Builder $query, CareerContentType $type): Builder
     {
         return $query->ofType($type)->active()->ordered();

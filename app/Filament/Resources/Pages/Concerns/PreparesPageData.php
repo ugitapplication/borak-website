@@ -34,12 +34,10 @@ trait PreparesPageData
     protected ?array $pendingBlockMediaIds = null;
 
     /**
-     * Derive the save status from the "Publish at" time, now that no
-     * status radio exists to choose Scheduled with. Only the time the
-     * editor actually saw may change the status: when the picker was
-     * hidden (an editor without publish permission, or a live page) its
-     * key is absent from the data, and a scheduled page keeps its
-     * schedule instead of silently dropping back to draft.
+     * Only the time the editor actually saw may change the status: when the
+     * picker was hidden (an editor without publish permission, or a live
+     * page) its key is absent from the data, and a scheduled page keeps
+     * its schedule instead of silently dropping back to draft.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -91,8 +89,6 @@ trait PreparesPageData
     }
 
     /**
-     * Normalise the slug and status coming from the form.
-     *
      * The form generates a slug from the title, but a server-side fallback and
      * guard keep direct requests and future integrations safe.
      *
@@ -168,9 +164,6 @@ trait PreparesPageData
     }
 
     /**
-     * Convert the publication status and scheduled datetime from the form into
-     * the columns that are persisted.
-     *
      * The datetime is entered in config('publishing.timezone') and stored as
      * UTC; publishing immediately always records the actual publication time.
      *
@@ -219,9 +212,8 @@ trait PreparesPageData
     }
 
     /**
-     * Pull the Builder's `blocks` payload out of the form data, validate it
-     * server-side end to end, and remember the rows for the persistence
-     * step so everything lands in one transaction.
+     * Validated server-side end to end and remembered for the persistence
+     * step, so everything lands in one transaction.
      *
      * The payload shape is: list<array{type: string, data: array<string, mixed>}>.
      * `data` carries the block configuration plus three administrative keys:
@@ -385,9 +377,8 @@ trait PreparesPageData
     }
 
     /**
-     * Persist the validated rows onto the page. Runs inside the surrounding
-     * database transaction; removed blocks are deleted, retained blocks are
-     * upserted by their stable uuid, sort_order follows the form order.
+     * Runs inside the surrounding database transaction; removed blocks are
+     * deleted, retained blocks are upserted by their stable uuid.
      *
      * @param  array<int, array{uuid: string, block_type: string, sort_order: int, schema_version: int, config: array<string, mixed>, label: ?string, is_enabled: bool, media_ids: array<int, int>}>  $rows
      */
@@ -477,10 +468,7 @@ trait PreparesPageData
         return $unique;
     }
 
-    /**
-     * Enforce the publishing lifecycle on the server, independently of the
-     * Filament action visibility.
-     */
+    // Server-side enforcement, independent of Filament action visibility.
     protected function guardStatusTransition(User $actor, Page $candidate, ?Page $original = null, ?array $blockRows = null): void
     {
         $wasPublished = $original?->status === PageStatus::Published;
@@ -545,9 +533,8 @@ trait PreparesPageData
     }
 
     /**
-     * Publishability check for a form candidate. Freshly created blocks
-     * pages have no persisted rows yet, so the pending payload is used
-     * when provided; otherwise the model's own rules apply.
+     * Freshly created blocks pages have no persisted rows yet, so the pending
+     * payload is used when provided; otherwise the model's own rules apply.
      *
      * @param  array<int, array{is_enabled: bool, block_type: string}>|null  $blockRows
      */
@@ -591,12 +578,8 @@ trait PreparesPageData
         return $candidate->isPublishable();
     }
 
-    /**
-     * Record the publication lifecycle event for a saved page.
-     *
-     * The recorder derives the event from the before/after status pair, so
-     * ordinary edits that do not touch publication produce no event.
-     */
+    // The recorder derives the event from the before/after status pair, so
+    // ordinary edits that do not touch publication produce no event.
     protected function recordPublicationEvent(
         Page $page,
         ?string $beforeStatus,
@@ -614,10 +597,6 @@ trait PreparesPageData
     }
 
     /**
-     * Replace the Page's content references with the public images currently
-     * present in its stored HTML (rich text mode) and in its persisted blocks
-     * (page builder mode).
-     *
      * Both fields are synced from their *stored* values, so switching
      * composition modes never orphans the media the preserved content still
      * references. Must run inside the same database transaction as the Page

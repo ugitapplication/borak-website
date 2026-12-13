@@ -1,12 +1,3 @@
-/**
- * Add Block menu — quick-insert modal in the demo's card style.
- *
- * Displays block types available in the manifest as a two-column card
- * grid (icon + name + description) and lets the user insert a new block
- * at a chosen position. The actual BlockNode is created by addBlock in
- * the parent component, which applies defaults and generates the UUID.
- */
-
 import { useCallback, useMemo, useState } from 'react';
 import type { BlockManifestEntry } from '@/types/document';
 import { sortCategories } from '@/lib/blockLabels';
@@ -84,7 +75,6 @@ export function AddBlockMenu({
       aria-modal="true"
       aria-label="Add block"
     >
-      {/* Backdrop */}
       <button
         type="button"
         className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
@@ -92,7 +82,6 @@ export function AddBlockMenu({
         aria-label="Close"
       />
 
-      {/* Panel */}
       <div className="relative w-full max-w-2xl bg-white rounded-xl shadow-lg border border-slate-200 mx-4 max-h-[85vh] flex flex-col overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900">Add block</h2>

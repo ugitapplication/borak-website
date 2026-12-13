@@ -3,10 +3,9 @@
 namespace App\Enums;
 
 /**
- * Which Careers section a CareerContent row belongs to. Principles
- * feed the dark accordion, benefits feed the payslip, and FAQs feed
- * the questions list. All three sections stay hidden on the public
- * page until HR adds at least one active row of the type.
+ * Which Careers section a CareerContent row belongs to. All three
+ * sections stay hidden on the public page until HR adds at least one
+ * active row of the type.
  */
 enum CareerContentType: string
 {

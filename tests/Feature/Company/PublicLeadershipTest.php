@@ -153,11 +153,6 @@ class PublicLeadershipTest extends TestCase
 
     public function test_company_address_redirects_to_the_about_page(): void
     {
-        // The old company template carried a leadership preview; the
-        // company story — and the leaders' messages — live on the About
-        // page now, and /company permanently redirects there. Published-
-        // only rendering is covered by the leadership page tests above
-        // and the About page tests.
         $this->get('/company')->assertRedirect('/about-us');
     }
 }

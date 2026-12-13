@@ -7,13 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/**
- * Historical audit log for construction progress changes.
- *
- * Every modification to a Project's work items or overall progress is
- * recorded here, including manual progress updates, weight changes,
- * mode switches, and configuration validation.
- */
+/** Historical audit log for construction progress changes. */
 class ProjectProgressHistory extends Model
 {
     /** @use HasFactory<ProjectProgressHistoryFactory> */
@@ -36,25 +30,16 @@ class ProjectProgressHistory extends Model
         'changed_by',
     ];
 
-    /**
-     * The related Project.
-     */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
-    /**
-     * The Work Item, if the record pertains to a work‑item change.
-     */
     public function workItem(): BelongsTo
     {
         return $this->belongsTo(ProjectWorkItem::class, 'project_work_item_id');
     }
 
-    /**
-     * The User that caused the change.
-     */
     public function changedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'changed_by');

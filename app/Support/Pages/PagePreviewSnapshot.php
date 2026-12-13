@@ -7,7 +7,6 @@ use Illuminate\Support\Str;
 
 /**
  * Server-side, short-lived snapshot of an editor's *validated* draft state.
- *
  * The snapshot is what the preview renders instead of the saved record, so
  * editors can see unsaved changes. Transport rules:
  * - Only the unguessable nonce travels in the URL; the payload itself stays
@@ -39,9 +38,6 @@ final class PagePreviewSnapshot
     }
 
     /**
-     * Fetch a snapshot bound to the given page, or null when it is missing,
-     * expired, malformed or created for a different page.
-     *
      * @return array<string, mixed>|null
      */
     public function get(string $nonce, int $pageId): ?array

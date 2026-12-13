@@ -1,9 +1,3 @@
-/*
- * Public site header: scrolled state, section-driven theme and the
- * full-screen menu overlay. Vanilla JS, no framework — the same
- * behaviour as the reference design's Header / MenuOverlay components.
- */
-
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
@@ -979,12 +973,6 @@ if (!prefersReducedMotion) {
         }
     }
 
-    /*
-     * Scroll handover: as the hero leaves the viewport its content
-     * drifts up and fades a little, handing the eye to the search bar
-     * below (the photograph itself drifts via [data-parallax]). One
-     * rAF-throttled listener; the effect reverses on scroll-up.
-     */
     const heroSection = document.querySelector('[data-hero]');
     const heroContent = heroSection?.querySelector('[data-hero-content]');
 
@@ -1560,7 +1548,6 @@ document.querySelectorAll('[data-hero-era]').forEach((hero) => {
 
         if (canHover) {
             pin.addEventListener('mouseenter', () => {
-                // A pinned-open card wins over hover previews.
                 if (pinned.size === 0) {
                     openTip(id, false);
                 }

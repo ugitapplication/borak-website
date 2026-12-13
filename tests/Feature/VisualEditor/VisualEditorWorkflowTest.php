@@ -77,8 +77,6 @@ class VisualEditorWorkflowTest extends TestCase
         ];
     }
 
-    /* ========== Save ========== */
-
     public function test_authorized_can_save_draft(): void
     {
         $editor = $this->userWithRole(Roles::EDITOR);
@@ -123,12 +121,10 @@ class VisualEditorWorkflowTest extends TestCase
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01'),
         ]))->assertStatus(200)->json();
 
-        // Another save changes the etag.
         $this->postJson(route('api.visual-editor.save', $page), array_merge($this->document([
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-4aaa-8aaa-aaaaaaaaaaa02'),
         ]), ['etag' => $first['etag']]))->assertStatus(200);
 
-        // Original etag is now stale.
         $this->postJson(route('api.visual-editor.save', $page), array_merge($this->document([
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-4aaa-8aaa-aaaaaaaaaaa03'),
         ]), ['etag' => $first['etag']]))->assertStatus(409);
@@ -193,12 +189,12 @@ class VisualEditorWorkflowTest extends TestCase
 
         $this->actingAs($editor);
 
-        // The incomplete Image block saves fine as a draft...
+        // The incomplete Image block saves fine as a draft, but it
+        // may not enter review until an image is picked.
         $this->postJson(route('api.visual-editor.save', $page), $this->document([
             $this->block('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01', 'image', ['media_id' => null, 'alt' => '', 'caption' => null, 'align' => 'center']),
         ]))->assertStatus(200);
 
-        // ...but it may not enter review until an image is picked.
         $response = $this->postJson(route('api.visual-editor.submit', $page), [
             'summary' => 'Please review',
         ]);
@@ -225,8 +221,6 @@ class VisualEditorWorkflowTest extends TestCase
         ])->assertStatus(200);
     }
 
-    /* ========== Review workflow ========== */
-
     public function test_editor_can_submit_for_review(): void
     {
         $editor = $this->userWithRole(Roles::EDITOR);
@@ -234,12 +228,10 @@ class VisualEditorWorkflowTest extends TestCase
 
         $this->actingAs($editor);
 
-        // First save a draft.
         $this->postJson(route('api.visual-editor.save', $page), $this->document([
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01'),
         ]))->assertStatus(200);
 
-        // Submit for review.
         $response = $this->postJson(route('api.visual-editor.submit', $page), [
             'summary' => 'Please review',
         ])->assertStatus(200);
@@ -330,11 +322,9 @@ class VisualEditorWorkflowTest extends TestCase
 
         $this->actingAs($editor);
 
-        // Initial status is draft.
         $response = $this->get(route('api.visual-editor.review-status', $page))->assertStatus(200);
         $this->assertSame('draft', $response->json('status'));
 
-        // Save and submit.
         $this->postJson(route('api.visual-editor.save', $page), $this->document([
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01'),
         ]))->assertStatus(200);
@@ -343,8 +333,6 @@ class VisualEditorWorkflowTest extends TestCase
         $response = $this->get(route('api.visual-editor.review-status', $page))->assertStatus(200);
         $this->assertSame('in_review', $response->json('status'));
     }
-
-    /* ========== Publish ========== */
 
     public function test_content_manager_can_publish_approved_revision(): void
     {
@@ -390,7 +378,6 @@ class VisualEditorWorkflowTest extends TestCase
             $this->ctaBlock('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01'),
         ]))->assertStatus(200);
         $this->postJson(route('api.visual-editor.submit', $page))->assertStatus(200);
-        // Not approved yet.
 
         $this->actingAs($manager);
         $this->postJson(route('api.visual-editor.publish', $page))->assertStatus(422);
@@ -424,8 +411,6 @@ class VisualEditorWorkflowTest extends TestCase
         $this->assertSame(ContentRevision::ORIGIN_SAVE, $revision->origin);
     }
 
-    /* ========== Preview snapshot ========== */
-
     public function test_preview_snapshot_returns_nonce(): void
     {
         $editor = $this->userWithRole(Roles::EDITOR);
@@ -448,8 +433,6 @@ class VisualEditorWorkflowTest extends TestCase
         $this->assertNotEmpty($response->json('nonce'));
         $this->assertStringContainsString('?state=', $response->json('preview_url'));
     }
-
-    /* ========== Review status after publish ========== */
 
     public function test_publish_resets_review_status_to_draft(): void
     {

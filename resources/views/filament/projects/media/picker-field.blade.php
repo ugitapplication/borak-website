@@ -83,7 +83,6 @@
         .pmmedia-page-info { font-size: .72rem; color: var(--pm-muted); }
     </style>
 
-    {{-- Selection --}}
     @if (count($cards) === 0)
         <div class="pmmedia-empty">{{ $field->getEmptyText() }}</div>
     @elseif ($kind === 'document')
@@ -150,13 +149,11 @@
         </div>
     @endif
 
-    {{-- Toolbar --}}
     <div class="pmmedia-toolbar">
         <button type="button" class="pmmedia-btn pmmedia-btn-secondary" x-on:click="openModal()">{{ $field->getLibraryLabel() }}</button>
         <span class="pmmedia-hint">{{ $field->getHint() }}</span>
     </div>
 
-    {{-- Media Library modal --}}
     <div class="pmmedia-modal" x-show="open" x-cloak role="dialog" aria-modal="true" aria-label="Media Library" x-on:keydown.escape.window="open = false">
         <div class="pmmedia-backdrop" x-on:click="open = false"></div>
         <div class="pmmedia-dialog">
@@ -198,7 +195,6 @@
         </div>
     </div>
 
-    {{-- Lightbox --}}
     <div class="pmmedia-lightbox" x-show="lightbox !== null" x-cloak x-on:click="lightbox = null" x-on:keydown.escape.window="lightbox = null" role="dialog" aria-label="Image preview">
         <img :src="lightbox" alt="">
     </div>

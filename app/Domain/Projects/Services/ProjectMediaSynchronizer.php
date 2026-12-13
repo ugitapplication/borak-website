@@ -10,28 +10,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Synchronizes the media references of a Project across its seven roles.
- *
- * Roles:
- *  - cover        | public image | single
- *  - beat         | public image | single
- *  - gallery      | public images | ordered
- *  - floor_plans  | public images or PDFs | ordered
- *  - description  | public images embedded in the rich text (extracted, validated the same way)
- *  - brochures    | public PDFs  | unordered
- *  - documents    | public PDFs  | unordered
- *
- * Every ID is re-resolved against the database before any reference record is
- * touched: missing, soft-deleted, private, wrong-category or wrong-MIME media
- * reject the entire save. Validation runs first; mutation runs inside one
- * database transaction, so a failed save never leaves the project pointing at
- * partially updated media.
- *
- * Attach/detach reuses MediaReferenceSynchronizer::sync — it is the single
- * source of truth for reference identity (the unique constraint). Its one
- * missing feature, sort_order persistence, is applied here afterwards in the
- * same transaction. Other models' references are never touched: every query
- * is scoped to this project's morph class, id, and the seven role fields.
+ * Every ID is re-resolved against the database before any reference is
+ * touched: missing, soft-deleted, private, wrong-category or wrong-MIME
+ * media reject the entire save. Validation runs first; mutation runs
+ * inside one transaction, so a failed save never leaves the project
+ * pointing at partially updated media. Attach/detach reuses
+ * MediaReferenceSynchronizer::sync, the single source of truth for
+ * reference identity; sort_order persistence is applied here afterwards
+ * in the same transaction. Other models' references are never touched:
+ * every query is scoped to this project's morph class, id and roles.
  */
 final class ProjectMediaSynchronizer
 {
@@ -103,8 +90,6 @@ final class ProjectMediaSynchronizer
     }
 
     /**
-     * Normalize raw form state into lists of positive integer media IDs.
-     *
      * @param  array<string, mixed>  $roles
      * @return array{cover: list<int>, beat: list<int>, gallery: list<int>, floor_plans: list<int>, description: list<int>, brochures: list<int>, documents: list<int>}
      *
@@ -182,7 +167,6 @@ final class ProjectMediaSynchronizer
 
         foreach ($values as $value) {
             if (is_array($value)) {
-                // Repeater rows ({ media_id: '...' }) collapse to their value.
                 $value = $value['media_id'] ?? null;
             }
 
@@ -205,8 +189,6 @@ final class ProjectMediaSynchronizer
     }
 
     /**
-     * Re-resolve every selected ID against live database rows.
-     *
      * @param  array{cover: list<int>, beat: list<int>, gallery: list<int>, floor_plans: list<int>, description: list<int>, brochures: list<int>, documents: list<int>}  $roles
      *
      * @throws ValidationException when any media is missing, deleted, private,

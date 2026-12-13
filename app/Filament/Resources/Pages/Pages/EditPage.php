@@ -57,9 +57,6 @@ class EditPage extends EditRecord
     }
 
     /**
-     * Show the stored UTC publication time as a wall-clock time in the
-     * configured publication timezone.
-     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -138,8 +135,6 @@ class EditPage extends EditRecord
     }
 
     /**
-     * Update the Page and its content references atomically.
-     *
      * Filament's panel does not enable database transactions by default
      * (`databaseTransactions()` is false), so the boundary is opened here.
      * A validation or synchronization failure rolls the content update back.
@@ -279,11 +274,8 @@ class EditPage extends EditRecord
     }
 
     /**
-     * Build a draft snapshot from the current (possibly unsaved) form
-     * state and point the Preview tab iframe at it, so the tab shows the
-     * edits as they stand instead of the last saved version. Reuses the
-     * same validation as the header Preview action; when the draft
-     * cannot be validated the tab keeps showing the saved version.
+     * Reuses the same validation as the header Preview action; when the
+     * draft cannot be validated the tab keeps showing the saved version.
      */
     public function refreshPagePreview(): void
     {
@@ -305,12 +297,11 @@ class EditPage extends EditRecord
     }
 
     /**
-     * Send the editor to the responsive preview. The current form state is
-     * dehydrated exactly as it would be on save (RichEditor content goes
-     * back to HTML) and validated block-by-block before being stored as a
-     * short-lived, server-side snapshot — only an opaque nonce travels in
-     * the URL. When the draft cannot be validated, the saved version is
-     * previewed instead.
+     * The current form state is dehydrated exactly as it would be on save
+     * (RichEditor content goes back to HTML) and validated block-by-block
+     * before being stored as a short-lived, server-side snapshot — only an
+     * opaque nonce travels in the URL. When the draft cannot be validated,
+     * the saved version is previewed instead.
      */
     protected function previewDraft(): void
     {
@@ -336,11 +327,10 @@ class EditPage extends EditRecord
     }
 
     /**
-     * Reduce the dehydrated form snapshot to a render-safe snapshot. Block
-     * configs pass through the exact same server-side validation used on
-     * save, so the preview can never be fed data the persisted path would
-     * reject. (The snapshot is dehydrated — RichEditor content is HTML, not
-     * the raw ProseMirror document Livewire keeps.)
+     * Block configs pass through the exact same server-side validation used
+     * on save, so the preview can never be fed data the persisted path
+     * would reject. (The snapshot is dehydrated — RichEditor content is
+     * HTML, not the raw ProseMirror document Livewire keeps.)
      *
      * @param  array<string, mixed>  $state
      * @return array<string, mixed>

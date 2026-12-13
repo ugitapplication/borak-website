@@ -836,7 +836,6 @@ export const PROPERTY_SCHEMAS: Record<string, PropertyField[]> = {
       section: 'Layout',
     },
   ],
-  // Column has no own properties; it only holds child blocks.
   column: [],
   group: [
     {
@@ -903,22 +902,12 @@ export const PROPERTY_SCHEMAS: Record<string, PropertyField[]> = {
   ],
 };
 
-/**
- * Blocks with no editable properties beyond the common administrative fields.
- */
 export const READ_ONLY_BLOCK_TYPES: string[] = [];
 
-/**
- * Returns the property fields for a block type, or an empty array if the
- * block has no editable properties.
- */
 export function getPropertyFields(blockType: string): PropertyField[] {
   return PROPERTY_SCHEMAS[blockType] ?? [];
 }
 
-/**
- * Returns the sections for a block type's property fields, in order.
- */
 export function getPropertySections(blockType: string): string[] {
   const fields = getPropertyFields(blockType);
   const seen = new Set<string>();
@@ -934,9 +923,6 @@ export function getPropertySections(blockType: string): string[] {
   return sections;
 }
 
-/**
- * Returns the fields for a given section.
- */
 export function getFieldsForSection(
   blockType: string,
   section: string

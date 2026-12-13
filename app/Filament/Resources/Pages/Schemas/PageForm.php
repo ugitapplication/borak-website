@@ -324,12 +324,12 @@ class PageForm
                 ]);
         }
 
-        // Phase 3 (One editor): the Filament form editor is the only
-        // editor. The React visual editor is its Preview tab — a
-        // read-only render of the page exactly as visitors see it, via
-        // the draft-aware preview route. Tab switching is client-side
-        // only, so switching tabs never loses unsaved form state, and
-        // the sticky Save bar stays available on both tabs.
+        // The Filament form editor is the only editor. The React visual
+        // editor is its Preview tab — a read-only render of the page
+        // exactly as visitors see it, via the draft-aware preview route.
+        // Tab switching is client-side only, so switching tabs never loses
+        // unsaved form state, and the sticky Save bar stays available on
+        // both tabs.
         return $schema
             ->columns(3)
             ->components([
@@ -394,13 +394,11 @@ class PageForm
     }
 
     /**
-     * Build the native Filament Builder block definitions from the registry,
-     * grouped by the registry categories with a search box on top. Within
-     * each group the common blocks come first, then the rest alphabetically
-     * — the registry's own order (ERA-specific blocks first) is the reverse
-     * of what a new editor needs. Each block carries its content fields
-     * first; the administrative fields live in a collapsed "Section
-     * settings" disclosure at the bottom. No type conditionals anywhere.
+     * Built from the registry, grouped by the registry categories with a
+     * search box on top. Within each group the common blocks come first,
+     * then the rest alphabetically — the registry's own order (ERA-specific
+     * blocks first) is the reverse of what a new editor needs. No type
+     * conditionals anywhere.
      *
      * @return array<string, array<int, BuilderBlock>>
      */
@@ -428,10 +426,6 @@ class PageForm
         return $grouped;
     }
 
-    /**
-     * One Builder block definition: content fields first, then the
-     * administrative fields in a collapsed disclosure at the bottom.
-     */
     private static function blockComponent(Block $definition, string $category): BuilderBlock
     {
         $schema = [
@@ -582,11 +576,8 @@ class PageForm
     }
 
     /**
-     * The Google-result preview for the Search & sharing section: the
-     * search title (or page title), the public address, and the search
-     * description (or short summary), rendered the way Google shows
-     * them. Over-long values are cut the way Google cuts them, and
-     * empty values say so instead of rendering a blank result.
+     * Over-long values are cut the way Google cuts them, and empty values
+     * say so instead of rendering a blank result.
      */
     private static function searchPreview(Get $get): HtmlString
     {

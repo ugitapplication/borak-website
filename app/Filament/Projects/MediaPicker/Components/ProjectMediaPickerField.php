@@ -15,11 +15,8 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Renderless;
 
 /**
- * Visual media picker for a single project media role.
- *
- * Replaces the old TableSelect / Repeater pickers with thumbnail cards,
- * drag-and-drop ordering, a lightbox, and a visual Media Library selection
- * modal. The form state contract is unchanged:
+ * Visual media picker for a single project media role. The form state
+ * contract is unchanged:
  *
  *   cover       => ?string media id
  *   beat        => ?string media id
@@ -36,11 +33,7 @@ use Livewire\Attributes\Renderless;
  */
 final class ProjectMediaPickerField extends Field
 {
-    /**
-     * Role => presentation metadata.
-     *
-     * @var array<string, array{kind: string, shape: string, upload_field: string, library_label: string, empty: string, hint: string}>
-     */
+    /** @var array<string, array{kind: string, shape: string, upload_field: string, library_label: string, empty: string, hint: string}> */
     private const ROLE_CONFIG = [
         Project::MEDIA_FIELD_COVER => [
             'kind' => 'image',
@@ -186,7 +179,6 @@ final class ProjectMediaPickerField extends Field
     }
 
     /**
-     * Server-rendered cards for the current selection, in form order.
      * IDs that no longer resolve to a live public Media row render as
      * "missing" cards so stale state is visible and removable.
      *
@@ -247,8 +239,6 @@ final class ProjectMediaPickerField extends Field
     }
 
     /**
-     * Visual page of the Media Library eligible for this role.
-     *
      * @return array{items: list<array<string, mixed>>, total: int, page: int, perPage: int, lastPage: int, existing: list<int>}
      */
     #[Exposed]
@@ -353,11 +343,8 @@ final class ProjectMediaPickerField extends Field
         }
     }
 
-    /**
-     * Detaches one item from this role. The central Media record and its
-     * files are never touched here — detaching a shared project reference
-     * must not delete library content.
-     */
+    // The central Media record and its files are never touched here —
+    // detaching a shared project reference must not delete library content.
     #[Exposed]
     public function removeMediaItem(int|string $mediaId): void
     {
@@ -384,9 +371,8 @@ final class ProjectMediaPickerField extends Field
     }
 
     /**
-     * Persists a drag-and-drop order. Only a permutation of the current
-     * selection is accepted, so a crafted payload can never inject or drop
-     * references server-side.
+     * Only a permutation of the current selection is accepted, so a crafted
+     * payload can never inject or drop references server-side.
      *
      * @param  list<int|string>  $orderedIds
      */

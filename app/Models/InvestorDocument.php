@@ -13,21 +13,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
- * One row of the Investor Relations / Governance document library.
- *
- * A document is downloadable publicly only when it is published and not
- * gated. Publication itself is maker-checker gated (see MakerCheckerGate):
- * publishing requires approval by a user with approval permission — an
- * approver may approve and publish their own document, while a user
- * without the approve permission needs an approver. No financial figure,
- * dividend or IPO claim is ever invented here — an empty library renders
- * honestly as "to be published".
- *
- * The fiscal year is a range (Bangladesh FY is 1 July–30 June): only
- * the start year is stored and the end is always start + 1. The
- * `category`, `year` and `period_label` columns are legacy — kept until
- * Finance has reviewed every live row's fiscal year in the new form,
- * then dropped. Nothing in current code writes them any more.
+ * Fiscal year is a range (Bangladesh FY is 1 July–30 June): only the
+ * start year is stored, the end is always start + 1. Publication is
+ * maker-checker gated (see MakerCheckerGate). `category`, `year` and
+ * `period_label` are legacy columns, kept until Finance has reviewed
+ * every live row's fiscal year, then dropped; nothing writes them now.
  */
 class InvestorDocument extends Model
 {
@@ -116,11 +106,8 @@ class InvestorDocument extends Model
     protected static function booted(): void
     {
         static::saving(function (InvestorDocument $document): void {
-            // The legacy `category` column is NOT NULL with no default,
-            // and nothing writes it any more — keep it in sync with the
-            // type so an insert never trips the constraint. The column
-            // stays until Finance has reviewed every live row, then it
-            // is dropped with `year` and `period_label`.
+            // Legacy `category` is NOT NULL with no default: keep it in
+            // sync with the type so an insert never trips the constraint.
             if ($document->type_id !== null && $document->isDirty('type_id')) {
                 $document->category = $document->type?->slug ?? $document->category;
             }
@@ -155,10 +142,6 @@ class InvestorDocument extends Model
         return $this->belongsTo(Media::class, 'media_id');
     }
 
-    /**
-     * The meeting notice PDF: a second file role on the same meeting
-     * record, separate from the main file (proxy form / minutes).
-     */
     public function noticeFile(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'notice_media_id');
@@ -207,10 +190,6 @@ class InvestorDocument extends Model
         return $query->orderByDesc('fiscal_year_start')->orderByDesc('published_at')->orderByDesc('id');
     }
 
-    /**
-     * Rows Finance still has to fix: no fiscal year set, or no file
-     * attached. Used by the admin "needs attention" banner and filter.
-     */
     public function scopeNeedsAttention(Builder $query): Builder
     {
         return $query->where(function (Builder $query): void {
@@ -225,9 +204,6 @@ class InvestorDocument extends Model
             && $this->published_at->lte(now());
     }
 
-    /**
-     * Live on the public site, but with pending edits that are not live yet.
-     */
     public function isChanged(): bool
     {
         return $this->publication_status === PublicationStatus::Changed
@@ -245,10 +221,7 @@ class InvestorDocument extends Model
             && $this->published_at !== null;
     }
 
-    /**
-     * Approved by a user with approval permission — including the author
-     * themselves, when they hold that permission (see MakerCheckerGate).
-     */
+    /** Including the author themselves, when they hold the approval permission. */
     public function isApproved(): bool
     {
         return $this->approved_by !== null
@@ -260,11 +233,7 @@ class InvestorDocument extends Model
         return $this->file !== null;
     }
 
-    /**
-     * The fiscal-year range label, e.g. "2025–2026" (en dash). A single
-     * year can never name a fiscal year, so there is no single-year
-     * label anywhere on the public site any more.
-     */
+    /** A single year can never name a fiscal year: "2025–2026" (en dash). */
     public function fiscalYearLabel(): ?string
     {
         if ($this->fiscal_year_start === null) {
@@ -275,11 +244,9 @@ class InvestorDocument extends Model
     }
 
     /**
-     * The date printed on the document itself — the date the notice or
-     * statement carries, not the day it was published on this site. An
-     * old document uploaded today keeps its original date, so a 2021
-     * notice groups under 2021. Rows without one fall back to the site
-     * publish date, so nothing already live changes.
+     * The date printed on the document itself, not the day it was
+     * published on this site: an old document uploaded today keeps its
+     * original date, so a 2021 notice groups under 2021.
      */
     public function displayDate(): ?Carbon
     {
@@ -306,11 +273,6 @@ class InvestorDocument extends Model
         return $this->period_type === null ? null : (self::periodOptions()[$this->period_type] ?? null);
     }
 
-    /**
-     * The small line under a type badge on the public card: just the
-     * period ("Q1", "Annual"). The fiscal year is already the group
-     * heading, so repeating it here would be noise.
-     */
     public function periodLine(): ?string
     {
         return $this->periodDisplay();
@@ -336,32 +298,18 @@ class InvestorDocument extends Model
         return route('investors.documents.notice-preview', ['document' => $this->getKey()]);
     }
 
-    /**
-     * The meeting number as printed on the notice. Rows filed before
-     * meeting facts existed fall back to the document title, so the
-     * public meeting table never renders a blank row label.
-     */
+    /** Falls back to the title, so the public table never renders a blank row label. */
     public function meetingNoDisplay(): string
     {
         return $this->meeting_no ?? $this->title;
     }
 
-    /**
-     * The date the meeting was (or will be) held. Rows without one fall
-     * back to the date on the document itself, then the site publish
-     * date, so the public table always shows a date.
-     */
     public function meetingDateDisplay(): ?Carbon
     {
         return $this->meeting_date ?? $this->displayDate();
     }
 
-    /**
-     * Admin file links: permission-checked routes an editor can use on
-     * a draft. The public download/preview URLs 404 unpublished
-     * documents by design, so the admin list and infolist link here
-     * instead.
-     */
+    /** Public download/preview URLs 404 unpublished documents by design, so admin links here instead. */
     public function adminDownloadUrl(): string
     {
         return route('admin.investor-documents.download', ['document' => $this->getKey()]);
@@ -372,4 +320,3 @@ class InvestorDocument extends Model
         return route('admin.investor-documents.preview', ['document' => $this->getKey()]);
     }
 }
-

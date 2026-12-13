@@ -1,14 +1,3 @@
-/**
- * Top toolbar for the Visual Editor, in the Demo 2 (EstateCraft) style:
- * a slim 56px white bar — back link, Blocks/Layers toggles, undo/redo,
- * page title with status dot, viewport switcher, Preview, save state,
- * Save, workflow actions, Revisions, and the inspector toggle.
- *
- * Every handler and workflow rule is unchanged from the previous toolbar:
- * save/preview/submit/approve/request-changes/publish and the revisions
- * dropdown behave exactly as before; only the layout and styling moved.
- */
-
 import { useState } from 'react';
 import type {
   SaveStatus,
@@ -113,8 +102,6 @@ export function Toolbar({
   const hasConflict = saveStatus.conflict;
   const saveDisabled = !isDirty || saveStatus.saving || hasConflict;
 
-  // Revisions dropdown state. The list is fetched lazily when the dropdown
-  // is opened; restoring reloads the document via the shell.
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [revisions, setRevisions] = useState<RevisionListItem[]>([]);
   const [revisionsLoading, setRevisionsLoading] = useState(false);
@@ -174,7 +161,6 @@ export function Toolbar({
 
   return (
     <header className="h-14 shrink-0 bg-white border-b border-slate-200/90 px-3 flex items-center justify-between gap-3 z-30">
-      {/* Left controls */}
       <div className="flex items-center gap-1.5 min-w-0">
         <a
           href="/admin/pages"
@@ -238,7 +224,6 @@ export function Toolbar({
         </button>
       </div>
 
-      {/* Center: page title + viewport switcher */}
       <div className="flex items-center gap-3 min-w-0">
         <div
           className="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-50 border border-slate-200/80 max-w-[260px]"
@@ -299,7 +284,6 @@ export function Toolbar({
         </button>
       </div>
 
-      {/* Right controls */}
       <div className="flex items-center gap-1.5">
         <button
           type="button"

@@ -10,11 +10,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class MediaFileController extends Controller
 {
     /**
-     * Stream a stored media file to an authenticated, authorized viewer.
-     *
      * Private media is delivered only through this route; the underlying
-     * path is never revealed. Public files may also be requested here, but
-     * should normally be resolved via their public storage URL instead.
+     * path is never revealed. Public files may also be requested here,
+     * but should normally be resolved via their public storage URL.
      */
     public function show(Media $media): StreamedResponse
     {

@@ -1,5 +1,5 @@
 {{--
-    Book-a-call modal (ERA port, Phase 5).
+    Book-a-call modal.
 
     A real form, not the reference template's fake submit: it posts to
     the shared enquiries endpoint with purpose=call and shows its own
@@ -9,10 +9,9 @@
     the fallback), and this modal stays hidden (the `hidden` attribute
     is only removed by JS).
 
-    Tilted entry like the reference (-2deg settling to 0); Escape and
-    the backdrop close it; Lenis stops while it is open, like the menu
-    overlay. Reduced motion: the tilt is scoped to no-preference in
-    motion.css, so the panel simply appears.
+    Escape and the backdrop close it; Lenis stops while it is open,
+    like the menu overlay. Reduced motion: the tilt is scoped to
+    no-preference in motion.css, so the panel simply appears.
 --}}
 <div
     id="book-call-modal"

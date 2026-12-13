@@ -36,12 +36,11 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Restores a historical revision into the live record.
- *
- * The snapshot is authoritative for all content it captured (including
- * media references and structured relations). Publication lifecycle and
- * project construction progress are never restored. A successful restore
- * always appends a new revision so history is never rewritten.
+ * Restores a historical revision into the live record. The snapshot is
+ * authoritative for all content it captured (including media references
+ * and structured relations). Publication lifecycle and project
+ * construction progress are never restored. A successful restore always
+ * appends a new revision so history is never rewritten.
  */
 final class ContentRevisionRestorer
 {
@@ -588,13 +587,11 @@ final class ContentRevisionRestorer
     }
 
     /**
-     * The flag-type equivalent of the review integrity assertion.
-     *
-     * A restore that changes the live content voids the stamped
-     * approval (the flag was for the old content), so the restorer
-     * must hold approval permission — restoring the content is their
-     * approval of it — and the flag is stamped to them. Restoring
-     * identical content leaves the flag alone.
+     * A restore that changes the live content voids the stamped approval
+     * (the flag was for the old content), so the restorer must hold
+     * approval permission — restoring the content is their approval of
+     * it — and the flag is stamped to them. Restoring identical content
+     * leaves the flag alone.
      */
     private function assertFlagTypeRestorable(Committee|InvestorDocument|GovernanceContent|PopupNotice $record, User $actor, string $liveFingerprintBefore, string $key): void
     {

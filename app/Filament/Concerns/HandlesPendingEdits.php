@@ -134,11 +134,9 @@ trait HandlesPendingEdits
     }
 
     /**
-     * Hold the edits as a pending revision and move the record to
-     * Changed — or back to Published when the edits match the live
-     * content. Only the status, the audit columns and the non-content
-     * fields the review snapshot never tracked are written to the live
-     * row; the content itself stays exactly as it was.
+     * Only the status, the audit columns and the non-content fields the
+     * review snapshot never tracked are written to the live row; the
+     * content itself stays exactly as it was.
      *
      * @param  array<string, mixed>  $data  Normalized form data.
      * @param  array<string, mixed>  $extra  Type-specific snapshot payloads (see PendingSnapshotBuilder::forRecord).

@@ -2,15 +2,6 @@
     Careers index — a fixed page built in code (D3). Layout and section
     order live here; only the roles and the Principles / Benefits / FAQ
     copy are dynamic, and both ship empty until HR adds them.
-
-    Sections: Hero (rotating ticker of LIVE open-job titles, never a
-    hard-coded list) → Open Roles (search + department/type filters,
-    FLIP on filter change) → Principles (dark accordion, admin copy,
-    seeded empty) → Benefits (admin rows; hidden until HR adds one) →
-    Hiring Steps (no week numbers or time promises until HR confirms)
-    → Gallery (draggable stock photos) → General CTA → FAQ (admin
-    answers, seeded empty). Dropped: testimonials, numbers, Bangla
-    text, cobalt, section numbers, intro curtain.
 --}}
 @extends('layouts.site')
 
@@ -21,10 +12,8 @@
 
 @section('content')
     <div class="careers-era">
-    {{-- Photographic hero: the team in a bright loft under the dark
-         gradient, the statement, the live ticker, and the two ways in.
-         The photograph is a stock placeholder (Pexels 3931552) until
-         Borak supplies its own. --}}
+    {{-- The hero photograph is a stock placeholder (Pexels 3931552)
+         until Borak supplies its own. --}}
     <section class="careers-era__hero relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark">
         <div class="absolute inset-0 overflow-hidden" aria-hidden="true">
             <img
@@ -77,8 +66,6 @@
         </div>
     </section>
 
-    {{-- Open roles: search + department/type filters, the list, and the
-         honest empty state when HR has published nothing yet. --}}
     <section class="careers-era__section" id="open-roles" aria-labelledby="open-roles-heading" data-header-theme="light">
         <div class="site-container">
             <p class="u-eyebrow">Open roles</p>
@@ -155,8 +142,6 @@
         </div>
     </section>
 
-    {{-- Principles: a dark accordion of the copy HR wrote. The section
-         stays hidden until HR adds at least one active Principle. --}}
     @if ($principles->isNotEmpty())
         <section class="careers-era__section careers-era__section--dark" aria-labelledby="principles-heading" data-header-theme="dark">
             <div class="site-container">
@@ -174,8 +159,6 @@
         </section>
     @endif
 
-    {{-- Benefits: a payslip of the rows HR entered. Hidden until HR
-         adds at least one active row. --}}
     @if ($benefits->isNotEmpty())
         <section class="careers-era__section" id="benefits" aria-labelledby="benefits-heading" data-header-theme="light">
             <div class="site-container">
@@ -224,8 +207,6 @@
         </div>
     </section>
 
-    {{-- Gallery: draggable stock photographs of the work. Drag is off
-         under reduced motion, where the strip stacks instead. --}}
     <section class="careers-era__section" aria-labelledby="gallery-heading" data-header-theme="light">
         <div class="site-container">
             <div class="careers-era__gallery-head">
@@ -285,8 +266,6 @@
         </div>
     </section>
 
-    {{-- FAQ: the answers HR wrote. The section stays hidden until HR
-         adds at least one active answer. --}}
     @if ($faqs->isNotEmpty())
         <section class="careers-era__section" aria-labelledby="faq-heading" data-header-theme="light">
             <div class="site-container careers-era__faq-grid">

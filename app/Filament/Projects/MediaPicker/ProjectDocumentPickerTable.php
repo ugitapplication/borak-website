@@ -8,9 +8,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Table configuration for the project document picker (brochures and
- * documents).
- *
  * Only public PDFs are ever listed. The same constraint is re-applied
  * server-side on save.
  */

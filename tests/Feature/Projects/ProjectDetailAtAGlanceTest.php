@@ -53,9 +53,9 @@ class ProjectDetailAtAGlanceTest extends TestCase
             ->assertSee('Ongoing')
             ->assertSee('42')
             ->assertSee('G+12')
-            // The katha conversion is not duplicated on the page: Land
-            // Size in At A Glance is the same land area, so "Land Area
-            // in Katha" never appears in Specifications either.
+            // The katha conversion is not duplicated: Land Size in At
+            // A Glance is the same land area, so "Land Area in Katha"
+            // never appears in Specifications either.
             ->assertDontSee('Land Area in Katha')
             ->assertSee('1,450 – 2,100 sq ft')
             ->assertSee('40 ft wide')
@@ -77,11 +77,9 @@ class ProjectDetailAtAGlanceTest extends TestCase
         $this->assertStringContainsString('project-detail__ataglance', $html);
         $this->assertStringContainsString('project-ataglance-heading', $html);
         $this->assertStringContainsString('project-detail__ataglance-title', $html);
-        // The facts still render, as hairline rows in the new band.
         $this->assertStringContainsString('project-detail__ataglance-fact', $html);
         $this->assertStringContainsString('Ongoing', $html);
         $this->assertStringContainsString('42', $html);
-        // No numbering anywhere on the page: the badge is gone.
         $this->assertStringNotContainsString('project-detail__ataglance-badge', $html);
     }
 
@@ -112,7 +110,6 @@ class ProjectDetailAtAGlanceTest extends TestCase
 
         $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
 
-        // Exactly six key facts, in order.
         $this->assertSame(6, substr_count($glance, 'project-detail__ataglance-fact">'));
         $positions = array_map(
             fn (string $label) => strpos($glance, $label),
@@ -125,7 +122,6 @@ class ProjectDetailAtAGlanceTest extends TestCase
         $this->assertStringContainsString('B2+G+20', $glance);
         $this->assertStringContainsString('10 Katha', $glance);
         $this->assertStringContainsString('80', $glance);
-        // No numbering, no deduped rows, no moved rows in the band.
         $this->assertStringNotContainsString('project-detail__ataglance-badge', $glance);
         $this->assertStringNotContainsString('Basement', $glance);
         $this->assertStringNotContainsString('Project code', $glance);
@@ -133,7 +129,6 @@ class ProjectDetailAtAGlanceTest extends TestCase
         $this->assertStringNotContainsString('Construction started', $glance);
         $this->assertStringNotContainsString('visitor bays', $glance);
 
-        // The moved facts still render on the page, in Specifications.
         $specs = Str::betweenFirst($html, '<section id="specifications"', '</section>');
         $this->assertStringContainsString('Project facts', $specs);
         $this->assertStringContainsString('Project code', $specs);
@@ -191,8 +186,8 @@ class ProjectDetailAtAGlanceTest extends TestCase
 
         // The detail page carries the summary, the top work items
         // inline, and the link; the full breakdown lives on the
-        // dedicated progress page (see ConstructionProgressManagementTest
-        // for the same contract).
+        // dedicated progress page (same contract, see
+        // ConstructionProgressManagementTest).
         $this->get('/projects/progress-tower')
             ->assertOk()
             ->assertSee('Construction progress')
@@ -294,10 +289,9 @@ class ProjectDetailAtAGlanceTest extends TestCase
         ]);
 
         // Unit size and Space Size are one fact now: the stored Unit
-        // size renders as the Space Size row (formatted the same way
-        // as a range), there is no "Unit Size" row anywhere, and the
-        // legacy magic-labelled items are only a fallback and must
-        // not render twice.
+        // size renders as the Space Size row, there is no "Unit Size"
+        // row anywhere, and legacy magic-labelled items are only a
+        // fallback and must not render twice.
         $html = $this->get('/projects/dedicated-sizes-tower')->assertOk()->getContent();
 
         $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
@@ -429,7 +423,6 @@ class ProjectDetailAtAGlanceTest extends TestCase
             'specifications' => [],
         ]);
 
-        // Empty values render nothing: no blank rows.
         $this->get('/projects/land-no-facts-plot')
             ->assertOk()
             ->assertDontSee('Plot no.')
@@ -452,8 +445,8 @@ class ProjectDetailAtAGlanceTest extends TestCase
             'specifications' => [],
         ]);
 
-        // Land-only fields stored on a non-Land project (for example
-        // from before a type switch) must not appear on its page.
+        // Land-only fields stored on a non-Land project (e.g. from
+        // before a type switch) must not appear on its page.
         $this->get('/projects/tower-with-land-values')
             ->assertOk()
             ->assertDontSee('Plot no.')
@@ -483,7 +476,6 @@ class ProjectDetailAtAGlanceTest extends TestCase
 
         $html = $this->get('/projects/space-size-tower')->assertOk()->getContent();
 
-        // Seven key facts in the band, Space Size next to Land Size.
         $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
         $this->assertSame(7, substr_count($glance, 'project-detail__ataglance-fact">'));
         $positions = array_map(
@@ -494,12 +486,10 @@ class ProjectDetailAtAGlanceTest extends TestCase
         $this->assertStringContainsString('Apartment', $glance);
         $this->assertStringContainsString('3,000 – 3,500 sq ft', $glance);
 
-        // The range also stays in Specifications, under Project facts.
         $specs = Str::betweenFirst($html, '<section id="specifications"', '</section>');
         $this->assertStringContainsString('Space Size', $specs);
         $this->assertStringContainsString('3,000 – 3,500 sq ft', $specs);
 
-        // And on the project card in the list.
         $this->get('/projects')->assertOk()->assertSee('3,000 – 3,500 sq ft');
     }
 
@@ -518,9 +508,7 @@ class ProjectDetailAtAGlanceTest extends TestCase
 
         // A range stored before a type switch to Land must not leak
         // onto the land page: land size is the Land area. The other
-        // six facts are forced here only to prove the band count: a
-        // real land project shows fewer, but Space Size must never
-        // be among them.
+        // six facts are forced here only to prove the band count.
         Project::factory()->published()->land()->create([
             'slug' => 'land-space-size-plot',
             'category_id' => ProjectCategory::factory()->create(['name' => 'Land'])->getKey(),
@@ -566,8 +554,7 @@ class ProjectDetailAtAGlanceTest extends TestCase
         $html = $this->get('/projects/land-legacy-space-size-plot')->assertOk()->getContent();
 
         // The legacy item stays in Specifications, where the admin
-        // entered it, and must not leak into the band as a seventh
-        // fact on a land page.
+        // entered it, and must not leak into the band on a land page.
         $glance = Str::betweenFirst($html, '<section id="at-a-glance"', '</section>');
         $this->assertStringNotContainsString('Space Size', $glance);
         $this->assertStringNotContainsString('2,800 – 3,200 sq ft', $glance);

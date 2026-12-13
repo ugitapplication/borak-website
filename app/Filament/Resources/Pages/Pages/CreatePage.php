@@ -142,8 +142,6 @@ class CreatePage extends CreateRecord
     }
 
     /**
-     * Create the Page and its content references atomically.
-     *
      * Filament's panel does not enable database transactions by default
      * (`databaseTransactions()` is false), so the boundary is opened here.
      * A validation or synchronization failure rolls the Page insert back.

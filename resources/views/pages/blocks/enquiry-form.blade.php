@@ -1,8 +1,6 @@
 {{--
     Enquiry form section — the homepage's closing chapter and the
-    contact page pattern at full width: invitation copy at the left,
-    the enquiry form as a cream card at the right, over an optional
-    background photograph (deep navy when none is chosen).
+    contact page pattern at full width.
 
     The form posts to the existing enquiry endpoint — submissions land
     in the admin Enquiries inbox first and are emailed second, exactly

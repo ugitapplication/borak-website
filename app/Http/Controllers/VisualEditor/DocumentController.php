@@ -29,13 +29,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
-/**
- * Document endpoint for the Visual Editor.
- *
- * Loads a page's block document as JSON for the React editor canvas.
- * Save/persist, review workflow, publication and preview snapshot
- * operations belong to VE-5.
- */
 final class DocumentController extends Controller
 {
     public function __construct(
@@ -49,8 +42,6 @@ final class DocumentController extends Controller
     ) {}
 
     /**
-     * Load a page's block document as JSON for the React editor canvas.
-     *
      * A Changed page loads its pending edits, not the stale live blocks,
      * so the editor reopens exactly what was last saved.
      */
@@ -58,9 +49,8 @@ final class DocumentController extends Controller
     {
         abort_unless(Gate::allows(Permissions::PAGES_UPDATE, $page), 403);
 
-        // Legacy pages (content_type = 'html') have no page_blocks records
-        // and are loaded with an empty blocks array so they can be opened
-        // in the Visual Editor without mutating existing content.
+        // Legacy 'html' pages have no page_blocks records; they load with
+        // an empty blocks array so they open without mutating content.
         $blocks = $page->content_type === Page::CONTENT_TYPE_BLOCKS
             ? $this->documentBlocks($page)
             : [];
@@ -80,9 +70,6 @@ final class DocumentController extends Controller
     }
 
     /**
-     * The blocks the editor opens: the pending edits while the page is
-     * Changed, otherwise the live blocks.
-     *
      * @return list<array<string, mixed>>
      */
     private function documentBlocks(Page $page): array
@@ -121,14 +108,6 @@ final class DocumentController extends Controller
         })->values()->all();
     }
 
-    /**
-     * Save a draft document. Delegates to PageDocumentService::saveDraft()
-     * which validates, locks the page, checks ETag concurrency, persists
-     * the block tree and appends an origin='save' revision.
-     *
-     * Request body: { blocks: [...], etag?: string }
-     * Response: { revision_id, branch_id, content_version, etag }
-     */
     public function save(Request $request, Page $page): JsonResponse
     {
         abort_unless($request->user()->can(Permissions::PAGES_UPDATE, $page), 403);
@@ -165,14 +144,6 @@ final class DocumentController extends Controller
         }
     }
 
-    /**
-     * Store a nonce-bound preview snapshot of the current validated draft.
-     * The nonce is returned to the editor, which opens the preview iframe
-     * with ?state=nonce. The existing PagePreviewController renders it.
-     *
-     * Request body: { page: {...}, blocks: [...] }
-     * Response: { nonce, preview_url }
-     */
     public function previewSnapshot(Request $request, Page $page): JsonResponse
     {
         abort_unless(Gate::allows('view', $page), 403);
@@ -200,13 +171,6 @@ final class DocumentController extends Controller
         ]);
     }
 
-    /**
-     * Submit the active branch head for review.
-     * Delegates to PageDocumentService::submitForReview().
-     *
-     * Request body: { summary?: string }
-     * Response: { revision_id, review_id, decision }
-     */
     public function submit(Request $request, Page $page): JsonResponse
     {
         abort_unless($request->user()->can(Permissions::PAGES_SUBMIT_REVIEW, $page), 403);
@@ -233,20 +197,12 @@ final class DocumentController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         } catch (ValidationException $e) {
-            // The completeness gate (incomplete blocks) reports here.
             return response()->json([
                 'message' => $e->errors(),
             ], 422);
         }
     }
 
-    /**
-     * Approve the pending review submission (maker-checker enforced).
-     * Delegates to ReviewService::approve().
-     *
-     * Request body: { comments?: string }
-     * Response: { review_id, decision, revision_id }
-     */
     public function approve(Request $request, Page $page): JsonResponse
     {
         abort_unless($request->user()->can(Permissions::PAGES_APPROVE, $page), 403);
@@ -274,13 +230,6 @@ final class DocumentController extends Controller
         }
     }
 
-    /**
-     * Request changes on the pending review submission.
-     * Delegates to ReviewService::requestChanges().
-     *
-     * Request body: { comments: string }
-     * Response: { review_id, decision, revision_id }
-     */
     public function requestChanges(Request $request, Page $page): JsonResponse
     {
         abort_unless($request->user()->can(Permissions::PAGES_REJECT_REVIEW, $page), 403);
@@ -309,21 +258,9 @@ final class DocumentController extends Controller
     }
 
     /**
-     * Publish the exact approved revision, or the pending edits of a
-     * Changed page.
-     *
-     * Only authorized publishers (PAGES_PUBLISH) may publish. The content
-     * must match an approved revision fingerprint (ReviewIntegrity gate).
-     * Publication atomically restores the approved revision snapshot into
-     * the live record, then sets status to published, all in one
-     * transaction with an audit event.
-     *
-     * A Changed page publishes through PublicationService::publishChanges():
-     * approval is checked against the pending fingerprint (ReviewIntegrity
-     * reads the effective fingerprint), the pending revision is applied to
-     * the live record, and the original published_at is kept.
-     *
-     * Response: { status, published_at, event_id }
+     * Publishes the exact approved revision — content must match an
+     * approved revision fingerprint. A Changed page publishes its pending
+     * edits and keeps the original published_at.
      */
     public function publish(Request $request, Page $page): JsonResponse
     {
@@ -355,9 +292,6 @@ final class DocumentController extends Controller
             ], 422);
         }
 
-        // Publication must apply the exact approved revision, not whatever
-        // happens to be on the page record at this moment. Find the
-        // approved revision whose fingerprint matches current content.
         $approvedRevision = $this->findApprovedRevisionMatching($page);
 
         if ($approvedRevision === null) {
@@ -370,12 +304,8 @@ final class DocumentController extends Controller
         $beforePublishedAt = $page->published_at;
 
         DB::transaction(function () use ($page, $request, $approvedRevision, $beforeStatus, $beforePublishedAt): void {
-            // Atomically apply the exact approved revision snapshot to the
-            // live record. This restores content, blocks and media references
-            // from the approved snapshot and appends a restore revision.
             $this->restorer->restore($approvedRevision, $request->user());
 
-            // Re-fetch the page after the restore (it may have been modified).
             $page->refresh();
 
             $page->forceFill([
@@ -403,10 +333,6 @@ final class DocumentController extends Controller
         ]);
     }
 
-    /**
-     * Find the approved revision whose snapshot fingerprint matches the
-     * current page content, or null if none exists.
-     */
     private function findApprovedRevisionMatching(Page $page): ?ContentRevision
     {
         $fingerprint = ContentFingerprint::of(
@@ -430,11 +356,6 @@ final class DocumentController extends Controller
             : null;
     }
 
-    /**
-     * Return the current review status summary for the page.
-     *
-     * Response: { status, label, current, submitted_revision, approved_revision }
-     */
     public function reviewStatus(Page $page): JsonResponse
     {
         abort_unless(Gate::allows('view', $page), 403);
@@ -444,14 +365,6 @@ final class DocumentController extends Controller
         return response()->json($status);
     }
 
-    /**
-     * List the page's content revisions, newest first (latest 25).
-     *
-     * The editor's Revisions menu renders this list. Restore itself is a
-     * separate, permission-gated action below — listing never mutates.
-     *
-     * Response: { revisions: [{ id, revision_number, summary, origin, created_at, author_name }] }
-     */
     public function revisions(Page $page): JsonResponse
     {
         abort_unless(Gate::allows('view', $page), 403);
@@ -477,15 +390,9 @@ final class DocumentController extends Controller
     }
 
     /**
-     * Restore a historical revision as the current draft (server-side).
-     *
-     * Reuses the existing ContentRevisionRestorer — the same restore the
-     * Filament history page performs — and appends a restore revision, so
-     * the restore itself is part of the audit trail. The restored content
-     * is a draft: it still needs review and approval before it can publish.
-     *
-     * Request body: { revision_id: int }
-     * Response: { revision_id, content_version, etag }
+     * The restore itself appends a revision, so it is part of the audit
+     * trail. Restored content is a draft: it still needs review and
+     * approval before it can publish.
      */
     public function restore(Request $request, Page $page): JsonResponse
     {
@@ -514,14 +421,8 @@ final class DocumentController extends Controller
     }
 
     /**
-     * Issue a time-limited signed preview URL for the saved draft.
-     *
-     * The URL is valid for 7 days and still requires an authenticated
-     * admin user — it is a shareable link for reviewers, not a public URL.
-     * Unsigned or tampered links are rejected with 403 by the `signed`
-     * middleware on the preview route.
-     *
-     * Response: { preview_url, expires_at }
+     * Valid for 7 days and still requires an authenticated admin user —
+     * a shareable link for reviewers, not a public URL.
      */
     public function previewLink(Page $page): JsonResponse
     {

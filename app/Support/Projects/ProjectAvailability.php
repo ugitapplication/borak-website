@@ -4,13 +4,11 @@ namespace App\Support\Projects;
 
 /**
  * The single rule for the "For sale" / "For rent" pill on project cards.
- *
  * Availability rows are the source of truth when any exist: the pill only
  * shows while at least one row is Available (a blank status counts as
  * available — missing data never suppresses the pill). When every row is
  * Sold or Rented, the card shows no pill even when the toggles are on.
  * With no rows at all, the is_for_sale / is_for_rent toggles decide alone.
- *
  * The same rule drives the contradiction warning in the project form.
  */
 final class ProjectAvailability
@@ -57,9 +55,6 @@ final class ProjectAvailability
         return false;
     }
 
-    /**
-     * The card pill label, or null when the card shows no pill.
-     */
     public static function pillLabel(mixed $availability, bool $forSale, bool $forRent): ?string
     {
         $rows = self::rows($availability);
@@ -76,10 +71,6 @@ final class ProjectAvailability
         };
     }
 
-    /**
-     * The contradiction warning for the project form, or null when the
-     * rows and the toggles agree.
-     */
     public static function contradiction(mixed $availability, bool $forSale, bool $forRent): ?string
     {
         $rows = self::rows($availability);

@@ -8,9 +8,8 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * Rejects a redirect source that is already claimed, comparing the
- * canonicalised path rather than the raw input so "/About-Us/" and
- * "/about-us" cannot both exist.
+ * Compares the canonicalised path rather than the raw input, so
+ * "/About-Us/" and "/about-us" cannot both exist.
  */
 class UniqueRedirectSource implements ValidationRule
 {

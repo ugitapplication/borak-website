@@ -2,10 +2,7 @@
 
 namespace App\Enums;
 
-/**
- * How the role is engaged. HR picks one per job; the listing offers
- * a type chip per value that has at least one open role.
- */
+/** How the role is engaged. The listing offers a type chip per value that has at least one open role. */
 enum JobType: string
 {
     case FullTime = 'full_time';

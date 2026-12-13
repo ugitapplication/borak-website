@@ -10,8 +10,8 @@ use Filament\Support\Icons\Heroicon;
  * Mortgage Calculator — a client-side instalment estimator. The visitor
  * enters every figure; nothing is stored and no Borak price, rate or
  * offer is baked in. The interest rate is labelled as the visitor's own
- * assumption. The calculation runs in the browser on submit; there is
- * no server call.
+ * assumption. The calculation runs in the browser on submit; there is no
+ * server call.
  */
 final class MortgageCalculatorBlock extends Block
 {

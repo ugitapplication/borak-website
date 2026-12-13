@@ -1,8 +1,5 @@
 {{--
-    Interior — ERA drag gallery (Phase 4).
-
-    "The space to Live in": a parallax photograph pair followed by
-    a draggable gallery strip with prev/next pager.
+    Interior — ERA drag gallery.
 
     Photographs: Media Library images titled "Interior — Living
     1/2/3" and "Interior — Kitchen 1/2", else the bundled interior
@@ -12,11 +9,10 @@
     building-code compliance, insulation, utility supplies) —
     PLACEHOLDER until HASAN approves Borak's own wording.
 
-    Motion: the pair parallaxes on desktop ([data-parallax],
-    handled by app.js); the gallery drags with pointer events and
-    snaps to the nearest photograph on release. Under
-    prefers-reduced-motion the parallax stops; the drag stays (it
-    is user-initiated) and every photograph remains visible by
+    Motion: the pair parallaxes on desktop; the gallery drags with
+    pointer events and snaps to the nearest photograph on release.
+    Under prefers-reduced-motion the parallax stops; the drag stays
+    (it is user-initiated) and every photograph remains visible by
     scrolling the strip.
 --}}
 @php

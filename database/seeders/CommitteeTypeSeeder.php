@@ -21,8 +21,7 @@ class CommitteeTypeSeeder extends Seeder
     }
 
     /**
-     * Seed the four committee types. Re-running never clobbers
-     * admin-managed edits made in the panel.
+     * Re-running never clobbers admin-managed edits made in the panel.
      */
     public function run(): void
     {

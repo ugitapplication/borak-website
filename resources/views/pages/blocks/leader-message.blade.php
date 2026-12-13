@@ -1,7 +1,6 @@
 {{--
     Leader message — one leader's complete first-person message, read
-    on the page itself (the About page pattern): portrait, pull-quote
-    and the full text, closed by a letter-style sign-off.
+    on the page itself (the About page pattern).
 
     Everything personal comes from the People record — the block only
     chooses who and which side the portrait sits on. A person who is

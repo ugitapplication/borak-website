@@ -46,9 +46,6 @@ final class ProjectMediaReferenceExtractor
         }
     }
 
-    /**
-     * Map the Page-worded error to the project field key and message.
-     */
     private function translate(ValidationException $exception): ValidationException
     {
         $original = $exception->errors()[PageMediaReferenceExtractor::VALIDATION_KEY][0] ?? '';

@@ -1,9 +1,8 @@
 {{--
-    ERA-style site header (Phase 1): rotating circular Borak logo left;
-    PROJECTS / ABOUT / BOOK A CALL / MENU right. The full IA lives in
-    the MENU overlay — the desktop inline mega menus are gone by design
-    (plan §2), so Investors / Governance / Landowners / Buyers / Careers
-    / Contact are one MENU tap away, grouped like the old mega menu.
+    ERA-style site header. The full IA lives in the MENU overlay —
+    the desktop inline mega menus are gone by design (plan §2), so
+    Investors / Governance / Landowners / Buyers / Careers / Contact
+    are one MENU tap away, grouped like the old mega menu.
 
     The two inline links resolve from the CMS header menu by system
     key first, never from hard-coded URLs or labels: an admin who renames
@@ -11,8 +10,8 @@
     header with it, and the link itself keeps working. A root without a
     key falls back to its resolved URL path, so an admin-added link to
     /projects or /about-us works exactly as it did before keys existed.
-    BOOK A CALL opens the book-a-call modal (Phase 5, real form → enquiries inbox); its href
-    stays as the no-JS fallback to the contact page.
+    BOOK A CALL opens the book-a-call modal; its href stays as the
+    no-JS fallback to the contact page.
 --}}
 @props(['overlay' => false])
 

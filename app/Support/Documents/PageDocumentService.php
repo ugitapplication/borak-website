@@ -45,12 +45,6 @@ final class PageDocumentService
     ) {}
 
     /**
-     * Save a draft document for the given page and author.
-     *
-     * Creates (or reuses) a draft branch, persists the block tree, and
-     * appends an `origin='save'` content revision. Returns the revision id,
-     * branch id, content version and etag (the revision fingerprint).
-     *
      * @param  array{blocks: list<array{uuid: string, parent_uuid?: string|null, block_type: string, sort_order?: int, config: array<string, mixed>, design?: array<string, mixed>|null, label?: string|null, is_enabled?: bool}>}  $document
      * @return array{revision_id: int, branch_id: string|null, content_version: int, etag: string}
      *
@@ -68,14 +62,12 @@ final class PageDocumentService
 
         $blocks = $document['blocks'] ?? [];
 
-        // Validate the full document tree before touching the database.
         $this->validator->validateDocument($page, $blocks);
 
         // Draft saves are lenient: a block the author has just added is
         // usually half-filled, and a draft must be saveable in that state.
-        // Structure (types, formats, ranges) is still enforced; only
-        // emptiness is excused. Completeness is enforced at
-        // submit-for-review by assertBlocksPublishable().
+        // Structure is still enforced; only emptiness is excused.
+        // Completeness is enforced at submit-for-review.
         $validatedBlocks = [];
 
         foreach ($blocks as $index => $block) {
@@ -93,11 +85,8 @@ final class PageDocumentService
         }
 
         return DB::transaction(function () use ($page, $actor, $validatedBlocks, $etag): array {
-            // Re-read the page under lock to serialize concurrent writers.
             $locked = Page::query()->whereKey($page->getKey())->lockForUpdate()->firstOrFail();
 
-            // Optimistic concurrency: reject if the client's etag doesn't
-            // match the latest revision fingerprint.
             if ($etag !== null) {
                 $latest = $locked->revisions()->latest('revision_number')->first();
                 $latestFingerprint = $latest?->fingerprint;
@@ -119,7 +108,6 @@ final class PageDocumentService
                 return $this->savePendingDraft($locked, $actor, $validatedBlocks);
             }
 
-            // Resolve the active branch head for this author on this page.
             $branchHead = $this->resolveActiveBranch($locked, $actor);
 
             // A submitted branch head is immutable: start a new generation.
@@ -127,24 +115,17 @@ final class PageDocumentService
                 $branchHead = null;
             }
 
-            // Resolve the canonical baseline by fingerprint match.
             $canonical = $this->resolveCanonicalBaseline($locked);
             $baseRevisionId = $canonical?->id;
 
-            // Determine the branch id: reuse the existing branch, or start
-            // a new generation with a fresh uuid.
             if ($branchHead !== null && $branchHead->branch_id !== null) {
                 $branchId = $branchHead->branch_id;
             } else {
                 $branchId = (string) Str::uuid();
             }
 
-            // Persist the block tree (upsert by uuid with page-ownership
-            // check, delete removed, sync media, increment content_version).
             $this->persister->persist($locked, $validatedBlocks, $actor->getKey());
 
-            // Append the draft revision. The recorder snapshots the page
-            // (including persisted blocks) under its own row lock.
             $revision = $this->recorder->record(
                 $locked,
                 $actor,
@@ -156,9 +137,9 @@ final class PageDocumentService
 
             if ($revision === null) {
                 // Content unchanged since last revision: no new revision.
-                // Re-fetch the latest revision to report its ids. Do not
-                // modify the existing immutable revision — append-only history
-                // is preserved even when the branch metadata differs.
+                // Re-fetch the latest revision to report its ids. Never
+                // modify the existing immutable revision — history is
+                // append-only, even when the branch metadata differs.
                 $revision = $locked->fresh()->revisions()->latest('revision_number')->firstOrFail();
             }
 
@@ -174,8 +155,6 @@ final class PageDocumentService
     }
 
     /**
-     * Hold a draft save on a live page as a pending revision.
-     *
      * The live blocks, content version and published content are never
      * touched: the edits live only in an `origin='pending'` revision
      * and the page moves to Changed. Saving edits that match the live
@@ -248,9 +227,6 @@ final class PageDocumentService
     }
 
     /**
-     * Build the pending snapshot for a Visual Editor save: the live
-     * snapshot with the editor's block tree in place of the live blocks.
-     *
      * PendingSnapshotBuilder::forPage is deliberately not used here:
      * its block merge keeps the live design and parentage, which the
      * Filament form never touches — but the Visual Editor owns both, so
@@ -292,8 +268,6 @@ final class PageDocumentService
     }
 
     /**
-     * Resolve the active branch head for a (page, author) pair.
-     *
      * Groups `origin='save'` revisions by `branch_id`. A generation is
      * closed when its head revision has a `Submitted` review. The active
      * branch is the head of the latest open generation.
@@ -321,7 +295,6 @@ final class PageDocumentService
             /** @var EloquentCollection<int, ContentRevision> $group */
             $head = $group->last();
 
-            // A generation is closed when its head has a Submitted review.
             if ($head->latestDecision() === ReviewDecision::Submitted) {
                 continue;
             }
@@ -333,14 +306,9 @@ final class PageDocumentService
             return null;
         }
 
-        // Return the head of the latest open generation (highest revision_number).
         return collect($openGroups)->values()->last();
     }
 
-    /**
-     * Resolve the canonical baseline revision for a page by matching the
-     * current page fingerprint against revision fingerprints.
-     */
     public function resolveCanonicalBaseline(Page $page): ?ContentRevision
     {
         $fingerprint = ContentFingerprint::of(
@@ -355,17 +323,12 @@ final class PageDocumentService
             ->first();
     }
 
-    /**
-     * Check whether a branch head is stale relative to the canonical
-     * baseline. A branch is stale when its base_revision_id differs from
-     * the canonical baseline revision id.
-     */
     public function isBranchStale(Page $page, ContentRevision $branchHead): bool
     {
         $canonical = $this->resolveCanonicalBaseline($page);
 
         if ($canonical === null) {
-            return false; // No canonical baseline, nothing to be stale against.
+            return false;
         }
 
         // A branch created before any publication (base_revision_id = null)
@@ -378,8 +341,6 @@ final class PageDocumentService
     }
 
     /**
-     * Submit the active branch head for review, closing that generation.
-     *
      * The branch head revision (origin 'save') receives a `Submitted`
      * review. It becomes immutable; the next saveDraft starts a new
      * generation with a new branch_id.

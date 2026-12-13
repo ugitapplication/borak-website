@@ -29,14 +29,6 @@
 
     @endphp
 
-    {{-- Photographic hero, the buyers/contact pattern: a published
-         project's cover under the dark gradient (deep navy when no
-         cover exists), breadcrumbs, the word-masked Gloock headline
-         — the category name on a landing, "Projects" on the full
-         list — and the shape of the portfolio: how many projects,
-         in how many locations. A category landing keeps its own
-         name and description as the headline, with a "Projects"
-         kicker above it. --}}
     <section class="relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark">
         @if ($heroImage !== null)
             <div data-parallax="0.08" class="absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -83,16 +75,14 @@
 
     <section class="site-container py-10 md:py-14">
         {{--
-            Type as pills (the template's filter row): one tap per
-            category, the active one filled ink. They are plain links
-            to the same URLs the form would build, so they work
-            without JavaScript and stay bookmarkable. A category
-            change is a landing-page navigation, not a filter tweak:
-            the hero title, kicker and breadcrumb belong to the
-            category, so the script below lets those links load
-            fully; every other filter stays instant. The form keeps
-            a hidden category field so a search or a sort never
-            drops the category the visitor already picked.
+            The pills are plain links to the same URLs the form would
+            build, so they work without JavaScript and stay bookmarkable.
+            A category change is a landing-page navigation, not a filter
+            tweak: the hero title, kicker and breadcrumb belong to the
+            category, so the script below lets those links load fully;
+            every other filter stays instant. The form keeps a hidden
+            category field so a search or a sort never drops the category
+            the visitor already picked.
         --}}
         <div class="projects-era__pills no-scrollbar mb-6 flex gap-2.5 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0" data-category-pills role="group" aria-label="Filter by type">
             <a href="{{ $pillUrl(null) }}" class="projects-era__pill {{ $activeCategory === null ? 'is-active' : '' }}" @if ($activeCategory === null) aria-current="true" @endif>All</a>
@@ -102,11 +92,10 @@
         </div>
 
         {{--
-            Project filters (Navana pattern). A plain GET form, so the
-            first render is server-side for SEO, filters are
-            bookmarkable and shareable, and everything works without
-            JavaScript. The script at the foot of the page then makes
-            filtering instant: changes fetch only the results
+            A plain GET form, so the first render is server-side for SEO,
+            filters are bookmarkable and shareable, and everything works
+            without JavaScript. The script at the foot of the page then
+            makes filtering instant: changes fetch only the results
             fragment and swap it in, keeping this URL contract.
 
             On mobile the panel becomes a bottom sheet over a slim

@@ -61,7 +61,6 @@
         text-decoration: underline;
     }
 
-    /* Reveal destinations for links inside editorial content. */
     .prose a[href^='http']::after,
     .prose a[href^='/']::after {
         content: ' (' attr(href) ')';

@@ -79,16 +79,14 @@ class AboutPageTest extends TestCase
             'enhancing lives and creating lasting value',
         ]);
 
-        // The unverified "Do good and do well" line is omitted from the
-        // About render (the stored People record is untouched; the data
-        // fix itself is the company's call).
+        // The unverified "Do good and do well" line is omitted from
+        // the About render (the stored People record is untouched).
         $response->assertDontSee('Do good');
         $response->assertDontSee('DO GOOD');
 
-        // The motion and magazine treatments are in the markup: the hero
-        // headline rises from word masks, the page carries the
-        // blocks-template scope, and Who We Are opens with a drop cap.
-        // (The image-column reveals need media, which this seed omits.)
+        // Motion and magazine treatments are in the markup: the hero
+        // headline rises from word masks, and Who We Are opens with a
+        // drop cap. (Image-column reveals need media, which this seed omits.)
         $response->assertSee('word-mask__inner', false);
         $response->assertSee('blocks-template', false);
         $response->assertSee('prose--dropcap', false);
@@ -226,10 +224,10 @@ class AboutPageTest extends TestCase
         $page = Page::query()->where('slug', 'about-us')->sole();
 
         // Roll the page back to the first version's shape: statistics
-        // strip instead of the journey, the stock photograph on
-        // Foundation, Who We Are without its magazine treatment, an
-        // empty hero background — plus one heading an editor changed,
-        // which the sync must never overwrite.
+        // strip instead of the journey, stock photo on Foundation, Who
+        // We Are without its magazine treatment, empty hero background
+        // — plus one heading an editor changed, which the sync must
+        // never overwrite.
         $page->blocks()->where('block_type', 'about-timeline')->delete();
 
         PageBlock::query()->create([
@@ -299,7 +297,6 @@ class AboutPageTest extends TestCase
         $hero = $blocks->firstWhere('block_type', 'hero');
         $this->assertSame($heroMedia->getKey(), $hero->config['background_media_id']);
 
-        // The sync is itself idempotent: a third run changes nothing.
         $this->seedAboutPage();
 
         $this->assertSame(13, $page->blocks()->count());

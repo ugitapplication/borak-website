@@ -13,17 +13,16 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * ERA port Phase 3 (Find & Trust): the search strip, Featured projects
- * with category filter chips, the Three Reasons pinned slider, and the
- * Trust accordion + single leader — in the plan's user-first order,
- * directly after the hero. The standalone Quote section retired
- * 2026-12-06 (it duplicated the Trust leader); its premium dark-navy
- * design now lives in the Trust leader, with the quote + description
- * as CMS-driven fields that render only when filled — never a
- * default, never "Do good and do well". Content rules pinned here:
- * the RAJUK item makes no blanket company claim, and the leader
- * never renders a person's stored quote (see HomepageTrustCmsTest
- * for the leader coverage).
+ * ERA port Phase 3 (Find & Trust): search strip, Featured projects,
+ * Three Reasons pinned slider, and Trust accordion + single leader —
+ * in the plan's user-first order, directly after the hero. The
+ * standalone Quote section retired 2026-12-06 (it duplicated the
+ * Trust leader); its dark-navy design now lives in the Trust leader,
+ * with quote + description as CMS fields that render only when
+ * filled — never a default, never "Do good and do well". Content
+ * rules pinned here: the RAJUK item makes no blanket company claim,
+ * and the leader never renders a person's stored quote (leader
+ * coverage lives in HomepageTrustCmsTest).
  */
 class HomepagePhase3FindTrustTest extends TestCase
 {
@@ -90,22 +89,19 @@ class HomepagePhase3FindTrustTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
 
         // ERA restyle (2026-12-05): filtering belongs to the projects
-        // listing page — the Featured section carries no chips and no
-        // filter empty state.
+        // listing page — no chips and no filter empty state here.
         $this->assertStringNotContainsString('data-featured-filter=', $html);
         $this->assertStringNotContainsString('data-featured-filters', $html);
         $this->assertStringNotContainsString('data-featured-empty', $html);
 
-        // Cards carry their category; only published projects render.
         $this->assertStringContainsString('data-category="residential"', $html);
         $this->assertStringContainsString('data-category="commercial"', $html);
         $this->assertStringContainsString('Borak Test Residence', $html);
         $this->assertStringContainsString('Borak Test Tower', $html);
         $this->assertStringNotContainsString('Borak Draft Residence', $html);
 
-        // The card meta reads like the template's editorial line: the
-        // address in small caps, the status as an outlined pill (the
-        // old dot is gone), and a visible View project link.
+        // Card meta follows the template's editorial line: address in
+        // small caps, status as an outlined pill (the old dot is gone).
         $this->assertStringContainsString('Baridhara, Dhaka', $html);
         $this->assertStringContainsString('Ongoing', $html);
         $this->assertStringNotContainsString('h-1.5 w-1.5 rounded-full', $html);
@@ -132,9 +128,8 @@ class HomepagePhase3FindTrustTest extends TestCase
 
         // Template-motion wiring (Reasons deep review 2026-12-05): the
         // dots pager is replaced by a progress line with prev/next
-        // arrows, and the title words carry the shared mask system
-        // with a 90ms stagger. (No rotating badge — removed
-        // 2026-12-06, HASAN's call.)
+        // arrows, title words carry the shared mask system with a
+        // 90ms stagger. (No rotating badge — removed 2026-12-06.)
         $this->assertStringNotContainsString('data-reasons-dot=', $html);
         $this->assertStringContainsString('data-reasons-progress', $html);
         $this->assertStringContainsString('data-reasons-prev', $html);
@@ -143,10 +138,9 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringContainsString('reasons-era__media', $html);
         $this->assertStringContainsString('--word-delay: 90ms', $html);
 
-        // CMS-driven, count-derived (2026-12-06): the pin length,
-        // the pager total and the eyebrow all come from the actual
-        // reason count, never a hard-coded 3. Sky background like
-        // the intro section.
+        // CMS-driven, count-derived (2026-12-06): pin length, pager
+        // total and eyebrow all come from the actual reason count,
+        // never a hard-coded 3. Sky background like the intro section.
         $this->assertStringContainsString('--reasons-n: 3', $html);
         $this->assertStringContainsString('/ 03', $html);
         $this->assertStringContainsString('bg-era-sky', $html);
@@ -172,10 +166,9 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringContainsString('incorporated in Bangladesh on 18 August 1991', $html);
         $this->assertStringContainsString('RAJUK approval is granted per project', $html);
 
-        // Reference design (2026-12-06): cream background, the ERA
-        // tagline eyebrow, a thin vertical divider below it, large
-        // navy serif titles in capitals with a thin "+" beside each,
-        // and hairline dividers between the rows.
+        // Reference design (2026-12-06): cream background, ERA
+        // tagline eyebrow, thin vertical divider, large navy serif
+        // titles in capitals with a thin "+" beside each.
         $this->assertStringContainsString('bg-era-cream', $html);
         $this->assertStringContainsString('A place to live — to return year after year', $html);
         $this->assertStringContainsString('h-20 w-px bg-ink', $html);
@@ -184,9 +177,8 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringContainsString('trust-era__icon', $html);
         $this->assertStringContainsString('border-ink/10', $html);
 
-        // All rows start closed (the reference shows every "+" ):
-        // no panel carries is-open and every toggle reports
-        // aria-expanded="false". The open/close state is client-side
+        // All rows start closed: no panel carries is-open and every
+        // toggle reports aria-expanded="false". State is client-side
         // only, derived from the DOM.
         $this->assertStringNotContainsString('trust-era__panel is-open', $html);
         $this->assertStringContainsString('aria-expanded="false"', $html);
@@ -208,10 +200,9 @@ class HomepagePhase3FindTrustTest extends TestCase
     {
         // The standalone Quote section retired 2026-12-06 (it
         // duplicated the Trust leader). The setup still creates a
-        // quote-era block row — it must never render on the homepage.
-        // Its quote + description now live in the Trust leader as
-        // CMS-driven fields, rendering only when configured — never
-        // "Do good and do well".
+        // quote-era block row — it must never render. Its quote +
+        // description now live in the Trust leader as CMS fields,
+        // rendering only when configured — never "Do good and do well".
         $this->createHomepageWithPhase3();
 
         $html = $this->get('/')->assertOk()->getContent();
@@ -300,8 +291,7 @@ class HomepagePhase3FindTrustTest extends TestCase
             ['block_type' => 'reasons', 'config' => ['note' => null]],
             // Explicit trust content: the block no longer falls back
             // to defaults (HASAN, 2026-12-13), so a test that needs
-            // the accordion must configure it. These are the seeded
-            // items, written here as the fixture.
+            // the accordion must configure it — these are the seeded items.
             ['block_type' => 'trust', 'config' => [
                 'eyebrow' => 'A place to live — to return year after year',
                 'items' => [

@@ -182,14 +182,12 @@ class ProjectMediaPickerTest extends TestCase
                 ['media_id' => (string) $ids[0]],
                 ['media_id' => (string) $ids[1]],
             ])
-            // Unknown id injected: order must not change.
             ->call('callSchemaComponentMethod', 'form.gallery', 'reorderMediaItems', ['orderedIds' => [$ids[2], $ids[0], 999999]])
             ->assertSet('data.gallery', [
                 ['media_id' => (string) $ids[2]],
                 ['media_id' => (string) $ids[0]],
                 ['media_id' => (string) $ids[1]],
             ])
-            // Missing id: order must not change.
             ->call('callSchemaComponentMethod', 'form.gallery', 'reorderMediaItems', ['orderedIds' => [$ids[0], $ids[1]]])
             ->assertSet('data.gallery', [
                 ['media_id' => (string) $ids[2]],
@@ -282,10 +280,9 @@ class ProjectMediaPickerTest extends TestCase
             ['reorderMediaItems', ['orderedIds' => [1]]],
         ] as [$method, $arguments]) {
             try {
-                // Resolve the component and dispatch through the same bridge
-                // the frontend uses. Livewire turns the 403 into an error
-                // response, so the authorization itself is asserted at the
-                // dispatch boundary.
+                // Dispatch through the same bridge the frontend uses:
+                // Livewire turns the 403 into an error response, so the
+                // authorization itself is asserted at the dispatch boundary.
                 $page->instance()->callSchemaComponentMethod('form.gallery', $method, $arguments);
 
                 $this->fail("Expected a 403 HTTP exception for [{$method}] without media.view.");

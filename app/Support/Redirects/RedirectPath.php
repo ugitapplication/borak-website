@@ -11,10 +11,6 @@ namespace App\Support\Redirects;
  */
 final class RedirectPath
 {
-    /**
-     * Normalise a request path or an admin-entered source into storage shape.
-     * Returns null when the value can never be a usable source.
-     */
     public static function normalize(string $value): ?string
     {
         $value = trim($value);
@@ -82,10 +78,6 @@ final class RedirectPath
         return preg_match('#^https?://[^\s]+$#i', $target) === 1;
     }
 
-    /**
-     * Extract the application path from a destination, or null when it
-     * leaves the application (a genuinely external URL).
-     */
     public static function pathFromTarget(string $target): ?string
     {
         $target = trim($target);

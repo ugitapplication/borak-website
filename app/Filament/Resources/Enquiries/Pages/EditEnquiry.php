@@ -13,8 +13,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Saving an enquiry edit records who handled it and when.
- *
  * Changing the status away from New stamps the handler; moving it back
  * to New clears the stamp so the enquiry is visibly unhandled again.
  */

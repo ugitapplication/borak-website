@@ -41,11 +41,7 @@ class Project extends Model
 
     public const MEDIA_FIELD_DESCRIPTION = 'description';
 
-    /**
-     * Single feature photo shown full-bleed between Amenities and
-     * Construction progress. Unlike the gallery it is admin-chosen,
-     * and it only renders with a caption (see beat_caption).
-     */
+    /** Admin-chosen feature photo; only renders with a caption. */
     public const MEDIA_FIELD_BEAT = 'beat';
 
     protected $fillable = [
@@ -169,10 +165,8 @@ class Project extends Model
     }
 
     /**
-     * Whether an approver has stamped this record — either by
-     * approving a flagged submission, or by publishing it directly
-     * (approver-publish). The stamp is voided whenever new edits are
-     * saved on a live record.
+     * Approver stamp, from approving a submission or publishing directly.
+     * Voided whenever new edits are saved on a live record.
      */
     public function isApproved(): bool
     {
@@ -201,9 +195,9 @@ class Project extends Model
                 return;
             }
 
-            // Scheduled and Changed projects keep their publication
-            // datetime so the scheduler can act on it later, and so the
-            // still-live version keeps its original publication date.
+            // Scheduled and Changed keep their publication datetime so
+            // the scheduler can act on it and the live version keeps
+            // its original publication date.
             if ($project->publication_status === PublicationStatus::Scheduled
                 || $project->publication_status === PublicationStatus::Changed) {
                 return;
@@ -247,17 +241,11 @@ class Project extends Model
             ->orderBy('amenities.id');
     }
 
-    /**
-     * Construction work items belonging to this project.
-     */
     public function workItems(): HasMany
     {
         return $this->hasMany(ProjectWorkItem::class)->orderBy('display_order')->orderBy('id');
     }
 
-    /**
-     * Progress history entries for this project.
-     */
     public function progressHistories(): HasMany
     {
         return $this->hasMany(ProjectProgressHistory::class)->latest('created_at');
@@ -268,9 +256,6 @@ class Project extends Model
         return filled($this->latitude) && filled($this->longitude);
     }
 
-    /**
-     * Human-readable single-line address built only from stored parts.
-     */
     public function locationSummary(): ?string
     {
         $parts = array_filter([
@@ -284,25 +269,12 @@ class Project extends Model
     }
 
     /**
-     * Project-level Space Size range ("3,000 – 3,500 sq ft"): the
-     * smallest to the largest space in the project.
-     *
-     * Structured, so it always renders the same way — unlike a
-     * free-text range, which cannot be validated or formatted
-     * consistently.
-     *
-     * Land projects never show a range: their size is the Land area
-     * (which already covers sq ft / katha / acre), and a stored range
-     * from before a type switch must not leak onto a land page.
-     * A range whose ends are equal collapses to one value, and a
-     * half-filled range (one end only) renders that end alone —
-     * never an invented second end. Empty renders nothing.
-     *
-     * Unit size is the same fact entered once: a stored Unit size
-     * with no Space Size range renders here as the single size, so
-     * old data is not lost when the separate Unit size field is
-     * gone. A dedicated range always wins over the stored Unit
-     * size; the value is never rendered twice.
+     * Land projects never show a range — a stored range from before a
+     * type switch must not leak onto a land page. Equal ends collapse
+     * to one value; a half-filled range renders that end alone, never
+     * an invented second end. A stored Unit size with no range renders
+     * as the single size so old data is not lost; a dedicated range
+     * always wins, and the value is never rendered twice.
      */
     public function spaceSizeLabel(): ?string
     {
@@ -343,11 +315,7 @@ class Project extends Model
         return self::formatSizeValue((float) $this->unit_size_value).' '.$unit;
     }
 
-    /**
-     * Land area ("10 Katha", "5.5 Katha", "12.75 Square feet"):
-     * the stored land value formatted the same way as Space Size,
-     * never the raw decimal-cast "10.00".
-     */
+    /** Never the raw decimal-cast "10.00". */
     public function landSizeLabel(): ?string
     {
         if ($this->land_area_value === null || $this->land_area_unit === null) {
@@ -357,10 +325,6 @@ class Project extends Model
         return self::formatSizeValue((float) $this->land_area_value).' '.$this->land_area_unit->label();
     }
 
-    /**
-     * Road size ("40 ft"): the dedicated column, formatted the same
-     * way as Space Size.
-     */
     public function roadSizeLabel(): ?string
     {
         if ($this->road_size_value === null) {
@@ -375,11 +339,7 @@ class Project extends Model
         return self::formatSizeValue((float) $this->road_size_value).' '.$unit;
     }
 
-    /**
-     * Price per katha ("BDT 92,00,000 / katha"): Land only, with
-     * Bangladeshi digit grouping, the way per-katha prices are
-     * quoted. A stored value on a non-Land project never renders.
-     */
+    /** Land only, Bangladeshi digit grouping; a stored value on a non-Land project never renders. */
     public function pricePerKathaLabel(): ?string
     {
         if ($this->type !== ProjectType::Land || $this->price_per_katha === null) {
@@ -390,10 +350,9 @@ class Project extends Model
     }
 
     /**
-     * A taka amount with Bangladeshi digit grouping ("92,00,000",
-     * "5,00,000", "95,000"): the last three digits group together,
-     * then pairs. Trailing zeros after the decimal point are dropped,
-     * so a whole-taka price never renders ".00".
+     * Bangladeshi digit grouping: last three digits together, then
+     * pairs. Trailing zeros are dropped, so a whole-taka price never
+     * renders ".00".
      */
     private static function formatBdtAmount(float $value): string
     {
@@ -411,10 +370,6 @@ class Project extends Model
         return $fraction === '' ? $integer : $integer.'.'.$fraction;
     }
 
-    /**
-     * A size value with thousands separators and no trailing zeros
-     * ("3,000", "1,450.5") — never the raw decimal-cast "3000.00".
-     */
     private static function formatSizeValue(float $value): string
     {
         return rtrim(rtrim(number_format($value, 2), '0'), '.');
@@ -430,17 +385,11 @@ class Project extends Model
         return $this->belongsTo(User::class, 'updated_by');
     }
 
-    /**
-     * All media references for this project.
-     */
     public function mediaReferences(): MorphMany
     {
         return $this->morphMany(MediaReference::class, 'referenceable');
     }
 
-    /**
-     * Single cover image reference (public image).
-     */
     public function coverReference(): MorphOne
     {
         return $this->morphOne(MediaReference::class, 'referenceable')
@@ -448,9 +397,6 @@ class Project extends Model
             ->with('media');
     }
 
-    /**
-     * Gallery images ordered by sort_order then id.
-     */
     public function galleryReferences(): MorphMany
     {
         return $this->morphMany(MediaReference::class, 'referenceable')
@@ -459,9 +405,6 @@ class Project extends Model
             ->orderBy('id');
     }
 
-    /**
-     * Floor plan images ordered by sort_order then id.
-     */
     public function floorPlanReferences(): MorphMany
     {
         return $this->morphMany(MediaReference::class, 'referenceable')
@@ -470,9 +413,6 @@ class Project extends Model
             ->orderBy('id');
     }
 
-    /**
-     * Brochure documents (public PDFs).
-     */
     public function brochureReferences(): MorphMany
     {
         return $this->morphMany(MediaReference::class, 'referenceable')
@@ -480,9 +420,6 @@ class Project extends Model
             ->with('media');
     }
 
-    /**
-     * Other documents (public PDFs).
-     */
     public function documentReferences(): MorphMany
     {
         return $this->morphMany(MediaReference::class, 'referenceable')
@@ -490,9 +427,6 @@ class Project extends Model
             ->with('media');
     }
 
-    /**
-     * Single feature-photo (beat) reference (public image).
-     */
     public function beatReference(): MorphOne
     {
         return $this->morphOne(MediaReference::class, 'referenceable')
@@ -500,9 +434,6 @@ class Project extends Model
             ->with('media');
     }
 
-    /**
-     * Rich-text embedded images (public images).
-     */
     public function descriptionReferences(): MorphMany
     {
         return $this->morphMany(MediaReference::class, 'referenceable')
@@ -585,9 +516,6 @@ class Project extends Model
             && $this->published_at->lte(now());
     }
 
-    /**
-     * Live on the public site, but with pending edits that are not live yet.
-     */
     public function isChanged(): bool
     {
         return $this->publication_status === PublicationStatus::Changed
@@ -631,11 +559,7 @@ class Project extends Model
         return filled($this->canonical_url) ? (string) $this->canonical_url : $this->publicUrl();
     }
 
-    /**
-     * Render the detailed description through the same sanitizer boundary
-     * used for CMS content. Embedded Media Library images survive because
-     * the sanitizer keeps `data-media-id` on safe elements.
-     */
+    /** The sanitizer keeps `data-media-id`, so embedded Media Library images survive. */
     public function renderedDescription(): HtmlString
     {
         if (blank($this->detailed_description)) {

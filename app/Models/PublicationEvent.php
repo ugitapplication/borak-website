@@ -9,10 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
- * Audit trail for the publication lifecycle.
- *
- * Mirrors the established ProjectProgressHistory pattern: one row per
- * meaningful transition, an optional actor (null for the scheduler) and the
+ * Audit trail for the publication lifecycle: one row per meaningful
+ * transition, an optional actor (null for the scheduler) and the
  * timestamp that was scheduled at the time of the event.
  */
 class PublicationEvent extends Model

@@ -241,7 +241,6 @@ class PageMediaReferenceSyncTest extends TestCase
     {
         $extractor = app(PageMediaReferenceExtractor::class);
 
-        // Bare attribute without '=' is malformed — should be rejected
         $html = '<p>Body</p><img src="https://example.test/storage/media/test.jpg" data-media-id alt="Image">';
 
         try {
@@ -260,7 +259,6 @@ class PageMediaReferenceSyncTest extends TestCase
     {
         $extractor = app(PageMediaReferenceExtractor::class);
 
-        // Attribute with '=' but no value (data-media-id=) is malformed — should be rejected
         $html = '<p>Body</p><img src="https://example.test/storage/media/test.jpg" data-media-id=" alt="Image">';
 
         try {
@@ -298,9 +296,9 @@ class PageMediaReferenceSyncTest extends TestCase
         $this->updatePage($page, '<p>Blocks payload has no inline media ids</p>')
             ->assertHasNoFormErrors();
 
-        // The rich text payload is preserved while the page is in blocks
-        // mode, so the stored HTML's media reference must survive the
-        // save — the media is still in use by the preserved payload.
+        // The rich text payload is preserved while the page is in
+        // blocks mode, so the stored HTML's media reference must
+        // survive the save — the media is still in use.
         $this->assertDatabaseHas('media_references', [
             'media_id' => $media->getKey(),
             'referenceable_type' => $page->getMorphClass(),

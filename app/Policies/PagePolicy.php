@@ -25,8 +25,7 @@ class PagePolicy
 
     public function update(User $actor, Page $page): bool
     {
-        // Anyone holding the update permission may edit a live page:
-        // saving never publishes — edits on a live record are held as
+        // Saving never publishes — edits on a live record are held as
         // pending (Changed) until someone with the publish permission
         // publishes them. The publish gate lives at publish time only.
         return $actor->can(Permissions::PAGES_UPDATE);
@@ -34,9 +33,9 @@ class PagePolicy
 
     public function delete(User $actor, Page $page): bool
     {
-        // The homepage is the site root. Deleting it would leave `/` on the
-        // fallback while the unique slug stayed occupied, so it is never
-        // deletable regardless of role.
+        // The homepage is the site root. Deleting it would leave `/` on
+        // the fallback while the unique slug stayed occupied, so it is
+        // never deletable regardless of role.
         if ($page->isHomepage()) {
             return false;
         }
@@ -55,8 +54,8 @@ class PagePolicy
 
     public function restore(User $actor, Page $page): bool
     {
-        // Restoring keeps the record (including its publication state) as it
-        // was, so it follows update semantics rather than delete ones.
+        // Restoring keeps the record (including its publication state)
+        // as it was, so it follows update semantics, not delete ones.
         return $this->update($actor, $page);
     }
 

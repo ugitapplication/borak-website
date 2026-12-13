@@ -18,15 +18,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 /**
- * Careers pages — a fixed page built in code (D3). The layout and
- * section order live in the Blade templates; only the roles and the
- * Principles / Benefits / FAQ copy are dynamic, and both ship empty
- * until HR adds them from the admin.
- *
- * Nothing is invented here: the role list shows only jobs HR
- * published, the salary cell renders only when HR entered a figure,
- * and the hiring steps carry no week numbers or time promises until
- * HR confirms them.
+ * A fixed page built in code. Layout and section order live in Blade;
+ * only the roles and the Principles / Benefits / FAQ copy are dynamic,
+ * and both ship empty until HR adds them from the admin. Nothing is
+ * invented here: the salary cell renders only when HR entered a figure,
+ * and the hiring steps carry no week numbers or time promises until HR
+ * confirms them.
  */
 class CareersController extends Controller
 {
@@ -65,8 +62,8 @@ class CareersController extends Controller
         }
 
         $roles = $query->ordered()->get();
-        // The ticker rotates the titles of the roles currently listed,
-        // so a filtered list never advertises a role it just hid.
+        // The ticker rotates the titles of the roles currently listed, so
+        // a filtered list never advertises a role it just hid.
         $tickerTitles = $roles->pluck('title')->all();
         $principles = CareerContent::query()->visible(CareerContentType::Principle)->get();
         $benefits = CareerContent::query()->visible(CareerContentType::Benefit)->get();
@@ -147,14 +144,11 @@ class CareersController extends Controller
     }
 
     /**
-     * Store an application from the public form — either for one
-     * role, or a general application with no role.
-     *
      * The CV is stored on the private local disk (never in the
      * database) and the row is the record: HR follows it up from the
-     * admin inbox. There is no mailer, so no email is promised or
-     * sent — the success message says only that the application was
-     * received and gives the reference.
+     * admin inbox. There is no mailer, so no email is promised or sent
+     * — the success message says only that the application was received
+     * and gives the reference.
      */
     public function store(StoreJobApplicationRequest $request, ?Job $job = null): RedirectResponse
     {

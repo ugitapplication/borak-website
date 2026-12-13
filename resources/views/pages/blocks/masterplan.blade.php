@@ -1,10 +1,8 @@
 {{--
-    Master Plan — ERA draggable aerial (Phase 4).
+    Master Plan — ERA draggable aerial.
 
-    A Dhaka aerial photograph you can drag sideways, with three
-    slow cloud marquee layers drifting above it. The caption lines
-    are the reference template's — "Banani, Gulshan & Baridhara /
-    Dhaka / Bangladesh" — and state no facts.
+    The caption lines are the reference template's — "Banani, Gulshan
+    & Baridhara / Dhaka / Bangladesh" — and state no facts.
 
     Photograph: Media Library image titled "Master Plan — Dhaka
     Aerial", else the bundled Dhaka aerial photograph, which is a
@@ -93,7 +91,6 @@
             measure();
             window.addEventListener('resize', measure);
 
-            // Scroll parallax on the aerial (desktop, motion allowed).
             if (!reducedMotion) {
                 var ticking = false;
 

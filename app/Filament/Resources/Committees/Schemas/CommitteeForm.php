@@ -196,9 +196,6 @@ class CommitteeForm
     }
 
     /**
-     * The repeater rows for an existing committee: one row per member,
-     * in membership order, with the stored role.
-     *
      * @return array<int, array{person_id: int, role: string, display_order: int}>
      */
     private static function memberRows(Committee $record): array
@@ -275,14 +272,12 @@ class CommitteeForm
     }
 
     /**
-     * The statuses the editor is actually allowed to pick. The current
-     * status is always allowed: Filament rejects a form whose saved value
-     * is a disabled option, so a live record must be able to save while
-     * its status still reads Published or Changed. A Changed record's
-     * form may still hold "Published" from before the save that flipped
-     * it to Changed — Published must stay enabled, or the next save fails
-     * validation on the stale value. Selecting Published for a Changed
-     * record just keeps it Changed: saving never publishes.
+     * The current status is always allowed: Filament rejects a form whose
+     * saved value is a disabled option. A Changed record's form may still
+     * hold "Published" from before the save that flipped it to Changed —
+     * Published must stay enabled, or the next save fails validation on
+     * the stale value. Selecting Published for a Changed record just keeps
+     * it Changed: saving never publishes.
      *
      * @return array<int, string>
      */

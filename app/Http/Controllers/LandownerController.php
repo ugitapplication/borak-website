@@ -8,23 +8,19 @@ use App\Support\Settings\SettingsService;
 use Illuminate\View\View;
 
 /**
- * Landowners page (Phase 5): a fixed page for landowners considering a
- * joint venture with Borak. Layout and copy live in code — only the
- * enquiry inbox, the contact channels and the hero photograph are
- * dynamic. Benchmark: Concord's /landowners page (same Dhaka JV
- * market), with the four-step process from Edge Construction and the
- * honest FAQ style of Purple Holding. No numbers are claimed here
- * that Borak has not verified: "since 1991" is the company's own
+ * A fixed page for landowners considering a joint venture with Borak.
+ * Layout and copy live in code — only the enquiry inbox, the contact
+ * channels and the hero photograph are dynamic. No numbers are claimed
+ * here that Borak has not verified: "since 1991" is the company's own
  * established history, everything else is plain process copy.
  */
 class LandownerController extends Controller
 {
     /**
-     * The hero photograph: the Media Library record titled
-     * "Landowners — Hero", so the admin can swap the photograph by
-     * uploading a new image and giving it that title — no code change.
-     * Until such a record exists the bundled land photograph at
-     * public/images/landowners-hero.jpg renders instead.
+     * The Media Library record titled "Landowners — Hero", so the admin
+     * can swap the photograph by uploading a new image with that title
+     * — no code change. Until such a record exists the bundled land
+     * photograph at public/images/landowners-hero.jpg renders instead.
      */
     public const HERO_MEDIA_TITLE = 'Landowners — Hero';
 
@@ -63,9 +59,6 @@ class LandownerController extends Controller
     }
 
     /**
-     * Why a landowner should partner with Borak — Concord's trust
-     * pitch, rewritten for Borak with nothing invented.
-     *
      * @return array<int, array{title: string, text: string}>
      */
     private static function trustItems(): array
@@ -91,9 +84,6 @@ class LandownerController extends Controller
     }
 
     /**
-     * The four steps from first call to handover (Edge's process,
-     * in Borak's words).
-     *
      * @return array<int, array{title: string, text: string}>
      */
     private static function steps(): array
@@ -119,9 +109,6 @@ class LandownerController extends Controller
     }
 
     /**
-     * The questions every landowner asks before saying yes — answered
-     * honestly, before they have to ask (Purple Holding's approach).
-     *
      * @return array<int, array{question: string, answer: string}>
      */
     private static function faqs(): array

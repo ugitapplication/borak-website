@@ -35,7 +35,6 @@ interface DocumentState {
   isLoading: boolean;
   error: string | null;
   history: EditorHistory;
-  // Save state (VE-5)
   saveStatus: SaveStatus;
   dirty: boolean;
   lastSavedDocument: PageDocument | null;
@@ -56,7 +55,6 @@ type DocumentAction =
   | { type: 'HISTORY_PUSH' }
   | { type: 'UNDO' }
   | { type: 'REDO' }
-  // VE-5 save actions
   | { type: 'SAVE_START' }
   | { type: 'SAVE_SUCCESS'; payload: { revision_id: number; branch_id: string | null; content_version: number; etag: string } }
   | { type: 'SAVE_FAILURE'; payload: string }
@@ -112,7 +110,7 @@ function documentReducer(state: DocumentState, action: DocumentAction): Document
           conflict: false,
           conflictMessage: null,
           lastSavedAt: new Date().toISOString(),
-          etag: null, // populated after first save
+          etag: null,
         },
         dirty: false,
         lastSavedDocument: action.payload,
@@ -139,7 +137,6 @@ function documentReducer(state: DocumentState, action: DocumentAction): Document
       if (!state.document) return state;
       const uuid = action.payload;
 
-      // Find descendants to remove (cascading delete).
       const removeUuids = new Set<string>([uuid]);
       let changed = true;
       while (changed) {
@@ -154,7 +151,6 @@ function documentReducer(state: DocumentState, action: DocumentAction): Document
 
       const newBlocks = state.document.blocks.filter((b) => !removeUuids.has(b.uuid));
 
-      // Re-sort remaining blocks.
       newBlocks.sort((a, b) => a.sort_order - b.sort_order);
 
       return {
@@ -231,7 +227,7 @@ function documentReducer(state: DocumentState, action: DocumentAction): Document
         ...state,
         history: {
           past: newPast,
-          future: [], // New action invalidates redo stack.
+          future: [],
         },
       };
     }
@@ -253,7 +249,6 @@ function documentReducer(state: DocumentState, action: DocumentAction): Document
               : state.history.future;
           })(),
         },
-        // Preserve selection if the selected block still exists.
         selection: previous
           ? { blockId: state.selection.blockId && previous.blocks.some((b) => b.uuid === state.selection.blockId)
               ? state.selection.blockId
@@ -286,7 +281,6 @@ function documentReducer(state: DocumentState, action: DocumentAction): Document
           : { blockId: null },
       };
     }
-    // VE-5 save actions
     case 'SAVE_START':
       return {
         ...state,
@@ -341,7 +335,6 @@ function documentReducer(state: DocumentState, action: DocumentAction): Document
           conflict: true,
           conflictMessage: action.payload.message,
         },
-        // Preserve dirty and the local document — user's work is kept.
         dirty: true,
       };
     case 'CLEAR_CONFLICT':
@@ -380,13 +373,8 @@ function documentReducer(state: DocumentState, action: DocumentAction): Document
 export function useDocument() {
   const [state, dispatch] = useReducer(documentReducer, initialState() as DocumentState);
 
-  // Debounce ref for text-edit history pushes. Consecutive text edits within
-  // TEXT_EDIT_DEBOUNCE_MS are coalesced into a single history entry.
   const textDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Autosave debounce ref. When the document changes, a timer is scheduled.
-  // When it fires, a save is attempted if there are unsaved changes and no
-  // save is already in flight.
   const autosaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const AUTOSAVE_DEBOUNCE_MS = 1400;
 
@@ -396,7 +384,6 @@ export function useDocument() {
 
   const blocks = useMemo(() => state.document?.blocks ?? [], [state.document]);
 
-  // Build a parent → children map for the layer tree.
   const childrenByParent = useMemo(() => {
     const map = new Map<string | null, BlockNode[]>();
     for (const block of blocks) {
@@ -406,7 +393,6 @@ export function useDocument() {
       }
       map.get(parent)!.push(block);
     }
-    // Sort each children list by sort_order.
     for (const children of map.values()) {
       children.sort((a, b) => a.sort_order - b.sort_order);
     }
@@ -472,11 +458,6 @@ export function useDocument() {
     dispatch({ type: 'UPDATE_BLOCK_CONFIG', payload: { uuid, config } });
   }, []);
 
-  /**
-   * Debounced config update for text inputs. Cancels any pending debounce and
-   * schedules a new one. When the debounce fires, a single history entry is
-   * pushed for the final value.
-   */
   const updateBlockConfigDebounced = useCallback(
     (uuid: string, config: BlockNode['config']) => {
       if (textDebounceRef.current) {
@@ -557,7 +538,6 @@ export function useDocument() {
     dispatch({ type: 'REDO' });
   }, []);
 
-  // VE-5: Save the current document to the backend.
   const save = useCallback(async (saveUrl: string, etag: string | null): Promise<boolean> => {
     if (!state.document) {
       return false;
@@ -587,7 +567,6 @@ export function useDocument() {
           etag: result.etag,
         },
       });
-      // Clear any pending autosave timer since we just saved.
       if (autosaveRef.current) {
         clearTimeout(autosaveRef.current);
         autosaveRef.current = null;
@@ -598,7 +577,6 @@ export function useDocument() {
       saveInFlightRef.current = false;
 
       if (err.status === 409) {
-        // Conflict: preserve local work, show conflict UI.
         dispatch({
           type: 'SAVE_CONFLICT',
           payload: {
@@ -623,7 +601,6 @@ export function useDocument() {
     dispatch({ type: 'CLEAR_CONFLICT' });
   }, []);
 
-  // VE-5: Clear save error.
   const clearError = useCallback(() => {
     dispatch({ type: 'CLEAR_ERROR' });
   }, []);
@@ -670,26 +647,21 @@ export function useDocument() {
   );
 
   return {
-    // State
     document: state.document,
     blocks,
     selection: state.selection,
     selectedBlock,
     isLoading: state.isLoading,
     error: state.error,
-    // Save state (VE-5)
     saveStatus: state.saveStatus,
     dirty,
-    // History
     canUndo,
     canRedo,
     undo,
     redo,
-    // Tree helpers
     rootBlocks,
     childrenByParent,
     blockByUuid,
-    // Actions
     loadDocument,
     setLoading,
     setError,
@@ -702,7 +674,6 @@ export function useDocument() {
     updateBlockEnabled,
     reorderBlocks,
     moveBlock,
-    // VE-5 save actions
     save,
     autosave,
     scheduleAutosave,

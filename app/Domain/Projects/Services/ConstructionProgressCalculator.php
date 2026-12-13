@@ -12,20 +12,14 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Construction progress calculation service.
- *
- * Supports two modes:
- *   - Manual: saved manual_progress_percentage is authoritative.
- *   - Automatic: weighted average of active work items.
- *
- * Weights are handled as integer hundredths to avoid floating-point error.
+ * Manual: the saved percentage is authoritative. Automatic: weighted
+ * average of active work items. Weights are integer hundredths to
+ * avoid floating-point error.
  */
 final class ConstructionProgressCalculator
 {
     /**
-     * Calculate the overall construction progress percentage for a project.
-     *
-     * @return int|null Returns null if calculation is not possible (e.g., no active work items)
+     * @return int|null Null when calculation is not possible (e.g. no active work items)
      *
      * @throws ValidationException when automatic mode configuration is invalid
      */
@@ -39,15 +33,11 @@ final class ConstructionProgressCalculator
     }
 
     /**
-     * The single authoritative availability/resolution rule for the public
-     * construction progress feature.
-     *
-     * Returns a report only when the project has valid, publicly displayable
-     * progress. Never throws and never fabricates a value: Manual mode requires
-     * a set percentage, Automatic mode requires active work items whose weights
-     * sum to exactly 100%. Anything else — an unset percentage, an invalid or
-     * empty weighted set — returns null, so callers can hide the detail summary
-     * and return 404 for the direct route without duplicating the conditions.
+     * The single availability rule for the public progress feature. Never
+     * throws and never fabricates a value: Manual needs a set percentage,
+     * Automatic needs active work items whose weights sum to exactly 100%.
+     * Anything else returns null, so callers hide the summary and return
+     * 404 for the direct route without duplicating the conditions.
      */
     public function resolve(Project $project): ?ConstructionProgressReport
     {
@@ -79,8 +69,6 @@ final class ConstructionProgressCalculator
     }
 
     /**
-     * Weighted-average percentage for a set of active work items.
-     *
      * @param  Collection<int, ProjectWorkItem>  $workItems
      *
      * @throws ValidationException when the weighted set is invalid
@@ -121,16 +109,12 @@ final class ConstructionProgressCalculator
             ]);
         }
 
-        // percentage = sum(progress * weight_hundredths) / 10000
-        // Round half up to nearest integer.
         $percentage = (float) $weightedProgressSum / 10000.0;
 
         return $this->roundHalfUp($percentage);
     }
 
     /**
-     * Build the public report for a valid configuration.
-     *
      * @param  Collection<int, ProjectWorkItem>  $workItems
      */
     private function report(Project $project, int $percentage, Collection $workItems): ConstructionProgressReport
@@ -148,11 +132,6 @@ final class ConstructionProgressCalculator
         );
     }
 
-    /**
-     * Latest progress change time, falling back to the project's own update
-     * time when no history exists. Null is only possible when the project row
-     * itself has no timestamp.
-     */
     private function lastUpdatedAt(Project $project): ?CarbonInterface
     {
         $latest = ProjectProgressHistory::query()
@@ -164,9 +143,6 @@ final class ConstructionProgressCalculator
         return $latest ?? $project->updated_at;
     }
 
-    /**
-     * Get total configured weight for active work items (hundredths, 0-10000).
-     */
     public function weightTotal(Project $project): int
     {
         $workItems = $project->workItems()->active()->get();
@@ -179,11 +155,6 @@ final class ConstructionProgressCalculator
         return $sum;
     }
 
-    /**
-     * Convert a decimal percentage string to integer hundredths.
-     *
-     * Handles values such as "25.50" -> 2550 without floating-point error.
-     */
     private function weightToHundredths(mixed $weight): int
     {
         $weightStr = trim((string) ($weight ?? ''));
@@ -196,16 +167,12 @@ final class ConstructionProgressCalculator
         $integerPart = (int) ($parts[0] ?? '0');
         $fractionPart = $parts[1] ?? '';
 
-        // Pad/truncate fraction to exactly 2 digits.
         $fractionPart = str_pad($fractionPart, 2, '0');
         $fractionPart = substr($fractionPart, 0, 2);
 
         return $integerPart * 100 + (int) $fractionPart;
     }
 
-    /**
-     * Round a percentage to nearest integer using round half up.
-     */
     private function roundHalfUp(float $value): int
     {
         return (int) floor($value + 0.5);

@@ -35,8 +35,7 @@ class OfficePolicy
 
     public function restore(User $actor, Office $office): bool
     {
-        // Restoring keeps the record as it was, so it follows update
-        // semantics rather than delete ones.
+        // Restoring keeps the record as it was, so it follows update semantics, not delete ones.
         return $this->update($actor, $office);
     }
 

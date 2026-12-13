@@ -14,12 +14,11 @@ use App\Models\Project;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Reads the pending edits of a live (Changed) record.
- *
- * A record is Changed exactly when it is still live AND a pending
- * revision holds edits that differ from the live content. Every
- * consumer gates on the record's status: a pending revision left
- * behind by an unpublish is inert history, never the current draft.
+ * Reads the pending edits of a live (Changed) record. A record is
+ * Changed exactly when it is still live AND a pending revision holds
+ * edits that differ from the live content. Every consumer gates on the
+ * record's status: a pending revision left behind by an unpublish is
+ * inert history, never the current draft.
  */
 final class PendingChanges
 {

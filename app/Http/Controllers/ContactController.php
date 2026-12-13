@@ -11,12 +11,11 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Contact page: the site's conversion destination. Everything on it
- * comes from the verified site settings — channels, offices, hours —
- * plus the enquiry form, whose submissions are stored in the Enquiries
- * inbox first and emailed to the sales address second, never the other
- * way round. The `purpose` query parameter preselects what the visitor
- * came to do (a project page's site-visit link lands here ready).
+ * Contact page: everything on it comes from the verified site settings
+ * — channels, offices, hours — plus the enquiry form, whose submissions
+ * are stored in the Enquiries inbox first and emailed to the sales
+ * address second, never the other way round. The `purpose` query
+ * parameter preselects what the visitor came to do.
  */
 class ContactController extends Controller
 {
@@ -24,11 +23,9 @@ class ContactController extends Controller
     {
         $faqs = ContactFaqs::items($settings);
 
-        // The hero carries the admin-picked Contact photo first. When
-        // none is picked it falls back to the brand's head-office
-        // photograph — the same Borak Mehnur image the About page opens
-        // with. When that is not in the library either, the hero falls
-        // back to deep navy.
+        // The hero carries the admin-picked Contact photo first, then the
+        // brand's head-office photograph (the Borak Mehnur image the About
+        // page opens with), then deep navy.
         $heroImage = $settings->contactHeroMedia() ?? Media::query()
             ->where('title', 'About — Borak Mehnur')
             ->where('category', Media::CATEGORY_IMAGE)
@@ -39,9 +36,8 @@ class ContactController extends Controller
             'settings' => $settings,
             'offices' => $settings->offices(),
             'heroImage' => $heroImage,
-            // With the photograph in place the page opens like the
-            // About page: the header overlays the hero and the utility
-            // strip steps aside. Without it the solid header stays.
+            // With the photograph in place the header overlays the hero;
+            // without it the solid header stays.
             'heroOverlay' => $heroImage !== null,
             'faqs' => $faqs,
             'whatsappUrl' => $settings->whatsappUrl('Hello '.$settings->companyName().', I have an enquiry.'),

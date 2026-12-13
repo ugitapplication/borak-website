@@ -18,10 +18,9 @@ use Illuminate\Support\Facades\Storage;
  * record is only ever "eligible" when the Media Library's own reference rows
  * say nothing points at it. References belonging to soft-deleted or even
  * missing owners are still references and are reported as protection, never
- * removed to make pruning possible.
- *
- * The destructive half lives in MediaStorageService::purgeSoftDeleted(), so
- * every permanent deletion still goes through the single media lifecycle.
+ * removed to make pruning possible. The destructive half lives in
+ * MediaStorageService::purgeSoftDeleted(), so every permanent deletion
+ * still goes through the single media lifecycle.
  */
 final class MediaTrashPruner
 {
@@ -49,17 +48,14 @@ final class MediaTrashPruner
         return $this->retentionDays() > 0;
     }
 
-    /**
-     * Records deleted at or before this instant are past retention.
-     */
     public function cutoff(): CarbonInterface
     {
         return now()->subDays($this->retentionDays());
     }
 
     /**
-     * Reference state for a batch of trashed records, using a fixed number of
-     * queries per owner type instead of one per record.
+     * Reference state for a batch of trashed records, using a fixed number
+     * of queries per owner type instead of one per record.
      *
      * @param  Collection<int, Media>  $media
      * @return array<int, array{references: int, active: int, trashed: int, orphaned: int, descriptions: list<string>}>
@@ -111,7 +107,6 @@ final class MediaTrashPruner
     }
 
     /**
-     * Whether the stored original and generated variants are still present.
      * Missing files are drift to report, not a reason to keep a trash row.
      *
      * @return array{original_missing: bool, variants_missing: int}
@@ -140,8 +135,8 @@ final class MediaTrashPruner
     }
 
     /**
-     * Permanently remove one eligible record. Returns false when it is no
-     * longer eligible (restored, already purged, or re-checked and too new).
+     * Returns false when it is no longer eligible (restored, already
+     * purged, or re-checked and too new).
      *
      * @throws MediaInUseException when a reference exists at re-check time
      */
@@ -151,8 +146,7 @@ final class MediaTrashPruner
     }
 
     /**
-     * Resolve whether each referenced owner still exists, and whether it is
-     * itself in the trash. Unknown/missing owners count as protection.
+     * Unknown/missing owners count as protection.
      *
      * @param  Collection<int, MediaReference>  $references
      * @return array<string, string> keyed by "type:id"

@@ -17,10 +17,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Singleton content for the developer-controlled `/company` template.
- *
- * The public page has a fixed section order. Editors supply structured fields
- * (intro, history, values, verified facts, SEO); they cannot add arbitrary
- * sections or layouts.
+ * The public page has a fixed section order: editors supply structured
+ * fields (intro, history, values, verified facts, SEO) and cannot add
+ * arbitrary sections or layouts.
  */
 class CompanyProfile extends Model
 {
@@ -193,10 +192,6 @@ class CompanyProfile extends Model
         return app(MediaUrlResolver::class)->url($media, 'medium');
     }
 
-    /**
-     * Sanitize the stored about copy through the same boundary used for CMS
-     * content. No raw HTML from the editor ever reaches the public page.
-     */
     public function renderedAbout(): HtmlString
     {
         if (blank($this->about)) {
@@ -209,8 +204,7 @@ class CompanyProfile extends Model
     }
 
     /**
-     * Verified corporate facts, ordered for the public fact strip. Only
-     * populated values render — the page never invents a placeholder.
+     * Only populated values render — the page never invents a placeholder.
      *
      * @return array<int, array{label: string, value: string}>
      */

@@ -14,10 +14,9 @@ class ValidProjectCategory implements ValidationRule
     ) {}
 
     /**
-     * Only active categories may be selected for a project. A project that
-     * already sits under an inactive category keeps it: deactivation hides
-     * the category from controls, it never repoints or hides existing
-     * projects.
+     * Only active categories may be selected. A project that already sits
+     * under an inactive category keeps it: deactivation hides the
+     * category from controls, it never repoints or hides existing projects.
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

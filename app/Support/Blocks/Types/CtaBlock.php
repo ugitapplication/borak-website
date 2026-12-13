@@ -52,9 +52,9 @@ final class CtaBlock extends Block
         return [
             'style' => 'panel',
             'eyebrow' => null,
-            // HASAN's own wording ("Speak with the company", decided
-            // 2026-12-10), so the CTA block and the book-a-call modal
-            // say the same thing. It is a headline, not a claim.
+            // HASAN's own wording ("Speak with the company"), so the CTA
+            // block and the book-a-call modal say the same thing. It is
+            // a headline, not a claim.
             'heading' => 'Speak with the company',
             'heading_accent' => null,
             'description' => null,
@@ -62,8 +62,8 @@ final class CtaBlock extends Block
             'button_label' => 'Book a call',
             'button_url' => '/contact',
             // 'link' opens button_url; 'book_a_call' opens the
-            // book-a-call modal instead (ERA port, Phase 5) and the
-            // URL is then only the no-JS fallback.
+            // book-a-call modal instead, and the URL is then only
+            // the no-JS fallback.
             'button_action' => 'link',
             'secondary_button_label' => null,
             'secondary_button_url' => null,

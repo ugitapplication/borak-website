@@ -13,18 +13,13 @@ use Illuminate\Http\RedirectResponse;
 class EnquiryController extends Controller
 {
     /**
-     * Store the enquiry first, notify second.
-     *
-     * The visitor always sees the same success message: whether the sales
-     * email was delivered or not, the enquiry is in the admin inbox and
-     * will be followed up. A failed email is recorded on the enquiry row
-     * and in the log — it is never shown to the visitor as a failure, and
-     * it never loses the enquiry.
-     *
-     * The book-a-call modal (ERA port, Phase 5) posts with
-     * Accept: application/json and gets a JSON answer instead of a
-     * redirect, so the modal can show its own success state without a
-     * page reload. Normal form posts are untouched.
+     * Store first, notify second. The visitor always sees the same
+     * success message: whether the sales email was delivered or not, the
+     * enquiry is in the admin inbox and will be followed up. A failed
+     * email is recorded on the row and in the log — never shown to the
+     * visitor as a failure, and it never loses the enquiry. JSON posts
+     * (the book-a-call modal) get a JSON answer instead of a redirect,
+     * so the modal can show its own success state without a reload.
      */
     public function store(StoreEnquiryRequest $request, EnquiryNotifier $notifier): RedirectResponse|JsonResponse
     {
@@ -34,10 +29,9 @@ class EnquiryController extends Controller
             ? Project::query()->published()->find($data['project_id'])
             : null;
 
-        // A landowner enquiry carries its plot with it. The Enquiry row
-        // has no columns for location and size, so they are folded into
-        // the top of the stored message, where the sales team reads them
-        // first in the inbox.
+        // The Enquiry row has no columns for location and size, so they
+        // are folded into the top of the stored message, where the sales
+        // team reads them first in the inbox.
         $message = $data['message'];
 
         if (($data['purpose'] ?? null) === EnquiryPurpose::Landowner->value) {
@@ -45,10 +39,9 @@ class EnquiryController extends Controller
                 .'Plot size: '.($data['plot_size_katha'] ?? '—')." katha\n\n".$message;
         }
 
-        // A site-visit enquiry carries its visit with it. The Enquiry
-        // row has no columns for the day, the time or the party size,
-        // so they are folded into the top of the stored message, where
-        // the sales team reads them first in the inbox.
+        // The Enquiry row has no columns for the day, the time or the
+        // party size, so they are folded into the top of the stored
+        // message, where the sales team reads them first in the inbox.
         if (($data['purpose'] ?? null) === EnquiryPurpose::SiteVisit->value
             && (filled($data['visit_date'] ?? null) || filled($data['visit_slot'] ?? null) || filled($data['guests'] ?? null))
         ) {

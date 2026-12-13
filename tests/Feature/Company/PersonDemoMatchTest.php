@@ -41,10 +41,8 @@ class PersonDemoMatchTest extends TestCase
 
         $html = html_entity_decode($this->editPersonHtml($person, $admin), ENT_QUOTES);
 
-        // The shared styles partial renders its <style> block on the page.
         $this->assertStringContainsString('.borak-status-card > .fi-section', $html);
         $this->assertStringContainsString('.borak-status-dot', $html);
-        // And the card itself carries the classes the styles target.
         $this->assertMatchesRegularExpression('/class="[^"]*borak-status-card[^"]*"/', $html);
         $this->assertStringContainsString('<span class="borak-status-dot"></span>', $html);
         $this->assertStringContainsString('Published — Live since', $html);
@@ -151,9 +149,8 @@ class PersonDemoMatchTest extends TestCase
 
         // The picker is non-native, so the day-first format below is
         // what the browser shows (a native date input would render in
-        // the browser's own locale, mm/dd/yyyy). The formatted value
-        // itself is set by the picker script at runtime, so the test
-        // pins the format the component is configured with.
+        // the browser's own locale, mm/dd/yyyy). The test pins the
+        // format the component is configured with.
         $this->assertStringContainsString('displayFormat: \'DD\\/MM\\/YYYY\'', $html);
         $this->assertStringNotContainsString('displayFormat: \'MM/DD/YYYY\'', $html);
     }
@@ -185,10 +182,9 @@ class PersonDemoMatchTest extends TestCase
         sort($sorted);
         $this->assertSame($sorted, $positions, 'Sections are not in reading order');
 
-        // The root form schema is a single column: its grid repeats one
-        // column at the lg breakpoint. The old two-column default
-        // repeated two. (There is also a 'content' wrapper schema on the
-        // page — target the 'form' schema specifically.)
+        // The root form schema is a single column: its grid repeats
+        // one column at the lg breakpoint. (There is also a 'content'
+        // wrapper schema on the page — target the 'form' schema.)
         $root = strpos($html, "schemaKey: 'form'");
         $this->assertNotFalse($root, 'Form schema not rendered');
         $tagStart = strrpos(substr($html, 0, $root), '<div');

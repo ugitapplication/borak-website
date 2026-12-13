@@ -14,8 +14,7 @@ use Illuminate\Support\Str;
  * different: a live collision means "choose another address", a deleted
  * record holding the address means "restore it from the trash". The
  * plain unique rule cannot tell the two apart. Blank is allowed — the
- * address is generated from the name then, and the normalisation
- * backstop catches a trashed collision on that path too.
+ * address is generated from the name then.
  */
 class ValidPersonSlug implements ValidationRule
 {

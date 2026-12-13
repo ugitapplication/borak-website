@@ -35,16 +35,11 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The status card at the top of a Page or Person edit form (audit §4.3): one
- * card, one sentence, one button. It always says both halves — what
+ * One card, one sentence, one button: it always says both halves — what
  * visitors see, and what is not live yet — and the status changes only
  * through the card's single primary action, never through a form field.
  * Options the editor cannot use are never shown; the card names the
- * person who can instead. The permission model itself does not change.
- *
- * The other publishable resources still use the older "Saved state"
- * panel (legacySection below) — Phase 2 of the Pages rebuild covered
- * Pages; the Leadership rebuild extends the card to Person as well.
+ * person who can instead.
  */
 final class PublicationPanel
 {
@@ -60,14 +55,8 @@ final class PublicationPanel
         return self::legacySection($record);
     }
 
-    /**
-     * The one-status card for a Page or a Person: the sentence, then the
-     * single primary action for the current state, the reviewer actions
-     * while the record is in review, and the text links (Withdraw, Take
-     * down, History). Saving never happens here — the Save button does
-     * that — but the publish/submit actions save the form first, so an
-     * editor never publishes something they have not saved yet.
-     */
+    // The publish/submit actions save the form first, so an editor never
+    // publishes something they have not saved yet.
     private static function statusCard(Page|Person $record): Section
     {
         // No heading: the demo card is the text and the button, and the
@@ -92,11 +81,7 @@ final class PublicationPanel
     }
 
     /**
-     * The card sentence, as HTML: a dot, then one bold sentence (the
-     * state name joined to the first line), then the remaining lines as
-     * sub-sentences. Nothing the state machine says is lost — the lines
-     * only move from separate paragraphs into the demo layout. States
-     * that need someone to act (draft, in review, approval outdated)
+     * States that need someone to act (draft, in review, approval outdated)
      * carry the amber mark; the rest are green.
      *
      * @param  array{state: string, lines: array<int, string>, note: ?string}  $state
@@ -132,10 +117,6 @@ final class PublicationPanel
     }
 
     /**
-     * The five states of the §4.3 state machine, as the card shows them.
-     * A Page is a "page"; a Person is a "record" — the sentences read
-     * the same either way, only the noun changes.
-     *
      * @return array{state: string, lines: array<int, string>, note: ?string}
      */
     private static function cardState(Page|Person $record): array
@@ -159,7 +140,6 @@ final class PublicationPanel
         $canPublish = $actor instanceof User && $actor->can('publish', $record);
         $publisher = $canPublish ? null : self::publisherName($actor instanceof User ? $actor : null, $record);
 
-        // Live with unpublished edits.
         if ($record->isChanged()) {
             $lines = [
                 'Visitors see the version from '.$liveAt.'.',
@@ -214,7 +194,6 @@ final class PublicationPanel
             ];
         }
 
-        // Approved and the approval still covers the current content.
         if ($summary['status'] === ReviewStatusResolver::APPROVED && $summary['current']) {
             return [
                 'state' => 'Approved',
@@ -276,21 +255,15 @@ final class PublicationPanel
         ];
     }
 
-    /**
-     * The noun the card uses for the record: a Page is a "page", a
-     * Person is a "record" (the admin calls it a leadership record).
-     */
     private static function recordNoun(Page|Person $record): string
     {
         return $record instanceof Page ? 'page' : 'record';
     }
 
     /**
-     * The card's actions: one candidate action per state, each shown
-     * only while its state is current. Visibility is a closure evaluated
-     * at render — not a build-time list — so the card shows the right
-     * button immediately after a save or a status action in the same
-     * request. Anything the editor cannot use is left out entirely.
+     * Visibility is a closure evaluated at render — not a build-time list —
+     * so the card shows the right button immediately after a save or a
+     * status action in the same request.
      *
      * @return array<int, Action>
      */
@@ -318,13 +291,8 @@ final class PublicationPanel
         ];
     }
 
-    /**
-     * Which single primary action the state machine wants right now
-     * (§4.3): publish, publish_now, publish_changes, submit, or null
-     * when the state has no primary action or the editor may use none
-     * of them. Read from a fresh record so a save in the same request
-     * is reflected immediately.
-     */
+    // Read from a fresh record, so a save in the same request is reflected
+    // immediately.
     private static function primaryActionKind(Page|Person $record): ?string
     {
         $fresh = $record->fresh() ?? $record;
@@ -380,10 +348,6 @@ final class PublicationPanel
         return $canSubmit ? 'submit' : null;
     }
 
-    /**
-     * The reviewer actions, visible only while the page is in review
-     * and only to the people who may use them.
-     */
     private static function inReviewActionVisible(Page|Person $record, string $which): bool
     {
         $fresh = $record->fresh() ?? $record;
@@ -573,10 +537,7 @@ final class PublicationPanel
             });
     }
 
-    /**
-     * In review, the submitter takes the page back as a text link, not
-     * a button — withdrawing is an undo, not the primary action.
-     */
+    // A text link, not a button — withdrawing is an undo, not the primary action.
     private static function withdrawAction(Page|Person $record): Action
     {
         return Action::make('withdraw')
@@ -603,11 +564,10 @@ final class PublicationPanel
     }
 
     /**
-     * Taking a record down is a text link, not a button next to Publish.
-     * The confirmation says what visitors will see instead: for a page
-     * the address shows a "not found" page, because the public route
-     * 404s a page that is not published; for a person the record simply
-     * leaves the public leadership module.
+     * The confirmation says what visitors will see instead: for a page the
+     * address shows a "not found" page, because the public route 404s a
+     * page that is not published; for a person the record simply leaves
+     * the public leadership module.
      */
     private static function unpublishAction(Page|Person $record): Action
     {
@@ -667,10 +627,6 @@ final class PublicationPanel
         return $submitted !== null && $submitted->reviewer_id === $actor->getKey();
     }
 
-    /**
-     * "You sent this" when the current user submitted it, otherwise the
-     * submitter's name — the card always says who is waiting on whom.
-     */
     private static function sentByLine(?ContentReview $submitted, mixed $actor): string
     {
         if ($submitted === null) {
@@ -689,12 +645,8 @@ final class PublicationPanel
         return $event?->reviewer?->name ?? 'A reviewer';
     }
 
-    /**
-     * A person who holds the publish permission for this record's
-     * resource — never a role name, and never the editor themselves
-     * (they are the one who cannot publish). The permission model does
-     * not change; only its presentation does.
-     */
+    // A person who holds the publish permission — never a role name, and
+    // never the editor themselves (they are the one who cannot publish).
     private static function publisherName(?User $actor, Page|Person $record): ?string
     {
         $permission = $record instanceof Page ? Permissions::PAGES_PUBLISH : Permissions::PEOPLE_PUBLISH;
@@ -720,11 +672,8 @@ final class PublicationPanel
     }
 
     /**
-     * The "Saved state" panel for the other publishable resources. It
-     * shows the saved state — status, review or approval, timing — and
-     * whether the record is ready to publish, using the same readiness
-     * checks the publish action enforces, so the panel and the action
-     * can never disagree. Unchanged by the Pages rebuild.
+     * Uses the same readiness checks the publish action enforces, so the
+     * panel and the action can never disagree.
      */
     private static function legacySection(Model $record): Section
     {
@@ -760,9 +709,6 @@ final class PublicationPanel
     }
 
     /**
-     * The History page for this record — the review workflow lives
-     * there (Submit for review, Approve, Request changes).
-     *
      * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
      */
     private static function historyUrl(Model $record): string
@@ -877,9 +823,8 @@ final class PublicationPanel
     }
 
     /**
-     * What the pending edits are waiting on: the same readiness checks
-     * Publish changes enforces, read against the pending revision, so
-     * the panel says "ready" exactly when the action would succeed.
+     * Read against the pending revision, so the panel says "ready" exactly
+     * when the action would succeed.
      *
      * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
      */

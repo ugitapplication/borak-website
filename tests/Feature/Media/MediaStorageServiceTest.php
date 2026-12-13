@@ -80,14 +80,12 @@ class MediaStorageServiceTest extends TestCase
 
     public function test_upload_records_whether_the_image_uses_transparency(): void
     {
-        // A photograph (opaque JPEG, opaque PNG) is not transparent.
         $jpeg = $this->service()->store(UploadedFile::fake()->image('photo.jpg', 120, 80));
         $this->assertFalse($jpeg->has_alpha);
 
         $png = $this->service()->store(UploadedFile::fake()->image('photo.png', 120, 80));
         $this->assertFalse($png->has_alpha);
 
-        // A logo on a transparent canvas is.
         $transparentPng = $this->gdUpload('logo.png', function ($image): void {
             imagealphablending($image, false);
             imagesavealpha($image, true);
@@ -100,7 +98,6 @@ class MediaStorageServiceTest extends TestCase
         $logo = $this->service()->store($transparentPng);
         $this->assertTrue($logo->has_alpha);
 
-        // So is a GIF with a transparent colour — the classic logo file.
         $transparentGif = $this->gdUpload('logo.gif', function ($image): void {
             $clear = imagecolorallocate($image, 200, 200, 220);
             imagecolortransparent($image, $clear);
@@ -202,7 +199,7 @@ class MediaStorageServiceTest extends TestCase
     {
         config()->set('media.max_file_size', 50 * 1024 * 1024);
 
-        $file = UploadedFile::fake()->image('huge.jpg', 100, 100)->size(51201); // 50 MB + 1 KB
+        $file = UploadedFile::fake()->image('huge.jpg', 100, 100)->size(51201);
 
         $this->assertValidationFails(fn () => $this->service()->store($file));
         $this->assertDatabaseCount('media', 0);
@@ -212,7 +209,7 @@ class MediaStorageServiceTest extends TestCase
     {
         config()->set('media.max_file_size', 50 * 1024 * 1024);
 
-        $file = UploadedFile::fake()->image('large.jpg', 100, 100)->size(20480); // 20 MB
+        $file = UploadedFile::fake()->image('large.jpg', 100, 100)->size(20480);
 
         $media = $this->service()->store($file);
 
@@ -224,7 +221,7 @@ class MediaStorageServiceTest extends TestCase
     {
         config()->set('media.max_dimensions.pixels', 1000);
 
-        $file = UploadedFile::fake()->image('bomb.jpg', 100, 40); // 4000 px > 1000
+        $file = UploadedFile::fake()->image('bomb.jpg', 100, 40);
 
         $this->assertValidationFails(fn () => $this->service()->store($file));
         $this->assertDatabaseCount('media', 0);
@@ -257,7 +254,6 @@ class MediaStorageServiceTest extends TestCase
         $this->assertSame('png', $media->variantExtension());
         $this->assertTrue(Storage::disk('local')->exists($media->variantPath('thumb')));
 
-        // Original GIF bytes must be preserved untouched.
         $this->assertSame($originalBytes, Storage::disk('local')->get($media->path));
     }
 
@@ -279,8 +275,8 @@ class MediaStorageServiceTest extends TestCase
         $this->assertSame($oldUuid, $updated->uuid);
         $this->assertSame(500, $updated->width);
 
-        // Canonical uuid paths are reused (uuid preserved, same extension);
-        // the new bytes and variants are in place and no stale backups remain.
+        // Canonical uuid paths are reused (uuid preserved, same
+        // extension); no stale backups remain.
         $this->assertSame($oldPath, $updated->path);
         $this->assertSame($oldVariant, $updated->variantPath('thumb'));
         $this->assertTrue(Storage::disk('local')->exists($updated->path));
@@ -304,7 +300,6 @@ class MediaStorageServiceTest extends TestCase
 
         $this->assertValidationFails(fn () => $this->service()->replace($media->fresh(), $image));
 
-        // Original PDF untouched.
         $this->assertTrue(Storage::disk('local')->exists($media->path));
     }
 
@@ -325,17 +320,12 @@ class MediaStorageServiceTest extends TestCase
         $this->assertTrue(Storage::disk('public')->exists($updated->path));
         $this->assertTrue(Storage::disk('public')->exists($updated->variantPath('thumb')));
 
-        // And back again.
         $reverted = $this->service()->setVisibility($updated->fresh(), 'private');
 
         $this->assertSame('local', $reverted->disk);
         $this->assertTrue(Storage::disk('local')->exists($reverted->path));
         $this->assertFalse(Storage::disk('public')->exists($reverted->path));
     }
-
-    /*
-     * Phase D: lifecycle protection for referenced media.
-     */
 
     public function test_visibility_change_is_blocked_for_referenced_media_public_to_private(): void
     {
@@ -356,7 +346,6 @@ class MediaStorageServiceTest extends TestCase
             $this->assertStringContainsString('content', $e->getMessage());
         }
 
-        // Database, disk and paths are unchanged after the blocked change.
         $this->assertSame(Media::VISIBILITY_PUBLIC, $media->fresh()->visibility);
         $this->assertSame($originalDisk, $media->fresh()->disk);
         $this->assertTrue(Storage::disk($originalDisk)->exists($originalPath));
@@ -439,7 +428,6 @@ class MediaStorageServiceTest extends TestCase
         $this->assertSame($media->uuid, $updated->uuid);
         $this->assertSame('image/jpeg', $updated->mime_type);
 
-        // References remain attached to the same media ID.
         $this->assertDatabaseHas('media_references', [
             'media_id' => $originalId,
             'referenceable_type' => $page->getMorphClass(),
@@ -447,7 +435,6 @@ class MediaStorageServiceTest extends TestCase
             'reference_field' => 'content',
         ]);
 
-        // New file and variants resolve correctly.
         $this->assertTrue(Storage::disk($updated->disk)->exists($updated->path));
         $this->assertTrue(Storage::disk($updated->disk)->exists($updated->variantPath('thumb')));
     }

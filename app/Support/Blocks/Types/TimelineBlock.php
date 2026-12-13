@@ -9,9 +9,9 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Timeline — the company's history as a vertical list of dated
- * milestones. Milestones come from the company profile unless the editor
- * lists their own; with neither, the section renders nothing.
+ * Timeline — the company's history as a vertical list of dated milestones.
+ * Milestones come from the company profile unless the editor lists their
+ * own; with neither, the section renders nothing.
  */
 final class TimelineBlock extends Block
 {

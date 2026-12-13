@@ -115,10 +115,6 @@ final class RichTextBlock extends Block
         return trim(preg_replace('/\s+/', ' ', strip_tags($html)) ?? '');
     }
 
-    /**
-     * Visible text from either an HTML string (dehydrated state) or a
-     * ProseMirror document array (raw form state).
-     */
     private function visibleTextFromState(mixed $content): string
     {
         if (is_string($content)) {

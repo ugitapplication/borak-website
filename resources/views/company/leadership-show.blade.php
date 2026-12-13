@@ -37,9 +37,6 @@
 
     <section>
         <div class="site-container py-16 md:py-24">
-            {{-- ERA leadership split (the about-leader-message pattern):
-                 clip-revealed portrait with desktop parallax beside
-                 the person's own words, closed by a letter sign-off. --}}
             <div class="grid items-start gap-10 lg:grid-cols-12 lg:gap-16">
                 <div class="lg:col-span-5">
                     <figure class="media-frame" data-clip-reveal style="--enter-y: 24px">

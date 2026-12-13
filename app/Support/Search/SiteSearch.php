@@ -8,13 +8,11 @@ use App\Models\Project;
 use Illuminate\Support\Collection;
 
 /**
- * Database search across published public content (Phase 4 scope).
- *
- * Searches published Pages (title, excerpt), published Projects (name,
- * short description, address, city, area) and published, public
- * InvestorDocuments (title, summary). Drafts, scheduled records and
- * gated documents are never returned. Full-text / Scout is a Phase 5
- * decision — this is plain LIKE search, which is enough at current
+ * Database search across published public content. Searches published
+ * Pages (title, excerpt), published Projects (name, short description,
+ * address, city, area) and published, public InvestorDocuments (title,
+ * summary). Drafts, scheduled records and gated documents are never
+ * returned. This is plain LIKE search, which is enough at current
  * content volumes and needs no new infrastructure.
  */
 final class SiteSearch

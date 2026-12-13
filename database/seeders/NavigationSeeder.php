@@ -110,11 +110,8 @@ class NavigationSeeder extends Seeder
         $this->item('Compliance', '/governance/compliance', NavigationItem::LOCATION_FOOTER, 30, $footerGovernance);
         $this->item('Code of Conduct', '/governance/code-of-conduct', NavigationItem::LOCATION_FOOTER, 40, $footerGovernance);
 
-        // Legal pages are linked to their CMS pages, not custom URLs: a
-        // page-linked item only renders once its page is published, so
-        // the footer never shows a dead link while the pages are still
-        // drafts. The Legal root links to the Privacy page — it only
-        // ever renders as a group heading, never as a link, because it
+        // The Legal root links to the Privacy page — it only ever
+        // renders as a group heading, never as a link, because it
         // always has a published child whenever it renders.
         $legalPages = Page::query()
             ->whereIn('slug', ['privacy', 'terms', 'cookies', 'accessibility'])
@@ -154,9 +151,7 @@ class NavigationSeeder extends Seeder
     /**
      * Create a menu item only when it is missing, and never touch it
      * again afterwards. Keyed rows are matched by their system key;
-     * unkeyed rows are matched by label, location, and parent. The
-     * create array holds the full row and there is no update array at
-     * all, so a re-run can only add a missing row.
+     * unkeyed rows by label, location, and parent.
      *
      * A soft-deleted match is restored instead of duplicated: a plain
      * lookup cannot see trashed rows, but the unique key still blocks

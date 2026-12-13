@@ -10,20 +10,18 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\Rule;
 
 /**
- * Leader message — About (ERA). One leader's full first-person
- * message in the calm ERA treatment: portrait with desktop parallax,
- * message revealing line by line, letter-style sign-off.
+ * Leader message — About (ERA). One leader's full first-person message
+ * in the calm ERA treatment: portrait with desktop parallax, message
+ * revealing line by line, letter-style sign-off.
  *
  * The block stores only which person to feature and how to lay the
  * section out. The name, title, photograph, quote and message always
  * come from the person's record (People in the admin), so an
  * unpublished person — or one whose message has not been written yet —
  * can never be surfaced by stale block configuration: the section
- * simply does not render.
- *
- * The blade omits the unverified "Do good and do well" line from the
- * rendered message and quote (see the blade); the stored record is
- * never rewritten here.
+ * simply does not render. The blade omits the unverified "Do good and
+ * do well" line from the rendered message and quote (see the blade);
+ * the stored record is never rewritten here.
  */
 final class AboutLeaderMessageBlock extends Block
 {

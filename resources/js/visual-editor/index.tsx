@@ -1,10 +1,3 @@
-/**
- * index.tsx — Vite entry point for the Visual Editor React application.
- *
- * Mounts the App into the #visual-editor-root element rendered by the
- * editor.blade.php view. Assets are served by Laravel via the vite manifest.
- */
-
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 

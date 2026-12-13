@@ -219,13 +219,10 @@ class PersonForm
                                 ? self::committeeRows($record)
                                 : [])
                             ->afterStateHydrated(function (Repeater $component, ?Person $record): void {
-                                // Same pattern as the memberships repeater:
-                                // default() only applies when the form is
-                                // filled without data (create). On edit the
-                                // form is filled from the record, and this
-                                // field is not a model attribute, so the
-                                // committees are loaded here instead. Never
-                                // overwrite state the editor already has.
+                                // Same pattern as the memberships repeater above:
+                                // default() only applies on create, and this field
+                                // is not a model attribute. Never overwrite
+                                // state the editor already has.
                                 if ($record === null || ! $record->exists) {
                                     return;
                                 }
@@ -393,9 +390,6 @@ class PersonForm
     }
 
     /**
-     * The repeater rows for an existing record: one row per membership,
-     * in membership order.
-     *
      * @return array<int, array{leadership_group_id: int, designation: string|null, display_order: int, is_primary: bool}>
      */
     private static function membershipRows(Person $record): array
@@ -415,9 +409,9 @@ class PersonForm
     }
 
     /**
-     * The repeater rows for a new record: a single board membership,
-     * primary, with no designation (so the Position is used). When no
-     * board group exists yet the team is left blank for the editor.
+     * A single board membership, primary, with no designation (so the
+     * Position is used). When no board group exists yet the team is left
+     * blank for the editor.
      *
      * @return array<int, array{leadership_group_id: int|null, designation: string|null, display_order: int, is_primary: bool}>
      */
@@ -469,14 +463,12 @@ class PersonForm
     }
 
     /**
-     * The statuses the editor is actually allowed to pick. The current
-     * status is always allowed: Filament rejects a form whose saved value
-     * is a disabled option, so a live record must be able to save while
-     * its status still reads Published or Changed. A Changed record's
-     * form may still hold "Published" from before the save that flipped
-     * it to Changed — Published must stay enabled, or the next save fails
-     * validation on the stale value. Selecting Published for a Changed
-     * record just keeps it Changed: saving never publishes.
+     * The current status is always allowed: Filament rejects a form whose
+     * saved value is a disabled option. A Changed record's form may still
+     * hold "Published" from before the save that flipped it to Changed —
+     * Published must stay enabled, or the next save fails validation on
+     * the stale value. Selecting Published for a Changed record just keeps
+     * it Changed: saving never publishes.
      *
      * @return array<int, string>
      */
@@ -513,13 +505,6 @@ class PersonForm
         return $actor instanceof User && $actor->can(Permissions::PEOPLE_SUBMIT_REVIEW);
     }
 
-    /**
-     * The slug hint, adapted to the record: on create it is the plain
-     * explainer; on a published record with a changed address it says a
-     * redirect will be created; once a redirect exists it names the old
-     * address instead of repeating the breakage warning. Same
-     * match-on-state pattern as PageForm's address helper.
-     */
     private static function slugHelperText(?Person $record, mixed $slug): string
     {
         $base = 'The address of the director’s public page, for example “salina-ali”. Leave blank to generate it from the name.';
@@ -560,11 +545,10 @@ class PersonForm
     }
 
     /**
-     * The publication hint, adapted to the record state: on create there
-     * is no Publish button at the top, and on a Published record the
-     * header shows Unpublish instead — the old static text promised the
-     * button on both. The state is re-read, because the schema is built
-     * before a save runs in the same request.
+     * Adapted to the record state: on create there is no Publish button at
+     * the top, and on a Published record the header shows Unpublish instead.
+     * The state is re-read, because the schema is built before a save runs
+     * in the same request.
      */
     private static function publicationHelperText(?Person $record): string
     {
@@ -614,9 +598,6 @@ class PersonForm
     }
 
     /**
-     * The repeater rows for an existing record: one row per committee,
-     * in membership order, with the stored role.
-     *
      * @return array<int, array{committee_id: int, role: string, display_order: int}>
      */
     private static function committeeRows(Person $record): array
@@ -635,9 +616,8 @@ class PersonForm
     }
 
     /**
-     * The read-only committee list for a live record: name, role, and a
-     * link to the committee itself (where memberships are changed while
-     * the record is live). Display only — nothing here submits.
+     * Name, role, and a link to the committee itself, where memberships are
+     * changed while the record is live. Display only — nothing here submits.
      *
      * @return array<int, array{name: string, role: string, url: string}>
      */

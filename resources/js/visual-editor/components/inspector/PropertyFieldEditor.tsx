@@ -29,7 +29,6 @@ export function PropertyFieldEditor({
   const [isInvalid, setIsInvalid] = useState(false);
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
 
-  // Entity picker state (only used when field.type === 'entity').
   const [entityQuery, setEntityQuery] = useState('');
   const [entityResults, setEntityResults] = useState<EntitySearchResult[]>([]);
   const [entityLoading, setEntityLoading] = useState(false);

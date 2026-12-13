@@ -9,7 +9,6 @@
 
 import type { BlockManifestEntry, BlockNode } from '@/types/document';
 
-/** Fallback labels for every registered block type. */
 export const BLOCK_TYPE_LABELS: Record<string, string> = {
   hero: 'Hero',
   rich_text: 'Rich Text',
@@ -71,7 +70,6 @@ export function blockDisplayLabel(
   return blockTypeLabel(block.block_type, manifest);
 }
 
-/** Preferred display order for the block library groups. */
 export const CATEGORY_ORDER = [
   'Real estate',
   'Projects',
@@ -81,10 +79,6 @@ export const CATEGORY_ORDER = [
   'Conversion',
 ];
 
-/**
- * Sort category groups: known categories first in the preferred order,
- * anything else after them in first-seen order.
- */
 export function sortCategories(categories: string[]): string[] {
   return [...categories].sort((a, b) => {
     const ai = CATEGORY_ORDER.indexOf(a);

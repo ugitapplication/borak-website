@@ -7,7 +7,6 @@ use RuntimeException;
 
 /**
  * Raised when Media::delete() or Media::forceDelete() is invoked directly.
- *
  * Every deletion must go through MediaStorageService::delete(), which runs
  * the reference check inside a transaction with the media row locked. The
  * authorization is scoped to that single operation on that single instance,

@@ -155,8 +155,7 @@ class Phase4HistoryViewListTest extends TestCase
 
         // Block pages store NULL in `content`, so the old entry showed
         // its "No content yet" placeholder for every block page. Content
-        // is now isolated in a preview iframe (Phase 6), never injected
-        // raw into the admin document.
+        // is isolated in a preview iframe (Phase 6), never injected raw.
         $this->get(PageResource::getUrl('view', ['record' => $page]))
             ->assertOk()
             ->assertDontSee('Blocks body words here')

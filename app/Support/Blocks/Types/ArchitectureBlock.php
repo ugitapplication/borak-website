@@ -8,27 +8,20 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Architecture — ERA pinned big type (Phase 4 of the ERA homepage
- * port), now CMS-driven and company-level.
+ * Architecture — CMS-driven and company-level.
  *
- * A 230vh pinned section: the word ARCHITECTURE at 13vw over a
- * parallax photograph, then a quote and a "Book a call" button.
+ * The eyebrow and quote fall back to the placeholder ERA copy below
+ * when empty — that copy is the reference template's, adapted to
+ * Borak, and is a PLACEHOLDER until HASAN approves Borak's own
+ * wording. The attribution has NO fallback: it defaults to empty and
+ * renders nothing when empty. The old template attribution ("Panel of
+ * World-Renowned & National Architects") is UNVERIFIED template
+ * wording — it must never render by default, and appears only if an
+ * admin explicitly types Borak's real attribution into the field.
  *
- * CMS-driven: the eyebrow, quote and attribution are editable in
- * admin. The eyebrow and quote fall back to the placeholder ERA
- * copy below when empty — that copy is the reference template's,
- * adapted to Borak, and is a PLACEHOLDER until HASAN approves
- * Borak's own wording (port plan §5 Q2). The attribution has NO
- * fallback: it defaults to empty and renders nothing when empty.
- * The old template attribution ("Panel of World-Renowned &
- * National Architects") is UNVERIFIED template wording — it must
- * never render by default, and appears only if an admin explicitly
- * types Borak's real attribution into the field.
- *
- * Company-level: the section is about how Borak designs and
- * builds (contemporary lines, enduring materials, structural
- * strength). It names no specific project's architects and claims
- * no specific panel.
+ * Company-level: the section is about how Borak designs and builds
+ * (contemporary lines, enduring materials, structural strength). It
+ * names no specific project's architects and claims no specific panel.
  *
  * The photograph is the Media Library image titled
  * "Architecture — Photo", else the bundled Borak Biz Centre
@@ -95,11 +88,11 @@ final class ArchitectureBlock extends Block
             'eyebrow' => ['nullable', 'string', 'max:120'],
             'quote' => ['nullable', 'string', 'max:500'],
             'attribution' => ['nullable', 'string', 'max:200'],
-            // Legacy key from the pre-CMS shape (the block only
-            // carried a note). Existing rows still store it; the
-            // renderer merges defaults then rejects unknown keys,
-            // so dropping it here would make every already-seeded
-            // Architecture section vanish. The blade ignores it.
+            // Legacy key from the pre-CMS shape. Existing rows still
+            // store it; the renderer merges defaults then rejects
+            // unknown keys, so dropping it here would make every
+            // already-seeded Architecture section vanish. The blade
+            // ignores it.
             'note' => ['nullable', 'string'],
         ];
     }
