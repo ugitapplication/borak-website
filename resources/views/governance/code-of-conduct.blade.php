@@ -43,7 +43,7 @@
             <div class="site-container">
                 <x-ui.empty-state
                     title="The Code of Conduct is not published yet"
-                    text="The Code of Conduct will be published here once it is approved by the board."
+                    text="The Code of Conduct will be published here once approved."
                 />
             </div>
         </section>
@@ -58,7 +58,7 @@
                         </div>
                     </div>
 
-                    <div class="mt-5 max-w-3xl space-y-4 leading-relaxed text-ink-soft" data-reveal>
+                    <div class="coc-intro mt-5 max-w-3xl leading-relaxed text-ink-soft" data-reveal>
                         {!! $content->statementHtml() !!}
                     </div>
                 </div>
@@ -70,8 +70,8 @@
                 <div class="site-container">
                     <div class="company-section__header" data-reveal>
                         <div>
-                            <p class="kicker">In the code</p>
-                            <h2 class="company-section__title">Topics covered</h2>
+                            <p class="kicker">Guidelines</p>
+                            <h2 class="company-section__title">Major Issues or Guidelines Contained in the Code of Conduct</h2>
                         </div>
                     </div>
 
