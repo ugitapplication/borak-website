@@ -198,6 +198,10 @@
     <x-site.book-call-modal />
 
     <x-site.cookie-banner />
+
+    @if (! ($preview ?? false))
+        <x-site.popup-notice />
+    @endif
 </body>
 </html>
 

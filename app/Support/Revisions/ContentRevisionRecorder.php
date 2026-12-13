@@ -9,6 +9,7 @@ use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
+use App\Models\PopupNotice;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -26,13 +27,13 @@ use Illuminate\Support\Facades\DB;
 final class ContentRevisionRecorder
 {
     /**
-     * @param  Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent  $record  Persisted record, post-save.
+     * @param  Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice  $record  Persisted record, post-save.
      * @param  'create'|'save'|'restore'|'review_submission'  $origin
      * @param  string|null  $branchId  Draft branch uuid (origin 'save' only)
      * @param  int|null  $baseRevisionId  Canonical baseline revision id
      */
     public function record(
-        Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent $record,
+        Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice $record,
         User $actor,
         ?string $summary = null,
         string $origin = ContentRevision::ORIGIN_SAVE,
@@ -86,7 +87,7 @@ final class ContentRevisionRecorder
      * when the same pending content was already recorded, so repeated
      * saves of unchanged edits do not bloat history.
      *
-     * @param  Page|Project|Person|Committee|InvestorDocument|GovernanceContent  $record
+     * @param  Page|Project|Person|Committee|InvestorDocument|GovernanceContent|PopupNotice  $record
      * @param  array<string, mixed>  $snapshot
      */
     public function recordSnapshot(

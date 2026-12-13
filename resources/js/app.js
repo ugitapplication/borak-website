@@ -502,6 +502,115 @@ if (cookieBanner) {
 }
 
 /*
+ * Popup notice (one at a time): a native <dialog> rendered by the
+ * layout when a notice is live for this page. It opens once, after the
+ * preloader is gone, and never again for that notice once dismissed —
+ * the dismissal lives in localStorage under
+ * borak-popup-notice-dismissed-<id>. An admin preview
+ * (?preview_popup_notice=<id>) always opens and never records a
+ * dismissal, so previewing never hides the real notice later.
+ * Escape and the backdrop close it; Lenis stops while it is open, like
+ * the menu overlay and the book-a-call modal. Reduced motion: the card
+ * simply appears (the entrance is scoped to no-preference in
+ * motion.css). Without JS the dialog never opens.
+ */
+const popupDialog = document.querySelector('[data-popup-notice]');
+
+if (popupDialog) {
+    const noticeId = popupDialog.dataset.popupNoticeId;
+    const isPreview = popupDialog.hasAttribute('data-popup-preview');
+    const storageKey = `borak-popup-notice-dismissed-${noticeId}`;
+
+    const dismissed = () => {
+        if (isPreview) {
+            return false;
+        }
+
+        try {
+            return window.localStorage.getItem(storageKey) !== null;
+        } catch {
+            return false;
+        }
+    };
+
+    const openPopup = () => {
+        if (dismissed() || popupDialog.open) {
+            return;
+        }
+
+        lenis?.stop();
+        popupDialog.showModal();
+        popupDialog.querySelector('[data-popup-notice-close]')?.focus();
+    };
+
+    const closePopup = () => {
+        if (popupDialog.open) {
+            popupDialog.close();
+        }
+    };
+
+    // The native dialog fires `close` for every way out — the close
+    // button, Escape, and the backdrop click below — so the dismissal
+    // and the Lenis restart live here, once.
+    popupDialog.addEventListener('close', () => {
+        lenis?.start();
+
+        if (isPreview) {
+            return;
+        }
+
+        try {
+            window.localStorage.setItem(storageKey, '1');
+        } catch {
+            // Private mode without storage: the popup simply returns
+            // next visit; the dismissal still holds for this visit.
+        }
+    });
+
+    // A click on the dialog itself (not its content) is a backdrop
+    // click: a native <dialog> has no backdrop element to listen on.
+    popupDialog.addEventListener('click', (event) => {
+        if (event.target === popupDialog) {
+            closePopup();
+        }
+    });
+
+    popupDialog.querySelector('[data-popup-notice-close]')?.addEventListener('click', closePopup);
+
+    if (! dismissed()) {
+        // Never on top of the loader: wait until #bre-loader is gone.
+        // The loader removes itself when it finishes; on pages where it
+        // never shows (or already removed itself during parse) there is
+        // nothing to wait for. The 5s backstop covers a loader that
+        // somehow never leaves.
+        const loader = document.getElementById('bre-loader');
+
+        if (loader === null) {
+            window.setTimeout(openPopup, 300);
+        } else {
+            let opened = false;
+            const openOnce = () => {
+                if (opened) {
+                    return;
+                }
+
+                opened = true;
+                window.setTimeout(openPopup, 300);
+            };
+
+            new MutationObserver((mutations, observer) => {
+                if (! document.body.contains(loader)) {
+                    observer.disconnect();
+                    openOnce();
+                }
+            }).observe(document.body, { childList: true, subtree: true });
+
+            window.setTimeout(openOnce, 5000);
+        }
+    }
+}
+
+/*
  * Scroll reveal: block sections below the fold fade and rise into view as
  * they enter the viewport (the reference design's Reveal). Every block
  * section gets data-reveal except the first on the page, which is above

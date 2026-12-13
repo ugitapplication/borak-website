@@ -14,6 +14,7 @@ use App\Http\Controllers\LandownerController;
 use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PagePreviewController;
+use App\Http\Controllers\PopupNoticeController;
 use App\Http\Controllers\ProjectPreviewController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\PublicProjectController;
@@ -114,6 +115,21 @@ Route::get('/investors/documents/{document}/notice-preview', [InvestorController
 
 /*
 |--------------------------------------------------------------------------
+| Popup notice PDF
+|--------------------------------------------------------------------------
+|
+| The PDF a popup notice embeds: inline preview for the popup itself,
+| plus a download for visitors whose browser cannot embed a PDF. The
+| notice must be live right now and the file public — a draft notice's
+| PDF is never reachable here.
+|
+*/
+
+Route::get('/notices/{notice}/preview', [PopupNoticeController::class, 'preview'])->name('notices.preview');
+Route::get('/notices/{notice}/download', [PopupNoticeController::class, 'download'])->name('notices.download');
+
+/*
+|--------------------------------------------------------------------------
 | Admin preview/download of investor documents
 |--------------------------------------------------------------------------
 |
@@ -131,6 +147,27 @@ Route::middleware([
 ])->prefix('admin/investor-documents')->name('admin.investor-documents.')->group(function (): void {
     Route::get('/{document}/download', [InvestorController::class, 'adminDownload'])->name('download');
     Route::get('/{document}/preview', [InvestorController::class, 'adminPreview'])->name('preview');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Admin preview/download of popup notice PDFs
+|--------------------------------------------------------------------------
+|
+| The public routes above 404 unpublished notices — by design — so an
+| editor checking their own draft needs a permission-checked route
+| instead. The panel's own auth middleware sends guests to the admin
+| login; the controller then enforces the `popup_notices.view` gate.
+| The public gate is untouched.
+|
+*/
+
+Route::middleware([
+    EnsureUserIsActive::class,
+    FilamentAuthenticate::class,
+])->prefix('admin/popup-notices')->name('admin.popup-notices.')->group(function (): void {
+    Route::get('/{notice}/download', [PopupNoticeController::class, 'adminDownload'])->name('download');
+    Route::get('/{notice}/preview', [PopupNoticeController::class, 'adminPreview'])->name('preview');
 });
 
 Route::get('/governance', [GovernanceController::class, 'index'])->name('governance.index');

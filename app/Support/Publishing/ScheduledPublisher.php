@@ -11,6 +11,7 @@ use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
+use App\Models\PopupNotice;
 use App\Models\Project;
 use App\Support\Documents\PageDocumentValidator;
 use App\Support\Reviews\ReviewIntegrity;
@@ -45,7 +46,7 @@ final class ScheduledPublisher
     ) {}
 
     /**
-     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}, people: array{published: int, failed: int, blocked: int}, company_profiles: array{published: int, failed: int, blocked: int}, committees: array{published: int, failed: int, blocked: int}, investor_documents: array{published: int, failed: int, blocked: int}, governance_contents: array{published: int, failed: int, blocked: int}}
+     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}, people: array{published: int, failed: int, blocked: int}, company_profiles: array{published: int, failed: int, blocked: int}, committees: array{published: int, failed: int, blocked: int}, investor_documents: array{published: int, failed: int, blocked: int}, governance_contents: array{published: int, failed: int, blocked: int}, popup_notices: array{published: int, failed: int, blocked: int}}
      */
     public function run(?DateTimeInterface $now = null): array
     {
@@ -104,12 +105,20 @@ final class ScheduledPublisher
                 $now,
                 fn (GovernanceContent $record): bool => $record->isApproved(),
             ),
+            'popup_notices' => $this->publishDue(
+                PopupNotice::class,
+                'publication_status',
+                PublicationStatus::Scheduled,
+                PublicationStatus::Published,
+                $now,
+                fn (PopupNotice $record): bool => $record->isApproved(),
+            ),
         ];
     }
 
     /**
-     * @param  class-string<Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent>  $modelClass
-     * @param  null|callable(Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent): bool  $publicationAllowed  Approval check for the record. When null the review-workflow check applies (ReviewIntegrity); flag types pass their own check — a scheduled flag-type record publishes only when it is approved.
+     * @param  class-string<Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice>  $modelClass
+     * @param  null|callable(Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice): bool  $publicationAllowed  Approval check for the record. When null the review-workflow check applies (ReviewIntegrity); flag types pass their own check — a scheduled flag-type record publishes only when it is approved.
      * @return array{published: int, failed: int, blocked: int}
      */
     private function publishDue(
@@ -151,7 +160,7 @@ final class ScheduledPublisher
                             $now,
                             $publicationAllowed,
                         ): string {
-                            /** @var Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|null $fresh */
+                            /** @var Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice|null $fresh */
                             $fresh = $modelClass::query()
                                 ->whereKey($record->getKey())
                                 ->lockForUpdate()
