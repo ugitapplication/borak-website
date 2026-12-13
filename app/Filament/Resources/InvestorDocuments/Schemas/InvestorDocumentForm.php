@@ -17,6 +17,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -109,202 +110,259 @@ class InvestorDocumentForm
 
         return $schema
             ->components([
-                Section::make('What is this document?')
-                    ->description('The title, type and fiscal year visitors see on the Investors and Governance pages. Use the verified document title. A fiscal year is always a range, never a single year.')
+                Grid::make(3)
+                    ->columnSpanFull()
                     ->schema([
-                        TextInput::make('title')
-                            ->required()
-                            ->maxLength(200)
-                            ->autofocus()
-                            ->live(debounce: 500),
-                        $typeSelect,
-                        Select::make('fiscal_year_start')
-                            ->label('Fiscal year (start year)')
-                            ->options(self::fiscalYearOptions())
-                            ->default(fn (): int => self::currentFiscalYearStart())
-                            ->nullable()
-                            ->native(false)
-                            ->searchable()
-                            ->live()
-                            ->helperText('Defaults to the current fiscal year (July–June). Pick the start year — the end year is always start + 1.'),
-                        Placeholder::make('fiscal_year_preview')
-                            ->label('Fiscal year')
-                            ->content(function (Get $get): string {
-                                $start = $get('fiscal_year_start');
+                        Grid::make(1)
+                            ->columnSpan(2)
+                            ->schema([
+                                Section::make('Document')
+                                    ->description('What the document is and the period it covers. This is what visitors see on the Investors and Governance pages.')
+                                    ->schema([
+                                        TextInput::make('title')
+                                            ->required()
+                                            ->maxLength(200)
+                                            ->autofocus()
+                                            ->live(debounce: 500)
+                                            ->helperText('Use the title printed on the document, not a working title.')
+                                            ->columnSpanFull(),
+                                        $typeSelect,
+                                        Select::make('fiscal_year_start')
+                                            ->label('Fiscal year')
+                                            ->options(self::fiscalYearOptions())
+                                            ->default(fn (): int => self::currentFiscalYearStart())
+                                            ->nullable()
+                                            ->native(false)
+                                            ->searchable()
+                                            ->live()
+                                            ->helperText('A fiscal year always runs July–June. Pick the start year.'),
+                                        Select::make('period_type')
+                                            ->label('Quarter')
+                                            ->options([
+                                                InvestorDocument::PERIOD_Q1 => 'Q1',
+                                                InvestorDocument::PERIOD_Q2 => 'Q2',
+                                                InvestorDocument::PERIOD_Q3 => 'Q3',
+                                                InvestorDocument::PERIOD_Q4 => 'Q4',
+                                                InvestorDocument::PERIOD_HALF_YEAR => 'Half-year',
+                                            ])
+                                            ->nullable()
+                                            ->native(false)
+                                            ->visible(fn (Get $get): bool => self::selectedTypeIsQuarterly($get))
+                                            ->helperText('Which quarter does this statement cover?'),
+                                        Placeholder::make('period_auto_note')
+                                            ->label('Period')
+                                            ->content('Period: Annual — set automatically for this type.')
+                                            ->visible(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_ANNUAL_REPORTS),
+                                        DatePicker::make('document_date')
+                                            ->label('Document date')
+                                            ->default(now())
+                                            ->nullable()
+                                            ->native(false)
+                                            ->displayFormat('d/m/Y')
+                                            ->helperText('The date printed on the document, not the upload date.'),
+                                        Textarea::make('summary')
+                                            ->label('Summary')
+                                            ->rows(2)
+                                            ->maxLength(300)
+                                            ->helperText('One sentence shown under the title. Leave it blank rather than typing filler.')
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2),
+                                Section::make('Meeting details')
+                                    ->description('Shown on the public AGM meeting table. These fields only appear for Annual General Meeting documents.')
+                                    ->schema([
+                                        TextInput::make('meeting_no')
+                                            ->label('Meeting no.')
+                                            ->maxLength(100)
+                                            ->required(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM)
+                                            ->helperText('As printed on the notice — for example, 25th AGM.'),
+                                        DatePicker::make('meeting_date')
+                                            ->label('Meeting date')
+                                            ->native(false)
+                                            ->displayFormat('d/m/Y')
+                                            ->required(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM)
+                                            ->helperText('The date the meeting was or will be held.'),
+                                        TextInput::make('login_process_url')
+                                            ->label('Log-in process link')
+                                            ->url()
+                                            ->maxLength(2048)
+                                            ->helperText('Link for joining the meeting online. Leave blank when there is none.')
+                                            ->columnSpanFull(),
+                                        FileUpload::make('notice_upload')
+                                            ->label('Upload the notice (PDF)')
+                                            ->acceptedFileTypes(['application/pdf'])
+                                            ->maxSize($maxKilobytes)
+                                            ->storeFiles(false)
+                                            ->helperText('PDF only, up to '.$maxSizeLabel.'. Stored in the Media Library when you save.')
+                                            ->visible(fn (): bool => Auth::user() instanceof User && Auth::user()->can(Permissions::MEDIA_UPLOAD))
+                                            ->columnSpanFull(),
+                                        Select::make('notice_media_id')
+                                            ->label('Or choose the notice from the Media Library')
+                                            ->relationship(
+                                                name: 'noticeFile',
+                                                titleAttribute: 'title',
+                                                modifyQueryUsing: fn (Builder $query): Builder => $query
+                                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
+                                            )
+                                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => self::fileOptionLabel($record))
+                                            ->searchable()
+                                            ->preload()
+                                            ->native(false)
+                                            ->nullable()
+                                            ->live()
+                                            ->exists(
+                                                table: 'media',
+                                                column: 'id',
+                                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
+                                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
+                                                    ->whereNull('deleted_at'),
+                                            )
+                                            ->helperText('Only public PDF documents from the Media Library are listed.')
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2)
+                                    ->visible(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM),
+                                Section::make('File')
+                                    ->description('The PDF visitors preview and download.')
+                                    ->schema([
+                                        FileUpload::make('file_upload')
+                                            ->label('Upload a PDF')
+                                            ->acceptedFileTypes(['application/pdf'])
+                                            ->maxSize($maxKilobytes)
+                                            ->storeFiles(false)
+                                            ->helperText('PDF only, up to '.$maxSizeLabel.'. Uploading here replaces the library choice below.')
+                                            ->visible(fn (): bool => Auth::user() instanceof User && Auth::user()->can(Permissions::MEDIA_UPLOAD))
+                                            ->columnSpanFull(),
+                                        Select::make('media_id')
+                                            ->label('Or choose from the Media Library')
+                                            ->relationship(
+                                                name: 'file',
+                                                titleAttribute: 'title',
+                                                modifyQueryUsing: fn (Builder $query): Builder => $query
+                                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
+                                            )
+                                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => self::fileOptionLabel($record))
+                                            ->searchable()
+                                            ->preload()
+                                            ->native(false)
+                                            ->nullable()
+                                            ->live()
+                                            ->exists(
+                                                table: 'media',
+                                                column: 'id',
+                                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
+                                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
+                                                    ->whereNull('deleted_at'),
+                                            )
+                                            ->helperText('Only public PDF documents from the Media Library are listed.'),
+                                        Placeholder::make('selected_file_details')
+                                            ->label('Selected file')
+                                            ->content(function (Get $get): HtmlString|string {
+                                                $mediaId = $get('media_id');
 
-                                if (blank($start) || ! is_numeric($start)) {
-                                    return 'Choose a start year above.';
-                                }
+                                                if (blank($mediaId)) {
+                                                    return 'No file selected yet. A document cannot be published without a PDF.';
+                                                }
 
-                                $start = (int) $start;
+                                                $media = Media::query()->find((int) $mediaId);
 
-                                return 'Fiscal year: '.$start.'–'.($start + 1);
-                            }),
-                        Select::make('period_type')
-                            ->label('Quarter')
-                            ->options([
-                                InvestorDocument::PERIOD_Q1 => 'Q1',
-                                InvestorDocument::PERIOD_Q2 => 'Q2',
-                                InvestorDocument::PERIOD_Q3 => 'Q3',
-                                InvestorDocument::PERIOD_Q4 => 'Q4',
-                                InvestorDocument::PERIOD_HALF_YEAR => 'Half-year',
-                            ])
-                            ->nullable()
-                            ->native(false)
-                            ->visible(fn (Get $get): bool => self::selectedTypeIsQuarterly($get))
-                            ->helperText('Which quarter does this statement cover?'),
-                        Placeholder::make('period_auto_note')
-                            ->label('Period')
-                            ->content('Period: Annual — set automatically for this type.')
-                            ->visible(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_ANNUAL_REPORTS),
-                        DatePicker::make('document_date')
-                            ->label('Document date')
-                            ->default(now())
-                            ->nullable()
-                            ->native(false)
-                            ->displayFormat('d/m/Y')
-                            ->helperText('The date on the document itself — old documents keep their original date.'),
-                        Textarea::make('summary')
-                            ->label('Summary')
-                            ->rows(3)
-                            ->maxLength(300)
-                            ->helperText('One sentence, shown under the title on the meeting, dividend and shareholding pages. Leave blank rather than typing filler.')
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(2),
-                Section::make('File')
-                    ->description('The file visitors download and preview. Upload a PDF here, or choose one already in the Media Library.')
-                    ->schema([
-                        FileUpload::make('file_upload')
-                            ->label('Upload a PDF')
-                            ->acceptedFileTypes(['application/pdf'])
-                            ->maxSize($maxKilobytes)
-                            ->storeFiles(false)
-                            ->helperText('PDF only, max '.$maxSizeLabel.'. The file is stored in the Media Library as a public document when you save. Uploading here replaces the library choice below.')
-                            ->visible(fn (): bool => Auth::user() instanceof User && Auth::user()->can(Permissions::MEDIA_UPLOAD))
-                            ->columnSpanFull(),
-                        Select::make('media_id')
-                            ->label('Or choose from the Media Library')
-                            ->relationship(
-                                name: 'file',
-                                titleAttribute: 'title',
-                                modifyQueryUsing: fn (Builder $query): Builder => $query
-                                    ->where('category', Media::CATEGORY_DOCUMENT)
-                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
-                            )
-                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => self::fileOptionLabel($record))
-                            ->searchable()
-                            ->preload()
-                            ->native(false)
-                            ->nullable()
-                            ->live()
-                            ->exists(
-                                table: 'media',
-                                column: 'id',
-                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
-                                    ->where('category', Media::CATEGORY_DOCUMENT)
-                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
-                                    ->whereNull('deleted_at'),
-                            )
-                            ->helperText('Only public PDF documents from the Media Library are available. A private document cannot be attached here — mark it public in the Media Library first.'),
-                        Placeholder::make('selected_file_details')
-                            ->label('Selected file')
-                            ->content(function (Get $get): HtmlString|string {
-                                $mediaId = $get('media_id');
+                                                if ($media === null) {
+                                                    return 'The selected file could not be found.';
+                                                }
 
-                                if (blank($mediaId)) {
-                                    return 'No file selected yet. A document cannot be published without a PDF — attach one above or from the library.';
-                                }
+                                                $url = app(MediaUrlResolver::class)->absoluteUrl($media);
+                                                $name = e($media->original_name ?: $media->title);
+                                                $meta = e(strtoupper((string) $media->extension).' · '.$media->formattedSize().' · Uploaded '.$media->created_at->format('d M Y'));
 
-                                $media = Media::query()->find((int) $mediaId);
+                                                return new HtmlString(
+                                                    $name.'<br><span>'.$meta.'</span><br>'
+                                                    .'<a href="'.e($url).'" target="_blank" rel="noopener">Preview</a>'
+                                                    .' · <a href="'.e($url).'" target="_blank" rel="noopener" download>Download</a>',
+                                                );
+                                            })
+                                            ->columnSpanFull(),
+                                    ]),
+                            ]),
+                        Grid::make(1)
+                            ->columnSpan(1)
+                            ->schema([
+                                Section::make('Visibility')
+                                    ->description('Who can open the file.')
+                                    ->schema([
+                                        Toggle::make('is_gated')
+                                            ->label('Sign-in required to download')
+                                            ->helperText('On: only signed-in users can download or preview. Off: public.')
+                                            ->default(false),
+                                    ]),
+                                Section::make('Publishing')
+                                    ->description('Saving keeps the document off the public site. A document needs approval before it can be published.')
+                                    ->schema([
+                                        Select::make('publication_status')
+                                            ->label('Publication status')
+                                            ->options(fn (?InvestorDocument $record): array => self::publishOptions($record))
+                                            ->disableOptionWhen(fn (string $value, ?InvestorDocument $record): bool => ! in_array($value, self::allowedStatuses($record), true))
+                                            ->default(PublicationStatus::Draft->value)
+                                            ->required()
+                                            ->native(false)
+                                            ->live()
+                                            ->helperText(fn (): string => self::canPublish()
+                                                ? 'Use the Publish button at the top when the document is ready. Publishing records your approval.'
+                                                : 'You can save drafts. A user with publish permission publishes the document after approval.'),
+                                        DateTimePicker::make('scheduled_for')
+                                            ->label('Publish at')
+                                            ->seconds(false)
+                                            ->native(false)
+                                            ->displayFormat('d M Y, H:i')
+                                            ->required(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
+                                            ->visible(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
+                                            ->helperText('In '.config('publishing.timezone').', and must be in the future.'),
+                                        Placeholder::make('publishing_timing')
+                                            ->label('Timing')
+                                            ->content(function () use ($record): string {
+                                                if (! $record instanceof InvestorDocument || $record->published_at === null) {
+                                                    return '—';
+                                                }
 
-                                if ($media === null) {
-                                    return 'The selected file could not be found.';
-                                }
+                                                $at = $record->published_at->copy()
+                                                    ->setTimezone(config('publishing.timezone'))
+                                                    ->format('d M Y, H:i');
 
-                                $url = app(MediaUrlResolver::class)->absoluteUrl($media);
-                                $name = e($media->original_name ?: $media->title);
-                                $meta = e(strtoupper((string) $media->extension).' · '.$media->formattedSize().' · Uploaded '.$media->created_at->format('d M Y'));
+                                                if ($record->isScheduled()) {
+                                                    return 'Publishes '.$at.' (Dhaka)';
+                                                }
 
-                                return new HtmlString(
-                                    $name.'<br><span>'.$meta.'</span><br>'
-                                    .'<a href="'.e($url).'" target="_blank" rel="noopener">Preview</a>'
-                                    .' · <a href="'.e($url).'" target="_blank" rel="noopener" download>Download</a>',
-                                );
-                            })
-                            ->columnSpanFull(),
-                    ]),
-                Section::make('Details')
-                    ->description('Who can open this document.')
-                    ->schema([
-                        Toggle::make('is_gated')
-                            ->label('Sign-in required to download')
-                            ->helperText('When on, only signed-in users can download or preview this document. Leave off for public documents.')
-                            ->default(false),
-                    ]),
-                Section::make('Publication')
-                    ->description('Drafts and unpublished documents never appear on the public site. A document needs approval by a user with approval permission before it can be published.')
-                    ->schema([
-                        Select::make('publication_status')
-                            ->label('Publication status')
-                            ->options(fn (?InvestorDocument $record): array => self::publishOptions($record))
-                            ->disableOptionWhen(fn (string $value, ?InvestorDocument $record): bool => ! in_array($value, self::allowedStatuses($record), true))
-                            ->default(PublicationStatus::Draft->value)
-                            ->required()
-                            ->native(false)
-                            ->live()
-                            ->helperText(fn (): string => self::canPublish()
-                                ? 'Saving never publishes. Schedule it for later here, or use the Publish button at the top when the document is ready — publishing records your approval.'
-                                : 'You can save drafts. A user with publish permission must publish or schedule the document after approval.'),
-                        DateTimePicker::make('scheduled_for')
-                            ->label('Publish at')
-                            ->seconds(false)
-                            ->native(false)
-                            ->displayFormat('d M Y, H:i')
-                            ->required(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
-                            ->visible(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
-                            ->helperText('Entered in '.config('publishing.timezone').' and must be in the future.'),
-                        Placeholder::make('publishing_timing')
-                            ->label('Timing')
-                            ->content(function () use ($record): string {
-                                if (! $record instanceof InvestorDocument || $record->published_at === null) {
-                                    return '—';
-                                }
+                                                if ($record->isChanged()) {
+                                                    return 'Live since '.$at.' (Dhaka) — edits pending, press Publish changes';
+                                                }
 
-                                $at = $record->published_at->copy()
-                                    ->setTimezone(config('publishing.timezone'))
-                                    ->format('d M Y, H:i');
+                                                return 'Published '.$at.' (Dhaka)';
+                                            })
+                                            ->visible(fn (): bool => $record instanceof InvestorDocument
+                                                && ($record->isPublished() || $record->isScheduled() || $record->isChanged())),
+                                        Placeholder::make('publish_checklist')
+                                            ->label('Ready to publish')
+                                            ->content(function (Get $get) use ($record): HtmlString {
+                                                $checks = [
+                                                    ['Title filled in', filled($get('title'))],
+                                                    ['Document type chosen', filled($get('type_id'))],
+                                                    ['Fiscal year set', filled($get('fiscal_year_start'))],
+                                                    ['PDF file attached', filled($get('media_id')) || filled($get('file_upload'))],
+                                                    ['Approved', $record instanceof InvestorDocument && $record->isApproved()],
+                                                ];
 
-                                if ($record->isScheduled()) {
-                                    return 'Publishes '.$at.' (Dhaka)';
-                                }
+                                                $items = collect($checks)->map(fn (array $check): string => $check[1]
+                                                    ? '<li style="color:#15803d;">✓ '.$check[0].'</li>'
+                                                    : '<li style="color:#a16207;">○ '.$check[0].'</li>')->implode('');
 
-                                if ($record->isChanged()) {
-                                    return 'Live since '.$at.' (Dhaka) — edits pending, press Publish changes';
-                                }
-
-                                return 'Published '.$at.' (Dhaka)';
-                            })
-                            ->visible(fn (): bool => $record instanceof InvestorDocument
-                                && ($record->isPublished() || $record->isScheduled() || $record->isChanged())),
-                        Placeholder::make('publish_checklist')
-                            ->label('Ready to publish')
-                            ->content(function (Get $get) use ($record): HtmlString {
-                                $checks = [
-                                    ['Title filled in', filled($get('title'))],
-                                    ['Document type chosen', filled($get('type_id'))],
-                                    ['Fiscal year set (a range, not a single year)', filled($get('fiscal_year_start'))],
-                                    ['PDF file attached', filled($get('media_id')) || filled($get('file_upload'))],
-                                    ['Approved', $record instanceof InvestorDocument && $record->isApproved()],
-                                ];
-
-                                $items = collect($checks)->map(fn (array $check): string => $check[1]
-                                    ? '<li>✓ '.$check[0].'</li>'
-                                    : '<li>○ '.$check[0].'</li>')->implode('');
-
-                                return new HtmlString('<ul style="margin:0;padding-left:1.25rem;">'.$items.'</ul>');
-                            })
-                            ->columnSpanFull(),
+                                                return new HtmlString('<ul style="margin:0;padding-left:1.1rem;line-height:1.7;">'.$items.'</ul>');
+                                            })
+                                            ->columnSpanFull(),
+                                    ]),
+                            ]),
                     ]),
             ]);
     }

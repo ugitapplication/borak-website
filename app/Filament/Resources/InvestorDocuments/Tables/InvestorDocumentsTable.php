@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\InvestorDocuments\Tables;
 
 use App\Enums\PublicationStatus;
+use App\Filament\Resources\InvestorDocuments\InvestorDocumentResource;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
 use App\Models\User;
@@ -18,7 +19,6 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class InvestorDocumentsTable
@@ -37,16 +38,31 @@ class InvestorDocumentsTable
     {
         return $table
             ->defaultSort('fiscal_year_start', 'desc')
+            ->recordUrl(fn (InvestorDocument $record): string => InvestorDocumentResource::getUrl('view', ['record' => $record]))
+            ->searchPlaceholder('Search by title or type…')
+            ->emptyStateIcon(Heroicon::OutlinedDocumentText)
+            ->emptyStateHeading('No documents yet')
+            ->emptyStateDescription('Create the first document, or change the filters to see archived rows.')
             ->columns([
                 TextColumn::make('title')
+                    ->label('Document')
                     ->searchable()
                     ->sortable()
                     ->wrap()
                     ->lineClamp(2)
+                    ->description(fn (InvestorDocument $record): string => $record->file === null
+                        ? '— No file'
+                        : Str::limit($record->file->original_name ?: $record->file->title, 34).' · '.strtoupper((string) $record->file->extension).' · '.$record->file->formattedSize().' · '.$record->file->created_at->format('d M Y'))
+                    ->icon(fn (InvestorDocument $record): ?Heroicon => $record->fiscal_year_start === null || $record->media_id === null
+                        ? Heroicon::OutlinedExclamationTriangle
+                        : null)
+                    ->iconColor('warning')
                     ->tooltip(fn (InvestorDocument $record): string => $record->title),
                 TextColumn::make('type.name')
                     ->label('Type')
                     ->badge()
+                    ->limit(22)
+                    ->tooltip(fn (InvestorDocument $record): ?string => $record->type?->name)
                     ->color(fn (InvestorDocument $record): string => match ($record->type?->scope) {
                         InvestorDocumentType::SCOPE_GOVERNANCE => 'success',
                         InvestorDocumentType::SCOPE_INVESTORS => 'info',
@@ -59,20 +75,27 @@ class InvestorDocumentsTable
                     ->label('Fiscal year')
                     ->formatStateUsing(fn (InvestorDocument $record): ?string => $record->fiscalYearLabel())
                     ->sortable()
-                    ->placeholder('—'),
+                    ->placeholder('Not set'),
                 TextColumn::make('period_type')
                     ->label('Period')
+                    ->badge()
+                    ->color('gray')
                     ->formatStateUsing(fn (InvestorDocument $record): ?string => $record->periodDisplay())
                     ->placeholder('—')
-                    ->searchable()
-                    ->toggleable(),
+                    ->searchable(),
                 ViewColumn::make('file')
                     ->label('File')
                     ->view('filament.resources.investor-documents.tables.columns.investor-document-file')
-                    ->tooltip(fn (InvestorDocument $record): ?string => $record->file?->original_name),
-                IconColumn::make('is_gated')
-                    ->label('Sign-in required')
-                    ->boolean(),
+                    ->tooltip(fn (InvestorDocument $record): ?string => $record->file?->original_name)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('is_gated')
+                    ->label('Access')
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Sign-in' : 'Public')
+                    ->color(fn (bool $state): string => $state ? 'warning' : 'success')
+                    ->tooltip(fn (bool $state): string => $state
+                        ? 'Visitors must sign in to download this file.'
+                        : 'Anyone can download this file.'),
                 TextColumn::make('publication_status')
                     ->label('Publication')
                     ->badge()
@@ -86,13 +109,14 @@ class InvestorDocumentsTable
                     })
                     ->sortable(),
                 TextColumn::make('published_at')
-                    ->label('Published at')
-                    ->dateTime(timezone: config('publishing.timezone'))
+                    ->label('Published')
+                    ->dateTime(format: 'd M Y', timezone: config('publishing.timezone'))
                     ->placeholder('Not published')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->label('Updated')
-                    ->dateTime()
+                    ->dateTime(format: 'd M Y', timezone: config('publishing.timezone'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -217,15 +241,21 @@ class InvestorDocumentsTable
                 EditAction::make()
                     ->authorize('update')
                     ->visible(fn (InvestorDocument $record): bool => ! $record->trashed()),
-                Action::make('view_on_site')
-                    ->label('View on site')
-                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
-                    ->url(fn (InvestorDocument $record): ?string => $record->type?->hubRouteName() === null
-                        ? null
-                        : route($record->type->hubRouteName()))
-                    ->openUrlInNewTab()
-                    ->visible(fn (InvestorDocument $record): bool => ! $record->trashed() && $record->type?->hubRouteName() !== null),
                 ActionGroup::make([
+                    Action::make('view_on_site')
+                        ->label('View on site')
+                        ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                        ->url(fn (InvestorDocument $record): ?string => $record->type?->hubRouteName() === null
+                            ? null
+                            : route($record->type->hubRouteName()))
+                        ->openUrlInNewTab()
+                        ->visible(fn (InvestorDocument $record): bool => ! $record->trashed() && $record->type?->hubRouteName() !== null),
+                    Action::make('download')
+                        ->label('Download file')
+                        ->icon(Heroicon::OutlinedArrowDownTray)
+                        ->url(fn (InvestorDocument $record): ?string => $record->file === null ? null : $record->adminDownloadUrl())
+                        ->openUrlInNewTab()
+                        ->visible(fn (InvestorDocument $record): bool => $record->file !== null),
                     // No standalone Approve action: publishing by an
                     // approver IS the approval (PublicationService stamps
                     // it), so a separate Approve step was the same actor,
