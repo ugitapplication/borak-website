@@ -49,7 +49,7 @@ class GovernanceContentResource extends Resource
     {
         $count = static::awaitingApprovalCount();
 
-        return $count > 0 ? ($count === 1 ? '1 governance page awaiting approval' : "{$count} governance pages awaiting approval") : null;
+        return $count > 0 ? ($count === 1 ? '1 governance page waiting for approval' : "{$count} governance pages waiting for approval") : null;
     }
 
     public static function getNavigationBadgeColor(): string|array|null

@@ -638,6 +638,6 @@ class CommitteeTest extends TestCase
         Committee::factory()->create(['slug' => 'badge-committee-approved', 'approved_by' => $approver->getKey(), 'approved_at' => now()]);
 
         $this->assertSame('1', CommitteeResource::getNavigationBadge());
-        $this->assertSame('1 committee awaiting approval', CommitteeResource::getNavigationBadgeTooltip());
+        $this->assertSame('1 committee waiting for approval', CommitteeResource::getNavigationBadgeTooltip());
     }
 }

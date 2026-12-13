@@ -198,7 +198,7 @@ class Phase4HistoryViewListTest extends TestCase
 
         $this->actingAs($admin);
 
-        $this->assertSame('1 page awaiting review', (string) PageResource::getNavigationBadgeTooltip());
+        $this->assertSame('1 page waiting for approval', (string) PageResource::getNavigationBadgeTooltip());
 
         $url = PageResource::getNavigationItems()[0]->getUrl();
 

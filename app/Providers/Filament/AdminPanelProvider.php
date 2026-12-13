@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\Enquiries\Widgets\EnquiryEmailWarningWidget;
 use App\Http\Middleware\EnsureUserIsActive;
 use Filament\FontProviders\LocalFontProvider;
@@ -9,11 +10,9 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -51,7 +50,10 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
-                AccountWidget::class,
+                // The Account widget (user card) adds no working
+                // information to a business dashboard, so it is not
+                // registered (decision D-D8); the user menu already
+                // shows who is signed in.
                 // Lives under Resources/Enquiries/Widgets, so discovery
                 // never finds it: register it explicitly so the warning
                 // also shows on the dashboard, not only on the Enquiries

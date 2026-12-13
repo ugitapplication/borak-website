@@ -265,7 +265,7 @@ class PageManagementTest extends TestCase
         app(ReviewService::class)->submit($page, $author);
 
         $this->assertSame('1', PageResource::getNavigationBadge());
-        $this->assertSame('1 page awaiting review', PageResource::getNavigationBadgeTooltip());
+        $this->assertSame('1 page waiting for approval', PageResource::getNavigationBadgeTooltip());
 
         app(ReviewService::class)->approve($page, $reviewer, 'Looks good');
 

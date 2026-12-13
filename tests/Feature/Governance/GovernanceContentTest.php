@@ -323,7 +323,7 @@ class GovernanceContentTest extends TestCase
         ]);
 
         $this->assertSame('1', GovernanceContentResource::getNavigationBadge());
-        $this->assertSame('1 governance page awaiting approval', GovernanceContentResource::getNavigationBadgeTooltip());
+        $this->assertSame('1 governance page waiting for approval', GovernanceContentResource::getNavigationBadgeTooltip());
     }
 
     public function test_governance_pages_list_renders_both_records(): void
