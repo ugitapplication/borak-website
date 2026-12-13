@@ -37,6 +37,10 @@ final class NavigationMenu
             $this->attachProjectCategories($tree);
         }
 
+        if ($location === NavigationItem::LOCATION_FOOTER) {
+            $this->attachFooterProjectCategories($tree);
+        }
+
         return $tree;
     }
 
@@ -100,21 +104,76 @@ final class NavigationMenu
             return;
         }
 
-        $children = $categories->map(
+        $projects->setRelation(
+            'children',
+            $projects->children
+                ->merge($this->categoryItems($categories, NavigationItem::LOCATION_HEADER))
+                ->values(),
+        );
+    }
+
+    /**
+     * Project types under the footer Projects root. The footer column is
+     * a directory of the project types Borak offers, so it lists every
+     * active admin-managed category — unlike the header submenu and the
+     * listing filter, which only offer categories that already have a
+     * published project. The seeded "Other" catch-all is excluded: it is
+     * a holding bucket for uncategorised projects, not a type a visitor
+     * browses by. No category name or slug is hard-coded beyond that
+     * catch-all slug, and an admin rename or deactivation flows through
+     * on the next render. The blade prepends the All projects link from
+     * the root item itself.
+     *
+     * @param  Collection<int, NavigationItem>  $roots
+     */
+    private function attachFooterProjectCategories(Collection $roots): void
+    {
+        $projects = $roots->first(
+            static fn (NavigationItem $item): bool => $item->key === 'footer-projects',
+        );
+
+        if (! $projects instanceof NavigationItem) {
+            return;
+        }
+
+        $categories = ProjectCategory::query()
+            ->active()
+            ->where('slug', '!=', 'other')
+            ->ordered()
+            ->get();
+
+        if ($categories->isEmpty()) {
+            return;
+        }
+
+        $projects->setRelation(
+            'children',
+            $projects->children
+                ->merge($this->categoryItems($categories, NavigationItem::LOCATION_FOOTER))
+                ->values(),
+        );
+    }
+
+    /**
+     * In-memory leaf links for a category list, shared by the header
+     * submenu and the footer Projects column so both always build the
+     * same /projects?category=<slug> destinations.
+     *
+     * @param  Collection<int, ProjectCategory>  $categories
+     * @return Collection<int, NavigationItem>
+     */
+    private function categoryItems(Collection $categories, string $location): Collection
+    {
+        return $categories->map(
             static fn (ProjectCategory $category): NavigationItem => new NavigationItem([
                 'label' => $category->name,
-                'location' => NavigationItem::LOCATION_HEADER,
+                'location' => $location,
                 'page_id' => null,
                 'url' => '/projects?category='.$category->slug,
                 'sort_order' => 0,
                 'is_active' => true,
                 'target' => NavigationItem::TARGET_SELF,
             ]),
-        );
-
-        $projects->setRelation(
-            'children',
-            $projects->children->merge($children)->values(),
         );
     }
 }

@@ -1218,10 +1218,11 @@ if (!prefersReducedMotion && window.matchMedia('(pointer: fine)').matches) {
 
 /*
  * Scroll rail (ERA, Phase 1): the fixed left rail shows scroll progress
- * 00→100 with a fill track. When the footer enters the viewport the
- * label flips to TO TOP and the rail becomes the back-to-top control.
- * Clicking scrolls to the top through Lenis, or instantly under reduced
- * motion / without Lenis.
+ * 00→100 with a fill track. While the footer is in view the rail hides
+ * (navigation.css .is-at-footer) so it never overlaps the footer logo;
+ * the footer carries its own Back to top button. Clicking the rail
+ * scrolls to the top through Lenis, or instantly under reduced motion
+ * / without Lenis.
  */
 const rail = document.querySelector('[data-scroll-rail]');
 
@@ -1280,6 +1281,23 @@ if (rail) {
     }
 
     rail.addEventListener('click', () => {
+        if (lenis !== null) {
+            lenis.scrollTo(0, { duration: 1.4 });
+        } else {
+            window.scrollTo({ top: 0 });
+        }
+    });
+}
+
+/*
+ * Footer Back to top button: same scroll behaviour as the rail —
+ * through Lenis when it is running, instant otherwise (reduced motion
+ * never gets Lenis, so it never gets an animated scroll either).
+ */
+const footerToTop = document.querySelector('[data-footer-to-top]');
+
+if (footerToTop) {
+    footerToTop.addEventListener('click', () => {
         if (lenis !== null) {
             lenis.scrollTo(0, { duration: 1.4 });
         } else {

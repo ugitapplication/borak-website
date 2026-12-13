@@ -3,13 +3,13 @@
 namespace App\Filament\Resources\InvestorDocuments\Schemas;
 
 use App\Enums\PublicationStatus;
-use App\Filament\Schemas\PublicationPanel;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
 use App\Models\Media;
 use App\Models\User;
 use App\Support\Media\MediaUrlResolver;
 use App\Support\Permissions;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
@@ -109,7 +109,6 @@ class InvestorDocumentForm
 
         return $schema
             ->components([
-                ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Section::make('What is this document?')
                     ->description('The title, type and fiscal year visitors see on the Investors and Governance pages. Use the verified document title. A fiscal year is always a range, never a single year.')
                     ->schema([
@@ -122,11 +121,12 @@ class InvestorDocumentForm
                         Select::make('fiscal_year_start')
                             ->label('Fiscal year (start year)')
                             ->options(self::fiscalYearOptions())
+                            ->default(fn (): int => self::currentFiscalYearStart())
                             ->nullable()
                             ->native(false)
                             ->searchable()
                             ->live()
-                            ->helperText('Pick the start year — the end year is always start + 1. A fiscal year runs July–June, so 2024 means FY 2024–2025.'),
+                            ->helperText('Defaults to the current fiscal year (July–June). Pick the start year — the end year is always start + 1.'),
                         Placeholder::make('fiscal_year_preview')
                             ->label('Fiscal year')
                             ->content(function (Get $get): string {
@@ -157,14 +157,75 @@ class InvestorDocumentForm
                             ->label('Period')
                             ->content('Period: Annual — set automatically for this type.')
                             ->visible(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_ANNUAL_REPORTS),
+                        DatePicker::make('document_date')
+                            ->label('Document date')
+                            ->default(now())
+                            ->nullable()
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
+                            ->helperText('The date on the document itself — old documents keep their original date.'),
                         Textarea::make('summary')
                             ->label('Summary')
                             ->rows(3)
                             ->maxLength(300)
-                            ->helperText('One sentence, shown under the title on the public page. Leave blank rather than typing filler.')
+                            ->helperText('One sentence, shown under the title on the meeting, dividend and shareholding pages. Leave blank rather than typing filler.')
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
+                Section::make('Meeting')
+                    ->description('The meeting this record is about. These fields only appear for Annual General Meetings — other document types never see them.')
+                    ->schema([
+                        TextInput::make('meeting_no')
+                            ->label('Meeting No.')
+                            ->maxLength(100)
+                            ->required(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM)
+                            ->helperText('The meeting number as printed on the notice — for example, 25th AGM.'),
+                        DatePicker::make('meeting_date')
+                            ->label('Meeting Date')
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
+                            ->required(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM)
+                            ->helperText('The date the meeting was (or will be) held. Shown on the public table — not the upload date.'),
+                        TextInput::make('login_process_url')
+                            ->label('Log In Process')
+                            ->url()
+                            ->maxLength(2048)
+                            ->helperText('Link for joining the meeting online. Leave blank for past meetings or when there is no online login.'),
+                        FileUpload::make('notice_upload')
+                            ->label('Upload the notice (PDF)')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->maxSize($maxKilobytes)
+                            ->storeFiles(false)
+                            ->helperText('PDF only, max '.$maxSizeLabel.'. The file is stored in the Media Library as a public document when you save. Uploading here replaces the library choice below.')
+                            ->visible(fn (): bool => Auth::user() instanceof User && Auth::user()->can(Permissions::MEDIA_UPLOAD))
+                            ->columnSpanFull(),
+                        Select::make('notice_media_id')
+                            ->label('Or choose the notice from the Media Library')
+                            ->relationship(
+                                name: 'noticeFile',
+                                titleAttribute: 'title',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query
+                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
+                            )
+                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => self::fileOptionLabel($record))
+                            ->searchable()
+                            ->preload()
+                            ->native(false)
+                            ->nullable()
+                            ->live()
+                            ->exists(
+                                table: 'media',
+                                column: 'id',
+                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
+                                    ->where('category', Media::CATEGORY_DOCUMENT)
+                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
+                                    ->whereNull('deleted_at'),
+                            )
+                            ->helperText('Only public PDF documents from the Media Library are available. A private document cannot be attached here — mark it public in the Media Library first.'),
+                    ])
+                    ->columns(2)
+                    ->visible(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM),
                 Section::make('File')
                     ->description('The file visitors download and preview. Upload a PDF here, or choose one already in the Media Library.')
                     ->schema([
@@ -257,6 +318,29 @@ class InvestorDocumentForm
                             ->required(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
                             ->visible(fn (Get $get): bool => $get('publication_status') === PublicationStatus::Scheduled->value)
                             ->helperText('Entered in '.config('publishing.timezone').' and must be in the future.'),
+                        Placeholder::make('publishing_timing')
+                            ->label('Timing')
+                            ->content(function () use ($record): string {
+                                if (! $record instanceof InvestorDocument || $record->published_at === null) {
+                                    return '—';
+                                }
+
+                                $at = $record->published_at->copy()
+                                    ->setTimezone(config('publishing.timezone'))
+                                    ->format('d M Y, H:i');
+
+                                if ($record->isScheduled()) {
+                                    return 'Publishes '.$at.' (Dhaka)';
+                                }
+
+                                if ($record->isChanged()) {
+                                    return 'Live since '.$at.' (Dhaka) — edits pending, press Publish changes';
+                                }
+
+                                return 'Published '.$at.' (Dhaka)';
+                            })
+                            ->visible(fn (): bool => $record instanceof InvestorDocument
+                                && ($record->isPublished() || $record->isScheduled() || $record->isChanged())),
                         Placeholder::make('publish_checklist')
                             ->label('Ready to publish')
                             ->content(function (Get $get) use ($record): HtmlString {
@@ -324,6 +408,19 @@ class InvestorDocumentForm
         }
 
         return $grouped;
+    }
+
+    /**
+     * The fiscal year a document created today belongs to. A fiscal
+     * year runs July–June, so a December document is FY 2026–27 (start
+     * 2026) while a June document is FY 2025–26 (start 2025). This is
+     * only the starting suggestion: the editor can pick any year.
+     */
+    public static function currentFiscalYearStart(): int
+    {
+        $now = now();
+
+        return $now->month >= 7 ? $now->year : $now->year - 1;
     }
 
     /**
@@ -418,3 +515,4 @@ class InvestorDocumentForm
         return $actor instanceof User && $actor->can(Permissions::INVESTOR_DOCUMENTS_PUBLISH);
     }
 }
+

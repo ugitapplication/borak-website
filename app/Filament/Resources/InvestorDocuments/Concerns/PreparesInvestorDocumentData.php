@@ -13,6 +13,7 @@ use App\Support\Permissions;
 use App\Support\Publishing\PublicationSchedule;
 use App\Support\Reviews\MakerCheckerGate;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 trait PreparesInvestorDocumentData
@@ -61,6 +62,14 @@ trait PreparesInvestorDocumentData
             ? mb_substr(trim((string) $data['summary']), 0, 300)
             : null;
         $data['is_gated'] = (bool) ($data['is_gated'] ?? false);
+        $data['meeting_no'] = filled($data['meeting_no'] ?? null)
+            ? mb_substr(trim((string) $data['meeting_no']), 0, 100)
+            : null;
+        $data['meeting_date'] = filled($data['meeting_date'] ?? null) ? $data['meeting_date'] : null;
+        $data['login_process_url'] = filled($data['login_process_url'] ?? null)
+            ? mb_substr(trim((string) $data['login_process_url']), 0, 2048)
+            : null;
+
         $data['publication_status'] = (PublicationStatus::fromInput($data['publication_status'] ?? null, PublicationStatus::Draft)
             ?? PublicationStatus::Draft)->value;
         $data['updated_by'] = $actor->getKey();
@@ -72,7 +81,25 @@ trait PreparesInvestorDocumentData
         $this->storeUploadedFile($data, $actor);
         unset($data['file_upload']);
 
+        if ($type->hub === InvestorDocumentType::HUB_AGM) {
+            $this->storeNoticeUpload($data, $actor);
+        }
+
+        unset($data['notice_upload']);
+
+        // Meeting facts belong to AGM records only: re-filing a document
+        // under another type drops them, so a financial statement never
+        // keeps a stale meeting number or notice. This runs after the
+        // uploads, so a notice can never be attached to a non-AGM type.
+        if ($type->hub !== InvestorDocumentType::HUB_AGM) {
+            $data['meeting_no'] = null;
+            $data['meeting_date'] = null;
+            $data['notice_media_id'] = null;
+            $data['login_process_url'] = null;
+        }
+
         $this->assertDocumentFile($data['media_id'] ?? null);
+        $this->assertDocumentFile($data['notice_media_id'] ?? null, 'notice_media_id');
         $this->guardPublicationTransition($actor, $data, $original);
 
         if ($original !== null) {
@@ -150,10 +177,21 @@ trait PreparesInvestorDocumentData
      */
     protected function contentChanged(array $data, InvestorDocument $original): bool
     {
-        $contentFields = ['title', 'type_id', 'fiscal_year_start', 'period_type', 'summary', 'media_id', 'is_gated'];
+        $contentFields = ['title', 'type_id', 'fiscal_year_start', 'period_type', 'summary', 'media_id', 'is_gated', 'meeting_no', 'meeting_date', 'notice_media_id', 'login_process_url'];
 
         foreach ($contentFields as $field) {
-            if (($data[$field] ?? null) != $original->getAttribute($field)) {
+            $new = $data[$field] ?? null;
+            $old = $original->getAttribute($field);
+
+            // The form sends the meeting date as a Y-m-d string while the
+            // record holds a Carbon: compare both as dates, or every
+            // save of a meeting would look like a content change.
+            if ($field === 'meeting_date') {
+                $new = filled($new) ? Carbon::parse($new)->format('Y-m-d') : null;
+                $old = $old !== null ? $old->format('Y-m-d') : null;
+            }
+
+            if ($new != $old) {
                 return true;
             }
         }
@@ -306,7 +344,41 @@ trait PreparesInvestorDocumentData
         $data['media_id'] = $media->getKey();
     }
 
-    private function assertDocumentFile(mixed $mediaId): void
+    /**
+     * Store a notice PDF uploaded in the form as a public Media document
+     * and attach it as the meeting notice. Same rule as the main file:
+     * the upload replaces a library choice made in the same save.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function storeNoticeUpload(array &$data, User $actor): void
+    {
+        $upload = $data['notice_upload'] ?? null;
+
+        if (blank($upload)) {
+            return;
+        }
+
+        if (! $upload instanceof UploadedFile) {
+            throw ValidationException::withMessages([
+                'data.notice_upload' => 'Upload a PDF file.',
+            ]);
+        }
+
+        try {
+            $media = app(MediaStorageService::class)->store($upload, [
+                'visibility' => Media::VISIBILITY_PUBLIC,
+            ], $actor);
+        } catch (MediaValidationException $exception) {
+            throw ValidationException::withMessages([
+                'data.notice_upload' => $exception->messages,
+            ]);
+        }
+
+        $data['notice_media_id'] = $media->getKey();
+    }
+
+    private function assertDocumentFile(mixed $mediaId, string $field = 'media_id'): void
     {
         if (blank($mediaId)) {
             return;
@@ -320,8 +392,9 @@ trait PreparesInvestorDocumentData
 
         if (! $exists) {
             throw ValidationException::withMessages([
-                'data.media_id' => 'Choose a public document from the Media Library. Private documents cannot be attached to an investor document.',
+                'data.'.$field => 'Choose a public document from the Media Library. Private documents cannot be attached to an investor document.',
             ]);
         }
     }
 }
+

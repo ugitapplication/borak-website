@@ -45,6 +45,8 @@ class InvestorDocumentType extends Model
 
     public const HUB_DISCLOSURES = 'disclosures';
 
+    public const HUB_PRICE_SENSITIVE = 'price-sensitive';
+
     public const HUB_POLICIES = 'policies';
 
     public const HUB_CODE_OF_CONDUCT = 'code-of-conduct';
@@ -64,6 +66,7 @@ class InvestorDocumentType extends Model
         self::HUB_SHAREHOLDING => 'investors.shareholding',
         self::HUB_IPO => 'investors.ipo',
         self::HUB_DISCLOSURES => 'investors.disclosures',
+        self::HUB_PRICE_SENSITIVE => 'investors.price-sensitive',
         self::HUB_POLICIES => 'governance.policies',
         self::HUB_CODE_OF_CONDUCT => 'governance.code-of-conduct',
     ];
@@ -80,6 +83,18 @@ class InvestorDocumentType extends Model
         self::HUB_ANNUAL_REPORTS,
         self::HUB_IPO,
         self::HUB_DISCLOSURES,
+    ];
+
+    /**
+     * Hubs rendered with the Template A document library grouped by
+     * calendar year instead of fiscal-year range. Price-sensitive
+     * notices are dated announcements, not fiscal-year statements, so
+     * they list under the year they were published.
+     *
+     * @var array<int, string>
+     */
+    public const YEAR_GROUPED_HUBS = [
+        self::HUB_PRICE_SENSITIVE,
     ];
 
     protected $fillable = [
@@ -153,6 +168,7 @@ class InvestorDocumentType extends Model
             self::HUB_SHAREHOLDING => 'Shareholding',
             self::HUB_IPO => 'IPO',
             self::HUB_DISCLOSURES => 'Disclosures & Notices',
+            self::HUB_PRICE_SENSITIVE => 'Price Sensitive Information',
             self::HUB_POLICIES => 'Governance — Policies',
             self::HUB_CODE_OF_CONDUCT => 'Governance — Code of Conduct document',
         ];

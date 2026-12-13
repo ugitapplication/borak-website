@@ -73,18 +73,30 @@
                     <p class="inv-section-head__intro">Documents are published here only after they have been verified and approved.</p>
                 </div>
 
-                <div class="inv-categories">
-                    @php
-                        $categories = [
-                            ['route' => 'investors.financials', 'title' => 'Financial Results', 'text' => 'Audited and unaudited financial statements.', 'count' => $counts['financials'] ?? 0],
-                            ['route' => 'investors.annual-reports', 'title' => 'Annual Reports', 'text' => 'Annual reports, including the directors’ report.', 'count' => $counts['annual-report'] ?? 0],
-                            ['route' => 'investors.agm', 'title' => 'Annual General Meetings', 'text' => 'Notices, agendas and minutes of meetings.', 'count' => $counts['agm'] ?? 0],
-                            ['route' => 'investors.dividends', 'title' => 'Dividends', 'text' => 'Dividend history and announcements.', 'count' => $counts['dividend'] ?? 0],
-                            ['route' => 'investors.shareholding', 'title' => 'Shareholding', 'text' => 'Shareholding pattern and share information.', 'count' => $counts['shareholding'] ?? 0],
-                            ['route' => 'investors.disclosures', 'title' => 'Disclosures & Notices', 'text' => 'Price-sensitive information and other disclosures.', 'count' => ($counts['disclosure'] ?? 0) + ($counts['notice'] ?? 0)],
-                        ];
-                    @endphp
-                    @foreach ($categories as $index => $category)
+                @php
+                    $categories = [
+                        ['route' => 'investors.financials', 'title' => 'Financial Results', 'text' => 'Audited and unaudited financial statements.', 'count' => $counts['financials'] ?? 0],
+                        ['route' => 'investors.annual-reports', 'title' => 'Annual Reports', 'text' => 'Annual reports, including the directors’ report.', 'count' => $counts['annual-report'] ?? 0],
+                        ['route' => 'investors.agm', 'title' => 'Annual General Meetings', 'text' => 'Notices, agendas and minutes of meetings.', 'count' => $counts['agm'] ?? 0],
+                        ['route' => 'investors.dividends', 'title' => 'Dividends', 'text' => 'Dividend history and announcements.', 'count' => $counts['dividend'] ?? 0],
+                        ['route' => 'investors.shareholding', 'title' => 'Shareholding', 'text' => 'Shareholding pattern and share information.', 'count' => $counts['shareholding'] ?? 0],
+                        ['route' => 'investors.disclosures', 'title' => 'Disclosures & Notices', 'text' => 'Notices and other disclosures.', 'count' => ($counts['disclosure'] ?? 0) + ($counts['notice'] ?? 0)],
+                        ['route' => 'investors.price-sensitive', 'title' => 'Price Sensitive Information', 'text' => 'Price-sensitive information notices.', 'count' => $counts['price-sensitive-information'] ?? 0],
+                    ];
+
+                    // A hub with no published documents is not shown at
+                    // all: the count on the card is the source of truth,
+                    // so a card can never read "0 documents published".
+                    // The remaining cards keep their order and are
+                    // renumbered over the visible cards only.
+                    $categories = array_values(array_filter(
+                        $categories,
+                        static fn (array $category): bool => $category['count'] > 0,
+                    ));
+                @endphp
+                @if ($categories !== [])
+                    <div class="inv-categories">
+                        @foreach ($categories as $index => $category)
                         <a class="inv-category" href="{{ route($category['route']) }}" data-reveal>
                             <span class="inv-category__index">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
                             <h3 class="inv-category__title">{{ $category['title'] }}</h3>
@@ -97,7 +109,10 @@
                             </span>
                         </a>
                     @endforeach
-                </div>
+                    </div>
+                @else
+                    <x-ui.empty-state :title="'No investor documents are published yet'" />
+                @endif
             </div>
         </section>
 
@@ -127,27 +142,6 @@
                 </div>
             </section>
         @endif
-
-        {{-- IPO status: the configured wording, presented honestly.
-             The wording is unverified and needs Company Secretary
-             confirmation; nothing is added to it here. --}}
-        <section class="section section--tight">
-            <div class="site-container">
-                <div class="inv-status" data-reveal>
-                    <p class="inv-status__title">IPO status</p>
-                    <p class="inv-status__text">{{ $ipoStatus }}</p>
-                    <div class="inv-status__actions">
-                        <a class="inv-pill" href="{{ route('investors.ipo') }}">
-                            <span class="inv-pill__fill" aria-hidden="true"></span>
-                            <span class="inv-pill__label">
-                                <span>IPO information</span>
-                                <span aria-hidden="true">IPO information</span>
-                            </span>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </section>
 
         {{-- Closing CTA: dark navy band, one clear action. --}}
         <section class="section inv-cta">

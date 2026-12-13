@@ -1,13 +1,19 @@
 {{--
     Template A document library. Documents arrive grouped by fiscal-year
     range (most-recent-first, with a count per year); inside a year they
-    run in published order — no period bundles. The year sidebar is
+    run in published order — no period bundles. Year-grouped hubs pass
+    groupTitle "Year" and arrive grouped by calendar year instead. The
+    year sidebar is
     desktop-only; phones get a horizontal year selector that sticks under
     the header. A row names its file — the title links to the download
     and the actions carry Preview + Download — never a bare "Download PDF".
+    A search box and a type select filter the groups. The group heading
+    already says the fiscal year, so the row meta shows just the period.
+    One compact row per document inside a white list, so a library of
+    fifty documents stays scannable instead of a long card scroll.
 --}}
 <div class="doc-library">
-    <nav aria-label="Fiscal years" class="doc-library__mobile-nav sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
+    <nav aria-label="{{ ($groupTitle ?? 'Fiscal year').'s' }}" class="doc-library__mobile-nav sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
         <ul class="doc-library__mobile-years">
             @foreach ($yearGroups as $group)
                 <li>
@@ -21,7 +27,7 @@
     </nav>
 
     <aside class="doc-library__sidebar hidden lg:sticky lg:top-24 lg:block">
-        <p class="doc-library__sidebar-title">Fiscal year</p>
+        <p class="doc-library__sidebar-title">{{ $groupTitle ?? 'Fiscal year' }}</p>
         <ul class="doc-library__years">
             @foreach ($yearGroups as $group)
                 <li>
@@ -35,6 +41,24 @@
     </aside>
 
     <div class="doc-library__content">
+        <form class="doc-library__filters" method="get" action="{{ request()->url() }}" role="search" aria-label="Filter documents">
+            <label class="sr-only" for="doc-filter-search">Search documents by title</label>
+            <input type="search" id="doc-filter-search" name="q" value="{{ $search ?? '' }}" placeholder="Search by title…" autocomplete="off">
+            @if (($filterTypes ?? collect())->count() > 1)
+                <label class="sr-only" for="doc-filter-type">Filter by document type</label>
+                <select id="doc-filter-type" name="type">
+                    <option value="">All types</option>
+                    @foreach ($filterTypes as $filterType)
+                        <option value="{{ $filterType->slug }}" @selected(($activeType ?? null) === $filterType->slug)>{{ $filterType->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <button type="submit" class="inv-pill"><span class="inv-pill__fill" aria-hidden="true"></span><span class="inv-pill__label"><span>Filter</span><span aria-hidden="true">Filter</span></span></button>
+            @if ($hasActiveFilters ?? false)
+                <a class="doc-library__clear" href="{{ request()->url() }}">Clear</a>
+            @endif
+        </form>
+
         @foreach ($yearGroups as $group)
             <section class="doc-library__year" id="{{ $group['anchor'] }}" data-reveal>
                 <h2 class="doc-library__year-title">{{ $group['label'] }}</h2>
@@ -51,34 +75,33 @@
                                 ])->filter()->implode(' · ')
                                 : null;
                             $meta = collect([
-                                $document->published_at?->format('d M Y'),
+                                $document->displayDate()?->format('d M Y'),
                                 $fileMeta,
                                 $document->is_gated ? 'Sign-in required' : null,
                             ])->filter()->implode(' · ');
                         @endphp
                         <li class="document-row">
-                            <p class="document-row__eyebrow">
-                                <span class="document-row__type">{{ $document->type?->name ?? 'Uncategorised' }}</span>
-                                @if (filled($document->periodLine()))
-                                    <span class="document-row__period">{{ $document->periodLine() }}</span>
+                            <div class="document-row__main">
+                                <div class="document-row__heading">
+                                    <span class="document-row__type">{{ $document->type?->name ?? 'Uncategorised' }}</span>
+
+                                    @if ($file)
+                                        <a
+                                            class="document-row__link"
+                                            href="{{ $document->downloadUrl() }}"
+                                            download="{{ $file->original_name }}"
+                                        >
+                                            {{ $document->title }}
+                                        </a>
+                                    @else
+                                        <span class="document-row__link">{{ $document->title }}</span>
+                                    @endif
+                                </div>
+
+                                @if (filled($document->periodLine()) || filled($meta))
+                                    <span class="document-row__meta">@if (filled($document->periodLine()))<span class="document-row__period">{{ $document->periodLine() }}</span>@if (filled($meta)) · @endif@endif{{ $meta }}</span>
                                 @endif
-                            </p>
-
-                            @if ($file)
-                                <a
-                                    class="document-row__link"
-                                    href="{{ $document->downloadUrl() }}"
-                                    download="{{ $file->original_name }}"
-                                >
-                                    {{ $document->title }}
-                                </a>
-                            @else
-                                <span class="document-row__link">{{ $document->title }}</span>
-                            @endif
-
-                            @if (filled($meta))
-                                <span class="document-row__meta">{{ $meta }}</span>
-                            @endif
+                            </div>
 
                             @if ($file)
                                 <div class="document-row__actions">
@@ -102,14 +125,6 @@
                                         <span>Download</span>
                                     </a>
                                 </div>
-                            @endif
-
-                            @if (filled($document->summary))
-                                <p class="document-row__summary">{{ $document->summary }}</p>
-                            @endif
-
-                            @if (! $file)
-                                <p class="document-row__summary">File to be published.</p>
                             @endif
                         </li>
                     @endforeach

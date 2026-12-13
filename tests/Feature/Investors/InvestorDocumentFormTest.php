@@ -3,12 +3,15 @@
 namespace Tests\Feature\Investors;
 
 use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
+use App\Filament\Resources\InvestorDocuments\Pages\EditInvestorDocument;
+use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
 use App\Models\Media;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Feature\Concerns\SeedsAccessControl;
@@ -127,6 +130,210 @@ class InvestorDocumentFormTest extends TestCase
         $this->assertSame(Media::CATEGORY_DOCUMENT, $media->category);
         $this->assertSame(Media::VISIBILITY_PUBLIC, $media->visibility);
         $this->assertSame('q1-2026-financial-statements.pdf', $media->original_name);
-        $this->assertSame('Q1 · FY 2026–27', $document->periodLine());
+        $this->assertSame('Q1', $document->periodLine());
+    }
+
+    public function test_edit_page_no_longer_shows_the_saved_state_panel(): void
+    {
+        $document = InvestorDocument::factory()->draft()->create();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        // Publication state lives in one place now — the Publication
+        // section (status select + checklist) with the actions in the
+        // header. The duplicated "Saved state" panel is gone.
+        Livewire::test(EditInvestorDocument::class, ['record' => $document->getKey()])
+            ->assertOk()
+            ->assertDontSee('Saved state')
+            ->assertSee('Ready to publish');
+    }
+
+    public function test_edit_page_shows_the_timing_for_a_published_document(): void
+    {
+        $document = InvestorDocument::factory()->published()->create([
+            'published_at' => Carbon::create(2026, 12, 10, 6, 0, 0, 'UTC'),
+        ]);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(EditInvestorDocument::class, ['record' => $document->getKey()])
+            ->assertOk()
+            ->assertSee('Published 10 Dec 2026, 12:00 (Dhaka)');
+    }
+
+    public function test_period_column_is_visible_by_default_in_the_list(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListInvestorDocuments::class)
+            ->assertOk()
+            ->assertTableColumnVisible('period_type');
+    }
+
+    public function test_fiscal_year_defaults_to_the_current_fiscal_year(): void
+    {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        // December is in the second half of the year: FY 2026–27.
+        Carbon::setTestNow('2026-12-10 12:00:00');
+
+        try {
+            Livewire::test(CreateInvestorDocument::class)
+                ->assertSee('Fiscal year: 2026–2027');
+
+            Livewire::test(CreateInvestorDocument::class)
+                ->fillForm([
+                    'title' => 'Q1 2026 Financial Statements',
+                    'type_id' => $financials->getKey(),
+                    'period_type' => 'q1',
+                    'publication_status' => 'draft',
+                ])
+                ->call('create')
+                ->assertHasNoFormErrors();
+
+            $this->assertSame(2026, InvestorDocument::query()->where('title', 'Q1 2026 Financial Statements')->sole()->fiscal_year_start);
+
+            // June is still the previous fiscal year: FY 2025–26.
+            Carbon::setTestNow('2026-06-15 12:00:00');
+
+            Livewire::test(CreateInvestorDocument::class)
+                ->assertSee('Fiscal year: 2025–2026');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_meeting_fields_are_visible_only_for_agm_types(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm(['type_id' => $agm->getKey()])
+            ->assertFormFieldVisible('meeting_no')
+            ->assertFormFieldVisible('meeting_date')
+            ->assertFormFieldVisible('notice_media_id')
+            ->assertFormFieldVisible('login_process_url');
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm(['type_id' => $financials->getKey()])
+            ->assertFormFieldHidden('meeting_no')
+            ->assertFormFieldHidden('meeting_date')
+            ->assertFormFieldHidden('notice_media_id')
+            ->assertFormFieldHidden('login_process_url');
+    }
+
+    public function test_meeting_fields_save_on_an_agm_document(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
+                'title' => '25th Annual General Meeting',
+                'type_id' => $agm->getKey(),
+                'meeting_no' => '25th AGM',
+                'meeting_date' => '2026-12-22',
+                'login_process_url' => 'https://example.com/agm-login',
+                'publication_status' => 'draft',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $document = InvestorDocument::query()->where('title', '25th Annual General Meeting')->sole();
+
+        $this->assertSame('25th AGM', $document->meeting_no);
+        $this->assertSame('2026-12-22', $document->meeting_date->format('Y-m-d'));
+        $this->assertSame('https://example.com/agm-login', $document->login_process_url);
+    }
+
+    public function test_meeting_fields_are_required_for_agm_documents(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
+                'title' => '25th Annual General Meeting',
+                'type_id' => $agm->getKey(),
+                'publication_status' => 'draft',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['meeting_no', 'meeting_date']);
+    }
+
+    public function test_meeting_fields_clear_when_the_type_changes_away_from_agm(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        $document = InvestorDocument::factory()->draft()->create([
+            'type_id' => $agm->getKey(),
+            'title' => '25th Annual General Meeting',
+            'meeting_no' => '25th AGM',
+            'meeting_date' => '2026-12-22',
+            'login_process_url' => 'https://example.com/agm-login',
+        ]);
+
+        Livewire::test(EditInvestorDocument::class, ['record' => $document->getKey()])
+            ->fillForm(['type_id' => $financials->getKey()])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $document->refresh();
+
+        $this->assertNull($document->meeting_no);
+        $this->assertNull($document->meeting_date);
+        $this->assertNull($document->login_process_url);
+    }
+
+    public function test_notice_upload_in_the_form_attaches_the_notice_file(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
+                'title' => '25th Annual General Meeting',
+                'type_id' => $agm->getKey(),
+                'meeting_no' => '25th AGM',
+                'meeting_date' => '2026-12-22',
+                'notice_upload' => UploadedFile::fake()->createWithContent(
+                    'notice-25th-agm.pdf',
+                    "%PDF-1.4\n%fake-body\n%%EOF",
+                ),
+                'publication_status' => 'draft',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $document = InvestorDocument::query()->where('title', '25th Annual General Meeting')->sole();
+
+        $this->assertNotNull($document->notice_media_id);
+
+        $media = Media::query()->findOrFail($document->notice_media_id);
+
+        $this->assertSame(Media::CATEGORY_DOCUMENT, $media->category);
+        $this->assertSame(Media::VISIBILITY_PUBLIC, $media->visibility);
+        $this->assertSame('notice-25th-agm.pdf', $media->original_name);
     }
 }

@@ -7,7 +7,9 @@ use App\Models\InvestorDocumentType;
 use App\Models\Media;
 use App\Models\Project;
 use App\Support\Seo\SeoService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -53,7 +55,6 @@ class InvestorController extends Controller
             'latestFinancials' => $latestFinancials,
             'latestAnnualReport' => $latestAnnualReport,
             'heroImage' => $this->heroImage(),
-            'ipoStatus' => (string) config('site.ipo_status'),
             'seo' => $seo,
         ]);
     }
@@ -86,8 +87,8 @@ class InvestorController extends Controller
             InvestorDocumentType::HUB_AGM,
             'Annual General Meetings',
             'Notices, agendas and minutes of annual general meetings.',
-            'Meeting notices are not published yet',
-            'Annual general meeting notices will be published here once they are approved.',
+            'No meetings are published yet',
+            'Annual general meeting details will be published here once they are approved.',
         );
     }
 
@@ -121,7 +122,6 @@ class InvestorController extends Controller
             'Initial public offering information of BORAK.',
             'IPO documents are not published yet',
             'IPO documents will be published here once verified by the Company Secretary.',
-            (string) config('site.ipo_status'),
         );
     }
 
@@ -130,9 +130,20 @@ class InvestorController extends Controller
         return $this->renderCategory(
             InvestorDocumentType::HUB_DISCLOSURES,
             'Disclosures & Notices',
-            'Price-sensitive information, notices and other disclosures published by BORAK.',
+            'Notices and other disclosures published by BORAK.',
             'Disclosures are not published yet',
             'Disclosures and notices will be published here once they are approved.',
+        );
+    }
+
+    public function priceSensitive(): View
+    {
+        return $this->renderCategory(
+            InvestorDocumentType::HUB_PRICE_SENSITIVE,
+            'Price Sensitive Information',
+            'Price-sensitive information notices published by BORAK.',
+            'Price sensitive information is not published yet',
+            'Price-sensitive information will be published here once BORAK is listed.',
         );
     }
 
@@ -201,6 +212,125 @@ class InvestorController extends Controller
     }
 
     /**
+     * Stream a published meeting's notice PDF. The exact same checks
+     * as the main file: published, public file, and the sign-in gate.
+     */
+    public function noticeDownload(InvestorDocument $document): StreamedResponse
+    {
+        $media = $this->resolvePublicNoticeFile($document);
+
+        $disk = Storage::disk($media->disk);
+
+        abort_unless($disk->exists($media->path), 404);
+
+        return $disk->download($media->path, $media->original_name, [
+            'Content-Type' => $media->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * Open a published meeting's notice PDF in the browser's own PDF
+     * viewer (new tab). Same checks as notice download.
+     */
+    public function noticePreview(InvestorDocument $document): StreamedResponse
+    {
+        $media = $this->resolvePublicNoticeFile($document);
+
+        $disk = Storage::disk($media->disk);
+
+        abort_unless($disk->exists($media->path), 404);
+
+        return $disk->response($media->path, $media->original_name, [
+            'Content-Type' => $media->mime_type,
+            'Content-Disposition' => 'inline; filename="'.$media->original_name.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * The shared gate for the notice file: the document must be
+     * published, the notice file must exist and be public.
+     */
+    private function resolvePublicNoticeFile(InvestorDocument $document): Media
+    {
+        abort_unless($document->isPublished(), 404);
+        abort_if($document->is_gated && auth()->guest(), 403);
+
+        $media = $document->noticeFile;
+
+        abort_unless($media !== null, 404);
+        abort_unless($media->isPublic(), 403);
+
+        return $media;
+    }
+
+    /**
+     * Admin download of a document, published or not. The only gate is
+     * the `investor_documents.view` permission — the same gate the
+     * Filament list uses — so an editor can check the PDF they attached
+     * to a draft instead of getting the public route's 404. File
+     * visibility does not block an admin: visibility protects the file
+     * from the public internet, not from an authorised editor. The
+     * public download route keeps its published check untouched.
+     */
+    public function adminDownload(InvestorDocument $document): StreamedResponse
+    {
+        Gate::authorize('view', $document);
+
+        $media = $this->resolveAdminFile($document);
+
+        $disk = Storage::disk($media->disk);
+
+        abort_unless($disk->exists($media->path), 404);
+
+        return $disk->download($media->path, $media->original_name, [
+            'Content-Type' => $media->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * Admin preview of a document, published or not — the same
+     * permission-checked file access as adminDownload, served inline
+     * in the browser's own PDF viewer.
+     */
+    public function adminPreview(InvestorDocument $document): StreamedResponse
+    {
+        Gate::authorize('view', $document);
+
+        $media = $this->resolveAdminFile($document);
+
+        $disk = Storage::disk($media->disk);
+
+        abort_unless($disk->exists($media->path), 404);
+
+        return $disk->response($media->path, $media->original_name, [
+            'Content-Type' => $media->mime_type,
+            'Content-Disposition' => 'inline; filename="'.$media->original_name.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * The file behind a document for an authorised admin: the record
+     * must have a file attached. Published state and file visibility
+     * are deliberately not checked here — the `view` gate is the check.
+     */
+    private function resolveAdminFile(InvestorDocument $document): Media
+    {
+        $media = $document->file;
+
+        abort_unless($media !== null, 404);
+
+        return $media;
+    }
+
+    /**
      * The shared gate for download and preview: the document must be
      * published, the file must exist and be public.
      */
@@ -225,12 +355,47 @@ class InvestorController extends Controller
         string $emptyText,
         ?string $notice = null,
     ): View {
-        $documents = InvestorDocument::query()
+        $search = trim((string) request()->query('q', ''));
+        $requestedType = (string) request()->query('type', '');
+
+        // Types that actually have published documents on this page:
+        // the type filter only ever offers a choice that leads somewhere.
+        // The select hides entirely when a hub has a single type.
+        $filterTypes = InvestorDocumentType::query()
+            ->where('hub', $hub)
+            ->whereHas('documents', fn (Builder $query): Builder => $query->published()->whereNotNull('media_id'))
+            ->ordered()
+            ->get(['id', 'name', 'slug']);
+
+        $activeType = $filterTypes->contains('slug', $requestedType) ? $requestedType : null;
+
+        // Year-grouped hubs list dated announcements newest-first; the
+        // library hubs keep their fiscal-year ordering.
+        $isYearGrouped = in_array($hub, InvestorDocumentType::YEAR_GROUPED_HUBS, true);
+
+        $query = InvestorDocument::query()
             ->published()
             ->whereNotNull('media_id')
             ->forHub($hub)
-            ->ordered()
-            ->with(['file', 'type'])
+            ->when($search !== '', fn (Builder $query): Builder => $query->where('title', 'like', '%'.$search.'%'))
+            ->when($activeType !== null, fn (Builder $query): Builder => $query->forTypeSlug($activeType));
+
+        if ($isYearGrouped) {
+            // Newest document first by the date on the document itself;
+            // the site publish date only breaks ties (and covers rows
+            // without a document date).
+            $query->orderByDesc('document_date')->orderByDesc('published_at')->orderByDesc('id');
+        } elseif ($hub === InvestorDocumentType::HUB_AGM) {
+            // Meetings newest first by the meeting date itself. Rows
+            // without one (filed before meeting facts existed) sort
+            // after dated rows, then by publish date.
+            $query->orderByRaw('meeting_date IS NULL')->orderByDesc('meeting_date')->orderByDesc('published_at')->orderByDesc('id');
+        } else {
+            $query->ordered();
+        }
+
+        $documents = $query
+            ->with(['file', 'noticeFile', 'type'])
             ->get();
 
         $url = route(InvestorDocumentType::HUB_ROUTES[$hub]);
@@ -251,8 +416,14 @@ class InvestorController extends Controller
 
         return view('investors.category', [
             'documents' => $documents,
-            'documentLibrary' => $isLibrary,
-            'yearGroups' => $isLibrary ? $this->groupDocumentsByFiscalYear($documents) : [],
+            'documentLibrary' => $isLibrary || $isYearGrouped,
+            'meetingTable' => $hub === InvestorDocumentType::HUB_AGM,
+            'yearGroups' => $isLibrary ? $this->groupDocumentsByFiscalYear($documents) : ($isYearGrouped ? $this->groupDocumentsByYear($documents) : []),
+            'groupTitle' => $isYearGrouped ? 'Year' : 'Fiscal year',
+            'filterTypes' => $filterTypes,
+            'search' => $search,
+            'activeType' => $activeType,
+            'hasActiveFilters' => $search !== '' || $activeType !== null,
             'heroImage' => $heroImage,
             'heroOverlay' => $heroImage !== null,
             'title' => $title,
@@ -299,6 +470,43 @@ class InvestorController extends Controller
     }
 
     /**
+     * Group published documents for a year-grouped library: calendar
+     * years most-recent-first (the query already orders by document
+     * date desc), each year in document order. Price-sensitive notices
+     * are dated announcements, so the year on the document itself is
+     * the grouping — never a fiscal-year range, and never the day it
+     * was published on this site: an old notice uploaded today still
+     * belongs to its own year.
+     *
+     * @param  Collection<int, InvestorDocument>  $documents
+     * @return array<int, array{year: int|null, label: string, anchor: string, count: int, documents: Collection<int, InvestorDocument>}>
+     */
+    private function groupDocumentsByYear(Collection $documents): array
+    {
+        $groups = [];
+
+        foreach ($documents as $document) {
+            $year = $document->displayDate()?->year;
+            $key = $year ?? 0;
+
+            if (! isset($groups[$key])) {
+                $groups[$key] = [
+                    'year' => $year,
+                    'label' => $year !== null ? (string) $year : 'Undated',
+                    'anchor' => $year !== null ? 'year-'.$year : 'year-undated',
+                    'count' => 0,
+                    'documents' => collect(),
+                ];
+            }
+
+            $groups[$key]['count']++;
+            $groups[$key]['documents']->push($document);
+        }
+
+        return array_values($groups);
+    }
+
+    /**
      * The hero photograph: the cover of the first featured published
      * project (or the first published one with a cover). Mirrors
      * GovernanceController::heroImage — null when no published
@@ -321,3 +529,4 @@ class InvestorController extends Controller
         return $project?->coverReference?->media;
     }
 }
+

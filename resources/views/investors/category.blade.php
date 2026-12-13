@@ -46,9 +46,16 @@
 
                 <div class="mt-10">
                     @if ($documents->isEmpty())
-                        <x-ui.empty-state :title="$emptyTitle" :text="$emptyText" />
+                        @if ($hasActiveFilters ?? false)
+                            <x-ui.empty-state :title="'No documents match your filters'" :text="'Try a different title or type, or clear the filters to see everything.'" />
+                            <p class="mt-4 text-center"><a class="inv-back" href="{{ request()->url() }}">Clear search and filters</a></p>
+                        @else
+                            <x-ui.empty-state :title="$emptyTitle" :text="$emptyText" />
+                        @endif
+                    @elseif ($meetingTable ?? false)
+                        @include('investors.partials.meeting-table', ['documents' => $documents])
                     @elseif ($documentLibrary ?? false)
-                        @include('investors.partials.document-library', ['yearGroups' => $yearGroups])
+                        @include('investors.partials.document-library', ['yearGroups' => $yearGroups, 'groupTitle' => $groupTitle ?? 'Fiscal year'])
                     @else
                         @include('investors.partials.document-list', ['documents' => $documents])
                     @endif
@@ -66,3 +73,4 @@
         </section>
     </div>
 @endsection
+

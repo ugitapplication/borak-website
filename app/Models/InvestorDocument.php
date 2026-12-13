@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * One row of the Investor Relations / Governance document library.
@@ -81,6 +82,11 @@ class InvestorDocument extends Model
         'is_gated',
         'publication_status',
         'published_at',
+        'document_date',
+        'meeting_no',
+        'meeting_date',
+        'notice_media_id',
+        'login_process_url',
         'created_by',
         'updated_by',
         'approved_by',
@@ -97,9 +103,12 @@ class InvestorDocument extends Model
             'fiscal_year_start' => 'integer',
             'year' => 'integer',
             'media_id' => 'integer',
+            'notice_media_id' => 'integer',
             'is_gated' => 'boolean',
             'publication_status' => PublicationStatus::class,
             'published_at' => 'datetime',
+            'document_date' => 'date',
+            'meeting_date' => 'date',
             'approved_at' => 'datetime',
         ];
     }
@@ -146,6 +155,15 @@ class InvestorDocument extends Model
         return $this->belongsTo(Media::class, 'media_id');
     }
 
+    /**
+     * The meeting notice PDF: a second file role on the same meeting
+     * record, separate from the main file (proxy form / minutes).
+     */
+    public function noticeFile(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'notice_media_id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -187,6 +205,17 @@ class InvestorDocument extends Model
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderByDesc('fiscal_year_start')->orderByDesc('published_at')->orderByDesc('id');
+    }
+
+    /**
+     * Rows Finance still has to fix: no fiscal year set, or no file
+     * attached. Used by the admin "needs attention" banner and filter.
+     */
+    public function scopeNeedsAttention(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query): void {
+            $query->whereNull('fiscal_year_start')->orWhereNull('media_id');
+        });
     }
 
     public function isPublished(): bool
@@ -246,17 +275,15 @@ class InvestorDocument extends Model
     }
 
     /**
-     * The short fiscal-year label used beside a period, e.g. "FY 2026–27".
+     * The date printed on the document itself — the date the notice or
+     * statement carries, not the day it was published on this site. An
+     * old document uploaded today keeps its original date, so a 2021
+     * notice groups under 2021. Rows without one fall back to the site
+     * publish date, so nothing already live changes.
      */
-    public function fiscalYearShortLabel(): ?string
+    public function displayDate(): ?Carbon
     {
-        if ($this->fiscal_year_start === null) {
-            return null;
-        }
-
-        $end = $this->fiscal_year_start + 1;
-
-        return 'FY '.$this->fiscal_year_start.'–'.substr((string) $end, -2);
+        return $this->document_date ?? $this->published_at;
     }
 
     /**
@@ -280,18 +307,13 @@ class InvestorDocument extends Model
     }
 
     /**
-     * The small line under a type badge on the public card, e.g.
-     * "Q1 · FY 2026–27" or "Annual · FY 2024–25". A quarter without a
-     * fiscal year can no longer exist.
+     * The small line under a type badge on the public card: just the
+     * period ("Q1", "Annual"). The fiscal year is already the group
+     * heading, so repeating it here would be noise.
      */
     public function periodLine(): ?string
     {
-        $parts = array_filter([
-            $this->periodDisplay(),
-            $this->fiscalYearShortLabel(),
-        ]);
-
-        return $parts === [] ? null : implode(' · ', $parts);
+        return $this->periodDisplay();
     }
 
     public function downloadUrl(): string
@@ -303,4 +325,51 @@ class InvestorDocument extends Model
     {
         return route('investors.documents.preview', ['document' => $this->getKey()]);
     }
+
+    public function noticeDownloadUrl(): string
+    {
+        return route('investors.documents.notice-download', ['document' => $this->getKey()]);
+    }
+
+    public function noticePreviewUrl(): string
+    {
+        return route('investors.documents.notice-preview', ['document' => $this->getKey()]);
+    }
+
+    /**
+     * The meeting number as printed on the notice. Rows filed before
+     * meeting facts existed fall back to the document title, so the
+     * public meeting table never renders a blank row label.
+     */
+    public function meetingNoDisplay(): string
+    {
+        return $this->meeting_no ?? $this->title;
+    }
+
+    /**
+     * The date the meeting was (or will be) held. Rows without one fall
+     * back to the date on the document itself, then the site publish
+     * date, so the public table always shows a date.
+     */
+    public function meetingDateDisplay(): ?Carbon
+    {
+        return $this->meeting_date ?? $this->displayDate();
+    }
+
+    /**
+     * Admin file links: permission-checked routes an editor can use on
+     * a draft. The public download/preview URLs 404 unpublished
+     * documents by design, so the admin list and infolist link here
+     * instead.
+     */
+    public function adminDownloadUrl(): string
+    {
+        return route('admin.investor-documents.download', ['document' => $this->getKey()]);
+    }
+
+    public function adminPreviewUrl(): string
+    {
+        return route('admin.investor-documents.preview', ['document' => $this->getKey()]);
+    }
 }
+
