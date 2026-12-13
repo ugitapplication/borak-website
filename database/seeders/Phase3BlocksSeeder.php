@@ -58,8 +58,11 @@ class Phase3BlocksSeeder extends Seeder
                     'eyebrow' => 'A place to live — to return year after year',
                     'items' => TrustBlock::defaultItems(),
                     'leader_person_id' => TrustBlock::founderManagingDirectorId(),
-                    'leader_quote' => TrustBlock::defaultLeaderQuote(),
-                    'leader_description' => TrustBlock::defaultLeaderDescription(),
+                    // No default quote or description (HASAN,
+                    // 2026-12-13): empty renders nothing. The admin
+                    // enters them.
+                    'leader_quote' => null,
+                    'leader_description' => null,
                     'leader_message' => null,
                 ],
             ],
@@ -162,24 +165,26 @@ class Phase3BlocksSeeder extends Seeder
         // has an 'items' key) is left alone. This also drops the
         // legacy 'note' key from the stored config. No sort-order
         // arithmetic is involved — only the stored config changes.
-        // The leader quote + description are the retired Quote
-        // section's CMS-driven copy (2026-12-06). A configured block
-        // that predates those fields still renders them: the blade
-        // falls back to the defaults, and the admin form shows the
-        // defaults via ->default() until the admin saves.
+        // The leader quote + description start empty (HASAN,
+        // 2026-12-13: no fallback copy) — the admin enters them.
         $trustBlock = $page->blocks()->where('block_type', 'trust')->first();
 
         if ($trustBlock !== null) {
             $trustConfig = $trustBlock->config ?? [];
 
-            if (! isset($trustConfig['items']) || ! is_array($trustConfig['items']) || $trustConfig['items'] === []) {
+            // Only a block that never had an items key (a legacy
+            // ['note' => null] row) is backfilled. A block whose
+            // items were deliberately emptied ('items' => []) is
+            // left alone — re-seeding it would undo the admin's
+            // choice (HASAN, 2026-12-13: empty renders nothing).
+            if (! array_key_exists('items', $trustConfig) || ! is_array($trustConfig['items'])) {
                 $trustBlock->update([
                     'config' => [
                         'eyebrow' => 'A place to live — to return year after year',
                         'items' => TrustBlock::defaultItems(),
                         'leader_person_id' => TrustBlock::founderManagingDirectorId(),
-                        'leader_quote' => TrustBlock::defaultLeaderQuote(),
-                        'leader_description' => TrustBlock::defaultLeaderDescription(),
+                        'leader_quote' => null,
+                        'leader_description' => null,
                         'leader_message' => null,
                     ],
                 ]);

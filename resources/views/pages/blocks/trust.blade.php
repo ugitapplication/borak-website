@@ -1,22 +1,23 @@
 {{--
     Trust accordion + MD messaging — ERA reference design (Phase 3).
 
-    Two parts, one block. First the cream accordion: eyebrow ("A
-    place to live — to return year after year", the ERA tagline —
-    PLACEHOLDER until Borak approves its own wording), a thin
-    vertical divider, then large navy serif titles in capitals,
-    centred, each with a thin "+" that rotates to "×" when open,
-    separated by hairline dividers. All rows start CLOSED; only one
-    opens at a time. The panel expands with a grid-rows animation
+    Two parts, one block. First the cream accordion: eyebrow (a
+    small line in capitals, empty shows none), a thin vertical
+    divider, then large navy serif titles in capitals, centred, each
+    with a thin "+" that rotates to "×" when open, separated by
+    hairline dividers. All rows start CLOSED; only one opens at a
+    time. The panel expands with a grid-rows animation
     (see motion.css .trust-era__panel).
 
     CMS-driven: the items come from the block config (a repeater in
     admin), so the editor can add, remove and reorder them — the
-    section works with 1 to 6 items. A block with no items configured
-    renders the four defaults below, so the section never renders
-    empty.
+    section works with 0 to 6 items. A block with no items and no
+    eyebrow configured renders nothing at all: there is no default
+    copy anywhere in this section (HASAN, 2026-12-13 — whatever is
+    not there must have NO fallback).
 
-    The copy is the company's own verified seed copy. The RAJUK item
+    The seeded accordion copy is the company's own verified seed
+    copy. The RAJUK item
     makes NO blanket company claim — approval is per project, and the
     item says so; it still needs Sales / Company Secretary
     verification (port plan §5 Q3). The Sales & Marketing item carries
@@ -30,12 +31,15 @@
     surface, "Who we are" eyebrow, a LARGE serif quote, a short
     description, and the leader's LARGE photo on the right. The quote
     and description are CMS-driven fields on this block (never
-    hardcoded); the name and position come from the configured
-    Person (admin-entered data, never hardcoded).
+    hardcoded) and render only when filled — an empty quote shows no
+    blockquote, an empty description shows no paragraph; the name and
+    position come from the configured Person (admin-entered data,
+    never hardcoded).
 
     The leader's long message is NEVER rendered inline on the
     homepage — it lives on the About page. When a message is set and
-    longer than ~160 characters, only a short excerpt shows, plus a
+    longer than ~160 characters, only a short excerpt shows, cut at a
+    word boundary so it never ends mid-word, plus a
     "View full message" button that opens the whole message in the
     site's leader-message dialog — the same full-screen navy overlay
     the leadership grid has always used (native <dialog>, clip
@@ -54,11 +58,10 @@
 --}}
 @php
     use App\Models\Person;
-    use App\Support\Blocks\Types\TrustBlock;
 
-    // CMS config first; a block with no items configured (e.g. a row
-    // seeded before the repeater existed) renders the four defaults,
-    // so the section never renders empty.
+    // CMS config first. No fallback: a block with no items
+    // configured renders no accordion rows, and an empty eyebrow,
+    // quote or description renders nothing.
     $configured = array_values(array_filter(
         (array) ($config['items'] ?? []),
         fn ($item) => is_array($item)
@@ -66,13 +69,9 @@
             && trim((string) ($item['text'] ?? '')) !== '',
     ));
 
-    $items = $configured !== [] ? $configured : TrustBlock::defaultItems();
+    $items = $configured;
 
     $eyebrow = trim((string) ($config['eyebrow'] ?? ''));
-
-    if ($eyebrow === '') {
-        $eyebrow = 'A place to live — to return year after year';
-    }
 
     // The single featured leader. Only an explicitly configured,
     // published person renders — an empty choice means no leader.
@@ -88,33 +87,34 @@
     }
 
     // The leader's quote and description are CMS-driven fields on
-    // this block (the retired Quote section's copy), falling back to
-    // the verified company line when empty — never hardcoded.
+    // this block (the retired Quote section's copy). Empty renders
+    // nothing — no default is applied.
     $leaderQuote = trim((string) ($config['leader_quote'] ?? ''));
-
-    if ($leaderQuote === '') {
-        $leaderQuote = TrustBlock::defaultLeaderQuote();
-    }
-
     $leaderDescription = trim((string) ($config['leader_description'] ?? ''));
-
-    if ($leaderDescription === '') {
-        $leaderDescription = TrustBlock::defaultLeaderDescription();
-    }
 
     // The leader's long message, plain text. A long message never
     // renders inline: only a short excerpt plus a "View full
     // message" overlay. A short message renders in full, no button.
+    // The excerpt is cut at a word boundary so it never ends
+    // mid-word.
     $leaderMessagePlain = trim(strip_tags((string) ($config['leader_message'] ?? '')));
     $leaderMessageIsLong = mb_strlen($leaderMessagePlain) > 160;
-    $leaderMessageExcerpt = $leaderMessageIsLong
-        ? mb_substr($leaderMessagePlain, 0, 160).'…'
-        : null;
+    $leaderMessageExcerpt = null;
+
+    if ($leaderMessageIsLong) {
+        $cut = mb_substr($leaderMessagePlain, 0, 160);
+        $lastSpace = mb_strrpos($cut, ' ');
+
+        $leaderMessageExcerpt = ($lastSpace !== false ? mb_substr($cut, 0, $lastSpace) : $cut).'…';
+    }
 @endphp
 
+@if ($items !== [] || $eyebrow !== '')
 <section id="trust-{{ $block->uuid }}" class="bg-era-cream text-ink" data-trust data-arch data-header-theme="light" data-block-uuid="{{ $block->uuid }}">
     <div class="site-container pt-16 pb-40 md:pt-24 md:pb-48">
+        @if ($eyebrow !== '')
         <p class="text-center text-[11px] font-semibold uppercase tracking-[0.22em] text-era-navy" data-reveal>{{ $eyebrow }}</p>
+        @endif
 
         <div class="mx-auto mt-10 h-20 w-px bg-ink" aria-hidden="true"></div>
 
@@ -185,6 +185,7 @@
         })();
     </script>
 </section>
+@endif
 
 @if ($leader !== null)
     @php $leaderPhotoUrl = $leader->photoUrl('medium'); @endphp
@@ -192,11 +193,15 @@
         <div class="site-container grid items-center gap-12 pt-16 pb-40 md:pt-24 md:pb-48 lg:grid-cols-12 lg:gap-16">
             <div class="{{ $leaderPhotoUrl !== null ? 'lg:col-span-7' : 'lg:col-span-12 max-w-3xl' }}" data-reveal>
                 <p class="u-eyebrow u-eyebrow--on-dark">Who we are</p>
+                @if ($leaderQuote !== '')
                 <blockquote data-reveal="blur" class="mt-6 font-serif text-balance text-on-dark text-[1.9rem] leading-snug md:text-[2.4rem]">
                     &ldquo;{{ $leaderQuote }}&rdquo;
                 </blockquote>
+                @endif
                 <p class="mt-6 text-sm font-semibold tracking-[0.14em] text-on-dark-muted uppercase"><a href="{{ $leader->publicUrl() }}" class="transition-colors duration-300 hover:text-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ $leader->name }}</a> — {{ $leader->position_title }}</p>
+                @if ($leaderDescription !== '')
                 <p class="mt-8 max-w-xl leading-relaxed text-on-dark/85">{{ $leaderDescription }}</p>
+                @endif
                 @if ($leaderMessageIsLong)
                     <p class="mt-6 max-w-xl leading-relaxed text-on-dark/85" data-trust-message-excerpt>{{ $leaderMessageExcerpt }}</p>
                 @elseif ($leaderMessagePlain !== '')
@@ -248,3 +253,4 @@
         ])
     @endif
 @endif
+

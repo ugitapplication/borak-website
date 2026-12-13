@@ -19,11 +19,11 @@ use Tests\TestCase;
  * directly after the hero. The standalone Quote section retired
  * 2026-12-06 (it duplicated the Trust leader); its premium dark-navy
  * design now lives in the Trust leader, with the quote + description
- * as CMS-driven fields. Content rules pinned here: the leader quote
- * renders ONLY the verified company line (never "Do good and do
- * well"), the RAJUK item makes no blanket company claim, and the
- * leader never renders a person's stored quote (see
- * HomepageTrustCmsTest for the leader coverage).
+ * as CMS-driven fields that render only when filled — never a
+ * default, never "Do good and do well". Content rules pinned here:
+ * the RAJUK item makes no blanket company claim, and the leader
+ * never renders a person's stored quote (see HomepageTrustCmsTest
+ * for the leader coverage).
  */
 class HomepagePhase3FindTrustTest extends TestCase
 {
@@ -210,8 +210,8 @@ class HomepagePhase3FindTrustTest extends TestCase
         // duplicated the Trust leader). The setup still creates a
         // quote-era block row — it must never render on the homepage.
         // Its quote + description now live in the Trust leader as
-        // CMS-driven fields, so the verified company line still
-        // appears (there), never "Do good and do well".
+        // CMS-driven fields, rendering only when configured — never
+        // "Do good and do well".
         $this->createHomepageWithPhase3();
 
         $html = $this->get('/')->assertOk()->getContent();
@@ -298,7 +298,21 @@ class HomepagePhase3FindTrustTest extends TestCase
                 'view_all_url' => '/projects',
             ]],
             ['block_type' => 'reasons', 'config' => ['note' => null]],
-            ['block_type' => 'trust', 'config' => ['note' => null]],
+            // Explicit trust content: the block no longer falls back
+            // to defaults (HASAN, 2026-12-13), so a test that needs
+            // the accordion must configure it. These are the seeded
+            // items, written here as the fixture.
+            ['block_type' => 'trust', 'config' => [
+                'eyebrow' => 'A place to live — to return year after year',
+                'items' => [
+                    ['title' => 'Developer', 'text' => 'Borak Real Estate Limited — incorporated in Bangladesh on 18 August 1991. A concern of the Unique Group, one of the largest and foremost diversified business entities in the country.'],
+                    ['title' => 'Sales & Marketing', 'text' => 'Our sales team handles availability, payment plans and site visits. Send an enquiry through the contact page and the team will help you find the right home.'],
+                    ['title' => 'RAJUK approved', 'text' => 'RAJUK approval is granted per project, not to the company as a whole. Each project page shows its own approval reference where one exists, and full documentation is available from the sales office on request.'],
+                    ['title' => 'Since 1991', 'text' => 'Three decades of landmarks: from the 20-storied Unique Trade Centre — the country’s first intelligent commercial complex with multi-level basements — to the 23-storied Westin Dhaka, the first self-owned real five-star hotel in Bangladesh.'],
+                ],
+                'leader_person_id' => null,
+                'leader_message' => null,
+            ]],
             ['block_type' => 'quote-era', 'config' => ['portrait_media_id' => null, 'note' => null]],
         ];
 
