@@ -33,4 +33,34 @@ class RolesAndPermissionsSeederTest extends TestCase
         $this->assertSame(count(Permissions::names()), $permissionCount);
         $this->assertSame(count(Roles::systemNames()), $roleCount);
     }
+
+    public function test_popup_notice_permissions_are_seeded_and_granted_to_administrator(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $popupPermissions = [
+            Permissions::POPUP_NOTICES_VIEW,
+            Permissions::POPUP_NOTICES_CREATE,
+            Permissions::POPUP_NOTICES_UPDATE,
+            Permissions::POPUP_NOTICES_DELETE,
+            Permissions::POPUP_NOTICES_PUBLISH,
+            Permissions::POPUP_NOTICES_APPROVE,
+        ];
+
+        foreach ($popupPermissions as $permission) {
+            $this->assertTrue(
+                Permission::query()->where('name', $permission)->exists(),
+                "The seeder did not create the {$permission} permission.",
+            );
+        }
+
+        $administrator = Role::findByName(Roles::ADMINISTRATOR);
+
+        foreach ($popupPermissions as $permission) {
+            $this->assertTrue(
+                $administrator->hasPermissionTo($permission),
+                "The administrator role was not granted {$permission}.",
+            );
+        }
+    }
 }
