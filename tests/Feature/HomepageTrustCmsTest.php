@@ -14,20 +14,22 @@ use Tests\TestCase;
 /**
  * Trust accordion — CMS-driven, ERA reference design (2026-12-06).
  *
- * The section is cream with the ERA tagline eyebrow, a thin vertical
+ * The section is cream with the eyebrow, a thin vertical
  * divider, and large navy serif titles in capitals, each with a thin
  * "+" that rotates to "×" when open. All rows start closed; only one
- * opens at a time. The items come from a repeater in admin (1 to 6),
- * falling back to the four defaults when a block has none
- * configured. Below the accordion sits ONE featured leader (the
+ * opens at a time. The items come from a repeater in admin (0 to 6);
+ * a block with no items and no eyebrow configured renders nothing
+ * at all — there is no default copy anywhere in this section
+ * (HASAN, 2026-12-13: whatever is not there must have NO fallback).
+ * Below the accordion sits ONE featured leader (the
  * Founder & Managing Director on seeded homepages) in the retired
  * Quote section's premium dark-navy design — a large serif quote, a
- * short description and the leader's large photo, all CMS-driven.
- * The long leader message never renders inline: only a short excerpt
- * plus a "View full message" overlay. Never a board grid, never the
- * Chairperson, and never a person's stored quote. The standalone
- * Quote section retired 2026-12-06 — a quote-era block row never
- * renders on the homepage.
+ * short description and the leader's large photo, all CMS-driven,
+ * each rendering only when filled. The long leader message never
+ * renders inline: only a short excerpt plus a "View full message"
+ * overlay. Never a board grid, never the Chairperson, and never a
+ * person's stored quote. The standalone Quote section retired
+ * 2026-12-06 — a quote-era block row never renders on the homepage.
  */
 class HomepageTrustCmsTest extends TestCase
 {
@@ -40,40 +42,30 @@ class HomepageTrustCmsTest extends TestCase
         $this->seedAccessControl();
     }
 
-    public function test_trust_renders_reference_design_with_four_default_items(): void
+    public function test_trust_renders_nothing_for_legacy_block_with_no_items_configured(): void
     {
         // A block seeded before the repeater existed carries only
-        // ['note' => null] — it must fall back to the four defaults,
-        // never render empty.
+        // ['note' => null] — with no items and no eyebrow configured
+        // it renders nothing at all: no default items, no ERA
+        // tagline, no leader. (HASAN, 2026-12-13: empty renders
+        // nothing — there is no fallback copy.)
         $this->createHomepageWithTrust(['note' => null]);
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-trust', $html);
-        $this->assertStringContainsString('bg-era-cream', $html);
-        $this->assertStringContainsString('A place to live — to return year after year', $html);
-        $this->assertStringContainsString('h-20 w-px bg-ink', $html);
-        $this->assertStringContainsString('>Developer<', $html);
-        $this->assertStringContainsString('>Sales &amp; Marketing<', $html);
-        $this->assertStringContainsString('>RAJUK approved<', $html);
-        $this->assertStringContainsString('>Since 1991<', $html);
-        $this->assertStringContainsString('incorporated in Bangladesh on 18 August 1991', $html);
-        $this->assertStringContainsString('Three decades of landmarks', $html);
-        $this->assertStringContainsString('font-display', $html);
-        $this->assertStringContainsString('text-era-navy uppercase', $html);
-        $this->assertStringContainsString('trust-era__icon', $html);
-        $this->assertStringContainsString('trust-era__panel', $html);
-        $this->assertStringContainsString('border-ink/10', $html);
-
-        // All rows start closed: no panel is open and every toggle
-        // reports aria-expanded="false".
-        $this->assertStringNotContainsString('trust-era__panel is-open', $html);
-        $this->assertStringContainsString('aria-expanded="false"', $html);
-        $this->assertStringNotContainsString('aria-expanded="true"', $html);
-
-        // No leader is configured on a legacy block, so no leader
-        // renders — the accordion still renders.
+        $this->assertStringNotContainsString('data-trust', $html);
         $this->assertStringNotContainsString('data-trust-leader', $html);
+        $this->assertStringNotContainsString('A place to live — to return year after year', $html);
+        $this->assertStringNotContainsString('>Developer<', $html);
+        $this->assertStringNotContainsString('>Sales &amp; Marketing<', $html);
+        $this->assertStringNotContainsString('>RAJUK approved<', $html);
+        // '>Since 1991<' also lives in the page loader, so it cannot
+        // prove the item is gone — the item's own text can.
+        $this->assertStringNotContainsString('Three decades of landmarks', $html);
+        $this->assertStringNotContainsString('incorporated in Bangladesh on 18 August 1991', $html);
+        $this->assertStringNotContainsString('RAJUK approval is granted per project', $html);
+        $this->assertStringNotContainsString('Exceeding today’s blueprint is our passion.', $html);
+        $this->assertStringNotContainsString('Setting trends, shaping new standards of lifestyle', $html);
     }
 
     public function test_trust_renders_cms_items(): void
@@ -128,12 +120,16 @@ class HomepageTrustCmsTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
 
         // Dark-navy premium design (the retired Quote section's
-        // look): big serif quote + short description + photo.
+        // look): the leader's name, position and photo — but no
+        // quote and no description are configured, so no default
+        // text appears anywhere (HASAN, 2026-12-13: empty renders
+        // nothing).
         $this->assertStringContainsString('data-trust-leader', $html);
         $this->assertStringContainsString('bg-era-navy', $html);
         $this->assertStringContainsString('Who we are', $html);
-        $this->assertStringContainsString('Exceeding today’s blueprint is our passion.', $html);
-        $this->assertStringContainsString('Setting trends, shaping new standards of lifestyle', $html);
+        $this->assertStringNotContainsString('Exceeding today’s blueprint is our passion.', $html);
+        $this->assertStringNotContainsString('Setting trends, shaping new standards of lifestyle', $html);
+        $this->assertStringNotContainsString('&ldquo;&rdquo;', $html);
         $this->assertStringContainsString('More about us', $html);
         $this->assertStringContainsString('href="/about-us"', $html);
 
@@ -361,7 +357,7 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertStringContainsString('More about us', $html);
     }
 
-    public function test_trust_leader_empty_quote_and_description_fall_back_to_verified_defaults_in_order(): void
+    public function test_trust_leader_empty_quote_and_description_render_nothing(): void
     {
         $md = Person::factory()->create([
             'name' => 'Mr Mohd Noor Ali',
@@ -383,29 +379,22 @@ class HomepageTrustCmsTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        // Empty quote/description fall back to the verified company
-        // line — the same fallback the eyebrow and the items already
-        // use, so the leader block never renders empty or broken.
-        // The quote is the section: without it the dark-navy block
-        // would be an empty premium shell, so "empty" does not mean
-        // "omit" here (unlike the optional leader message).
-        $this->assertStringContainsString('Exceeding today’s blueprint is our passion.', $html);
-        $this->assertStringContainsString('Setting trends, shaping new standards of lifestyle', $html);
+        // Empty quote/description render nothing — no default text
+        // is applied anywhere (HASAN, 2026-12-13: whatever is not
+        // there must have NO fallback). The leader block still
+        // renders the name and position.
+        $this->assertStringNotContainsString('Exceeding today’s blueprint is our passion.', $html);
+        $this->assertStringNotContainsString('Setting trends, shaping new standards of lifestyle', $html);
+        $this->assertStringNotContainsString('&ldquo;&rdquo;', $html);
 
-        // Rendered order is clean: eyebrow → quote → name/position →
-        // description. The quote comes first with the name as its
-        // attribution below it, as in the retired Quote section.
+        // Rendered order is clean: eyebrow → name/position. No
+        // quote blockquote and no description paragraph sit between
+        // them.
         $eyebrowAt = strpos($html, 'Who we are');
-        $quoteAt = strpos($html, 'Exceeding today');
         $nameAt = strpos($html, 'Mr Mohd Noor Ali');
-        $descriptionAt = strpos($html, 'Setting trends');
         $this->assertNotFalse($eyebrowAt);
-        $this->assertNotFalse($quoteAt);
         $this->assertNotFalse($nameAt);
-        $this->assertNotFalse($descriptionAt);
-        $this->assertLessThan($quoteAt, $eyebrowAt);
-        $this->assertLessThan($nameAt, $quoteAt);
-        $this->assertLessThan($descriptionAt, $nameAt);
+        $this->assertLessThan($nameAt, $eyebrowAt);
     }
 
     public function test_trust_leader_without_photo_spans_full_width(): void
@@ -466,7 +455,10 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertStringNotContainsString('data-trust-leader', $html);
         $this->assertStringNotContainsString('id="trust-leader-', $html);
         $this->assertStringNotContainsString('leader-dialog', $html);
-        $this->assertStringNotContainsString('bg-era-navy', $html);
+        // The full section class: a bare 'bg-era-navy' also matches
+        // the search strip's 'bg-era-navy-deep', which always
+        // renders on the homepage.
+        $this->assertStringNotContainsString('bg-era-navy text-on-dark', $html);
         $this->assertStringContainsString('>Developer<', $html);
     }
 
@@ -518,8 +510,10 @@ class HomepageTrustCmsTest extends TestCase
         $this->assertSame('Developer', $config['items'][0]['title']);
         $this->assertSame('A place to live — to return year after year', $config['eyebrow']);
         $this->assertSame($md->getKey(), $config['leader_person_id']);
-        $this->assertSame('Exceeding today’s blueprint is our passion.', $config['leader_quote']);
-        $this->assertSame('Setting trends, shaping new standards of lifestyle in real estate development in Bangladesh since 1991.', $config['leader_description']);
+        // No default quote or description is seeded (HASAN,
+        // 2026-12-13): the admin enters them, empty renders nothing.
+        $this->assertNull($config['leader_quote']);
+        $this->assertNull($config['leader_description']);
         $this->assertArrayNotHasKey('note', $config);
 
         // Second run: still one trust block, config untouched.
