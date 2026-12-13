@@ -22,7 +22,7 @@ class CareerContentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static ?string $navigationLabel = 'Careers content';
+    protected static ?string $navigationLabel = 'Careers page text';
 
     protected static ?string $modelLabel = 'Careers copy';
 

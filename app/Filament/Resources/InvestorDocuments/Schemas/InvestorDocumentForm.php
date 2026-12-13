@@ -43,7 +43,7 @@ class InvestorDocumentForm
             ->required()
             ->native(false)
             ->live()
-            ->helperText('Types are managed under Investors & Governance → Document Types. Governance types list under Governance, Investors types under Investors — check the label before choosing.')
+            ->helperText('Types are managed from the Documents list — use “Manage types” there, or create one here with the + button. Governance types list under Governance, Investors types under Investors — check the label before choosing.')
             ->afterStateUpdated(function (Get $get, Set $set, mixed $state): void {
                 $type = blank($state) ? null : InvestorDocumentType::query()->find((int) $state);
 

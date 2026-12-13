@@ -28,7 +28,7 @@ class InvestorDocumentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static ?string $navigationLabel = 'Investor Documents';
+    protected static ?string $navigationLabel = 'Documents';
 
     protected static ?string $modelLabel = 'investor document';
 

@@ -31,6 +31,7 @@ class LeadershipGroupsTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('slug')
+                    ->label('Web address')
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('people_count')

@@ -21,11 +21,11 @@ class MediaResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
 
-    protected static ?string $navigationLabel = 'Media';
+    protected static ?string $navigationLabel = 'Media Library';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Content';
+    protected static string|\UnitEnum|null $navigationGroup = 'Website';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $recordTitleAttribute = 'original_name';
 
