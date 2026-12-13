@@ -49,6 +49,37 @@ class InvestorHubTest extends TestCase
             ->assertDontSee('inv-category__title', false);
     }
 
+    public function test_hub_shows_the_ipo_card_when_an_ipo_document_is_published(): void
+    {
+        $ipo = InvestorDocumentType::query()->where('slug', 'ipo')->firstOrFail();
+
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $ipo->getKey(),
+            'title' => 'Red-Herring Prospectus',
+        ]);
+
+        $this->get(route('investors.index'))
+            ->assertOk()
+            ->assertSee('<h3 class="inv-category__title">IPO</h3>', false)
+            ->assertSee('1 document published')
+            ->assertSee(route('investors.ipo'));
+    }
+
+    public function test_hub_hides_the_ipo_card_when_no_ipo_document_is_published(): void
+    {
+        $annualReport = InvestorDocumentType::query()->where('slug', 'annual-report')->firstOrFail();
+
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $annualReport->getKey(),
+            'title' => 'Annual Report 2025-26',
+        ]);
+
+        $this->get(route('investors.index'))
+            ->assertOk()
+            ->assertSee('Annual Reports')
+            ->assertDontSee('<h3 class="inv-category__title">IPO</h3>', false);
+    }
+
     public function test_every_investor_category_page_returns_200(): void
     {
         foreach ([
