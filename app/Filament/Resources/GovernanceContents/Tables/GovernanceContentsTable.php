@@ -4,12 +4,12 @@ namespace App\Filament\Resources\GovernanceContents\Tables;
 
 use App\Enums\GovernanceContentPage;
 use App\Enums\PublicationStatus;
+use App\Filament\Resources\InvestorDocuments\InvestorDocumentResource;
 use App\Models\GovernanceContent;
 use App\Models\User;
 use App\Support\Publishing\PublicationService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
@@ -31,12 +31,14 @@ class GovernanceContentsTable
             ->columns([
                 TextColumn::make('page')
                     ->label('Page')
+                    ->description('Page text visitors read')
                     ->formatStateUsing(fn (GovernanceContentPage $state): string => $state->label())
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('document.title')
                     ->label('Document')
-                    ->placeholder('—')
+                    ->description('Downloadable document: managed in Documents')
+                    ->state(fn (GovernanceContent $record): string => $record->document?->title ?? 'No document attached')
                     ->wrap(),
                 TextColumn::make('publication_status')
                     ->label('Publication')
@@ -74,6 +76,10 @@ class GovernanceContentsTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
+                Action::make('view_documents')
+                    ->label('View documents')
+                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->url(fn (GovernanceContent $record): string => self::documentsUrl($record)),
                 ActionGroup::make([
                     Action::make('publish_changes')
                         ->label('Publish changes')
@@ -98,8 +104,20 @@ class GovernanceContentsTable
                             }
                         }),
                 ]),
-                DeleteAction::make(),
                 RestoreAction::make(),
             ]);
+    }
+
+    private static function documentsUrl(GovernanceContent $record): string
+    {
+        $typeId = $record->document?->type_id;
+
+        if ($typeId === null) {
+            return InvestorDocumentResource::getUrl('index');
+        }
+
+        return InvestorDocumentResource::getUrl('index', [
+            'filters' => ['type_id' => ['value' => $typeId]],
+        ]);
     }
 }

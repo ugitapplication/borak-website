@@ -187,7 +187,7 @@ class Phase4HistoryViewListTest extends TestCase
             ->assertSee('System');
     }
 
-    public function test_sidebar_badge_links_to_filtered_list(): void
+    public function test_sidebar_item_always_opens_the_full_list(): void
     {
         $admin = $this->userWithRole(Roles::SUPER_ADMIN);
 
@@ -201,13 +201,13 @@ class Phase4HistoryViewListTest extends TestCase
 
         $url = PageResource::getNavigationItems()[0]->getUrl();
 
-        $this->assertStringContainsString('filters', $url);
-        $this->assertStringContainsString('awaiting_review', $url);
+        $this->assertSame(PageResource::getUrl(), $url);
+        $this->assertStringNotContainsString('filters', $url);
 
         $this->get($url)
             ->assertOk()
             ->assertSee('Waiting Page Title')
-            ->assertDontSee('Other Page Title');
+            ->assertSee('Other Page Title');
     }
 
     public function test_awaiting_review_filter_hides_when_nothing_waits(): void

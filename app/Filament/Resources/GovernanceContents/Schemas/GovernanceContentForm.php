@@ -88,7 +88,7 @@ class GovernanceContentForm
                             ->searchable()
                             ->native(false)
                             ->nullable()
-                            ->helperText('The document visitors download from this page. Only published documents are listed — upload one under Investors & Governance → Investor Documents first.'),
+                            ->helperText('The document visitors download from this page. Only published documents are listed — upload one under Documents first.'),
                         Placeholder::make('selected_document_file')
                             ->label('Selected document file')
                             ->content(function (Get $get): HtmlString|string {
