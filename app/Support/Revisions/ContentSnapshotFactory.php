@@ -4,6 +4,8 @@ namespace App\Support\Revisions;
 
 use App\Enums\GovernanceContentPage;
 use App\Enums\LandAreaUnit;
+use App\Enums\PopupNoticeContentType;
+use App\Enums\PopupNoticeShowOn;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
 use App\Models\Committee;
@@ -13,6 +15,7 @@ use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Person;
+use App\Models\PopupNotice;
 use App\Models\Project;
 use App\Support\Blocks\BlockRegistry;
 use App\Support\Pages\PageMediaReferenceExtractor;
@@ -39,7 +42,7 @@ final class ContentSnapshotFactory
 {
     public const FORMAT = 1;
 
-    public static function forRecord(Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent $record): array
+    public static function forRecord(Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice $record): array
     {
         return match (true) {
             $record instanceof Page => self::forPage($record),
@@ -48,6 +51,7 @@ final class ContentSnapshotFactory
             $record instanceof Committee => self::forCommittee($record),
             $record instanceof InvestorDocument => self::forInvestorDocument($record),
             $record instanceof GovernanceContent => self::forGovernanceContent($record),
+            $record instanceof PopupNotice => self::forPopupNotice($record),
             default => self::forPerson($record),
         };
     }
@@ -290,6 +294,34 @@ final class ContentSnapshotFactory
                 'topics' => GovernanceContent::normalizeTopics($content->topics),
                 'framework_text' => $content->framework_text,
                 'document_id' => $content->document_id !== null ? (int) $content->document_id : null,
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function forPopupNotice(PopupNotice $notice): array
+    {
+        return [
+            'revision_format' => self::FORMAT,
+            'kind' => 'popup_notice',
+            'fields' => [
+                'title' => $notice->title,
+                'content_type' => $notice->content_type instanceof PopupNoticeContentType
+                    ? $notice->content_type->value
+                    : $notice->content_type,
+                'body' => $notice->body,
+                'image_media_id' => $notice->image_media_id !== null ? (int) $notice->image_media_id : null,
+                'pdf_media_id' => $notice->pdf_media_id !== null ? (int) $notice->pdf_media_id : null,
+                'link_label' => $notice->link_label,
+                'link_url' => $notice->link_url,
+                'show_on' => $notice->show_on instanceof PopupNoticeShowOn
+                    ? $notice->show_on->value
+                    : $notice->show_on,
+                'starts_at' => $notice->starts_at?->format('Y-m-d'),
+                'ends_at' => $notice->ends_at?->format('Y-m-d'),
+                'is_active' => (bool) $notice->is_active,
             ],
         ];
     }
@@ -654,4 +686,3 @@ final class ContentSnapshotFactory
         return $unique;
     }
 }
-

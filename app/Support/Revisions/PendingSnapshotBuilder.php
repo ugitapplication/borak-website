@@ -4,6 +4,8 @@ namespace App\Support\Revisions;
 
 use App\Enums\GovernanceContentPage;
 use App\Enums\LandAreaUnit;
+use App\Enums\PopupNoticeContentType;
+use App\Enums\PopupNoticeShowOn;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
 use App\Models\Committee;
@@ -12,6 +14,7 @@ use App\Models\InvestorDocument;
 use App\Models\LeadershipGroup;
 use App\Models\Page;
 use App\Models\Person;
+use App\Models\PopupNotice;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Support\Projects\ProjectLandmarks;
@@ -52,6 +55,7 @@ final class PendingSnapshotBuilder
             $record instanceof Committee => self::forCommittee($record, $data),
             $record instanceof InvestorDocument => self::forInvestorDocument($record, $data),
             $record instanceof GovernanceContent => self::forGovernanceContent($record, $data),
+            $record instanceof PopupNotice => self::forPopupNotice($record, $data),
             default => throw new \InvalidArgumentException('Unsupported record type for pending snapshots: '.get_class($record)),
         };
     }
@@ -548,5 +552,54 @@ final class PendingSnapshotBuilder
 
         return $snapshot;
     }
-}
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function forPopupNotice(PopupNotice $notice, array $data): array
+    {
+        $snapshot = ContentSnapshotFactory::forRecord($notice);
+
+        foreach (['title', 'body', 'link_label', 'link_url'] as $key) {
+            if (array_key_exists($key, $data)) {
+                $snapshot['fields'][$key] = $data[$key];
+            }
+        }
+
+        if (array_key_exists('content_type', $data)) {
+            $type = $data['content_type'];
+            $snapshot['fields']['content_type'] = $type instanceof PopupNoticeContentType ? $type->value : $type;
+        }
+
+        if (array_key_exists('show_on', $data)) {
+            $showOn = $data['show_on'];
+            $snapshot['fields']['show_on'] = $showOn instanceof PopupNoticeShowOn ? $showOn->value : $showOn;
+        }
+
+        $snapshot['fields']['image_media_id'] = isset($data['image_media_id']) && is_numeric($data['image_media_id'])
+            ? (int) $data['image_media_id']
+            : null;
+        $snapshot['fields']['pdf_media_id'] = isset($data['pdf_media_id']) && is_numeric($data['pdf_media_id'])
+            ? (int) $data['pdf_media_id']
+            : null;
+        $snapshot['fields']['is_active'] = (bool) ($data['is_active'] ?? false);
+        $snapshot['fields']['starts_at'] = self::pendingDateString($data['starts_at'] ?? null);
+        $snapshot['fields']['ends_at'] = self::pendingDateString($data['ends_at'] ?? null);
+
+        return $snapshot;
+    }
+
+    private static function pendingDateString(mixed $value): ?string
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d');
+        }
+
+        if (blank($value)) {
+            return null;
+        }
+
+        return trim((string) $value);
+    }
+}

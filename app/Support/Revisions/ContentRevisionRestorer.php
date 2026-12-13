@@ -4,6 +4,8 @@ namespace App\Support\Revisions;
 
 use App\Enums\GovernanceContentPage;
 use App\Enums\PageStatus;
+use App\Enums\PopupNoticeContentType;
+use App\Enums\PopupNoticeShowOn;
 use App\Enums\PublicationStatus;
 use App\Models\Amenity;
 use App\Models\Committee;
@@ -18,6 +20,7 @@ use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Person;
+use App\Models\PopupNotice;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\User;
@@ -51,10 +54,10 @@ final class ContentRevisionRestorer
      * @param  bool  $assertPublishable  False when the caller already gated publication itself (Publish changes).
      * @param  string|null  $summary  Summary recorded on the restore revision; defaults to the standard restore text.
      */
-    public function restore(ContentRevision $revision, User $actor, bool $assertPublishable = true, ?string $summary = null): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent
+    public function restore(ContentRevision $revision, User $actor, bool $assertPublishable = true, ?string $summary = null): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice
     {
-        return DB::transaction(function () use ($revision, $actor, $assertPublishable, $summary): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent {
-            /** @var Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|null $record */
+        return DB::transaction(function () use ($revision, $actor, $assertPublishable, $summary): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice {
+            /** @var Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice|null $record */
             $record = $this->loadRevisionable($revision);
 
             if (! $record instanceof Page
@@ -63,7 +66,8 @@ final class ContentRevisionRestorer
                 && ! $record instanceof CompanyProfile
                 && ! $record instanceof Committee
                 && ! $record instanceof InvestorDocument
-                && ! $record instanceof GovernanceContent) {
+                && ! $record instanceof GovernanceContent
+                && ! $record instanceof PopupNotice) {
                 throw new RuntimeException('The content for this revision could not be found.');
             }
 
@@ -93,6 +97,8 @@ final class ContentRevisionRestorer
                 $this->restoreInvestorDocument($record, $snapshot, $actor);
             } elseif (($snapshot['kind'] ?? null) === 'governance_content' && $record instanceof GovernanceContent) {
                 $this->restoreGovernanceContent($record, $snapshot, $actor);
+            } elseif (($snapshot['kind'] ?? null) === 'popup_notice' && $record instanceof PopupNotice) {
+                $this->restorePopupNotice($record, $snapshot, $actor);
             } else {
                 throw new RuntimeException('This revision does not belong to a compatible record.');
             }
@@ -127,7 +133,7 @@ final class ContentRevisionRestorer
             } elseif ($record instanceof CompanyProfile) {
                 $exposed = $record->isPublished() || $record->isScheduled();
                 $key = 'data.publication_status';
-            } elseif ($record instanceof Committee || $record instanceof InvestorDocument || $record instanceof GovernanceContent) {
+            } elseif ($record instanceof Committee || $record instanceof InvestorDocument || $record instanceof GovernanceContent || $record instanceof PopupNotice) {
                 $exposed = $record->isPublished() || $record->isScheduled();
                 $key = 'data.publication_status';
             } else {
@@ -138,7 +144,7 @@ final class ContentRevisionRestorer
             }
 
             if ($exposed) {
-                if ($record instanceof Committee || $record instanceof InvestorDocument || $record instanceof GovernanceContent) {
+                if ($record instanceof Committee || $record instanceof InvestorDocument || $record instanceof GovernanceContent || $record instanceof PopupNotice) {
                     $this->assertFlagTypeRestorable($record, $actor, $liveFingerprintBefore, $key);
                 } else {
                     app(ReviewIntegrity::class)->assertLivePublishable($record, $key);
@@ -149,7 +155,7 @@ final class ContentRevisionRestorer
         });
     }
 
-    private function loadRevisionable(ContentRevision $revision): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|null
+    private function loadRevisionable(ContentRevision $revision): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice|null
     {
         $query = $revision->revisionable();
 
@@ -533,6 +539,55 @@ final class ContentRevisionRestorer
     }
 
     /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private function restorePopupNotice(PopupNotice $notice, array $snapshot, User $actor): void
+    {
+        $fields = is_array($snapshot['fields'] ?? null) ? $snapshot['fields'] : [];
+
+        $imageId = $fields['image_media_id'] ?? null;
+        $imageId = is_numeric($imageId) ? (int) $imageId : null;
+
+        if ($imageId !== null && ! Media::query()->whereKey($imageId)->exists()) {
+            $imageId = null;
+        }
+
+        $pdfId = $fields['pdf_media_id'] ?? null;
+        $pdfId = is_numeric($pdfId) ? (int) $pdfId : null;
+
+        if ($pdfId !== null && ! Media::query()->whereKey($pdfId)->exists()) {
+            $pdfId = null;
+        }
+
+        $type = $fields['content_type'] ?? null;
+
+        if (is_string($type)) {
+            $type = PopupNoticeContentType::tryFrom($type) ?? $notice->content_type;
+        }
+
+        $showOn = $fields['show_on'] ?? null;
+
+        if (is_string($showOn)) {
+            $showOn = PopupNoticeShowOn::tryFrom($showOn) ?? $notice->show_on;
+        }
+
+        $notice->forceFill([
+            'title' => $fields['title'] ?? $notice->title,
+            'content_type' => $type,
+            'body' => $fields['body'] ?? null,
+            'image_media_id' => $imageId,
+            'pdf_media_id' => $pdfId,
+            'link_label' => $fields['link_label'] ?? null,
+            'link_url' => $fields['link_url'] ?? null,
+            'show_on' => $showOn,
+            'starts_at' => $fields['starts_at'] ?? null,
+            'ends_at' => $fields['ends_at'] ?? null,
+            'is_active' => (bool) ($fields['is_active'] ?? true),
+            'updated_by' => $actor->getKey(),
+        ])->save();
+    }
+
+    /**
      * The flag-type equivalent of the review integrity assertion.
      *
      * A restore that changes the live content voids the stamped
@@ -541,7 +596,7 @@ final class ContentRevisionRestorer
      * approval of it — and the flag is stamped to them. Restoring
      * identical content leaves the flag alone.
      */
-    private function assertFlagTypeRestorable(Committee|InvestorDocument|GovernanceContent $record, User $actor, string $liveFingerprintBefore, string $key): void
+    private function assertFlagTypeRestorable(Committee|InvestorDocument|GovernanceContent|PopupNotice $record, User $actor, string $liveFingerprintBefore, string $key): void
     {
         $liveFingerprintAfter = ContentFingerprint::of(ContentSnapshotFactory::forRecord($record));
 
@@ -686,4 +741,3 @@ final class ContentRevisionRestorer
         $this->media->sync($page, Block::MEDIA_REFERENCE_FIELD, $blockIds);
     }
 }
-

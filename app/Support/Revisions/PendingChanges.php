@@ -6,8 +6,10 @@ use App\Models\Committee;
 use App\Models\ContentRevision;
 use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
+use App\Models\LeadershipGroup;
 use App\Models\Page;
 use App\Models\Person;
+use App\Models\PopupNotice;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Model;
 
@@ -91,6 +93,7 @@ final class PendingChanges
             $record instanceof Committee => self::formDataForCommittee($record, $data),
             $record instanceof InvestorDocument => self::formDataForInvestorDocument($record, $data),
             $record instanceof GovernanceContent => self::formDataForGovernanceContent($record, $data),
+            $record instanceof PopupNotice => self::formDataForPopupNotice($record, $data),
             default => $data,
         };
     }
@@ -242,7 +245,7 @@ final class PendingChanges
             $livePrimary = $record->primaryGroup();
 
             if ($livePrimary?->slug !== $fields['leadership_type']) {
-                $group = \App\Models\LeadershipGroup::query()
+                $group = LeadershipGroup::query()
                     ->where('slug', $fields['leadership_type'])
                     ->first();
 
@@ -311,6 +314,25 @@ final class PendingChanges
      * @return array<string, mixed>
      */
     private static function formDataForGovernanceContent(GovernanceContent $record, array $data): array
+    {
+        $snapshot = self::pendingSnapshot($record);
+
+        if ($snapshot === null) {
+            return $data;
+        }
+
+        foreach ($snapshot['fields'] ?? [] as $key => $value) {
+            $data[$key] = $value;
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function formDataForPopupNotice(PopupNotice $record, array $data): array
     {
         $snapshot = self::pendingSnapshot($record);
 
