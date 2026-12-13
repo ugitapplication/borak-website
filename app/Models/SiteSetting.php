@@ -37,6 +37,7 @@ class SiteSetting extends Model
         'seo_default_title',
         'seo_default_description',
         'google_maps_api_key',
+        'google_analytics_measurement_id',
         'contact_hero_media_id',
         'contact_faqs',
         'mail_host',

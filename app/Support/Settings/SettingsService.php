@@ -49,6 +49,7 @@ final class SettingsService
             'enquiry_email' => null,
             'contact_hero_media_id' => null,
             'contact_faqs' => null,
+            'google_analytics_measurement_id' => null,
         ], $snapshot);
     }
 
@@ -239,6 +240,15 @@ final class SettingsService
         return $this->snapshot()['google_maps_api_key'] ?? null;
     }
 
+    /**
+     * The Google Analytics 4 measurement ID (G-...), or null when
+     * none has been configured — no analytics tag renders then.
+     */
+    public function googleAnalyticsMeasurementId(): ?string
+    {
+        return $this->snapshot()['google_analytics_measurement_id'] ?? null;
+    }
+
     public function logoUrl(string $variant = 'medium'): ?string
     {
         $media = $this->publicMedia($this->snapshot()['logo_media_id']);
@@ -365,6 +375,7 @@ final class SettingsService
             ],
             'offices' => $this->buildOffices($settings),
             'google_maps_api_key' => $this->nullableString($settings?->google_maps_api_key),
+            'google_analytics_measurement_id' => $this->nullableString($settings?->google_analytics_measurement_id),
             'contact_hero_media_id' => $settings?->contact_hero_media_id !== null ? (int) $settings->contact_hero_media_id : null,
             'contact_faqs' => is_array($settings?->contact_faqs) ? $settings->contact_faqs : null,
         ];
