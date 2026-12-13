@@ -8,6 +8,7 @@ use App\Rules\ValidPublicImage;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -98,6 +99,53 @@ class SettingsForm
                             ->label('General contact information')
                             ->rows(3)
                             ->columnSpanFull(),
+                    ])
+                    ->columns(2),
+                Section::make('Mail')
+                    ->description('Outgoing email for website enquiries. Leave a field empty to keep using the mail settings from the server configuration (.env). Save the settings, then send a test email to verify them.')
+                    ->schema([
+                        TextInput::make('mail_host')
+                            ->label('SMTP host')
+                            ->maxLength(255)
+                            ->placeholder('smtp.example.com')
+                            ->helperText('The SMTP server that sends enquiry emails. Leave empty to keep using the server mail settings.'),
+                        TextInput::make('mail_port')
+                            ->label('SMTP port')
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(65535)
+                            ->placeholder('587')
+                            ->helperText('Common ports: 587 for TLS, 465 for SSL.'),
+                        Select::make('mail_encryption')
+                            ->label('Encryption')
+                            ->options([
+                                '' => 'None (no encryption)',
+                                'tls' => 'TLS',
+                                'ssl' => 'SSL',
+                            ])
+                            ->helperText('Leave as None when the server does not use encryption.'),
+                        TextInput::make('mail_username')
+                            ->label('SMTP username')
+                            ->maxLength(255)
+                            ->autocomplete(false)
+                            ->helperText('Leave empty when the server does not need a username.'),
+                        TextInput::make('mail_password')
+                            ->label('SMTP password')
+                            ->password()
+                            ->revealable(false)
+                            ->maxLength(255)
+                            ->autocomplete(false)
+                            ->dehydrated(fn (?string $state): bool => filled($state))
+                            ->helperText('Leave blank to keep the saved password.'),
+                        TextInput::make('mail_from_address')
+                            ->label('From address')
+                            ->email()
+                            ->maxLength(255)
+                            ->helperText('The address enquiry emails are sent from. Leave empty to keep the server default.'),
+                        TextInput::make('mail_from_name')
+                            ->label('From name')
+                            ->maxLength(255)
+                            ->helperText('Shown as the sender name. Leave empty to keep the server default.'),
                     ])
                     ->columns(2),
                 Section::make('Contact page')

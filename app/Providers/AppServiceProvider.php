@@ -89,6 +89,7 @@ use App\Support\Blocks\Types\StatisticsBlock;
 use App\Support\Blocks\Types\TimelineBlock;
 use App\Support\Blocks\Types\TrustBlock;
 use App\Support\Blocks\Types\VideoBlock;
+use App\Support\Settings\MailSettings;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Facades\Gate;
@@ -182,6 +183,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Job::class, JobPolicy::class);
         Gate::policy(JobApplication::class, JobApplicationPolicy::class);
         Gate::policy(CareerContent::class, CareerContentPolicy::class);
+
+        // Admin-managed mail settings win over the .env mail config.
+        // MailSettings::apply() is safe when the settings table does
+        // not exist yet (fresh install, migrations running): mail then
+        // keeps the .env config.
+        app(MailSettings::class)->apply();
 
         FilamentAsset::register([
             Js::make('borak-media-image', resource_path('js/filament/borak-media-image.js'))->module(),

@@ -4,10 +4,13 @@ namespace App\Filament\Pages;
 
 use App\Filament\Pages\Schemas\SettingsForm;
 use App\Filament\Resources\Enquiries\Widgets\EnquiryEmailWarningWidget;
+use App\Mail\TestMail;
 use App\Models\SiteSetting;
 use App\Support\Pages\ContactFaqs;
 use App\Support\Permissions;
+use App\Support\Settings\MailSettings;
 use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -17,6 +20,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -54,6 +59,49 @@ class ManageSettings extends Page
     {
         return [
             EnquiryEmailWarningWidget::class,
+        ];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('sendTestMail')
+                ->label('Send test mail')
+                ->icon(Heroicon::OutlinedEnvelope)
+                ->visible(fn (): bool => auth()->user()?->can(Permissions::SETTINGS_UPDATE) ?? false)
+                ->form([
+                    TextInput::make('test_email')
+                        ->label('Send a test email to')
+                        ->email()
+                        ->required()
+                        ->maxLength(255),
+                ])
+                ->modalDescription('Sends a test email using the saved mail settings. Save the settings first if you have just changed them.')
+                ->action(function (array $data): void {
+                    $recipient = (string) ($data['test_email'] ?? '');
+
+                    try {
+                        app(MailSettings::class)->apply();
+
+                        Mail::to($recipient)->send(new TestMail);
+                    } catch (\Throwable $exception) {
+                        Log::warning('Test email failed.', ['error' => $exception->getMessage()]);
+
+                        Notification::make()
+                            ->title('Test email failed')
+                            ->body(mb_strimwidth($exception->getMessage(), 0, 200, '...'))
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title('Test email sent')
+                        ->body("A test email was sent to {$recipient}.")
+                        ->success()
+                        ->send();
+                }),
         ];
     }
 
@@ -143,6 +191,12 @@ class ManageSettings extends Page
     {
         $data['additional_phones'] = (array) ($data['additional_phones'] ?? []);
         $data['additional_emails'] = (array) ($data['additional_emails'] ?? []);
+
+        // The SMTP password is stored encrypted and must never be
+        // rendered back into the form, not even masked: leaving it
+        // blank keeps the saved value, and the field is only saved
+        // when a new value is typed.
+        $data['mail_password'] = null;
 
         // The standard five FAQs are pre-filled so the admin sees them
         // instead of an empty list. They are only a form default: if
