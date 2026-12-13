@@ -135,6 +135,43 @@
         }, 3000);
     </script>
 
+    @if (filled($settings->googleAnalyticsMeasurementId()) && ! ($preview ?? false))
+        {{--
+            Google Analytics 4, loaded only after the visitor accepts
+            cookies: the choice lives in localStorage under
+            borak-cookie-consent (see the banner in app.js). Until an
+            Accept, nothing is fetched from Google and nothing is
+            tracked. The tag is injected by JavaScript so the consent
+            check can run in the browser; app.js calls the same loader
+            when the visitor accepts on this page.
+        --}}
+        <script>
+            window.__borakAnalyticsId = @json($settings->googleAnalyticsMeasurementId());
+            window.__borakLoadAnalytics = function () {
+                if (window.__borakAnalyticsLoaded) {
+                    return;
+                }
+                window.__borakAnalyticsLoaded = true;
+                window.dataLayer = window.dataLayer || [];
+                window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+                window.gtag('js', new Date());
+                window.gtag('config', window.__borakAnalyticsId);
+                var script = document.createElement('script');
+                script.async = true;
+                script.src = 'https://www.googletagmanager.com/gtag/js?id=' + window.__borakAnalyticsId;
+                document.head.appendChild(script);
+            };
+            try {
+                if (window.localStorage.getItem('borak-cookie-consent') === 'accepted') {
+                    window.__borakLoadAnalytics();
+                }
+            } catch (error) {
+                // Storage unavailable (private mode): wait for an
+                // explicit Accept instead of tracking silently.
+            }
+        </script>
+    @endif
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen flex-col bg-surface font-sans text-ink antialiased">
@@ -163,3 +200,4 @@
     <x-site.cookie-banner />
 </body>
 </html>
+

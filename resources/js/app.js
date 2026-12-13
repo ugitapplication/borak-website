@@ -489,7 +489,15 @@ if (cookieBanner) {
         cookieBanner.hidden = true;
     };
 
-    cookieBanner.querySelector('[data-cookie-accept]')?.addEventListener('click', () => recordChoice('accepted'));
+    cookieBanner.querySelector('[data-cookie-accept]')?.addEventListener('click', () => {
+        recordChoice('accepted');
+
+        // Analytics loads only after an explicit Accept (the loader
+        // lives in layouts/site.blade.php, gated on this same choice).
+        if (typeof window.__borakLoadAnalytics === 'function') {
+            window.__borakLoadAnalytics();
+        }
+    });
     cookieBanner.querySelector('[data-cookie-decline]')?.addEventListener('click', () => recordChoice('declined'));
 }
 
@@ -1865,3 +1873,4 @@ if (visitForm) {
         }
     });
 }
+
