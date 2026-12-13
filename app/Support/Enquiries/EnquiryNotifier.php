@@ -4,6 +4,7 @@ namespace App\Support\Enquiries;
 
 use App\Mail\EnquiryReceived;
 use App\Models\Enquiry;
+use App\Support\Settings\MailSettings;
 use App\Support\Settings\SettingsService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -22,7 +23,10 @@ use Throwable;
  */
 final class EnquiryNotifier
 {
-    public function __construct(private readonly SettingsService $settings) {}
+    public function __construct(
+        private readonly SettingsService $settings,
+        private readonly MailSettings $mailSettings,
+    ) {}
 
     public function notify(Enquiry $enquiry): bool
     {
@@ -39,6 +43,11 @@ final class EnquiryNotifier
         }
 
         try {
+            // Apply the admin mail config right before sending, so a
+            // setting saved after boot (or a worker booted before the
+            // save) is still respected.
+            $this->mailSettings->apply();
+
             Mail::to($salesEmail)->send(new EnquiryReceived($enquiry));
 
             $enquiry->update(['email_sent_at' => now(), 'email_error' => null]);
