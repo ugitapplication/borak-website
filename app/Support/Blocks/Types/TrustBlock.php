@@ -14,32 +14,37 @@ use Filament\Support\Icons\Heroicon;
  * Trust accordion + single leader — ERA reference design (Phase 3 of
  * the ERA homepage port).
  *
- * Cream section. Eyebrow ("A place to live — to return year after
- * year", the ERA tagline), a thin vertical divider, then the
+ * Cream section. Eyebrow (a small line in capitals, empty shows
+ * none), a thin vertical divider, then the
  * accordion: large navy serif titles in capitals, centred, each with
  * a thin "+" that rotates to "×" when open, separated by hairline
  * dividers. All rows start closed; only one opens at a time.
  *
  * CMS-driven: the editor adds, removes and reorders the accordion
- * items in the repeater below, so the section works with 1 to 6
+ * items in the repeater below, so the section works with 0 to 6
  * items. Below the accordion sits ONE featured leader (the Founder &
  * Managing Director on seeded homepages) in the Quote section's
  * premium dark-navy design — a large serif quote, a short
  * description, and the leader's large photo (the standalone Quote
  * section retired 2026-12-06 because it duplicated this leader).
- * The quote and description are CMS-driven fields below; the long
- * leader message is never rendered inline — only a short excerpt
- * plus a "View full message" overlay. There is NO board grid and NO
- * Chairperson here, and a person's stored quote is never rendered:
- * the Chairperson's stored quote contains the unverified "Do good
- * and do well" line, which must not ship.
+ * The quote and description are CMS-driven fields below; an empty
+ * field renders nothing — there is no default quote, description,
+ * eyebrow or item anywhere (HASAN, 2026-12-13: whatever is not
+ * there must have NO fallback). The long leader message is never
+ * rendered inline — only a short excerpt plus a "View full message"
+ * overlay. There is NO board grid and NO Chairperson here, and a
+ * person's stored quote is never rendered: the Chairperson's stored
+ * quote contains the unverified "Do good and do well" line, which
+ * must not ship.
  *
- * The accordion copy is the company's own verified seed copy. The
- * RAJUK item makes no blanket company claim — approval is per
- * project, and the item says so; it still needs Sales / Company
- * Secretary verification (port plan §5 Q3). The Sales & Marketing
- * item carries NO phone numbers or email — verified contact details
- * do not exist yet, and Sales must supply them.
+ * The accordion copy is the company's own verified seed copy (see
+ * Phase3BlocksSeeder — seeded content the admin can edit or clear,
+ * not a render fallback). The RAJUK item makes no blanket company
+ * claim — approval is per project, and the item says so; it still
+ * needs Sales / Company Secretary verification (port plan §5 Q3).
+ * The Sales & Marketing item carries NO phone numbers or email —
+ * verified contact details do not exist yet, and Sales must supply
+ * them.
  */
 final class TrustBlock extends Block
 {
@@ -60,7 +65,7 @@ final class TrustBlock extends Block
 
     public function description(): string
     {
-        return 'Trust points with one featured leader below. Add, remove and reorder the items — the section works with 1 to 6 items.';
+        return 'Trust points with one featured leader below. Add, remove and reorder the items — the section works with 0 to 6 items; empty renders nothing.';
     }
 
     public function icon(): Heroicon
@@ -70,41 +75,27 @@ final class TrustBlock extends Block
 
     public function defaultConfig(): array
     {
+        // No fallback copy: every field starts empty, and an empty
+        // field renders nothing (HASAN, 2026-12-13). The seeder
+        // writes the initial items for a fresh homepage; that is
+        // stored content an admin can edit or clear, not a render
+        // fallback.
         return [
-            'eyebrow' => 'A place to live — to return year after year',
-            'items' => self::defaultItems(),
+            'eyebrow' => null,
+            'items' => [],
             'leader_person_id' => null,
-            'leader_quote' => self::defaultLeaderQuote(),
-            'leader_description' => self::defaultLeaderDescription(),
+            'leader_quote' => null,
+            'leader_description' => null,
             'leader_message' => null,
             'note' => null,
         ];
     }
 
     /**
-     * The leader's large serif quote in the dark-navy leader block
-     * (the retired Quote section's premium design). The verified
-     * company line — CMS-driven, never hardcoded in the blade.
-     */
-    public static function defaultLeaderQuote(): string
-    {
-        return 'Exceeding today’s blueprint is our passion.';
-    }
-
-    /**
-     * The leader's short description under the quote (the retired
-     * Quote section's introduction). CMS-driven, never hardcoded
-     * in the blade.
-     */
-    public static function defaultLeaderDescription(): string
-    {
-        return 'Setting trends, shaping new standards of lifestyle in real estate development in Bangladesh since 1991.';
-    }
-
-    /**
-     * The four trust items (the company's own verified seed copy).
-     * Used as the block default and as the render fallback when a
-     * stored block has no items configured.
+     * The four trust items seeded on a fresh homepage
+     * (Phase3BlocksSeeder). Stored content the admin can edit or
+     * clear — NOT a render fallback: a block with no items
+     * configured renders no accordion rows.
      *
      * @return array<int, array<string, string>>
      */
@@ -162,7 +153,7 @@ final class TrustBlock extends Block
     {
         return [
             'eyebrow' => ['nullable', 'string', 'max:120'],
-            'items' => ['required', 'array', 'min:1', 'max:6'],
+            'items' => ['nullable', 'array', 'max:6'],
             'items.*' => ['array:title,text'],
             'items.*.title' => ['required', 'string', 'max:120'],
             'items.*.text' => ['required', 'string', 'max:500'],
@@ -185,7 +176,7 @@ final class TrustBlock extends Block
         return [
             TextInput::make('eyebrow')
                 ->label('Eyebrow')
-                ->helperText('Small line above the section, shown in capitals — the ERA tagline is “A place to live — to return year after year”. Replace it with Borak’s own wording when it is approved.')
+                ->helperText('Small line above the section, shown in capitals. Leave empty to show no eyebrow.')
                 ->maxLength(120)
                 ->columnSpanFull(),
             Repeater::make('items')
@@ -205,7 +196,6 @@ final class TrustBlock extends Block
                         ->maxLength(500),
                 ])
                 ->defaultItems(0)
-                ->minItems(1)
                 ->maxItems(6)
                 ->reorderable()
                 ->collapsible()
@@ -222,15 +212,13 @@ final class TrustBlock extends Block
                 ->columnSpanFull(),
             Textarea::make('leader_quote')
                 ->label('Leader quote')
-                ->default(self::defaultLeaderQuote())
-                ->helperText('The large serif quote in the dark-navy leader block — the verified company line. Shown in large white serif type.')
+                ->helperText('The large serif quote in the dark-navy leader block. Shown in large white serif type. Leave empty to show no quote.')
                 ->rows(2)
                 ->maxLength(500)
                 ->columnSpanFull(),
             Textarea::make('leader_description')
                 ->label('Leader description')
-                ->default(self::defaultLeaderDescription())
-                ->helperText('The short introduction under the quote in the dark-navy leader block.')
+                ->helperText('The short introduction under the quote in the dark-navy leader block. Leave empty to show no description.')
                 ->rows(2)
                 ->maxLength(500)
                 ->columnSpanFull(),
