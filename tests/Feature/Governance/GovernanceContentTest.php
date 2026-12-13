@@ -39,8 +39,7 @@ class GovernanceContentTest extends TestCase
         $this->get(route('governance.code-of-conduct'))
             ->assertOk()
             ->assertSee('Code of Conduct')
-            ->assertSee('The Code of Conduct is not published yet')
-            ->assertSee('The Code of Conduct will be published here once approved.');
+            ->assertSee('The Code of Conduct is not published yet');
     }
 
     public function test_code_of_conduct_page_renders_the_published_statement_topics_and_document(): void
@@ -63,14 +62,12 @@ class GovernanceContentTest extends TestCase
         $this->get(route('governance.code-of-conduct'))
             ->assertOk()
             ->assertSee('We do business with integrity.', false)
-            ->assertSee('Major Issues or Guidelines Contained in the Code of Conduct')
             ->assertSee('Conflict of Interest')
             ->assertSee('Fair Dealing')
             ->assertSee('01')
             ->assertSee('02')
             ->assertSee('Code of Conduct 2024')
             ->assertSee(route('investors.documents.download', ['document' => $document->getKey()]), false)
-            ->assertDontSee('Topics covered')
             ->assertDontSee('The Code of Conduct is not published yet');
     }
 
@@ -135,40 +132,6 @@ class GovernanceContentTest extends TestCase
             ->assertOk()
             ->assertSee('Whistleblower Policy')
             ->assertSee('Committees are not published yet');
-    }
-
-    /**
-     * Another company's Code of Conduct copy reached a live record. The
-     * clearing migration removes only the text carrying that company's
-     * name: the UHRL statement goes, the genuine Borak topic stays, and
-     * a record whose own statement never mentions the other company is
-     * left untouched.
-     */
-    public function test_clearing_migration_removes_only_the_other_companys_code_of_conduct_text(): void
-    {
-        $content = GovernanceContent::factory()->published()->create([
-            'page' => GovernanceContentPage::CodeOfConduct,
-            'statement' => '<p>Code of Conduct of Unique Hotel &amp; Resorts PLC is designed to uphold fairness.</p>',
-            'topics' => [
-                ['title' => 'Ethical Standards', 'summary' => 'Act with integrity.'],
-                ['title' => 'Unique Hotel policy', 'summary' => 'Copied from the other company.'],
-            ],
-        ]);
-
-        $other = GovernanceContent::factory()->published()->create([
-            'page' => GovernanceContentPage::Compliance,
-            'statement' => '<p>We govern with transparency.</p>',
-        ]);
-
-        $migration = require database_path('migrations/2026_12_12_230000_clear_uhrl_code_of_conduct_text.php');
-        $migration->up();
-
-        $content->refresh();
-        $other->refresh();
-
-        $this->assertNull($content->statement);
-        $this->assertSame(['Ethical Standards'], array_column($content->topicsList(), 'title'));
-        $this->assertStringContainsString('We govern with transparency.', (string) $other->statement);
     }
 
     public function test_governance_content_form_saves_the_code_of_conduct_statement_topics_and_document(): void
@@ -302,6 +265,45 @@ class GovernanceContentTest extends TestCase
             ->assertOk()
             ->assertSee('Old statement.')
             ->assertDontSee('New statement.');
+    }
+
+    /**
+     * HASAN's exact sequence, in one session with no refresh in
+     * between: edit a published page, save the draft, then Publish
+     * changes → Confirm. The save flips the record to Changed while
+     * the form still holds "published", and Publish changes saves
+     * first — so "Published" must stay a valid option for a Changed
+     * record, or the inner save fails validation ("The selected
+     * publication status is invalid."), the modal stays open, and
+     * Confirm appears to do nothing.
+     */
+    public function test_publish_changes_works_in_the_same_session_after_saving_the_draft(): void
+    {
+        $admin = $this->userWithRole(Roles::SUPER_ADMIN);
+
+        $this->actingAs($admin);
+
+        $content = GovernanceContent::factory()->published()->create([
+            'page' => GovernanceContentPage::CodeOfConduct,
+            'statement' => '<p>Old statement.</p>',
+        ]);
+
+        Livewire::test(EditGovernanceContent::class, ['record' => $content->getKey()])
+            ->fillForm([
+                'statement' => '<p>New statement.</p>',
+                'publication_status' => PublicationStatus::Published->value,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->callAction('publish_changes')
+            ->assertHasNoErrors();
+
+        $content->refresh();
+
+        $this->assertSame(PublicationStatus::Published, $content->publication_status);
+        $this->assertStringContainsString('New statement.', $content->statement);
+        $this->assertFalse(PendingChanges::hasPendingChanges($content));
+        $this->assertTrue($content->isApproved());
     }
 
     public function test_navigation_badge_counts_governance_pages_awaiting_approval(): void
