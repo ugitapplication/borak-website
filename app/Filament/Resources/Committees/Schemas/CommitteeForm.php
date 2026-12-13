@@ -263,6 +263,14 @@ class CommitteeForm
             $options = [$record->publication_status->value => $record->publication_status->label()] + $options;
         }
 
+        // A Changed record is live: the form may still hold "Published"
+        // from before the save that flipped it to Changed. Published must
+        // stay a valid option, or the next save (Publish changes saves
+        // first) fails validation on the stale value.
+        if ($record !== null && $record->publication_status === PublicationStatus::Changed && ! array_key_exists(PublicationStatus::Published->value, $options)) {
+            $options[PublicationStatus::Published->value] = PublicationStatus::Published->label();
+        }
+
         return $options;
     }
 
@@ -270,7 +278,11 @@ class CommitteeForm
      * The statuses the editor is actually allowed to pick. The current
      * status is always allowed: Filament rejects a form whose saved value
      * is a disabled option, so a live record must be able to save while
-     * its status still reads Published or Changed.
+     * its status still reads Published or Changed. A Changed record's
+     * form may still hold "Published" from before the save that flipped
+     * it to Changed — Published must stay enabled, or the next save fails
+     * validation on the stale value. Selecting Published for a Changed
+     * record just keeps it Changed: saving never publishes.
      *
      * @return array<int, string>
      */
@@ -284,6 +296,10 @@ class CommitteeForm
 
         if ($record !== null && ! in_array($record->publication_status->value, $allowed, true)) {
             $allowed[] = $record->publication_status->value;
+        }
+
+        if ($record !== null && $record->publication_status === PublicationStatus::Changed && ! in_array(PublicationStatus::Published->value, $allowed, true)) {
+            $allowed[] = PublicationStatus::Published->value;
         }
 
         return $allowed;
