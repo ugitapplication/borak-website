@@ -172,60 +172,6 @@ class InvestorDocumentForm
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
-                Section::make('Meeting')
-                    ->description('The meeting this record is about. These fields only appear for Annual General Meetings — other document types never see them.')
-                    ->schema([
-                        TextInput::make('meeting_no')
-                            ->label('Meeting No.')
-                            ->maxLength(100)
-                            ->required(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM)
-                            ->helperText('The meeting number as printed on the notice — for example, 25th AGM.'),
-                        DatePicker::make('meeting_date')
-                            ->label('Meeting Date')
-                            ->native(false)
-                            ->displayFormat('d/m/Y')
-                            ->required(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM)
-                            ->helperText('The date the meeting was (or will be) held. Shown on the public table — not the upload date.'),
-                        TextInput::make('login_process_url')
-                            ->label('Log In Process')
-                            ->url()
-                            ->maxLength(2048)
-                            ->helperText('Link for joining the meeting online. Leave blank for past meetings or when there is no online login.'),
-                        FileUpload::make('notice_upload')
-                            ->label('Upload the notice (PDF)')
-                            ->acceptedFileTypes(['application/pdf'])
-                            ->maxSize($maxKilobytes)
-                            ->storeFiles(false)
-                            ->helperText('PDF only, max '.$maxSizeLabel.'. The file is stored in the Media Library as a public document when you save. Uploading here replaces the library choice below.')
-                            ->visible(fn (): bool => Auth::user() instanceof User && Auth::user()->can(Permissions::MEDIA_UPLOAD))
-                            ->columnSpanFull(),
-                        Select::make('notice_media_id')
-                            ->label('Or choose the notice from the Media Library')
-                            ->relationship(
-                                name: 'noticeFile',
-                                titleAttribute: 'title',
-                                modifyQueryUsing: fn (Builder $query): Builder => $query
-                                    ->where('category', Media::CATEGORY_DOCUMENT)
-                                    ->where('visibility', Media::VISIBILITY_PUBLIC),
-                            )
-                            ->getOptionLabelFromRecordUsing(fn (Media $record): string => self::fileOptionLabel($record))
-                            ->searchable()
-                            ->preload()
-                            ->native(false)
-                            ->nullable()
-                            ->live()
-                            ->exists(
-                                table: 'media',
-                                column: 'id',
-                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
-                                    ->where('category', Media::CATEGORY_DOCUMENT)
-                                    ->where('visibility', Media::VISIBILITY_PUBLIC)
-                                    ->whereNull('deleted_at'),
-                            )
-                            ->helperText('Only public PDF documents from the Media Library are available. A private document cannot be attached here — mark it public in the Media Library first.'),
-                    ])
-                    ->columns(2)
-                    ->visible(fn (Get $get): bool => self::selectedTypeHub($get) === InvestorDocumentType::HUB_AGM),
                 Section::make('File')
                     ->description('The file visitors download and preview. Upload a PDF here, or choose one already in the Media Library.')
                     ->schema([
@@ -482,6 +428,14 @@ class InvestorDocumentForm
             $options = [$record->publication_status->value => $record->publication_status->label()] + $options;
         }
 
+        // A Changed record is live: the form may still hold "Published"
+        // from before the save that flipped it to Changed. Published must
+        // stay a valid option, or the next save (Publish changes saves
+        // first) fails validation on the stale value.
+        if ($record !== null && $record->publication_status === PublicationStatus::Changed && ! array_key_exists(PublicationStatus::Published->value, $options)) {
+            $options[PublicationStatus::Published->value] = PublicationStatus::Published->label();
+        }
+
         return $options;
     }
 
@@ -489,7 +443,11 @@ class InvestorDocumentForm
      * The statuses the editor is actually allowed to pick. The current
      * status is always allowed: Filament rejects a form whose saved value
      * is a disabled option, so a live record must be able to save while
-     * its status still reads Published or Changed.
+     * its status still reads Published or Changed. A Changed record's
+     * form may still hold "Published" from before the save that flipped
+     * it to Changed — Published must stay enabled, or the next save fails
+     * validation on the stale value. Selecting Published for a Changed
+     * record just keeps it Changed: saving never publishes.
      *
      * @return array<int, string>
      */
@@ -505,6 +463,10 @@ class InvestorDocumentForm
             $allowed[] = $record->publication_status->value;
         }
 
+        if ($record !== null && $record->publication_status === PublicationStatus::Changed && ! in_array(PublicationStatus::Published->value, $allowed, true)) {
+            $allowed[] = PublicationStatus::Published->value;
+        }
+
         return $allowed;
     }
 
@@ -515,4 +477,3 @@ class InvestorDocumentForm
         return $actor instanceof User && $actor->can(Permissions::INVESTOR_DOCUMENTS_PUBLISH);
     }
 }
-
