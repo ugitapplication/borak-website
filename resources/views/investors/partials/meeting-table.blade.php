@@ -4,6 +4,9 @@
     dead link.
 --}}
 <div class="meeting-table-wrap">
+    @php
+        $showLoginColumn = $documents->contains(fn ($document) => filled($document->login_process_url));
+    @endphp
     <table class="meeting-table">
         <thead>
             <tr>
@@ -12,7 +15,9 @@
                 <th scope="col">Meeting Date</th>
                 <th scope="col">Documents</th>
                 <th scope="col">Notice</th>
-                <th scope="col">Log In Process</th>
+                @if ($showLoginColumn)
+                    <th scope="col">Log In Process</th>
+                @endif
             </tr>
         </thead>
         <tbody>
@@ -29,16 +34,11 @@
                         @if ($file)
                             <a
                                 class="meeting-table__link"
-                                href="{{ $document->downloadUrl() }}"
-                                download="{{ $file->original_name }}"
-                                title="{{ $file->original_name }}"
-                            >{{ $file->original_name }}</a>
-                            <a
-                                class="meeting-table__preview"
                                 href="{{ $document->previewUrl() }}"
                                 target="_blank"
                                 rel="noopener"
-                            >Preview</a>
+                                title="{{ $file->original_name }}"
+                            >{{ $file->original_name }}</a>
                         @else
                             <span class="meeting-table__empty">—</span>
                         @endif
@@ -47,32 +47,29 @@
                         @if ($notice)
                             <a
                                 class="meeting-table__link"
-                                href="{{ $document->noticeDownloadUrl() }}"
-                                download="{{ $notice->original_name }}"
-                                title="{{ $notice->original_name }}"
-                            >{{ $notice->original_name }}</a>
-                            <a
-                                class="meeting-table__preview"
                                 href="{{ $document->noticePreviewUrl() }}"
                                 target="_blank"
                                 rel="noopener"
-                            >Preview</a>
+                                title="{{ $notice->original_name }}"
+                            >{{ $notice->original_name }}</a>
                         @else
                             <span class="meeting-table__empty">—</span>
                         @endif
                     </td>
-                    <td class="meeting-table__login">
-                        @if (filled($document->login_process_url))
-                            <a
-                                class="meeting-table__link"
-                                href="{{ $document->login_process_url }}"
-                                target="_blank"
-                                rel="noopener"
-                            >Login AGM</a>
-                        @else
-                            <span class="meeting-table__empty">—</span>
-                        @endif
-                    </td>
+                    @if ($showLoginColumn)
+                        <td class="meeting-table__login">
+                            @if (filled($document->login_process_url))
+                                <a
+                                    class="meeting-table__link"
+                                    href="{{ $document->login_process_url }}"
+                                    target="_blank"
+                                    rel="noopener"
+                                >Login AGM</a>
+                            @else
+                                <span class="meeting-table__empty">—</span>
+                            @endif
+                        </td>
+                    @endif
                 </tr>
             @endforeach
         </tbody>

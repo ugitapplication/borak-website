@@ -232,10 +232,50 @@ class InvestorDocumentLibraryTest extends TestCase
             ->assertSee('22 Dec 2026')
             ->assertSee('24 Dec 2025')
             ->assertSee($notice->original_name)
-            ->assertSee($latest->noticeDownloadUrl())
+            ->assertSee($latest->noticePreviewUrl())
+            ->assertSee('Log In Process')
             ->assertSee('Login AGM')
             ->assertDontSee('doc-library')
             ->assertDontSee('document-list');
+    }
+
+    public function test_agm_document_name_opens_the_preview_not_a_download(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+
+        $meeting = InvestorDocument::factory()->published()->create([
+            'type_id' => $agm->getKey(),
+            'title' => '25th Annual General Meeting',
+            'meeting_no' => '25th AGM',
+            'meeting_date' => '2026-12-22',
+            'published_at' => Carbon::parse('2026-12-10'),
+        ]);
+
+        $this->get(route('investors.agm'))
+            ->assertOk()
+            ->assertSee($meeting->fresh()->file->original_name)
+            ->assertSee($meeting->previewUrl(), false)
+            ->assertDontSee($meeting->downloadUrl(), false)
+            ->assertDontSee('>Preview<', false);
+    }
+
+    public function test_agm_hides_the_login_column_when_no_meeting_has_a_login_link(): void
+    {
+        $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();
+
+        InvestorDocument::factory()->published()->create([
+            'type_id' => $agm->getKey(),
+            'title' => '25th Annual General Meeting',
+            'meeting_no' => '25th AGM',
+            'meeting_date' => '2026-12-22',
+            'published_at' => Carbon::parse('2026-12-10'),
+        ]);
+
+        $this->get(route('investors.agm'))
+            ->assertOk()
+            ->assertSee('25th AGM')
+            ->assertDontSee('Log In Process')
+            ->assertDontSee('Login AGM');
     }
 
     public function test_agm_empty_state_when_no_meetings_are_published(): void
