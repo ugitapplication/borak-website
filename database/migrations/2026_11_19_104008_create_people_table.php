@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Structured leadership records.
-     *
      * A Person is published as part of the leadership module only. There is no
      * free-form page builder here: name, role, type, biography, image and
      * order are the complete public contract.

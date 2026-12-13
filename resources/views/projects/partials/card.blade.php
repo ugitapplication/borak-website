@@ -3,15 +3,6 @@
     index.css), shared by the list, the home-template featured
     section and the detail page's related projects.
 
-    A big landscape photograph at aspect 4/3, then below it the
-    editorial line — the address in small caps on the left (11px,
-    regular, 0.6 opacity), the construction status as an outlined
-    pill on the right (9px bold, 28px high) — then the uppercase
-    serif name at clamp(28px, 2.4vw, 40px) in the display font, the
-    facts line (land area, units, handover), the construction
-    progress bar on ongoing projects, a 13px description, and a
-    visible "View project" link (11px bold). Availability (For sale
-    / For rent) is a second, blue-outlined pill next to the status.
     No border, no lift, no hover panel: the reference card is a
     statement, not a tool. A description that only repeats the
     project name is hidden — it reads as a mistake, not a

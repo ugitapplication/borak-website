@@ -200,7 +200,6 @@ class ReviewWorkflowTest extends TestCase
         $page = Page::factory()->create(['title' => 'Gate', 'slug' => 'gate-pub', 'content' => '<p>Body</p>', 'requires_review' => true]);
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
-        // No approval yet.
 
         $this->actingAs($manager);
 
@@ -247,8 +246,8 @@ class ReviewWorkflowTest extends TestCase
 
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
-        // In review, not approved — but page is already scheduled (edge case
-        // guarded at publish time). Scheduler must refuse to publish it.
+        // In review, not approved — but already scheduled (edge case
+        // guarded at publish time): the scheduler must refuse it.
 
         $result = app(ScheduledPublisher::class)->run();
 
@@ -267,9 +266,8 @@ class ReviewWorkflowTest extends TestCase
         $revA = app(ContentRevisionRecorder::class)->record($pageA, $author, 'a1', ContentRevision::ORIGIN_CREATE);
         app(ContentRevisionRecorder::class)->record($pageB, $author, 'b1', ContentRevision::ORIGIN_CREATE);
 
-        // Restorer resolves revisionable and operates on it; attempting to
-        // "use" a revision on the wrong record is impossible because restore
-        // acts on $revision->revisionable. Verify the revision is bound to A.
+        // Restore acts on $revision->revisionable, so a revision cannot be
+        // "used" on the wrong record — verify it is bound to A.
         $this->assertSame($pageA->id, $revA->revisionable_id);
         $this->assertNotSame($pageB->id, $revA->revisionable_id);
         $this->assertSame($pageA->getMorphClass(), $revA->revisionable_type);
@@ -284,7 +282,6 @@ class ReviewWorkflowTest extends TestCase
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $manager);
 
-        // Resubmit same approved content: now pending again.
         app(ReviewService::class)->submit($page, $author);
 
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
@@ -310,7 +307,6 @@ class ReviewWorkflowTest extends TestCase
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $manager);
 
-        // Resubmit same content, then request changes.
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->requestChanges($page, $manager, 'Needs work');
 
@@ -339,7 +335,6 @@ class ReviewWorkflowTest extends TestCase
 
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
 
-        // New submission with changed content.
         $page->forceFill(['content' => '<p>Fixed</p>'])->save();
         app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
         app(ReviewService::class)->submit($page, $author);
@@ -347,7 +342,6 @@ class ReviewWorkflowTest extends TestCase
 
         $this->assertTrue(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
 
-        // Publish succeeds.
         $this->actingAs($manager);
         app(PublicationService::class)->publish($page, $manager);
 
@@ -364,11 +358,9 @@ class ReviewWorkflowTest extends TestCase
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $manager);
 
-        // Change content (new revision)
         $page->forceFill(['content' => '<p>Changed</p>', 'meta_title' => 'Meta 2'])->save();
         app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
 
-        // Restore exact approved revision r1.
         app(ContentRevisionRestorer::class)->restore($r1, $author);
 
         $page->refresh();
@@ -382,8 +374,7 @@ class ReviewWorkflowTest extends TestCase
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
         $page = Page::factory()->create(['title' => 'R2', 'slug' => 'r2-restore', 'content' => '<p>A</p>', 'template' => 'default']);
         $r1 = app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
-        app(ReviewService::class)->submit($page, $author); // rev1 submitted, not approved
-        // Change to B (rev2), approve rev2.
+        app(ReviewService::class)->submit($page, $author);
         $page->forceFill(['content' => '<p>B</p>'])->save();
         app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
         app(ReviewService::class)->submit($page, $author);
@@ -413,10 +404,8 @@ class ReviewWorkflowTest extends TestCase
         $beforeCount = $page->revisions()->count();
         $beforePubEvents = $page->publicationEvents()->count();
 
-        // Now edit content while staying Published: the save must
-        // succeed, holding the edits as pending — the record goes
-        // Changed, the live content stays untouched, and the public
-        // site keeps showing the old content until Publish changes.
+        // Editing live content must succeed as pending edits: the record
+        // goes Changed, live content stays untouched until Publish changes.
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
             ->fillForm([
                 'title' => 'Y',
@@ -494,18 +483,15 @@ class ReviewWorkflowTest extends TestCase
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
 
-        // Editor transitions to Draft and edits content (direct model ops).
         $page->forceFill(['content' => '<p>Updated</p>', 'status' => PageStatus::Draft->value])->save();
         app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
         $page->refresh();
         $this->assertSame(PageStatus::Draft, $page->status);
         $this->assertSame('<p>Updated</p>', $page->content);
 
-        // Submit new content for review and approve.
         app(ReviewService::class)->submit($page, $author);
         app(ReviewService::class)->approve($page, $manager);
 
-        // Republish.
         $this->actingAs($manager);
         app(PublicationService::class)->publish($page, $manager);
 
@@ -540,8 +526,7 @@ class ReviewWorkflowTest extends TestCase
         $beforeRevisions = $home->revisions()->count();
         $beforeEvents = $home->publicationEvents()->count();
 
-        // Editing the live homepage must succeed as pending edits — the
-        // record goes Changed, the live homepage stays untouched, and
+        // Editing the live homepage must succeed as pending edits —
         // nothing unapproved reaches the public site.
         Livewire::test(EditPage::class, ['record' => $home->getRouteKey()])
             ->fillForm([
@@ -650,7 +635,6 @@ class ReviewWorkflowTest extends TestCase
         $this->assertSame($revision->id, $review->revision_id);
         $this->assertTrue(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
 
-        // Immediate publication of the exact approved revision.
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
         $this->assertNotNull($page->published_at);
@@ -685,11 +669,9 @@ class ReviewWorkflowTest extends TestCase
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
 
-        // An approve-only user cannot create or edit content.
         $this->assertFalse($approver->can(Permissions::PAGES_CREATE));
         $this->assertFalse($approver->can(Permissions::PAGES_UPDATE));
 
-        // But they can approve another user's submitted revision.
         $review = app(ReviewService::class)->approve($page, $approver);
 
         $this->assertFalse($review->self_approval);
@@ -714,10 +696,8 @@ class ReviewWorkflowTest extends TestCase
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
 
-        // `$other` is not the author, so the self-approval exception does not
-        // apply; the revision is treated as a cross-user submission. Since
-        // `$other` holds approval authority, the approval succeeds but is not
-        // self-approval.
+        // `$other` is not the author, so the self-approval exception does
+        // not apply: the approval succeeds but is not self-approval.
         $review = app(ReviewService::class)->approve($page, $other);
 
         $this->assertFalse($review->self_approval);
@@ -765,25 +745,23 @@ class ReviewWorkflowTest extends TestCase
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't-exact', 'content' => '<p>Body</p>', 'template' => 'default', 'requires_review' => true]);
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
-        app(ReviewService::class)->approve($page, $author); // self-approve + immediate publish
+        app(ReviewService::class)->approve($page, $author);
 
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
         $this->assertSame('<p>Body</p>', $page->content);
 
-        // Change the content without a new approval.
         $page->forceFill(['content' => '<p>Changed without approval</p>'])->save();
         app(ContentRevisionRecorder::class)->record($page, $author, 'v2', ContentRevision::ORIGIN_SAVE);
 
         $page->refresh();
         $this->assertFalse(app(ReviewIntegrity::class)->currentMatchesApproval($page->fresh()));
 
-        // Publishing the changed content is blocked: it no longer matches the
-        // exact approved revision, so no unsanctioned publication occurs.
+        // Publishing the changed content is blocked: it no longer matches
+        // the exact approved revision.
         $this->expectException(ValidationException::class);
         app(ReviewIntegrity::class)->assertPublishable($page, 'data.content');
 
-        // The page stays published with the exact approved content.
         $page->refresh();
         $this->assertSame(PageStatus::Published, $page->status);
         $this->assertSame('<p>Body</p>', $page->content);
@@ -829,13 +807,11 @@ class ReviewWorkflowTest extends TestCase
         app(ContentRevisionRecorder::class)->record($page, $author, 'v1', ContentRevision::ORIGIN_CREATE);
         app(ReviewService::class)->submit($page, $author);
 
-        // The author (create-only) cannot self-approve.
         $this->expectException(HttpException::class);
         app(ReviewService::class)->approve($page, $author);
 
-        // A different reviewer with approval authority can approve, and this
-        // cross-user approval is not auto-published (publication stays
-        // separate from approval for ordinary maker-checker).
+        // A different reviewer can approve, but cross-user approval is
+        // not auto-published (publication stays separate from approval).
         $review = app(ReviewService::class)->approve($page, $reviewer);
 
         $this->assertFalse($review->self_approval);

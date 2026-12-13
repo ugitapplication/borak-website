@@ -35,8 +35,7 @@ class CareerContentPolicy
 
     public function restore(User $actor, CareerContent $content): bool
     {
-        // Restoring keeps the record as it was, so it follows update
-        // semantics rather than delete ones.
+        // Restoring keeps the record as it was, so it follows update semantics, not delete ones.
         return $this->update($actor, $content);
     }
 

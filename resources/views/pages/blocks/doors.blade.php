@@ -2,9 +2,7 @@
     Partners & Buyers — the homepage's two-way routing section (ERA Connect).
 
     Two photographic panels — Buyers first, Landowners second — each
-    the whole card a link, on a cream section under a centred serif
-    headline. Each panel shows its kicker, its serif headline, a short
-    description and a pill button. There is no Careers panel.
+    the whole card a link. There is no Careers panel.
 
     Everything is CMS-driven (DoorsBlock): the section eyebrow and
     headline, and each panel's kicker, headline, description, button

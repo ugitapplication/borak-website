@@ -5,9 +5,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Phase 3 (visual editor merge): page-level settings carried by the merged
- * editor (design tokens per page) and the Open Graph image.
- *
  * `meta_title` / `meta_description` already exist on pages and cover the
  * SEO title; no `seo_title` column is added. `settings` is a JSON bag so
  * future editor settings do not need another migration.

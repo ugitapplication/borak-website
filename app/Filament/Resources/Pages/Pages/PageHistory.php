@@ -60,9 +60,9 @@ class PageHistory extends ResourcePage
         /** @var Page $record */
         $record = $this->getRecord();
 
-        // History is a log now (audit §4.3, Phase 2): Submit for review,
-        // Approve and Request changes moved into the status card on the
-        // edit page. Only the way back to the editor stays here.
+        // History is a log now: Submit for review, Approve and Request
+        // changes moved into the status card on the edit page. Only the
+        // way back to the editor stays here.
         return [
             Action::make('edit')
                 ->label('Edit page')
@@ -84,10 +84,9 @@ class PageHistory extends ResourcePage
     }
 
     /**
-     * The revision log in plain language (audit §4.5, Phase 4): one row
-     * per revision — what happened, who did it, when — with the actual
-     * change beside it. Nothing here changes what is recorded, only
-     * how it is displayed.
+     * The revision log in plain language: one row per revision — what
+     * happened, who did it, when — with the actual change beside it.
+     * Nothing here changes what is recorded, only how it is displayed.
      *
      * @return array<int, array{revision: ContentRevision, verb: string, change: ?string, when: string, actor: string, review: ?string}>
      */
@@ -246,9 +245,9 @@ class PageHistory extends ResourcePage
     }
 
     /**
-     * The honest Restore confirmation (audit §4.5): it names the version
-     * being restored — the target revision's own date — and what happens
-     * to the edits since then.
+     * The honest Restore confirmation: it names the version being restored
+     * — the target revision's own date — and what happens to the edits
+     * since then.
      */
     public function restoreConfirmation(ContentRevision $revision): string
     {
@@ -310,9 +309,6 @@ class PageHistory extends ResourcePage
     }
 
     /**
-     * The changed fields of the current comparison with before/after
-     * text split into sentences for highlighting.
-     *
      * @return array<int, array{label: string, from: array<int, array{text: string, changed: bool}>, to: array<int, array{text: string, changed: bool}>}>
      */
     public function comparedFields(): array

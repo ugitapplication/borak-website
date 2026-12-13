@@ -1,8 +1,3 @@
-/**
- * Block component barrel export.
- * Registers all block components with the block registry.
- */
-
 import { registerBlock } from '../BlockRegistry';
 import { HeroBlock } from './Hero';
 import { RichTextBlock } from './RichText';

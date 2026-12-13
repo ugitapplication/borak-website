@@ -11,40 +11,24 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Trust accordion + single leader — ERA reference design (Phase 3 of
- * the ERA homepage port).
+ * Trust accordion + single featured leader. All rows start closed;
+ * only one opens at a time. The section works with 0 to 6 items.
  *
- * Cream section. Eyebrow (a small line in capitals, empty shows
- * none), a thin vertical divider, then the
- * accordion: large navy serif titles in capitals, centred, each with
- * a thin "+" that rotates to "×" when open, separated by hairline
- * dividers. All rows start closed; only one opens at a time.
+ * An empty field renders nothing — there is no default quote,
+ * description, eyebrow or item anywhere (no-fallback rule). The long
+ * leader message is never rendered inline — only a short excerpt plus
+ * a "View full message" overlay. There is NO board grid and NO
+ * Chairperson here, and a person's stored quote is never rendered:
+ * the Chairperson's stored quote contains the unverified "Do good and
+ * do well" line, which must not ship.
  *
- * CMS-driven: the editor adds, removes and reorders the accordion
- * items in the repeater below, so the section works with 0 to 6
- * items. Below the accordion sits ONE featured leader (the Founder &
- * Managing Director on seeded homepages) in the Quote section's
- * premium dark-navy design — a large serif quote, a short
- * description, and the leader's large photo (the standalone Quote
- * section retired 2026-12-06 because it duplicated this leader).
- * The quote and description are CMS-driven fields below; an empty
- * field renders nothing — there is no default quote, description,
- * eyebrow or item anywhere (HASAN, 2026-12-13: whatever is not
- * there must have NO fallback). The long leader message is never
- * rendered inline — only a short excerpt plus a "View full message"
- * overlay. There is NO board grid and NO Chairperson here, and a
- * person's stored quote is never rendered: the Chairperson's stored
- * quote contains the unverified "Do good and do well" line, which
- * must not ship.
- *
- * The accordion copy is the company's own verified seed copy (see
- * Phase3BlocksSeeder — seeded content the admin can edit or clear,
- * not a render fallback). The RAJUK item makes no blanket company
- * claim — approval is per project, and the item says so; it still
- * needs Sales / Company Secretary verification (port plan §5 Q3).
- * The Sales & Marketing item carries NO phone numbers or email —
- * verified contact details do not exist yet, and Sales must supply
- * them.
+ * The accordion copy is the company's own verified seed copy — seeded
+ * content the admin can edit or clear, not a render fallback. The
+ * RAJUK item makes no blanket company claim — approval is per
+ * project, and the item says so; it still needs Sales / Company
+ * Secretary verification. The Sales & Marketing item carries NO phone
+ * numbers or email — verified contact details do not exist yet, and
+ * Sales must supply them.
  */
 final class TrustBlock extends Block
 {
@@ -75,11 +59,10 @@ final class TrustBlock extends Block
 
     public function defaultConfig(): array
     {
-        // No fallback copy: every field starts empty, and an empty
-        // field renders nothing (HASAN, 2026-12-13). The seeder
-        // writes the initial items for a fresh homepage; that is
-        // stored content an admin can edit or clear, not a render
-        // fallback.
+        // No fallback copy: every field starts empty, and an empty field
+        // renders nothing. The seeder writes the initial items for a
+        // fresh homepage; that is stored content an admin can edit or
+        // clear, not a render fallback.
         return [
             'eyebrow' => null,
             'items' => [],
@@ -92,10 +75,9 @@ final class TrustBlock extends Block
     }
 
     /**
-     * The four trust items seeded on a fresh homepage
-     * (Phase3BlocksSeeder). Stored content the admin can edit or
-     * clear — NOT a render fallback: a block with no items
-     * configured renders no accordion rows.
+     * The four trust items seeded on a fresh homepage. Stored content
+     * the admin can edit or clear — NOT a render fallback: a block
+     * with no items configured renders no accordion rows.
      *
      * @return array<int, array<string, string>>
      */
@@ -122,11 +104,10 @@ final class TrustBlock extends Block
     }
 
     /**
-     * The Founder & Managing Director (Mr Mohd Noor Ali) — the
-     * default leader for seeded homepages. Looked up by name, then
-     * by slug prefix (duplicate Person rows exist from earlier
-     * seeders, so the first published match wins). Returns null when
-     * no such person is published.
+     * The Founder & Managing Director — the default leader for seeded
+     * homepages. Looked up by name, then by slug prefix (duplicate
+     * Person rows exist from earlier seeders, so the first published
+     * match wins). Returns null when no such person is published.
      */
     public static function founderManagingDirectorId(): ?int
     {
@@ -161,12 +142,12 @@ final class TrustBlock extends Block
             'leader_quote' => ['nullable', 'string', 'max:500'],
             'leader_description' => ['nullable', 'string', 'max:500'],
             'leader_message' => ['nullable', 'string', 'max:1000'],
-            // Legacy key from the pre-CMS shape (the block only carried
-            // a note). Existing rows still store it; the renderer merges
-            // defaults then rejects unknown keys, so dropping it here
-            // would make every already-seeded Trust section vanish
-            // until the seeder backfill runs. The seeder replaces the
-            // whole config on those rows; the blade ignores this key.
+            // Legacy key from the pre-CMS shape. Existing rows still store
+            // it; the renderer merges defaults then rejects unknown keys,
+            // so dropping it here would make every already-seeded Trust
+            // section vanish until the seeder backfill runs. The seeder
+            // replaces the whole config on those rows; the blade ignores
+            // this key.
             'note' => ['nullable', 'string'],
         ];
     }

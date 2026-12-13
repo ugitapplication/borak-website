@@ -10,9 +10,8 @@ use Throwable;
 
 /**
  * Converts publication datetimes between the admin-facing publication
- * timezone and the application timezone (UTC) that is persisted.
- *
- * The database always receives UTC so comparisons with `now()` and the
+ * timezone and the application timezone (UTC) that is persisted. The
+ * database always receives UTC so comparisons with `now()` and the
  * published scope stay unambiguous, while administrators see and enter
  * wall-clock times in config('publishing.timezone') (Asia/Dhaka by default).
  */
@@ -25,9 +24,6 @@ final class PublicationSchedule
         return (string) config('publishing.timezone', 'Asia/Dhaka');
     }
 
-    /**
-     * Parse an admin datetime value in the publication timezone into UTC.
-     */
     public static function toUtc(mixed $value): ?CarbonImmutable
     {
         if ($value instanceof DateTimeInterface) {
@@ -47,9 +43,6 @@ final class PublicationSchedule
         }
     }
 
-    /**
-     * Format a stored UTC datetime for display and form input.
-     */
     public static function toLocalString(?DateTimeInterface $value): ?string
     {
         if ($value === null) {
@@ -75,14 +68,13 @@ final class PublicationSchedule
     }
 
     /**
-     * Convert the form's virtual `scheduled_for` field into the persisted
+     * Converts the form's virtual `scheduled_for` field into the persisted
      * `published_at` column, for the PublicationStatus-based record types
-     * (people, committees, investor documents, governance pages).
-     *
-     * Pages and projects have their own copies of this conversion inside
-     * their Prepares* traits, because they also normalise a Published
-     * save; the flag and review types leave Published and Draft to the
-     * model hooks, so only the Scheduled branch lives here.
+     * (people, committees, investor documents, governance pages). Pages
+     * and projects have their own copies of this conversion inside their
+     * Prepares* traits, because they also normalise a Published save; the
+     * flag and review types leave Published and Draft to the model hooks,
+     * so only the Scheduled branch lives here.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

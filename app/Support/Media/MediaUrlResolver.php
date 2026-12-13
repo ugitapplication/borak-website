@@ -8,22 +8,18 @@ use Illuminate\Support\Facades\URL;
 
 /**
  * Single resolution point for turning a Media record into a usable URL.
+ * Content and views must never assemble file paths or disk URLs
+ * themselves. Public media resolve through the configured public disk;
+ * private media always resolve through the authenticated `media.file`
+ * route — their real paths and storage URLs are never exposed.
  *
- * Content and views must never assemble file paths or disk URLs themselves.
- * Public media resolve through the configured public disk; private media
- * always resolve through the authenticated `media.file` route — their real
- * paths and storage URLs are never exposed.
- *
- * Public URLs are root-relative whenever the disk points at the application
- * itself, so stored content survives domain and environment changes. Disks
- * explicitly configured with an external origin (CDN or asset host) keep
- * their absolute URLs.
+ * Public URLs are root-relative whenever the disk points at the
+ * application itself, so stored content survives domain and environment
+ * changes. Disks explicitly configured with an external origin (CDN or
+ * asset host) keep their absolute URLs.
  */
 final class MediaUrlResolver
 {
-    /**
-     * URL for the original file or one of its variants ("thumb", "medium").
-     */
     public function url(Media $media, string $variant = 'original'): string
     {
         if ($media->isPrivate()) {
@@ -45,9 +41,7 @@ final class MediaUrlResolver
      * URL guaranteed to carry a scheme and host, for consumers that cannot
      * handle root-relative URLs (Filament's ImageColumn treats a
      * root-relative state as a filesystem disk path and reports the file as
-     * missing). Public media on the application origin stays root-relative
-     * in stored content and public views; callers needing a browser-ready
-     * absolute URL use this method.
+     * missing).
      */
     public function absoluteUrl(Media $media, string $variant = 'original'): string
     {
@@ -61,9 +55,9 @@ final class MediaUrlResolver
     }
 
     /**
-     * Width-based `srcset` for the same-format variants (thumb 200w,
-     * medium 1280w). Built from config widths; callers pass it straight
-     * into the responsive image component with a matching `sizes`.
+     * Width-based `srcset` for the same-format variants, built from
+     * config widths; callers pass it straight into the responsive image
+     * component with a matching `sizes`.
      */
     public function srcset(Media $media): string
     {
@@ -112,7 +106,6 @@ final class MediaUrlResolver
     }
 
     /**
-     * Whether a generated variant file actually exists on the media disk.
      * The original and required variants are assumed present; this check
      * is for optional format variants, whose encode may have failed.
      */
@@ -125,11 +118,7 @@ final class MediaUrlResolver
         return Storage::disk($media->disk)->exists($media->variantPath($variant));
     }
 
-    /**
-     * URL of the tiny placeholder variant, or null when it was not
-     * generated. Used as a low-quality (blurred) placeholder behind the
-     * full image while it loads.
-     */
+    /** URL of the tiny placeholder variant, or null when it was not generated. */
     public function placeholderUrl(?Media $media): ?string
     {
         if (! $media instanceof Media || ! $media->isPublic() || ! $media->isImage()) {
@@ -150,9 +139,8 @@ final class MediaUrlResolver
     }
 
     /**
-     * Whether the disk's configured URL points at the application origin.
-     * Returns true for root-relative or unset bases, where the adapter already
-     * produces application URLs.
+     * Returns true for root-relative or unset bases, where the adapter
+     * already produces application URLs.
      */
     private function usesApplicationOrigin(string $base): bool
     {

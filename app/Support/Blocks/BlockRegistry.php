@@ -61,8 +61,6 @@ final class BlockRegistry
     }
 
     /**
-     * Blocks grouped by picker category, keyed by category label.
-     *
      * @return array<string, array<int, Block>>
      */
     public function grouped(): array

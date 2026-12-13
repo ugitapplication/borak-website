@@ -13,11 +13,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
- * Entity search for the visual editor's EntityPicker field.
- *
- * Returns published projects and people only — drafts are never offered
- * as link targets, so an editor cannot link a page to unpublished content.
- * Search is by name (and area for projects, title for people).
+ * Entity search for the visual editor's EntityPicker field. Returns
+ * published projects and people only — drafts are never offered as
+ * link targets, so an editor cannot link a page to unpublished content.
  */
 final class EntityController extends Controller
 {

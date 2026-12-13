@@ -13,9 +13,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Feature list — an ordered set of capability or principle statements.
- * Copy and imagery are authored by the editor; each item may carry one
- * public image and one link. On the homepage this block is the "What
- * the company does" section and renders as a scroll-stepped stage.
+ * On the homepage this block is the "What the company does" section and
+ * renders as a scroll-stepped stage.
  */
 final class FeatureListBlock extends Block
 {

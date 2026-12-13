@@ -24,9 +24,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migration.
-     */
     public function down(): void
     {
         Schema::table('page_blocks', function (Blueprint $table): void {

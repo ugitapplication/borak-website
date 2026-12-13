@@ -103,18 +103,15 @@ export function App() {
 
       if (event.key === 'z' && (event.ctrlKey || event.metaKey)) {
         if (event.shiftKey) {
-          // Redo: Ctrl+Shift+Z / Cmd+Shift+Z
           event.preventDefault();
           window.dispatchEvent(new CustomEvent('ve:redo'));
         } else {
-          // Undo: Ctrl+Z / Cmd+Z
           event.preventDefault();
           window.dispatchEvent(new CustomEvent('ve:undo'));
         }
       }
 
       if (event.key === 'y' && event.ctrlKey && !event.metaKey) {
-        // Redo: Ctrl+Y (Windows/Linux)
         event.preventDefault();
         window.dispatchEvent(new CustomEvent('ve:redo'));
       }

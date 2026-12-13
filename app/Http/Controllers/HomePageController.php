@@ -24,8 +24,7 @@ class HomePageController extends Controller
         }
 
         if ($page->content_type === Page::CONTENT_TYPE_BLOCKS) {
-            // Blocks are authoritative on the homepage. The legacy featured
-            // strip is not appended, so its query is skipped entirely.
+            // Blocks are authoritative here; the legacy featured strip is not appended, so its query is skipped.
             $page->load([
                 'blocks' => fn ($query) => $query->where('is_enabled', true),
             ]);

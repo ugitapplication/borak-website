@@ -167,12 +167,10 @@ class InvestorController extends Controller
     }
 
     /**
-     * Stream a published investor document. Gated documents require a
-     * signed-in user; the file itself is streamed from storage and the
-     * underlying path is never revealed. A Private file is never
-     * downloadable through this route, even when the document itself is
-     * published — visibility is the only thing standing between a
-     * private upload and the public internet.
+     * Gated documents require a signed-in user; the underlying path is
+     * never revealed. A private file is never downloadable here, even
+     * when the document itself is published — visibility is the only
+     * thing standing between a private upload and the public internet.
      */
     public function download(InvestorDocument $document): StreamedResponse
     {
@@ -189,12 +187,7 @@ class InvestorController extends Controller
         ]);
     }
 
-    /**
-     * Open a published investor document in the browser's own PDF
-     * viewer (new tab). The exact same checks as download: published,
-     * public file, and the sign-in gate. Preview is never a way around
-     * the gate — only the presentation differs (inline, not attachment).
-     */
+    /** Same checks as download: preview is never a way around the gate — only the presentation differs. */
     public function preview(InvestorDocument $document): StreamedResponse
     {
         $media = $this->resolvePublicFile($document);
@@ -211,10 +204,6 @@ class InvestorController extends Controller
         ]);
     }
 
-    /**
-     * Stream a published meeting's notice PDF. The exact same checks
-     * as the main file: published, public file, and the sign-in gate.
-     */
     public function noticeDownload(InvestorDocument $document): StreamedResponse
     {
         $media = $this->resolvePublicNoticeFile($document);
@@ -230,10 +219,6 @@ class InvestorController extends Controller
         ]);
     }
 
-    /**
-     * Open a published meeting's notice PDF in the browser's own PDF
-     * viewer (new tab). Same checks as notice download.
-     */
     public function noticePreview(InvestorDocument $document): StreamedResponse
     {
         $media = $this->resolvePublicNoticeFile($document);
@@ -250,10 +235,6 @@ class InvestorController extends Controller
         ]);
     }
 
-    /**
-     * The shared gate for the notice file: the document must be
-     * published, the notice file must exist and be public.
-     */
     private function resolvePublicNoticeFile(InvestorDocument $document): Media
     {
         abort_unless($document->isPublished(), 404);
@@ -268,13 +249,11 @@ class InvestorController extends Controller
     }
 
     /**
-     * Admin download of a document, published or not. The only gate is
-     * the `investor_documents.view` permission — the same gate the
-     * Filament list uses — so an editor can check the PDF they attached
-     * to a draft instead of getting the public route's 404. File
-     * visibility does not block an admin: visibility protects the file
-     * from the public internet, not from an authorised editor. The
-     * public download route keeps its published check untouched.
+     * Published or not. The only gate is the `investor_documents.view`
+     * permission, so an editor can check the PDF they attached to a
+     * draft instead of getting the public route's 404. File visibility
+     * does not block an admin: it protects the file from the public
+     * internet, not from an authorised editor.
      */
     public function adminDownload(InvestorDocument $document): StreamedResponse
     {
@@ -293,11 +272,6 @@ class InvestorController extends Controller
         ]);
     }
 
-    /**
-     * Admin preview of a document, published or not — the same
-     * permission-checked file access as adminDownload, served inline
-     * in the browser's own PDF viewer.
-     */
     public function adminPreview(InvestorDocument $document): StreamedResponse
     {
         Gate::authorize('view', $document);
@@ -316,11 +290,7 @@ class InvestorController extends Controller
         ]);
     }
 
-    /**
-     * The file behind a document for an authorised admin: the record
-     * must have a file attached. Published state and file visibility
-     * are deliberately not checked here — the `view` gate is the check.
-     */
+    /** Published state and file visibility are deliberately not checked here — the `view` gate is the check. */
     private function resolveAdminFile(InvestorDocument $document): Media
     {
         $media = $document->file;
@@ -330,10 +300,6 @@ class InvestorController extends Controller
         return $media;
     }
 
-    /**
-     * The shared gate for download and preview: the document must be
-     * published, the file must exist and be public.
-     */
     private function resolvePublicFile(InvestorDocument $document): Media
     {
         abort_unless($document->isPublished(), 404);
@@ -358,9 +324,8 @@ class InvestorController extends Controller
         $search = trim((string) request()->query('q', ''));
         $requestedType = (string) request()->query('type', '');
 
-        // Types that actually have published documents on this page:
-        // the type filter only ever offers a choice that leads somewhere.
-        // The select hides entirely when a hub has a single type.
+        // The type filter only ever offers a choice that leads somewhere;
+        // the select hides entirely when a hub has a single type.
         $filterTypes = InvestorDocumentType::query()
             ->where('hub', $hub)
             ->whereHas('documents', fn (Builder $query): Builder => $query->published()->whereNotNull('media_id'))
@@ -369,8 +334,6 @@ class InvestorController extends Controller
 
         $activeType = $filterTypes->contains('slug', $requestedType) ? $requestedType : null;
 
-        // Year-grouped hubs list dated announcements newest-first; the
-        // library hubs keep their fiscal-year ordering.
         $isYearGrouped = in_array($hub, InvestorDocumentType::YEAR_GROUPED_HUBS, true);
 
         $query = InvestorDocument::query()
@@ -381,14 +344,10 @@ class InvestorController extends Controller
             ->when($activeType !== null, fn (Builder $query): Builder => $query->forTypeSlug($activeType));
 
         if ($isYearGrouped) {
-            // Newest document first by the date on the document itself;
-            // the site publish date only breaks ties (and covers rows
-            // without a document date).
+            // Newest first by the date on the document itself; the site
+            // publish date only breaks ties (and covers rows without one).
             $query->orderByDesc('document_date')->orderByDesc('published_at')->orderByDesc('id');
         } elseif ($hub === InvestorDocumentType::HUB_AGM) {
-            // Meetings newest first by the meeting date itself. Rows
-            // without one (filed before meeting facts existed) sort
-            // after dated rows, then by publish date.
             $query->orderByRaw('meeting_date IS NULL')->orderByDesc('meeting_date')->orderByDesc('published_at')->orderByDesc('id');
         } else {
             $query->ordered();
@@ -436,10 +395,7 @@ class InvestorController extends Controller
     }
 
     /**
-     * Group published documents for the Template A library: fiscal-year
-     * ranges most-recent-first (the query already orders by fiscal-year
-     * start desc), each range in published order. A document without a
-     * fiscal year lands in a trailing "Undated" group.
+     * A document without a fiscal year lands in a trailing "Undated" group.
      *
      * @param  Collection<int, InvestorDocument>  $documents
      * @return array<int, array{fiscal_year_start: int|null, label: string, anchor: string, count: int, documents: Collection<int, InvestorDocument>}>
@@ -470,13 +426,10 @@ class InvestorController extends Controller
     }
 
     /**
-     * Group published documents for a year-grouped library: calendar
-     * years most-recent-first (the query already orders by document
-     * date desc), each year in document order. Price-sensitive notices
-     * are dated announcements, so the year on the document itself is
-     * the grouping — never a fiscal-year range, and never the day it
-     * was published on this site: an old notice uploaded today still
-     * belongs to its own year.
+     * Price-sensitive notices are dated announcements, so the year on
+     * the document itself is the grouping — never a fiscal-year range,
+     * and never the day it was published on this site: an old notice
+     * uploaded today still belongs to its own year.
      *
      * @param  Collection<int, InvestorDocument>  $documents
      * @return array<int, array{year: int|null, label: string, anchor: string, count: int, documents: Collection<int, InvestorDocument>}>
@@ -507,11 +460,9 @@ class InvestorController extends Controller
     }
 
     /**
-     * The hero photograph: the cover of the first featured published
-     * project (or the first published one with a cover). Mirrors
-     * GovernanceController::heroImage — null when no published
-     * project carries a public cover, and the page falls back to the
-     * dark navy hero.
+     * Mirrors GovernanceController::heroImage. Null when no published
+     * project carries a public cover; the page falls back to the dark
+     * navy hero.
      */
     private function heroImage(): ?Media
     {
@@ -529,4 +480,3 @@ class InvestorController extends Controller
         return $project?->coverReference?->media;
     }
 }
-

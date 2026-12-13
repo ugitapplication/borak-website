@@ -22,9 +22,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migration.
-     */
     public function down(): void
     {
         Schema::table('content_revisions', function (Blueprint $table): void {

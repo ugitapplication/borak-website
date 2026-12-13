@@ -1,15 +1,3 @@
-/*
- * Public shared components — buttons, links, cards, headings, breadcrumbs,
- * badges, document rows and data stats.
- *
- * Templates compose these classes; Blade components in resources/views/
- * components/ui are the only place the class names are assembled.
- */
-
-/* --------------------------------------------------------------------------
-   Buttons
-   -------------------------------------------------------------------------- */
-
 .btn {
     display: inline-flex;
     align-items: center;
@@ -82,7 +70,6 @@
     background-color: var(--color-surface-subtle);
 }
 
-/* Solid light button for dark surfaces (hero, menu overlay). */
 .btn--light {
     background-color: var(--color-on-dark);
     border-color: var(--color-on-dark);
@@ -94,7 +81,6 @@
     border-color: var(--color-surface);
 }
 
-/* Quiet text button for dark surfaces (hero secondary CTA). */
 .btn--ghost-light {
     background-color: transparent;
     border-color: transparent;
@@ -107,7 +93,6 @@
     text-underline-offset: 4px;
 }
 
-/* Outline button for dark surfaces (header Enquire over the hero). */
 .btn--outline-light {
     background-color: transparent;
     border-color: color-mix(in oklab, var(--color-on-dark) 40%, transparent);
@@ -133,9 +118,6 @@
     width: 100%;
 }
 
-/* --------------------------------------------------------------------------
-   Inline links
-   -------------------------------------------------------------------------- */
 
 .link {
     color: var(--color-brand-700);
@@ -180,9 +162,6 @@
     color: var(--color-on-dark);
 }
 
-/* --------------------------------------------------------------------------
-   Cards
-   -------------------------------------------------------------------------- */
 
 .card {
     background-color: var(--color-surface);
@@ -278,9 +257,6 @@
     margin-top: auto;
 }
 
-/* --------------------------------------------------------------------------
-   Section headings
-   -------------------------------------------------------------------------- */
 
 .section-heading {
     display: flex;
@@ -314,9 +290,6 @@
     max-width: 42rem;
 }
 
-/* --------------------------------------------------------------------------
-   Breadcrumbs
-   -------------------------------------------------------------------------- */
 
 .breadcrumb {
     color: var(--color-muted);
@@ -405,7 +378,6 @@
     outline-offset: 2px;
 }
 
-/* Breadcrumbs over a dark hero photograph. */
 .breadcrumb--on-dark {
     color: var(--color-on-dark-muted);
 }
@@ -440,9 +412,6 @@
     outline-color: #fff;
 }
 
-/* --------------------------------------------------------------------------
-   Badges
-   -------------------------------------------------------------------------- */
 
 .badge {
     display: inline-flex;
@@ -496,9 +465,6 @@
     background-color: currentColor;
 }
 
-/* --------------------------------------------------------------------------
-   Document rows
-   -------------------------------------------------------------------------- */
 
 .document-list {
     list-style: none;
@@ -537,9 +503,6 @@
     white-space: nowrap;
 }
 
-/* --------------------------------------------------------------------------
-   Statistics
-   -------------------------------------------------------------------------- */
 
 .stat {
     display: flex;
@@ -577,9 +540,6 @@
     max-width: 20rem;
 }
 
-/* --------------------------------------------------------------------------
-   Media figures
-   -------------------------------------------------------------------------- */
 
 .media-frame {
     overflow: hidden;
@@ -587,8 +547,6 @@
     background-color: var(--color-surface-subtle);
 }
 
-/* A logo or graphic carries no frame at all: no border, no fill — the
-   artwork floats on the section colour and its own transparency. */
 .media-frame--bare {
     border-color: transparent;
     background-color: transparent;
@@ -600,9 +558,6 @@
     width: 100%;
 }
 
-/* --------------------------------------------------------------------------
-   Fact lists (project overview, specifications)
-   -------------------------------------------------------------------------- */
 
 .fact-list {
     display: grid;
@@ -775,8 +730,6 @@
  * chip — so the old boxed-card hover rules are gone with it.
  */
 
-/* Type pills: the template filter row. 40px high, ink text on a
- * line border; the active pill is filled ink on surface. */
 .projects-era__pill {
     display: inline-flex;
     flex-shrink: 0;
@@ -1132,12 +1085,7 @@
 }
 
 
-/* --------------------------------------------------------------------------
-   Project detail page (ERA rebuild, demo v4)
-   -------------------------------------------------------------------------- */
 
-/* Display-scale section heading: Gloock, one size system for every
-   section on the detail page. */
 .project-detail__title {
     font-family: var(--font-display);
     font-size: clamp(1.875rem, 3.2vw, 2.75rem);
@@ -1152,7 +1100,6 @@
     color: var(--color-on-dark);
 }
 
-/* Small caps kicker above a dark-band heading. */
 .project-detail__eyebrow {
     font-size: 0.6875rem;
     font-weight: 700;
@@ -1166,10 +1113,6 @@
     color: var(--color-brand-300);
 }
 
-/* Overview: full cream section, ERA split. The left column holds
-   the eyebrow and hairline; the right column holds the lead,
-   Highlights and detailed description. Below the lg breakpoint
-   both columns stack full width, like the template. */
 .project-detail__overview {
     background-color: var(--color-era-cream);
     padding: 96px 0;
@@ -1362,17 +1305,12 @@
     color: var(--color-era-navy);
 }
 
-/* D6 pill, small size: 40px high for secondary pills such as the
-   hero downloads and the gallery action. */
 .projects-era__btn--sm {
     height: 40px;
     padding: 0 22px;
     font-size: 0.8125rem;
 }
 
-/* D6 pill, solid white: the primary action on a dark surface. The
-   brand fill still rises on hover and the label still rolls to the
-   light tone, like every other D6 pill. */
 .projects-era__btn--solid-light {
     background-color: #ffffff;
     border-color: #ffffff;
@@ -1442,9 +1380,6 @@
     }
 }
 
-/* Gallery: full cream band, like the Overview, sitting directly
-   after the sky At A Glance with no margin between bands. The
-   mosaic gaps read as cream seams. */
 .project-detail__gallery-section {
     background-color: var(--color-era-cream);
     padding: 96px 0;
@@ -1538,8 +1473,6 @@
     }
 }
 
-/* Unit type tabs are D6 pills: 48px high, fully round, brand fill
-   when active. The base tab colours already live in .unit-tab. */
 [data-unit-tabs] .unit-tab {
     height: 48px;
     padding: 0 1.5rem;
@@ -1582,8 +1515,6 @@
     color: var(--color-ink);
 }
 
-/* Availability table: hairline rows, uppercase header, one row per
-   floor or space. */
 .project-detail__avail-table {
     width: 100%;
     border-collapse: collapse;
@@ -1843,9 +1774,6 @@
     color: var(--color-muted);
 }
 
-/* Construction progress: bordered box with the summary and the top
-   work items side by side, the link full-width below. The percentage
-   is 56px serif, per the approved demo. */
 .project-detail__progress-box {
     margin-top: 36px;
     border: 1px solid var(--color-line);
@@ -1916,8 +1844,6 @@
     color: var(--color-ink-soft);
 }
 
-/* Construction progress page: the hero percentage and completion
-   line reuse the detail progress treatment on the dark hero. */
 .project-detail__progress-pct--on-dark {
     color: var(--color-on-dark);
 }
@@ -1986,8 +1912,6 @@
     border: 0;
 }
 
-/* Full-bleed 16/9 photographic beat: breaks out of the container to
-   the viewport edges, between Amenities and Construction progress. */
 .project-detail__beat {
     margin-left: calc(50% - 50vw);
     margin-right: calc(50% - 50vw);

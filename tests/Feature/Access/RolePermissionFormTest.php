@@ -26,13 +26,12 @@ class RolePermissionFormTest extends TestCase
 
     public function test_every_permission_is_reachable_from_the_role_form(): void
     {
-        // The role form offers one checkbox list per permission group, and
-        // the create/edit pages merge exactly the fields listed in
-        // RoleForm::PERMISSION_FIELDS before syncPermissions() replaces the
-        // role's permissions. Deriving the options method from the field
-        // name is exactly the convention RoleForm uses, so a group with no
-        // field — or a field with no matching options method — fails loudly
-        // here instead of silently dropping permissions on save.
+        // The role form offers one checkbox list per permission group,
+        // and the pages merge exactly the fields in
+        // RoleForm::PERMISSION_FIELDS before syncPermissions() replaces
+        // the role's permissions. A group with no field — or a field
+        // with no matching options method — fails loudly here instead
+        // of silently dropping permissions on save.
         $offered = collect(RoleForm::PERMISSION_FIELDS)
             ->flatMap(fn (string $field): array => array_keys(
                 Permissions::{Str::camel(str_replace('_permissions', '', $field)).'Options'}(),

@@ -11,9 +11,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 /**
- * The form HR uses to write the Careers page copy: Principles,
- * Benefits rows, and FAQ answers.
- *
  * The table ships empty and each public section stays hidden until
  * at least one active row of its type exists, so no invented text
  * ever renders.

@@ -19,8 +19,7 @@ use Illuminate\Validation\ValidationException;
 trait PreparesInvestorDocumentData
 {
     /**
-     * Normalise the form payload into persisted columns and enforce the
-     * publication lifecycle independently of action visibility.
+     * Enforces the publication lifecycle independently of action visibility.
      *
      * Maker-checker rules (see MakerCheckerGate, decided 2026-11-22):
      * - A user with the approve permission publishes directly: creating
@@ -167,8 +166,6 @@ trait PreparesInvestorDocumentData
     }
 
     /**
-     * Whether the normalised payload changes any stored content field.
-     *
      * Every content field must be listed here: a field missing from this
      * list silently bypasses the pending-changes flow on live edits
      * (the PR #119 silent-loss class for projects).
@@ -310,10 +307,9 @@ trait PreparesInvestorDocumentData
     }
 
     /**
-     * Store a PDF uploaded in the form as a public Media document and
-     * attach it. The upload replaces a library choice made in the same
-     * save. A failed store never leaves a stray file behind: the
-     * storage service deletes the stored files on failure.
+     * The upload replaces a library choice made in the same save. A failed
+     * store never leaves a stray file behind: the storage service deletes
+     * the stored files on failure.
      *
      * @param  array<string, mixed>  $data
      */
@@ -345,9 +341,8 @@ trait PreparesInvestorDocumentData
     }
 
     /**
-     * Store a notice PDF uploaded in the form as a public Media document
-     * and attach it as the meeting notice. Same rule as the main file:
-     * the upload replaces a library choice made in the same save.
+     * Same rule as the main file: the upload replaces a library choice
+     * made in the same save.
      *
      * @param  array<string, mixed>  $data
      */
@@ -397,4 +392,3 @@ trait PreparesInvestorDocumentData
         }
     }
 }
-

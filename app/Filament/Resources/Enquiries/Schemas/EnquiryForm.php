@@ -12,8 +12,6 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The enquiry inbox form.
- *
  * Admins never create enquiries from here — visitors do, from the public
  * site. This form exists so the sales team can correct a detail and,
  * above all, change the follow-up status. The visitor's message, phone

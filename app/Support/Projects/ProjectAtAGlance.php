@@ -5,8 +5,7 @@ namespace App\Support\Projects;
 use App\Models\Project;
 
 /**
- * The "At A Glance" panel for a project detail page (Phase 2, Navana
- * pattern with bti specs).
+ * The "At A Glance" panel for a project detail page.
  *
  * Every row comes from a stored project field or from the admin-entered
  * specifications JSON — nothing is invented. "Space Size" and "Road
@@ -68,11 +67,10 @@ final class ProjectAtAGlance
      * A same-labelled item left in the specifications JSON is stale: the
      * canonical row renders from At-a-Glance, so the public page drops
      * the stored item (stored data is untouched; the admin infolist
-     * still shows it).
-     *
-     * Unit size and Space Size are one fact now, so either canonical
-     * source — a Space Size range or a stored Unit size — supersedes
-     * both labels; the value renders once, as Space Size.
+     * still shows it). Unit size and Space Size are one fact now, so
+     * either canonical source — a Space Size range or a stored Unit
+     * size — supersedes both labels; the value renders once, as Space
+     * Size.
      *
      * @return list<string> Lowercased labels.
      */
@@ -103,10 +101,6 @@ final class ProjectAtAGlance
         return $project->spaceSizeLabel();
     }
 
-    /**
-     * Dedicated Road size column ("40 ft"), or null when unset.
-     * The model formats it, the same way as Space Size.
-     */
     private static function roadSize(Project $project): ?string
     {
         return $project->roadSizeLabel();

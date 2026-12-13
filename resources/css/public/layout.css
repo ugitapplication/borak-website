@@ -1,9 +1,4 @@
 /*
- * Public layout — containers, page shells and section rhythm.
- * All spacing sits on the 4px grid.
- */
-
-/*
  * The page must never scroll sideways. Entrance motion starts columns
  * shifted horizontally (the directional reveals travel up to 56px),
  * and until a column settles it sticks out past the screen edge.
@@ -48,7 +43,6 @@ body {
     }
 }
 
-/* Page shell used by CMS pages, project pages and contact. */
 .page-shell {
     padding-block: var(--spacing-section-sm);
 }
@@ -90,7 +84,6 @@ body {
     margin: 1rem 0 0;
 }
 
-/* Vertical section bands. */
 .section {
     padding-block: var(--spacing-section-sm);
 }
@@ -118,7 +111,6 @@ body {
     padding-block: 2.5rem;
 }
 
-/* A single, consistent vertical rhythm for stacked content. */
 .stack > * + * {
     margin-top: var(--stack-gap, 1.5rem);
 }

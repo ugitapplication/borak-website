@@ -10,19 +10,16 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Explicit, reliable boundary between media records and the content that
- * references them.
- *
- * References are raw foreign keys onto media IDs — never file paths — so media
- * can be moved, regenerated and re-streamed without touching content. Callers
- * (today: tests and future Page Builder blocks; tomorrow possibly page save
- * hooks) attach/sync/detach reference sets explicitly. No automatic content
- * scanning happens here.
+ * references them. References are raw foreign keys onto media IDs —
+ * never file paths — so media can be moved, regenerated and re-streamed
+ * without touching content. Callers attach/sync/detach reference sets
+ * explicitly. No automatic content scanning happens here.
  */
 final class MediaReferenceSynchronizer
 {
     /**
-     * Replace the reference set for one referenceable field with the given
-     * media IDs. Idempotent; removed IDs detach, new IDs attach.
+     * Replace the reference set for one referenceable field. Idempotent;
+     * removed IDs detach, new IDs attach.
      *
      * @param  iterable<int, int|string>  $mediaIds
      */
@@ -104,9 +101,6 @@ final class MediaReferenceSynchronizer
             ->delete();
     }
 
-    /**
-     * Remove every reference pointing at the given referenceable.
-     */
     public function detachAll(Model $referenceable): void
     {
         MediaReference::query()
@@ -137,8 +131,6 @@ final class MediaReferenceSynchronizer
     }
 
     /**
-     * Human-readable descriptions of everything referencing the media.
-     *
      * @return Collection<int, string>
      */
     public function referencedBy(Media $media): Collection

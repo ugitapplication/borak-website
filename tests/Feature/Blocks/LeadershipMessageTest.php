@@ -60,7 +60,6 @@ class LeadershipMessageTest extends TestCase
         $response->assertSee('leader-message-'.$person->id, false);
         $response->assertSee('leader-dialog', false);
         $response->assertSeeText('Second paragraph of the message.');
-        // The single-leader spread gives the portrait the wider column.
         $response->assertSee('lg:col-span-5', false);
     }
 
@@ -74,8 +73,6 @@ class LeadershipMessageTest extends TestCase
 
         $response->assertSeeText('Message from the Chairperson');
         $response->assertSeeText('Message from the Managing Director');
-        // Only the second row flips its portrait to the right; the
-        // first leader always stands at the left.
         $this->assertSame(1, substr_count($response->getContent(), 'lg:order-2'));
         $response->assertSee('lg:col-span-4', false);
     }

@@ -93,7 +93,6 @@ export function BlockLibrary({
 
   return (
     <aside className="w-[288px] shrink-0 bg-white border-r border-slate-200/90 flex flex-col h-full select-none">
-      {/* Top tab switcher */}
       <div className="grid grid-cols-3 border-b border-slate-200 bg-slate-50/70 p-1 gap-1">
         {LEFT_TABS.map((tab) => {
           const active = leftTab === tab.id;
@@ -117,7 +116,6 @@ export function BlockLibrary({
         })}
       </div>
 
-      {/* Blocks tab */}
       {leftTab === 'blocks' && (
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="p-3 border-b border-slate-100">
@@ -193,7 +191,6 @@ export function BlockLibrary({
         </div>
       )}
 
-      {/* Patterns tab */}
       {leftTab === 'patterns' && (
         <div className="flex-1 overflow-y-auto p-3 space-y-3">
           <p className="text-[11px] text-slate-500 px-1">
@@ -270,7 +267,6 @@ export function BlockLibrary({
         </div>
       )}
 
-      {/* Layers tab */}
       {leftTab === 'layers' && (
         <LayerTree
           blocks={blocks}

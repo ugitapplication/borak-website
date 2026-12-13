@@ -30,8 +30,6 @@ class SecurityAndCspTest extends TestCase
         $this->seedAccessControl();
     }
 
-    /* ========== Security headers ========== */
-
     public function test_public_page_has_security_headers(): void
     {
         $page = Page::factory()->published()->create([
@@ -70,7 +68,6 @@ class SecurityAndCspTest extends TestCase
         $this->assertStringContainsString('https://maps.gstatic.com', $csp);
         // The project map's no-key engine draws OpenStreetMap tiles.
         $this->assertStringContainsString('https://tile.openstreetmap.org', $csp);
-        // Project pages frame the Google Maps embed.
         $this->assertStringContainsString("frame-src 'self' https://www.google.com", $csp);
         // The allowances stay host-exact: no wildcard source anywhere.
         $this->assertStringNotContainsString('*', $csp);
@@ -78,9 +75,9 @@ class SecurityAndCspTest extends TestCase
 
     public function test_csp_allows_the_admin_avatar_host(): void
     {
-        // Phase 5b: the admin avatar is Filament's default ui-avatars.com
-        // image, which the CSP blocked on every admin screen. The host
-        // is allow-listed for images only — the policy stays host-exact.
+        // The admin avatar is Filament's default ui-avatars.com image,
+        // which the CSP blocked on every admin screen. The host is
+        // allow-listed for images only — the policy stays host-exact.
         Page::factory()->published()->create([
             'title' => 'Avatar Hosts Page',
             'slug' => 'avatar-hosts-page',
@@ -98,7 +95,7 @@ class SecurityAndCspTest extends TestCase
     {
         // The Preview tab embeds the draft-aware preview, so the frame
         // restrictions live on the preview response now that the
-        // standalone visual-editor route redirects (Phase 3, one editor).
+        // standalone visual-editor route redirects (one editor).
         $editor = $this->userWithRole(Roles::EDITOR);
         $page = Page::factory()->create([
             'title' => 'Editor Page',
@@ -116,8 +113,6 @@ class SecurityAndCspTest extends TestCase
         $csp = $response->headers->get('Content-Security-Policy');
         $this->assertStringContainsString("frame-ancestors 'self'", $csp);
     }
-
-    /* ========== Draft confidentiality ========== */
 
     public function test_draft_page_is_not_publicly_accessible(): void
     {
@@ -139,7 +134,6 @@ class SecurityAndCspTest extends TestCase
             'content' => '<p>Original published content.</p>',
         ]);
 
-        // Simulate an edit that changes content but keeps draft status.
         $page->update([
             'content' => '<p>Unpublished draft change.</p>',
             'status' => PageStatus::Draft,
@@ -147,8 +141,6 @@ class SecurityAndCspTest extends TestCase
 
         $this->get('/published-page')->assertNotFound();
     }
-
-    /* ========== Preview nonce ========== */
 
     public function test_preview_requires_authentication(): void
     {
@@ -179,8 +171,6 @@ class SecurityAndCspTest extends TestCase
         $response->assertHeader('Referrer-Policy', 'no-referrer');
     }
 
-    /* ========== Authorization boundaries ========== */
-
     public function test_viewer_is_redirected_from_retired_editor(): void
     {
         $viewer = $this->userWithRole(Roles::VIEWER);
@@ -193,9 +183,8 @@ class SecurityAndCspTest extends TestCase
         $this->actingAs($viewer);
 
         // Viewers can view the page, so the retired editor route
-        // redirects them to the single editor (Phase 3, one editor) —
-        // the Edit page itself is what refuses them, not this route.
-        // They still cannot write through the editor APIs.
+        // redirects them to the single editor — the Edit page itself
+        // is what refuses them, not this route.
         $this->get(route('admin.pages.visual-editor', $page))
             ->assertRedirect(route('filament.admin.resources.pages.edit', ['record' => $page, 'tab' => 'preview']));
         $this->postJson(route('api.visual-editor.save', $page), [
@@ -233,8 +222,6 @@ class SecurityAndCspTest extends TestCase
         $this->postJson(route('api.visual-editor.publish', $page))->assertForbidden();
     }
 
-    /* ========== Maker-checker ========== */
-
     public function test_author_cannot_approve_own_submission(): void
     {
         $editor = $this->userWithRole(Roles::EDITOR);
@@ -271,8 +258,6 @@ class SecurityAndCspTest extends TestCase
         // revision (permission-based self-approval, Case B).
         $editor->givePermissionTo(Permissions::PAGES_APPROVE);
 
-        // The author can self-approve their own submission when they hold the
-        // combined create + approve authority.
         $this->postJson(route('api.visual-editor.approve', $page))->assertStatus(200);
 
         $this->assertDatabaseHas('content_reviews', [

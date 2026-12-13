@@ -7,26 +7,21 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Admin-managed mail configuration.
- *
- * The SMTP host, port, encryption, credentials and from address live in
- * Site Settings and win over the server mail configuration (.env) — but
- * only per field: an empty admin field keeps the .env value for that
- * field. Nothing here is cached in the public settings snapshot: the
- * password must never sit in a cache the public site reads, so the
- * record is read from the database on every send instead.
- *
- * The resolved config is applied to the runtime config before any mail
- * is sent: AppServiceProvider boots it, and the enquiry notifier and
- * the test-mail action apply it again right before sending, so a
- * setting saved after boot is still respected.
+ * Admin-managed mail configuration. The SMTP host, port, encryption,
+ * credentials and from address live in Site Settings and win over the
+ * server mail configuration (.env) — but only per field: an empty
+ * admin field keeps the .env value for that field. Nothing here is
+ * cached in the public settings snapshot: the password must never sit
+ * in a cache the public site reads, so the record is read from the
+ * database on every send instead. The resolved config is applied to
+ * the runtime config before any mail is sent: AppServiceProvider
+ * boots it, and the enquiry notifier and the test-mail action apply
+ * it again right before sending, so a setting saved after boot is
+ * still respected.
  */
 final class MailSettings
 {
     /**
-     * The resolved mail configuration: admin values win, empty admin
-     * values fall back to the .env mail config.
-     *
      * @return array{host: string, port: int, encryption: string|null, username: string|null, password: string|null, from_address: string, from_name: string}
      */
     public function resolved(): array
@@ -57,7 +52,7 @@ final class MailSettings
     }
 
     /**
-     * Apply the resolved configuration to the runtime config and drop
+     * Applies the resolved configuration to the runtime config and drops
      * any mailer resolved from the old config, so the next send uses
      * the new values. Safe to call when the settings table does not
      * exist yet (fresh install, migrations running): mail then keeps

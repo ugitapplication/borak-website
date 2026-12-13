@@ -11,12 +11,11 @@ use Throwable;
 
 /**
  * Permanently prunes media that has been in the trash past the retention
- * window and that nothing references any more.
- *
- * Dry run is the default. Permanent deletion requires --force and is never
- * scheduled here: destructive storage operations stay an explicit operator
- * decision. Every safety condition is re-checked inside the row lock by
- * MediaStorageService::purgeSoftDeleted() immediately before deletion.
+ * window and that nothing references any more. Dry run is the default:
+ * permanent deletion requires --force and is never scheduled here —
+ * destructive storage operations stay an explicit operator decision.
+ * Every safety condition is re-checked inside the row lock immediately
+ * before deletion.
  */
 class PruneTrashedMedia extends Command
 {
@@ -85,7 +84,6 @@ class PruneTrashedMedia extends Command
                     }
 
                     if ($summary === null) {
-                        // Defensive: the batch query returned no reference data.
                         $stats['protected']++;
 
                         continue;

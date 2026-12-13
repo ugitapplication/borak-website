@@ -8,13 +8,11 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Site search (Phase 4): DB LIKE search across published pages, projects
- * and public investor documents.
- *
- * The results page is `noindex, follow` — a search query is not content
- * and must never be indexed. A query shorter than 2 characters or longer
- * than 100 is shown as an empty search, not a validation redirect, so
- * the page itself always renders.
+ * DB LIKE search across published pages, projects and public investor
+ * documents. The results page is `noindex, follow` — a search query is
+ * not content and must never be indexed. A too-short or too-long query
+ * is shown as an empty search, not a validation redirect, so the page
+ * itself always renders.
  */
 class SearchController extends Controller
 {

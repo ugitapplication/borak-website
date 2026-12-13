@@ -11,14 +11,13 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Hero — ERA pinned (Phase 2 of the ERA homepage port).
- *
- * A fixed section (HomepageSections, first): the pinned 170vh hero with
- * the "BORAK REAL ESTATE" mask-rise headline, "Bangladesh" script, the
- * "A place BY DAY / BY NIGHT to call your own" sub-headline, three
- * hotspot pins and the circular "Explore our projects" button to the
- * projects list. The headline, script, tabs and button are fixed brand
- * copy in code; the hotspot pins are editable below.
+ * Hero — ERA pinned, the fixed first section (HomepageSections): the
+ * pinned 170vh hero with the "BORAK REAL ESTATE" mask-rise headline,
+ * "Bangladesh" script, the "A place BY DAY / BY NIGHT to call your
+ * own" sub-headline, three hotspot pins and the circular "Explore our
+ * projects" button to the projects list. The headline, script, tabs
+ * and button are fixed brand copy in code; the hotspot pins are
+ * editable below.
  *
  * The photographs are the only editable fields: the day photograph is
  * the block's background image, else the Media Library image titled
@@ -182,5 +181,3 @@ final class HeroEraBlock extends Block
         ];
     }
 }
-
-

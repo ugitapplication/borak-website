@@ -10,46 +10,24 @@ use Illuminate\Validation\ValidationException;
 /**
  * Base contract for every BORAK page-builder block.
  *
- * A block definition is the single source of truth for: its type identifier,
- * presentation metadata, schema version, configuration defaults, validation
- * rules, editor form schema, media references and rendering partial.
- *
- * Rules of engagement:
- * - Configuration is validated server-side on every save (validatedConfig).
- * - Validation must fail closed: unknown keys, wrong types and unverifiable
- *   media references all throw ValidationException.
- * - Rendering must fail closed: unknown types / unsupported schema versions
- *   / invalid stored configs are skipped by the renderer, never rendered.
- * - No block may execute arbitrary code, scripts or unsanitized HTML.
+ * Fail closed everywhere: unknown keys, wrong types and unverifiable media
+ * references throw on save; unknown types / unsupported schema versions /
+ * invalid stored configs are skipped by the renderer, never rendered.
+ * No block may execute arbitrary code, scripts or unsanitized HTML.
  */
 abstract class Block
 {
     public const SCHEMA_VERSION = 1;
 
-    /**
-     * Key used for user-facing validation errors. The `data.` prefix matches
-     * the Filament form state path so the message lands on the blocks field.
-     */
+    /** The `data.` prefix matches the Filament form state path so the message lands on the blocks field. */
     public const VALIDATION_KEY = 'data.blocks';
 
-    /**
-     * MediaReference reference_field used for all block-to-media links.
-     */
     public const MEDIA_REFERENCE_FIELD = 'blocks';
 
-    /**
-     * Unique type identifier (snake_case). Stable forever — stored in rows.
-     */
     abstract public function type(): string;
 
-    /**
-     * Human-readable label used in the block picker and item headers.
-     */
     abstract public function label(): string;
 
-    /**
-     * Picker grouping (e.g. "Content", "Media", "Conversion").
-     */
     abstract public function category(): string;
 
     abstract public function description(): string;
@@ -59,20 +37,14 @@ abstract class Block
         return self::SCHEMA_VERSION;
     }
 
-    /**
-     * Permission required to save a document containing this block.
-     * Null means any page editor may use it. The HTML block returns
-     * `pages.use_custom_html`; the document validator enforces it.
-     */
     public function requiresPermission(): ?string
     {
         return null;
     }
 
     /**
-     * Post-validation normalisation of a stored config (e.g. sanitising
-     * raw HTML). Runs on every save and on every render, because the
-     * renderer re-validates stored configs before rendering.
+     * Runs on every save and on every render, because the renderer
+     * re-validates stored configs before rendering.
      *
      * @param  array<string, mixed>  $config
      * @return array<string, mixed>
@@ -82,18 +54,12 @@ abstract class Block
         return $config;
     }
 
-    /**
-     * Whether this block can contain child blocks in a nested document tree.
-     */
     public function isContainer(): bool
     {
         return false;
     }
 
     /**
-     * Block type strings allowed as direct children. Empty when not a
-     * container or when any child type is allowed.
-     *
      * @return array<int, string>
      */
     public function allowedChildTypes(): array
@@ -101,18 +67,12 @@ abstract class Block
         return [];
     }
 
-    /**
-     * Maximum number of direct child blocks. Zero means no limit.
-     */
+    /** Zero means no limit. */
     public function maxChildCount(): int
     {
         return 0;
     }
 
-    /**
-     * Blade partial used to wrap child blocks when rendering a container.
-     * Null means children render inline without a wrapper.
-     */
     public function childWrapperView(): ?string
     {
         return null;
@@ -124,32 +84,23 @@ abstract class Block
     }
 
     /**
-     * Safe defaults applied to missing optional keys before validation.
-     *
      * @return array<string, mixed>
      */
     abstract public function defaultConfig(): array;
 
     /**
-     * Laravel validation rules for the configuration. Top-level keys not
-     * listed here are rejected outright (fail closed).
+     * Top-level keys not listed here are rejected outright (fail closed).
      *
      * @return array<string, mixed>
      */
     abstract public function rules(): array;
 
     /**
-     * Editor form components for this block (excluding the common
-     * administrative fields, which the editor wrapper prepends).
-     *
      * @return array<int, mixed>
      */
     abstract public function formSchema(): array;
 
     /**
-     * Media IDs referenced by the given (already validated) configuration.
-     * Used to union MediaReference rows for the whole page.
-     *
      * @param  array<string, mixed>  $config
      * @return array<int, int>
      */
@@ -159,9 +110,6 @@ abstract class Block
     }
 
     /**
-     * Validate the media references inside the config against the database.
-     * Throws ValidationException on any missing/private/wrong-category media.
-     *
      * @param  array<string, mixed>  $config
      */
     public function assertMediaIsUsable(array $config): void
@@ -170,9 +118,6 @@ abstract class Block
     }
 
     /**
-     * Cross-field semantic checks (e.g. paired values). Throws
-     * ValidationException on failure.
-     *
      * @param  array<string, mixed>  $config
      */
     protected function assertSemantics(array $config): void
@@ -181,33 +126,25 @@ abstract class Block
     }
 
     /**
-     * Validation regex for public URLs and root-relative paths. Allows
-     * http(s), mailto, tel and single-slash relative paths; rejects anything
-     * scheme-relative, protocol-relative or scriptable.
+     * Allows http(s), mailto, tel and single-slash relative paths; rejects
+     * anything scheme-relative, protocol-relative or scriptable.
      */
     protected static function publicUrlRegex(): string
     {
         return '#^(https?://|mailto:|tel:|/(?!/))[^\s<>"\']*$#i';
     }
 
-    /**
-     * Blade partial used for public + preview rendering.
-     */
     public function view(): string
     {
         return 'pages.blocks.'.str_replace('_', '-', $this->type());
     }
 
     /**
-     * Short summary for the collapsed editor header (e.g. the heading).
-     *
      * @param  array<string, mixed>  $config
      */
     abstract public function summary(array $config): ?string;
 
     /**
-     * Keys allowed in a stored config (after defaults are applied).
-     *
      * @return array<int, string>
      */
     public function allowedKeys(): array
@@ -216,36 +153,27 @@ abstract class Block
     }
 
     /**
-     * Merge safe defaults, reject unknown keys and validate. Returns the
-     * cleaned configuration ready for persistence or rendering.
-     *
      * Every failure is reported under a single key (VALIDATION_KEY) so the
-     * editor shows one clear message instead of a bag of detached errors;
-     * the message names the block and its administrative summary.
+     * editor shows one clear message instead of a bag of detached errors.
+     *
+     * Strict mode (default) is the completeness check: every required field
+     * must be filled. Lenient mode is for draft saves — a block the author
+     * has just added is usually half-filled, and a draft must be saveable
+     * in that state. Lenient mode still enforces structure (supported keys,
+     * types, formats, value ranges) and still refuses unusable media
+     * references; it only excuses emptiness: blank values are dropped
+     * before validation and `required` becomes `sometimes`. Semantic checks
+     * are skipped for drafts and run again in strict mode. Completeness is
+     * enforced where it matters — before anything can be submitted for
+     * review or published — by PageDocumentValidator::assertBlocksPublishable().
+     *
+     * Lenient mode returns the merged config unchanged (empties kept), so
+     * the stored draft is exactly what the editor sent.
      *
      * @param  array<string, mixed>  $config
      * @return array<string, mixed>
      *
      * @throws ValidationException
-     */
-    /**
-     * Validate a block config against this block's rules.
-     *
-     * Strict mode (default) is the completeness check: every required
-     * field must be filled. Lenient mode is for draft saves — a block the
-     * author has just added is usually half-filled, and a draft must be
-     * saveable in that state. Lenient mode still enforces structure
-     * (supported keys, types, formats, value ranges) and still refuses
-     * unusable media references; it only excuses emptiness: blank values
-     * are dropped before validation and `required` becomes `sometimes`,
-     * so an empty field is skipped rather than rejected. Semantic checks
-     * (visible-text and half-filled-pair rules) are skipped for drafts
-     * and run again in strict mode. Completeness is enforced where it
-     * matters — before anything can be submitted for review or published
-     * — by PageDocumentValidator::assertBlocksPublishable().
-     *
-     * Lenient mode returns the merged config unchanged (empties kept),
-     * so the stored draft is exactly what the editor sent.
      */
     final public function validatedConfig(array $config, bool $strict = true): array
     {
@@ -284,12 +212,10 @@ abstract class Block
             $this->assertMediaIsUsable($merged);
 
             // Semantic checks are skipped for drafts: every one of them
-            // is either an emptiness check (Rich Text needs visible text,
-            // Editorial needs body copy) or a half-filled-pair check (a
-            // CTA label without its URL yet) — exactly the states a draft
-            // is legitimately in mid-edit. They run again, strictly, at
-            // submit-for-review and publish, so nothing incomplete can
-            // reach the public site.
+            // is either an emptiness check or a half-filled-pair check —
+            // exactly the states a draft is legitimately in mid-edit.
+            // They run again, strictly, at submit-for-review and publish,
+            // so nothing incomplete can reach the public site.
             return $this->sanitizeConfig($merged);
         }
 
@@ -315,11 +241,6 @@ abstract class Block
     }
 
     /**
-     * Lenient rules: `required` becomes `sometimes` at every level, so a
-     * missing or blank field is skipped instead of rejected. Types,
-     * formats, value ranges and array `max` limits still apply to
-     * whatever is present.
-     *
      * @param  array<string, array<int, mixed>>  $rules
      * @return array<string, array<int, mixed>>
      */
@@ -336,8 +257,6 @@ abstract class Block
     }
 
     /**
-     * Recursively drop blank leaves (empty strings, null, empty arrays)
-     * so lenient validation only sees values that are actually present.
      * `false` and `0` are real values and are kept.
      *
      * @param  array<string, mixed>  $config
@@ -363,8 +282,6 @@ abstract class Block
     }
 
     /**
-     * "Hero block: " — names the failing block in plain terms.
-     *
      * @param  array<string, mixed>  $config
      */
     protected function errorPrefix(array $config): string
@@ -383,8 +300,8 @@ abstract class Block
     }
 
     /**
-     * Require every ID to point at a non-deleted, public image. Rows are
-     * locked in ascending ID order to avoid deadlocks on concurrent saves.
+     * Rows are locked in ascending ID order to avoid deadlocks on
+     * concurrent saves.
      *
      * @param  array<int, mixed>  $ids
      *

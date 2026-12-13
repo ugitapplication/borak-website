@@ -57,9 +57,6 @@ class PageBlock extends Model
         return $this->belongsTo(Page::class);
     }
 
-    /**
-     * The parent block in the nested document tree, or null for root blocks.
-     */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(PageBlock::class, 'parent_uuid', 'uuid');
@@ -67,7 +64,6 @@ class PageBlock extends Model
 
     /**
      * @return HasMany<PageBlock, $this>
-     *                                   Child blocks ordered by sort_order then id.
      */
     public function children(): HasMany
     {

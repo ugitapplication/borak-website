@@ -249,7 +249,6 @@ class PublicationActionsTest extends TestCase
 
         $this->assertSame(PublicationStatus::Published, $project->publication_status);
         $this->assertSame('Edited short description.', $project->short_description);
-        // Publish changes keeps the original publication date.
         $this->assertTrue($publishedAt->equalTo($project->published_at));
     }
 
@@ -296,7 +295,6 @@ class PublicationActionsTest extends TestCase
         Livewire::test(ListGovernanceContents::class)
             ->assertTableActionVisible('publish_changes', $content);
 
-        // A record with nothing pending offers no Publish changes action.
         $publishedProject = $this->createProject(['publication_status' => PublicationStatus::Published, 'published_at' => now()->subDay()]);
 
         Livewire::test(ListProjects::class)

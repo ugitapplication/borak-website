@@ -19,17 +19,16 @@ use App\Support\Roles;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Editorial review decisions.
- *
- * Decisions are immutable events tied to the exact revision they concern.
- * Approval is bound to that revision id; content changed afterwards no
- * longer corresponds to the approval. Maker-checker is enforced here (not
- * just hidden buttons): the author of the submitted revision cannot approve
- * or request changes on it unless they hold combined content-authoring and
- * approval authority (or are a Super Admin). Publication is a separate,
- * authorized action and is never triggered by this service, except that a
- * user who self-approves and holds publication authority publishes the exact
- * approved revision immediately within the same transaction.
+ * Editorial review decisions — immutable events tied to the exact revision
+ * they concern. Approval is bound to that revision id; content changed
+ * afterwards no longer corresponds to the approval. Maker-checker is
+ * enforced here (not just hidden buttons): the author of the submitted
+ * revision cannot approve or request changes on it unless they hold
+ * combined content-authoring and approval authority (or are a Super
+ * Admin). Publication is a separate, authorized action and is never
+ * triggered by this service, except that a user who self-approves and
+ * holds publication authority publishes the exact approved revision
+ * immediately within the same transaction.
  */
 final class ReviewService
 {
@@ -99,10 +98,10 @@ final class ReviewService
     }
 
     /**
-     * Withdraw a pending review submission: the page leaves "In review"
-     * and returns to draft, as a new immutable event on the same
-     * revision — the submission itself is never deleted from the log.
-     * Only the person who sent it (or a Super Admin) may withdraw it.
+     * Withdraw a pending review submission as a new immutable event on
+     * the same revision — the submission itself is never deleted from
+     * the log. Only the person who sent it (or a Super Admin) may
+     * withdraw it.
      *
      * @throws ReviewWorkflowException
      */
@@ -192,11 +191,11 @@ final class ReviewService
      * event log must say so. Without this, the Saved-state panel — which
      * reads only the event log, never the record's approval columns —
      * keeps reporting the older approval as outdated right after a
-     * direct publish, even though the publisher just approved this
-     * content. The event is bound to the revision being published: the
-     * pending revision while the record is Changed, otherwise the live
-     * revision. Returns null when a current approval already covers
-     * this content (no duplicate event) or when no revision exists.
+     * direct publish. The event is bound to the revision being
+     * published: the pending revision while the record is Changed,
+     * otherwise the live revision. Returns null when a current approval
+     * already covers this content (no duplicate event) or when no
+     * revision exists.
      */
     public function recordDirectPublishApproval(Page|Project|Person $record, User $actor): ?ContentReview
     {
@@ -206,8 +205,6 @@ final class ReviewService
             return null;
         }
 
-        // The content being approved: the pending edits while Changed,
-        // otherwise the live content.
         $pending = PendingChanges::pendingRevisionFor($record);
 
         if ($pending !== null && method_exists($record, 'isChanged') && $record->isChanged()) {
@@ -245,17 +242,14 @@ final class ReviewService
     }
 
     /**
-     * Centralized, explicit self-approval authorization decision.
-     *
-     * An ordinary user cannot self-approve. Self-approval is permitted when
-     * the actor is a Super Admin, or holds combined authority: the approval
-     * permission together with content creation or update authority for the
-     * record's type. Existing permissions are reused; no new permission
-     * system is introduced.
+     * An ordinary user cannot self-approve. Self-approval is permitted
+     * when the actor is a Super Admin, or holds combined authority: the
+     * approval permission together with content creation or update
+     * authority for the record's type. Existing permissions are reused;
+     * no new permission system is introduced.
      */
     public function maySelfApprove(User $actor, Page|Project|Person|CompanyProfile $record): bool
     {
-        // Super Admin is never blocked by the ordinary self-approval restriction.
         if ($actor->hasRole(Roles::SUPER_ADMIN)) {
             return true;
         }
@@ -268,16 +262,11 @@ final class ReviewService
             return false;
         }
 
-        // Combined authority: the actor can both author/edit content and
-        // approve revisions for this record type.
         return $actor->can($permissions['approve'])
             && ($actor->can($permissions['create']) || $actor->can($permissions['update']));
     }
 
     /**
-     * Map a record type to the existing permissions that govern whether its
-     * author may self-approve a submission.
-     *
      * @return array{approve: string, create: string, update: string}|null
      */
     private function selfApprovalPermissions(string $morphClass): ?array
@@ -310,11 +299,9 @@ final class ReviewService
     }
 
     /**
-     * Publish the exact approved revision immediately.
-     *
-     * Reuses the existing publication integrity gate and the existing audit
-     * recorder so no separate publication system is created and every
-     * publication is audited.
+     * Reuses the existing publication integrity gate and the existing
+     * audit recorder so no separate publication system is created and
+     * every publication is audited.
      */
     private function publishPage(Page $page, User $actor): void
     {

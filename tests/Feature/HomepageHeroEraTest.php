@@ -134,20 +134,19 @@ class HomepageHeroEraTest extends TestCase
         $this->assertStringNotContainsString('hero-era-arch', $html);
         $this->assertStringContainsString('role="search"', $html);
 
-        // Navy field since 2026-12-05 (the reference template: the
-        // dome rises over a navy --brand field). The strip is
-        // full-width navy; the white pill sits inside a centred
-        // container within it.
+        // Navy field (the reference template: the dome rises over a
+        // navy --brand field). The strip is full-width navy; the
+        // white pill sits inside a centred container within it.
         $searchBlade = (string) file_get_contents(base_path('resources/views/pages/blocks/property-search.blade.php'));
 
         $this->assertStringContainsString('bg-era-navy-deep', $searchBlade);
         $this->assertStringContainsString('<div class="site-container">', $searchBlade);
         $this->assertMatchesRegularExpression('/<section[^>]*bg-era-navy-deep[^>]*>/', $html);
 
-        // Spacing since 2026-12-05: pb-40 balances the navy above
-        // (40px, pt-10) and below (160px minus the intro's 120px
-        // overlap) the pill; the -mt-16 overlap is desktop-only, so
-        // the strip never covers the hero's EXPLORE button on mobile.
+        // Spacing: pb-40 balances the navy above (40px, pt-10) and
+        // below (160px minus the intro's 120px overlap) the pill;
+        // the -mt-16 overlap is desktop-only, so the strip never
+        // covers the hero's EXPLORE button on mobile.
         $this->assertStringContainsString('pb-40', $searchBlade);
         $this->assertStringContainsString('lg:-mt-16', $searchBlade);
     }
@@ -263,4 +262,3 @@ class HomepageHeroEraTest extends TestCase
         ]);
     }
 }
-

@@ -62,8 +62,6 @@ class Phase3EditorApiTest extends TestCase
             ->assertOk();
     }
 
-    /* ========== Revisions list ========== */
-
     public function test_revisions_requires_authentication(): void
     {
         $page = $this->blocksPage('revisions-guest');
@@ -90,8 +88,6 @@ class Phase3EditorApiTest extends TestCase
         $this->assertGreaterThan($revisions[1]['revision_number'], $revisions[0]['revision_number']);
         $this->assertSame($editor->name, $revisions[0]['author_name']);
     }
-
-    /* ========== Restore ========== */
 
     public function test_viewer_cannot_restore(): void
     {
@@ -154,8 +150,6 @@ class Phase3EditorApiTest extends TestCase
             ->assertNotFound();
     }
 
-    /* ========== Signed preview ========== */
-
     public function test_signed_preview_rejects_an_unsigned_url(): void
     {
         $page = $this->blocksPage('signed-preview-unsigned');
@@ -203,8 +197,6 @@ class Phase3EditorApiTest extends TestCase
         $this->assertNotEmpty($response->json('expires_at'));
     }
 
-    /* ========== Entities ========== */
-
     public function test_entities_requires_a_valid_type(): void
     {
         $editor = $this->userWithRole(Roles::EDITOR);
@@ -245,8 +237,6 @@ class Phase3EditorApiTest extends TestCase
 
         $this->assertContains($person->name, collect($response->json('data'))->pluck('label')->all());
     }
-
-    /* ========== Filament builder page ========== */
 
     public function test_builder_page_requires_page_edit_permission(): void
     {

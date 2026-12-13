@@ -31,12 +31,9 @@ class LandownersEraTest extends TestCase
 
         $this->get(route('landowners.index'))
             ->assertOk()
-            // The whole page lives in the ERA scope.
             ->assertSee('class="landowners-era"', false)
-            // Hero: Gloock word-masked headline + header theme.
             ->assertSee('landowners-era__hero-title', false)
             ->assertSee('data-header-theme="dark"', false)
-            // Sections in order, with their ERA titles.
             ->assertSeeInOrder([
                 'A partner, not a promise',
                 'Four steps, no surprises',
@@ -44,14 +41,11 @@ class LandownersEraTest extends TestCase
                 'Before you say yes',
             ])
             ->assertSee('landowners-era__section-title', false)
-            // Numbered trust rows and steps.
             ->assertSee('landowners-era__num', false)
             ->assertSee('landowners-era__step-num', false)
-            // Cream form card + FAQ indicator classes.
             ->assertSee('landowners-era__form-card', false)
             ->assertSee('landowners-era__faq-item', false)
             ->assertSee('landowners-era__faq-question', false)
-            // Copy is unchanged by the restyle.
             ->assertSee('Free feasibility study')
             ->assertSee('since 1991');
     }

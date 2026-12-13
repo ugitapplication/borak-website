@@ -12,25 +12,17 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Stores directly-uploaded project media through the central MediaStorageService
- * and maps the resulting Media records onto project media roles.
- *
- * Nothing is referenced here: the caller merges the returned IDs with its
- * existing Media Library selections and runs ProjectMediaSynchronizer inside
- * the project save transaction. Uploads therefore happen before the project
- * row exists, which is exactly what the Filament Create page needs.
- *
- * Failure behaviour: if any upload is invalid, or if the caller's save later
- * fails, discard() removes every Media record/file created by this operation.
- * Media records are only created here, never for abandoned Livewire temporary
- * uploads (those are pruned by Livewire after 24 hours).
+ * Nothing is referenced here: the caller merges the returned IDs with
+ * its Media Library selections and runs ProjectMediaSynchronizer inside
+ * the project save transaction. Uploads therefore happen before the
+ * project row exists, which is exactly what the Filament Create page
+ * needs. On failure discard() removes every Media record/file created
+ * by this operation.
  */
 final class ProjectMediaUploadService
 {
     /**
-     * Form field => project media role.
-     *
-     * @var array<string, string>
+     * @var array<string, string> Form field => project media role.
      */
     public const FIELD_ROLES = [
         'cover_uploads' => Project::MEDIA_FIELD_COVER,
@@ -100,9 +92,9 @@ final class ProjectMediaUploadService
     }
 
     /**
-     * Remove media created by a failed save (and its files). Records are
-     * guaranteed unreferenced because the project transaction rolled back.
-     * Every failure is swallowed so the original exception is never masked.
+     * Records are guaranteed unreferenced because the project transaction
+     * rolled back. Every failure is swallowed so the original exception
+     * is never masked.
      *
      * @param  iterable<Media>  $media
      */
@@ -112,7 +104,6 @@ final class ProjectMediaUploadService
             try {
                 $this->storage->delete($item);
             } catch (Throwable) {
-                // Best effort cleanup; original exception is rethrown by caller.
             }
         }
     }

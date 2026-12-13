@@ -18,9 +18,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Editorial — About (ERA). The About page's statement sections (Who We
  * Are, We Belong, Foundation of Passion, Our Logo and Statement,
- * Company Profile, Company Charter) in the ERA design language: slow
- * side-entering images, mask-rise serif headings, line-by-line copy
- * reveals, portraits with desktop parallax.
+ * Company Profile, Company Charter) in the ERA design language.
  *
  * Config shape is identical to the generic Editorial block, so an
  * existing About editorial converts by type change only — its config

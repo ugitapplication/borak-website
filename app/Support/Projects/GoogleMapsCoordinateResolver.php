@@ -6,15 +6,13 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Extracts a latitude/longitude pair from a Google Maps link.
- *
- * Full links carry the coordinates in the URL itself (the `@lat,lng`
- * viewport, a `q=`/`query=` parameter, or the `!3d`/`!4d` place data).
- * Short share links (maps.app.goo.gl, goo.gl) hide them behind a
- * redirect, which is followed once, here at save time — never while a
- * public page renders. Any failure returns null: a bad link must never
- * break saving a project, and an editor can always type the
- * coordinates by hand.
+ * Extracts a latitude/longitude pair from a Google Maps link. Full links
+ * carry the coordinates in the URL itself (the `@lat,lng` viewport, a
+ * `q=`/`query=` parameter, or the `!3d`/`!4d` place data). Short share
+ * links (maps.app.goo.gl, goo.gl) hide them behind a redirect, which is
+ * followed once, here at save time — never while a public page renders.
+ * Any failure returns null: a bad link must never break saving a project,
+ * and an editor can always type the coordinates by hand.
  */
 final class GoogleMapsCoordinateResolver
 {

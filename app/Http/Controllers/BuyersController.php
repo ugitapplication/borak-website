@@ -9,24 +9,19 @@ use App\Support\Settings\SettingsService;
 use Illuminate\View\View;
 
 /**
- * Buyers page (ERA roadmap, final item): a fixed page for buyers
- * considering a Borak home or commercial space. Layout and copy live
- * in code — only the enquiry inbox, the contact channels, the project
- * list and the hero photograph are dynamic. The project explorer lists
- * published CMS projects; prices are never shown because Borak sells
- * on "enquire for price" — the payment calculator is input-driven, so
- * a visitor enters the price per sq ft the sales team quoted them.
- * Nothing here claims a price, a payment term, a timeline or a
- * testimonial Borak has not verified: "since 1991" is the company's
- * own established history, everything else is plain process copy.
+ * A fixed page: layout and copy live in code — only the enquiry inbox,
+ * contact channels, project list and hero photograph are dynamic.
+ * Prices are never shown: Borak sells on "enquire for price", so the
+ * payment calculator is input-driven (the visitor enters the price per
+ * sq ft the sales team quoted). Nothing here claims a price, payment
+ * term, timeline or testimonial Borak has not verified.
  */
 class BuyersController extends Controller
 {
     /**
-     * The hero photograph: the Media Library record titled
-     * "Buyers — Hero", so the admin can swap the photograph by
-     * uploading a new image and giving it that title — no code change.
-     * Until such a record exists the bundled photograph at
+     * The Media Library record titled "Buyers — Hero", so the admin can
+     * swap the photograph by uploading a new image with that title — no
+     * code change. Until such a record exists the bundled photograph at
      * public/images/buyers-hero.jpg renders instead.
      */
     public const HERO_MEDIA_TITLE = 'Buyers — Hero';
@@ -82,8 +77,7 @@ class BuyersController extends Controller
     }
 
     /**
-     * What a buyer can count on — written to match the promises the
-     * Landowners page already makes in public, nothing more.
+     * Written to match the promises the Landowners page already makes in public, nothing more.
      *
      * @return array<int, array{title: string, text: string}>
      */
@@ -110,9 +104,8 @@ class BuyersController extends Controller
     }
 
     /**
-     * How a Borak building is put together — only the three facts the
-     * site already states in public: the BNBC line from the homepage
-     * hero hotspot, and the RMC plants from the company profile.
+     * Only facts the site already states in public: the BNBC line from
+     * the homepage hero hotspot, and the RMC plants from the company profile.
      *
      * @return array<int, array{title: string, text: string}>
      */
@@ -135,9 +128,8 @@ class BuyersController extends Controller
     }
 
     /**
-     * The road from first visit to your keys — steps only, no figures
-     * and no timelines: no booking percentage, no allotment days, no
-     * defect-care months are promised here.
+     * Steps only, no figures and no timelines: no booking percentage, no
+     * allotment days, no defect-care months are promised here.
      *
      * @return array<int, array{title: string, text: string}>
      */
@@ -172,8 +164,7 @@ class BuyersController extends Controller
     }
 
     /**
-     * The questions every buyer asks before booking — answered
-     * honestly, without the policy numbers the prototype asserted.
+     * Answered honestly, without the policy numbers the prototype asserted.
      *
      * @return array<int, array{question: string, answer: string}>
      */

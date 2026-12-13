@@ -13,19 +13,12 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
- * Segmented XML sitemap (Phase 4).
- *
- * `/sitemap.xml` is a sitemap index pointing at three segments — pages,
- * projects, documents — so no single file grows unbounded and a crawler
- * can re-fetch one section. There is no news segment: no Article model
- * exists until Phase 5, and an empty segment must not be emitted.
- *
- * Every segment excludes drafts, scheduled and deleted records, and any
- * slug that has an active redirect (a retired address must not be
- * advertised as canonical). Only published, public (ungated) documents
- * appear in the documents segment.
- *
- * `/sitemap` is the human-readable list of the same public URLs.
+ * `/sitemap.xml` is an index over three segments — pages, projects,
+ * documents — so no single file grows unbounded and a crawler can
+ * re-fetch one section. Every segment excludes drafts, scheduled and
+ * deleted records, and any slug with an active redirect (a retired
+ * address must not be advertised as canonical). Only published, public
+ * (ungated) documents appear in the documents segment.
  */
 class SitemapController extends Controller
 {
@@ -98,8 +91,7 @@ class SitemapController extends Controller
     }
 
     /**
-     * Everything the pages segment (and the human sitemap) needs, in one
-     * place, so the two can never drift apart.
+     * Shared by the pages segment and the human sitemap, so the two can never drift apart.
      *
      * @return array<string, mixed>
      */
@@ -112,8 +104,6 @@ class SitemapController extends Controller
             ->orderBy('slug')
             ->get(['slug', 'title', 'updated_at'])
             ->reject(function (Page $page): bool {
-                // A retired address that redirects elsewhere must not be
-                // advertised as a canonical sitemap entry.
                 return Redirect::query()
                     ->active()
                     ->where('source_path', '/'.$page->slug)
@@ -144,10 +134,6 @@ class SitemapController extends Controller
         ];
     }
 
-    /**
-     * Only published, public documents are advertised. Gated documents
-     * (sign-in required) and drafts never appear in the sitemap.
-     */
     private function publicDocuments()
     {
         return InvestorDocument::query()

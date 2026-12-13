@@ -12,8 +12,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 /**
- * One job application from the public Careers pages.
- *
  * The row is the record: the CV lives on the local disk (never as a
  * bytea in the database) and is downloaded from the Filament inbox by
  * an admin holding job_applications.view. There is no mailer, so no
@@ -114,11 +112,7 @@ class JobApplication extends Model
         ]);
     }
 
-    /**
-     * The file name the admin sees when downloading the CV: the
-     * original name the applicant uploaded, prefixed with the ref so
-     * two uploads of "cv.pdf" never collide in a download folder.
-     */
+    /** Prefixed with the ref so two uploads of "cv.pdf" never collide in a download folder. */
     public function cvDownloadName(): string
     {
         return $this->ref.'-'.$this->cv_original_name;

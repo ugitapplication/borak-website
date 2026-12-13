@@ -7,10 +7,8 @@ enum EnquiryPurpose: string
     case Enquire = 'enquire';
     case SiteVisit = 'site_visit';
     case Landowner = 'landowner';
-    // Book a call (ERA port, Phase 5): the book-a-call modal's
-    // purpose — a visitor asking the sales team to phone them back.
-    // A distinct purpose so the inbox can tell a call request from
-    // a general enquiry at a glance.
+    // A distinct purpose so the inbox can tell a call request from a
+    // general enquiry at a glance.
     case Call = 'call';
 
     public function label(): string

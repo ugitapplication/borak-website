@@ -82,7 +82,6 @@ class EnquiryFormSectionTest extends TestCase
         $response->assertSeeText('Book a site visit');
         $response->assertSee('name="message"', false);
         $response->assertSee('name="consent"', false);
-        // The honeypot rides along, hidden from real visitors.
         $response->assertSee('name="website"', false);
         $response->assertSeeText('Send enquiry');
     }
@@ -106,8 +105,8 @@ class EnquiryFormSectionTest extends TestCase
         $response->assertSee('name="purpose"', false);
         // The CTA panel is suppressed when an enquiry form exists; its
         // D6 pill is the unique marker. The heading alone no longer
-        // proves suppression: since Batch A the global book-a-call
-        // modal carries the same "Speak with the company" heading.
+        // proves suppression: since Batch A the global book-a-call modal
+        // carries the same "Speak with the company" heading.
         $response->assertDontSee('cta-era__btn', false);
     }
 

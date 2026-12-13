@@ -13,14 +13,10 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * The admin-managed content of one public governance page — the Code of
- * Conduct page or the Compliance page. Each page has exactly one record
- * (keyed by `page`); the statement, topics and framework text are written
- * by the Company Secretary and approved before publication, like a
- * committee or an investor document (MakerCheckerGate).
- *
- * No content is hard-coded: until the Company Secretary fills a record
- * in, the public page shows an honest empty state.
+ * One record per public governance page (keyed by `page`). Text is
+ * written by the Company Secretary and approved before publication
+ * (MakerCheckerGate). No content is hard-coded: until a record is
+ * filled in, the public page shows an honest empty state.
  */
 class GovernanceContent extends Model
 {
@@ -78,10 +74,6 @@ class GovernanceContent extends Model
         return $this->morphMany(PublicationEvent::class, 'eventable')->latest('id');
     }
 
-    /**
-     * The document visitors download from the page: the full Code of
-     * Conduct, or the compliance status document.
-     */
     public function document(): BelongsTo
     {
         return $this->belongsTo(InvestorDocument::class, 'document_id');
@@ -122,9 +114,6 @@ class GovernanceContent extends Model
             && $this->published_at->lte(now());
     }
 
-    /**
-     * Live on the public site, but with pending edits that are not live yet.
-     */
     public function isChanged(): bool
     {
         return $this->publication_status === PublicationStatus::Changed
@@ -148,11 +137,6 @@ class GovernanceContent extends Model
             && $this->approved_at !== null;
     }
 
-    /**
-     * Whether the page has anything to show visitors: a statement, a
-     * framework text, topics, or a document. Otherwise the public page
-     * shows an honest empty state.
-     */
     public function hasPublicContent(): bool
     {
         return filled($this->statementHtml())
@@ -162,9 +146,6 @@ class GovernanceContent extends Model
     }
 
     /**
-     * The topics as a clean ordered list of title/summary rows, for the
-     * public page. Rows without a title are dropped.
-     *
      * @return array<int, array{title: string, summary: string}>
      */
     public static function normalizeTopics(mixed $topics): array
@@ -217,11 +198,6 @@ class GovernanceContent extends Model
         return $this->richTextHtml((string) $this->framework_text);
     }
 
-    /**
-     * Render stored rich text: HTML content is sanitized with the same
-     * sanitizer the page renderer uses; plain text is escaped and
-     * wrapped in paragraphs.
-     */
     private function richTextHtml(string $value): string
     {
         $value = trim($value);

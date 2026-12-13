@@ -6,10 +6,8 @@
     wrapper or the automatic featured strip. A Hero-first composition
     therefore produces the page's single main heading.
 
-    The section order is FIXED in code (App\Support\Pages\HomepageSections)
-    — Hero, Search, Company introduction, Company history, Featured
-    projects, Three doors, What the company does, Leadership, Investor notice,
-    Contact, Project locations — not the editor's block order. Content stays in admin: edit a section's
+    The section order is FIXED in code (App\Support\Pages\HomepageSections),
+    not the editor's block order. Content stays in admin: edit a section's
     block, or turn it off with its "Visible on the page" toggle. A new
     section is one registry line plus its block type; unregistered blocks
     still render, appended after the fixed sections.

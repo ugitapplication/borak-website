@@ -13,19 +13,16 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Renderless;
 
 /**
- * Visual image picker for a block.
- *
- * One modal: the Media Library as a visual thumbnail grid with search,
- * format filter chips and a drag-and-drop upload zone at the top, plus
- * an image-URL tab. Clicking a thumbnail selects it (ring + check);
- * "Use this image" applies the selection. The picker stores the media
- * ID and shows the chosen image as a thumbnail with its file name, type,
- * size and dimensions — never a bare file name. Uploads and URLs go
- * through the visual editor's media endpoints, so the same validation
- * and SSRF guards apply; the Library tab lists public images only, and
- * the upload zone and URL tab are hidden without the media.upload
- * permission. A freshly uploaded image appears at the top of the grid
- * and is selected right away, ready for "Use this image".
+ * Visual image picker for a block: the Media Library as a visual thumbnail
+ * grid with search, format filter chips and a drag-and-drop upload zone,
+ * plus an image-URL tab. The picker stores the media ID and shows the
+ * chosen image as a thumbnail with its file name, type, size and
+ * dimensions — never a bare file name. Uploads and URLs go through the
+ * visual editor's media endpoints, so the same validation and SSRF guards
+ * apply; the Library tab lists public images only, and the upload zone
+ * and URL tab are hidden without the media.upload permission. A freshly
+ * uploaded image appears at the top of the grid and is selected right
+ * away, ready for "Use this image".
  */
 final class MediaPickerField extends Field
 {
@@ -97,8 +94,6 @@ final class MediaPickerField extends Field
     }
 
     /**
-     * Visual page of the Media Library eligible for a block image.
-     *
      * The filter narrows the grid to one image format: "all" or one of
      * jpg, png, webp, gif. The response also carries the filter chips
      * (each format that has at least one match, with its count, plus
@@ -164,9 +159,6 @@ final class MediaPickerField extends Field
     }
 
     /**
-     * Filter chips for the picker: "All" plus every image format that
-     * has at least one match in the searched set, with its count.
-     *
      * @return list<array{value: string, label: string, count: int}>
      */
     private function formatFilters(Builder $base): array

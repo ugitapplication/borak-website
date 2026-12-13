@@ -16,10 +16,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * Company intro — the homepage's Arena-style split introduction: a tall
  * main image with an optional smaller overlapping second image, beside
- * an eyebrow, a serif headline and two link calls to action.
- *
- * The image label is an ivory chip overlapping the main image's top-left
- * corner (empty hides it with no layout shift); an optional caption sits
+ * an eyebrow, a serif headline and two link calls to action. The image
+ * label is an ivory chip overlapping the main image's top-left corner
+ * (empty hides it with no layout shift); an optional caption sits
  * inside the image at the bottom-left and an optional note below it with
  * a short gold rule — both exist for the dummy-image phase and are cleared
  * once real photos go in. An optional statement line (verified brand copy

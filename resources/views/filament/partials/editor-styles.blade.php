@@ -1,15 +1,13 @@
 {{--
     Shared editor styles (Pages + People).
 
-    Rendered at the top of the Pages and People edit/create forms. The
-    page-editor rules stay scoped under .borak-page-editor (Pages only);
+    The page-editor rules stay scoped under .borak-page-editor (Pages only);
     the status-card rules (.borak-status-card) and the pill buttons
     (.borak-pill-btn) are shared — both editors show the same one-status
     card and the same pills. The rules restyle Filament components; they
     never change behaviour.
 --}}
 <style>
-/* Editor grid and right rail gaps match the demo spacing. */
 .borak-page-editor {
     gap: 14px;
 }
@@ -18,8 +16,7 @@
     gap: 14px;
 }
 
-/* Top level panels: white, 1px border, 10px radius, demo padding.
-   The class sits on the section itself, so no grid wrapper can break
+/* The class sits on the section itself, so no grid wrapper can break
    the selector. */
 .borak-panel > .fi-section {
     background: #fff;
@@ -55,7 +52,6 @@
     padding: 12px 16px 16px;
 }
 
-/* Status card: one row, green left border, dot, text, one button. */
 .borak-status-card > .fi-section {
     display: flex;
     align-items: center;
@@ -128,7 +124,6 @@
     border-radius: 999px;
 }
 
-/* Section cards: compact, 10px radius, demo spacing between cards. */
 .borak-page-editor .fi-fo-builder-items {
     gap: 10px;
 }
@@ -149,8 +144,6 @@
     color: #111827;
 }
 
-/* Colour thumbnail: the block icon becomes a colour tile carrying the
-   per-category colour set on the item. */
 .borak-page-editor .fi-fo-builder-item-header-icon {
     flex: 0 0 84px;
     width: 84px;
@@ -171,8 +164,7 @@
     }
 }
 
-/* Add a section: dashed, brand blue text, full width. The picker is
-   fit-content by default, so it needs a full width too. */
+/* The picker is fit-content by default, so it needs a full width too. */
 .borak-page-editor .fi-fo-builder > .fi-fo-builder-block-picker {
     display: block;
     width: 100%;
@@ -200,7 +192,6 @@
     background: #f5f7ff;
 }
 
-/* Topbar pills: Preview and Save as 999px pills. */
 .fi-btn.borak-pill-btn {
     border-radius: 999px;
     padding-inline: 16px;

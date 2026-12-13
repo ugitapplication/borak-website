@@ -10,11 +10,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Media listing for the Visual Editor media picker.
- *
- * Returns public image media authorized for the current user. The editor
- * reuses the existing Media Library — no new media storage infrastructure
- * is introduced. Uploads and URL imports live in MediaUploadController
+ * Media listing for the Visual Editor media picker. The editor reuses
+ * the existing Media Library — no new media storage infrastructure is
+ * introduced. Uploads and URL imports live in MediaUploadController
  * and share this controller's present() shape.
  */
 final class MediaController extends Controller
@@ -47,7 +45,7 @@ final class MediaController extends Controller
 
     /**
      * The single JSON shape for one media item, shared by the list,
-     * upload and from-URL endpoints so the picker can treat a freshly
+     * upload and from-URL endpoints, so the picker treats a freshly
      * created item exactly like a listed one.
      *
      * @return array{id: int, uuid: string, title: ?string, original_name: ?string, mime_type: ?string, size: int, width: int, height: int, alt_text: ?string, url: ?string, created_at: ?string}
@@ -64,8 +62,6 @@ final class MediaController extends Controller
             'width' => (int) $media->width,
             'height' => (int) $media->height,
             'alt_text' => $media->alt_text,
-            // A resolvable URL, not the raw storage path: the picker
-            // uses this directly as an <img> src.
             'url' => $media->isPublic() ? app(MediaUrlResolver::class)->url($media) : null,
             'created_at' => $media->created_at?->toISOString(),
         ];

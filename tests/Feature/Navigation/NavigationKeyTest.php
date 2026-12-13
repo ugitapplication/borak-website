@@ -268,10 +268,8 @@ class NavigationKeyTest extends TestCase
         $this->assertSame('footer-governance', $this->keyOf('footer', '/governance'));
         $this->assertSame('legal', $this->keyOf('footer', null, $privacy->getKey()));
 
-        // Admin-added rows keep a NULL key.
         $this->assertNull($home->fresh()->key);
 
-        // Each key is assigned exactly once.
         foreach (['projects', 'footer-projects', 'about-us', 'company', 'investors', 'footer-investors', 'governance', 'footer-governance', 'legal'] as $key) {
             $this->assertSame(1, NavigationItem::query()->where('key', $key)->count());
         }

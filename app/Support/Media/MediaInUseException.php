@@ -6,10 +6,10 @@ use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Collection;
 
 /**
- * Raised when a referenced media record is modified in a way its references
- * do not allow (deletion, visibility change). The exception carries the list
- * of human-readable references so callers can explain exactly what blocks
- * the operation.
+ * Raised when a referenced media record is modified in a way its
+ * references do not allow (deletion, visibility change). The exception
+ * carries the list of human-readable references so callers can explain
+ * exactly what blocks the operation.
  */
 class MediaInUseException extends \RuntimeException implements Arrayable
 {

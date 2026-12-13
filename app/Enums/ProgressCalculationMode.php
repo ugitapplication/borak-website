@@ -3,12 +3,9 @@
 namespace App\Enums;
 
 /**
- * How a project's overall construction progress is determined.
- *
- * Manual    — the value entered by management is authoritative.
+ * Manual — the value entered by management is authoritative.
  * Automatic — derived from weighted active work items.
- *
- * This is independent of ProjectStatus (lifecycle) and PublicationStatus.
+ * Independent of ProjectStatus (lifecycle) and PublicationStatus.
  */
 enum ProgressCalculationMode: string
 {

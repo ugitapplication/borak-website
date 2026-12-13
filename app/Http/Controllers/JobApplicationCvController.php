@@ -8,12 +8,9 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Serves a job application CV to the admin.
- *
  * The CV lives on the private local disk, so there is no public URL
  * for it — the only way to reach it is this route, gated by the
- * job_applications.view permission. A visitor who guesses the path
- * gets nothing.
+ * job_applications.view permission.
  */
 class JobApplicationCvController extends Controller
 {

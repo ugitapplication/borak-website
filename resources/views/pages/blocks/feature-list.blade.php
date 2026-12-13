@@ -1,23 +1,15 @@
 {{--
     What the company does — the feature list as a scroll-stepped stage.
 
-    The section is the homepage's dark chapter: a deep navy band (the
-    logo blue, deepened) between the light sections around it, in both
-    its stage and panel renderings.
-
     On large screens, with two or more items and motion allowed, the
     section becomes a tall stage: the stage sticks while the visitor
-    scrolls, and each service takes the stage in turn — photograph
-    crossfading on the left, copy swapping on the right, a hairline
-    progress rule filling beneath. The section header sits inside the
-    stage frame there, so caption and content compose one screen.
-    The scroll itself is never hijacked;
-    the section is simply tall, and fast scrollers pass straight
-    through. Everywhere else — small screens, reduced motion, no
-    JavaScript, a single item — the same items render as plain panels:
-    one item as a wide split panel, otherwise an even grid. Content is
-    never hidden behind the stage: the fallback is the default markup
-    and the stage replaces it only once its script runs.
+    scrolls, and each service takes the stage in turn. The scroll
+    itself is never hijacked; the section is simply tall, and fast
+    scrollers pass straight through. Everywhere else — small screens,
+    reduced motion, no JavaScript, a single item — the same items
+    render as plain panels. Content is never hidden behind the stage:
+    the fallback is the default markup and the stage replaces it only
+    once its script runs.
 --}}
 @php
     use App\Models\Media;
@@ -68,7 +60,6 @@
             </div>
         </div>
 
-        {{-- Default rendering: adaptive panels. --}}
         <div id="wwd-fallback-{{ $block->uuid }}" class="site-container pb-16 md:pb-24">
             @if ($count === 1)
                 @php $item = $items->first(); @endphp
@@ -135,7 +126,6 @@
         </div>
 
         @if ($stageEnabled)
-            {{-- Scroll-stepped stage: large screens, motion allowed, JS on. --}}
             <div id="wwd-stage-{{ $block->uuid }}" class="relative hidden" style="height: {{ $count * 100 }}vh">
                 <div class="sticky top-0 h-screen overflow-hidden">
                     <div class="flex h-full flex-col">

@@ -15,10 +15,6 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/**
- * Editorial — a two-column statement section pairing formatted body copy
- * with an optional public image. Used for premium homepage storytelling.
- */
 final class EditorialBlock extends Block
 {
     use HasPublicImageSelect;

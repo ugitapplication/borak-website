@@ -7,12 +7,10 @@ use App\Support\Seo\SeoService;
 use Illuminate\View\View;
 
 /**
- * Company sub-pages managed as CMS pages.
- *
- * The page content lives in the CMS (draft until verified content is
- * supplied), but the public address is `/company/<slug>` — the slug is
- * reserved from the catch-all route and the page stores that address as
- * its canonical URL. A draft page is never reachable here.
+ * Company sub-pages managed as CMS pages. The public address is
+ * `/company/<slug>` — the slug is reserved from the catch-all route and
+ * the page stores that address as its canonical URL. A draft page is
+ * never reachable here.
  */
 class CompanySubpageController extends Controller
 {

@@ -10,8 +10,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Landmarks — a full-bleed showcase of Borak's renowned landmarks
- * (ERA design, 2026-12-06, HASAN).
+ * Landmarks — a full-bleed showcase of Borak's renowned landmarks.
  *
  * One landmark per slide: a meta row (levels + category), a short
  * description, an optional Explore button, a HUGE centred Gloock

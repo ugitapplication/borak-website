@@ -10,9 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Records publication lifecycle transitions in the existing audit style.
- *
- * The Filament pages, table actions and the scheduler all funnel through this
- * class so every schedule change and publication has exactly one event row.
+ * The Filament pages, table actions and the scheduler all funnel through
+ * this class so every schedule change and publication has exactly one
+ * event row.
  */
 final class PublicationRecorder
 {
@@ -34,8 +34,6 @@ final class PublicationRecorder
     }
 
     /**
-     * Derive and record the event for a status transition.
-     *
      * Statuses are the shared string values of PageStatus and
      * PublicationStatus. Returns null when the transition is not auditable
      * (for example draft to draft, or an edit that keeps published content

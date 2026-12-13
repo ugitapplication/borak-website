@@ -20,8 +20,7 @@ class LeadershipGroupSeeder extends Seeder
     }
 
     /**
-     * Seed the three leadership groups. Re-running never clobbers
-     * admin-managed edits made in the panel.
+     * Re-running never clobbers admin-managed edits made in the panel.
      */
     public function run(): void
     {

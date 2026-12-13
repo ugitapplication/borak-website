@@ -3,14 +3,12 @@
 namespace App\Support\Amenities;
 
 /**
- * Curated, vendored icon vocabulary for public amenities.
- *
- * Geometry is taken from Lucide (https://lucide.dev, ISC licence) and is
- * rendered as inline SVG with `stroke="currentColor"`, so an icon inherits
- * the surrounding text colour and never makes a network request.
- *
- * Stored values are these stable keys, never free-form markup. The public
- * Blade components render only known keys, so an edited or legacy database
+ * Curated, vendored icon vocabulary for public amenities. Geometry is
+ * taken from Lucide (https://lucide.dev, ISC licence) and is rendered as
+ * inline SVG with `stroke="currentColor"`, so an icon inherits the
+ * surrounding text colour and never makes a network request. Stored
+ * values are these stable keys, never free-form markup. The public Blade
+ * components render only known keys, so an edited or legacy database
  * value can never inject SVG/HTML.
  */
 enum AmenityIcon: string
@@ -125,8 +123,6 @@ enum AmenityIcon: string
     }
 
     /**
-     * Extra search terms an editor might type instead of the label.
-     *
      * @return list<string>
      */
     public function keywords(): array
@@ -182,9 +178,6 @@ enum AmenityIcon: string
         };
     }
 
-    /**
-     * Everything the admin picker should match against when searching.
-     */
     public function searchText(): string
     {
         return trim(implode(' ', [

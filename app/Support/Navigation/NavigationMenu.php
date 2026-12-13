@@ -12,7 +12,7 @@ final class NavigationMenu
     public function __construct(private readonly ProjectFilterService $projectFilters) {}
 
     /**
-     * Build the public tree for one location with a single eager-loaded
+     * Builds the public tree for one location with a single eager-loaded
      * query. Filtering happens in memory because availability depends on
      * each linked Page's publication state.
      *
@@ -78,7 +78,6 @@ final class NavigationMenu
      * the item system key first, never the label. A root without a key
      * falls back to its resolved URL path, so an admin-added link to
      * /projects keeps working exactly as it did before keys existed.
-     *
      * When no category has a published project the Projects item keeps
      * exactly the children it already had (usually none), so it renders
      * as a plain link with no expand button.

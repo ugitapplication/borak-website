@@ -13,29 +13,17 @@ use App\Support\Settings\SettingsService;
  * Single home for public SEO: meta titles/descriptions, canonical URLs,
  * Open Graph images and every JSON-LD type the site emits.
  *
- * Previously each public controller built its own `structured_data` arrays
- * (PublicProjectController had breadcrumb + residence helpers,
- * InvestorController had its own breadcrumbs helper, GovernanceController
- * repeated CollectionPage + breadcrumbs per action). All of that now goes
- * through here, so a schema change is one edit and every page type stays
- * consistent.
- *
  * Rules this service enforces:
  * - No invented content. Descriptions come from the CMS field, the record
  *   excerpt, or the site tagline — never from a hard-coded sentence about
- *   the company. A page with no description anywhere honestly falls back
- *   to the site tagline; the remaining gaps are listed in
- *   `docs/CONTENT_PACK.md` for the editor to fill, not invented here.
+ *   the company.
  * - The FAQPage schema is emitted only by the `faq` block view, and by
  *   the contact page through `contact()` — that page has no faq block,
  *   so FAQ schema is never emitted twice for the same page.
  * - An `Event` (AGM) schema is only emitted when a meeting has a verified
- *   date. InvestorDocument has no meeting-date field (only year /
- *   period label / published_at, and published_at is the publication
- *   date, not the meeting date), so no controller emits Event today.
- *   See `docs/CONTENT_PACK.md` — the AGM date is a content gap.
- * - There is no Article model until Phase 5, so no Article schema exists
- *   yet either.
+ *   date. InvestorDocument has no meeting-date field, so no controller
+ *   emits Event today.
+ * - There is no Article model yet, so no Article schema exists either.
  */
 final class SeoService
 {
@@ -43,10 +31,6 @@ final class SeoService
         private readonly SettingsService $settings,
         private readonly MediaUrlResolver $mediaUrls,
     ) {}
-
-    // ------------------------------------------------------------------
-    // Page / project / collection entry points
-    // ------------------------------------------------------------------
 
     public function forPage(Page $page): SeoData
     {
@@ -67,10 +51,6 @@ final class SeoService
         );
     }
 
-    /**
-     * Homepage fallback view (no published CMS home page). The title and
-     * description come from site settings, which the admin controls.
-     */
     public function forHomepageFallback(): SeoData
     {
         return new SeoData(
@@ -105,7 +85,7 @@ final class SeoService
     }
 
     /**
-     * @param  iterable<int, Project>|null  $projects  The projects on the rendered page, listed as an ItemList for search engines.
+     * @param  iterable<int, Project>|null  $projects
      */
     public function forProjectList(?ProjectCategory $category = null, ?iterable $projects = null): SeoData
     {
@@ -158,9 +138,8 @@ final class SeoService
     }
 
     /**
-     * Generic hub / listing / contact-style page. The caller supplies the
-     * title and description from CMS content or from a plain, non-factual
-     * label — never an invented company fact.
+     * The caller supplies the title and description from CMS content or
+     * from a plain, non-factual label — never an invented company fact.
      *
      * @param  array<int, array{name: string, item: string}>  $trail  Crumbs after Home.
      */
@@ -186,11 +165,10 @@ final class SeoService
     }
 
     /**
-     * The contact page: a ContactPage plus the business itself as a
-     * RealEstateAgent — address, geo, phone, email and social profiles,
-     * all read from the site settings, so the structured data can never
-     * drift from the details the page and footer show. The FAQ schema
-     * joins when the page renders its questions.
+     * ContactPage plus the business itself as a RealEstateAgent — all read
+     * from the site settings, so the structured data can never drift from
+     * the details the page and footer show. The FAQ schema joins when the
+     * page renders its questions.
      *
      * @param  array<int, array{question: string, answer: string}>  $faqs
      */
@@ -225,10 +203,8 @@ final class SeoService
     }
 
     /**
-     * The meta description for the contact page, assembled only from
-     * verified settings: how to reach the company, never a claim about
-     * it. Falls back to the site's SEO description when no channel is
-     * filled in yet.
+     * Assembled only from verified settings: how to reach the company,
+     * never a claim about it.
      */
     private function contactDescription(): ?string
     {
@@ -248,10 +224,9 @@ final class SeoService
     }
 
     /**
-     * The business as a local real-estate agent, from the same settings
-     * the contact page renders. The geo coordinates come from the
-     * primary office; without them the agent is still named, reachable
-     * and addressed — no coordinate is ever guessed.
+     * The geo coordinates come from the primary office; without them the
+     * agent is still named, reachable and addressed — no coordinate is
+     * ever guessed.
      *
      * @return array<string, mixed>
      */
@@ -305,9 +280,7 @@ final class SeoService
         return $agent;
     }
 
-    /**
-     * Single-entity page (committee detail, compliance) — a WebPage with
-     * breadcrumbs instead of a CollectionPage.
+    /** Single-entity page — a WebPage with breadcrumbs instead of a CollectionPage.
      *
      * @param  array<int, array{name: string, item: string}>  $trail  Crumbs after Home.
      */
@@ -352,10 +325,6 @@ final class SeoService
             'noindex, follow',
         );
     }
-
-    // ------------------------------------------------------------------
-    // JSON-LD builders
-    // ------------------------------------------------------------------
 
     /**
      * @return array<string, mixed>
@@ -502,10 +471,6 @@ final class SeoService
         ], static fn (mixed $value): bool => filled($value));
     }
 
-    // ------------------------------------------------------------------
-    // Helpers
-    // ------------------------------------------------------------------
-
     /**
      * @param  array<int, array<string, mixed>>  $schemas
      * @return array<int, array<string, mixed>>
@@ -535,9 +500,8 @@ final class SeoService
     }
 
     /**
-     * OG image for a CMS page: the explicit `og_image_id` first, then the
-     * first hero block's background image (the P0.17 deferred item).
-     * Only live, public images are used.
+     * The explicit `og_image_id` first, then the first hero block's
+     * background image. Only live, public images are used.
      *
      * @return array{url: string, alt: ?string}|null
      */

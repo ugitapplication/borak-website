@@ -65,7 +65,6 @@ class PageEditorSaveTest extends TestCase
             ->assertHasNoFormErrors();
 
         $page->refresh();
-        // The live row is untouched; the edits live in the pending revision.
         $this->assertSame('T', $page->title);
         $this->assertSame('<p>Body</p>', $page->content);
         $this->assertSame(PageStatus::Changed, $page->status);
@@ -117,9 +116,8 @@ class PageEditorSaveTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
 
-        // Phase 2: the old "Saved state" panel is gone; the status card
-        // says the edits are not live yet and that they need a
-        // reviewer's OK again, and the approval stamp is voided.
+        // The old "Saved state" panel is gone; the status card says
+        // the edits are not live yet and need a reviewer's OK again.
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
             ->assertSee('Your edits are not live yet.')
             ->assertSee('These edits need a reviewer’s OK before they can go live.');

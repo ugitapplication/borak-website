@@ -1,9 +1,6 @@
 @extends('layouts.site')
 
 @section('content')
-    {{-- A photographic hero like /governance and /company/leadership: a
-         published project's cover under the dark gradient (deep navy when
-         no cover exists), breadcrumbs, and the committee's charter. --}}
     <section class="relative overflow-hidden bg-surface-dark text-on-dark">
         @if (($heroImage ?? null) !== null)
             <div class="absolute inset-0" aria-hidden="true">
@@ -42,11 +39,9 @@
             <div class="site-container">
                 <div class="company-section__header" data-reveal>
                     <div>
-                        {{-- The heading above the chair: the admin-entered
-                             chair heading when set ("Chairman of the
-                             Committee"), otherwise the generic "Chair of
-                             the committee" label. See
-                             Committee::chairHeading(). --}}
+                        {{-- The admin-entered chair heading when set,
+                             otherwise the generic "Chair of the committee"
+                             label. --}}
                         <h2 class="company-section__title">{{ $committee->chairHeading() }}</h2>
                     </div>
                 </div>
@@ -63,11 +58,8 @@
             <div class="company-section__header" data-reveal>
                 <div>
                     <p class="kicker">Members</p>
-                    {{-- The heading names this committee: the admin-entered
-                         members heading when set ("NR Committee Members"),
-                         otherwise the committee name followed by "Members"
-                         ("Audit Committee Members"). See
-                         Committee::membersHeading(). --}}
+                    {{-- The admin-entered members heading when set,
+                         otherwise the committee name followed by "Members". --}}
                     <h2 class="company-section__title">{{ $committee->membersHeading() }}</h2>
                 </div>
             </div>

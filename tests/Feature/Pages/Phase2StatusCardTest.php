@@ -97,9 +97,7 @@ class Phase2StatusCardTest extends TestCase
         // Regression (browser, 2026-12-08): publishing stamps an approval
         // when the publisher can approve, so a just-published page carries
         // a current approval — and the card showed the Approved branch
-        // ("Ready to go live." plus a bogus "Only ... can publish" note,
-        // because the publish policy denies an already-live page) instead
-        // of the Published branch. Live wins over Approved.
+        // instead of the Published branch. Live wins over Approved.
         $this->userWithRole(Roles::ADMINISTRATOR, ['name' => 'Rahim Publisher']);
         $admin = $this->userWithRole(Roles::ADMINISTRATOR);
         $page = Page::factory()->create(['title' => 'T', 'slug' => 't-live-approved', 'content' => '<p>Body</p>', 'template' => 'default']);

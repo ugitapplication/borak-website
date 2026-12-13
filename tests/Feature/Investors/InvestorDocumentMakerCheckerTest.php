@@ -106,7 +106,6 @@ class InvestorDocumentMakerCheckerTest extends TestCase
 
         app(MakerCheckerGate::class)->approve($document, $approver);
 
-        // No exception means the document may be published.
         app(MakerCheckerGate::class)->assertPublishable($document->fresh(), $approver);
 
         $this->assertTrue($document->fresh()->isApproved());

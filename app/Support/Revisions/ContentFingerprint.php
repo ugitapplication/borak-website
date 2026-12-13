@@ -3,9 +3,8 @@
 namespace App\Support\Revisions;
 
 /**
- * Deterministic SHA-256 fingerprint of a revision snapshot.
- *
- * Keys are sorted recursively so two snapshots with identical content but
+ * Deterministic SHA-256 fingerprint of a revision snapshot. Keys are
+ * sorted recursively so two snapshots with identical content but
  * different key order produce the same hash. List order is preserved
  * (block and media ordering is meaningful).
  */

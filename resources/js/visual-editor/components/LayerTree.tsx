@@ -1,12 +1,3 @@
-/**
- * Layer Tree — document outline in the left panel.
- *
- * Hierarchical block tree showing the document's actual structure, in
- * the demo's style: an icon and the block's human label per row, hover
- * actions (move up/down, remove), and expand/collapse for containers.
- * Labels come from blockLabels so a raw uuid is never shown as a name.
- */
-
 import { useMemo, useState, type ReactNode } from 'react';
 import type { BlockManifestEntry, BlockNode } from '@/types/document';
 import { blockDisplayLabel } from '@/lib/blockLabels';

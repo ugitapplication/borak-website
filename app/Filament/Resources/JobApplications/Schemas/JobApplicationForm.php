@@ -13,8 +13,6 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Number;
 
 /**
- * The applications inbox form.
- *
  * HR never creates or edits an application from here — visitors do,
  * from the public site. This form exists so HR can change the
  * follow-up status. The submission itself is shown read-only; the

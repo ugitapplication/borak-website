@@ -1,8 +1,4 @@
 /*
- * Public navigation — primary navigation, mobile drawer, footer.
- */
-
-/*
  * Header shell — the reference design's fixed header: transparent with
  * light text over a full-bleed hero, solid once scrolled. On inner pages
  * the header is sticky instead of fixed, so it stays in flow above the
@@ -110,7 +106,6 @@ html[data-header-hidden='true'] .sticky-under-header {
     }
 }
 
-/* Menu button — "Menu" label plus the two-line icon in a circle. */
 .site-header__menu-button {
     display: inline-flex;
     align-items: center;
@@ -185,11 +180,6 @@ html[data-header-hidden='true'] .sticky-under-header {
     transform: scaleX(0.75);
 }
 
-/* --------------------------------------------------------------------------
-   Primary navigation — micro uppercase links with an animated underline.
-   ERA header: only Projects / About render here; the full IA lives in
-   the menu overlay.
-   -------------------------------------------------------------------------- */
 
 .header-nav__link {
     display: inline-flex;
@@ -267,13 +257,6 @@ html[data-header-hidden='true'] .sticky-under-header {
         visibility 0s 0s;
 }
 
-/* Centred title above the nav list, following the ERA template
- * (.menu-modal__title): a Great Vibes script "The" in cream overlapping
- * the huge Gloock "MENU" below it. Sizes follow the live reference
- * proportion: the script is 0.48 of the MENU size, and MENU spans about
- * 70 percent of the overlay width on desktop. The title enters with the
- * as the nav items, just before the first one. The nav itself stays
- * left-aligned; only the title is centred. */
 .menu-overlay__title {
     margin-top: 0.5rem;
     text-align: center;
@@ -462,8 +445,6 @@ a:hover .roll__t--2,
     padding: 0;
 }
 
-/* Groups in the top-level list get breathing room between rows; the
-   nested link lists keep their own tighter spacing. */
 .menu-overlay__sublist:not(.menu-overlay__sublist--nested) {
     row-gap: 1.25rem;
 }
@@ -477,8 +458,6 @@ a:hover .roll__t--2,
 
 .menu-overlay__sublist--nested {
     grid-template-columns: minmax(0, 1fr);
-    /* No file-tree border or indent: the group children sit cleanly
-       under their label, grouped by spacing alone. */
     margin-top: 0.5rem;
 }
 
@@ -589,11 +568,6 @@ a:hover .roll__t--2,
     color: var(--color-on-dark);
 }
 
-/* --------------------------------------------------------------------------
-   Social icons — circular brand marks shared by the menu overlay, the
-   site footer and the contact page. The glyph is currentColor; the circle
-   matches the overlay's round expand/close buttons.
-   -------------------------------------------------------------------------- */
 
 .social-icon {
     display: inline-flex;
@@ -668,9 +642,6 @@ body[data-menu-open='true'] {
     overflow: hidden;
 }
 
-/* --------------------------------------------------------------------------
-   Footer
-   -------------------------------------------------------------------------- */
 
 .site-footer {
     background-color: var(--color-surface-dark);

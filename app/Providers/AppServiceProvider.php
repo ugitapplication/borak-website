@@ -100,12 +100,8 @@ use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        // The block registry is populated at boot with the V1 block set.
         // Keep this list explicit: block types are part of the persisted
         // schema contract and must never appear conditionally.
         $this->app->singleton(BlockRegistry::class, fn (): BlockRegistry => new BlockRegistry([
@@ -161,9 +157,6 @@ class AppServiceProvider extends ServiceProvider
         ]));
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         Gate::policy(Role::class, RolePolicy::class);
@@ -188,9 +181,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(CareerContent::class, CareerContentPolicy::class);
 
         // Admin-managed mail settings win over the .env mail config.
-        // MailSettings::apply() is safe when the settings table does
-        // not exist yet (fresh install, migrations running): mail then
-        // keeps the .env config.
+        // apply() is safe when the settings table does not exist yet
+        // (fresh install, migrations running): mail keeps the .env config.
         app(MailSettings::class)->apply();
 
         FilamentAsset::register([

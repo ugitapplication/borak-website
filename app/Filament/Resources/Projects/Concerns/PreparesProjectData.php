@@ -31,33 +31,19 @@ use Illuminate\Validation\ValidationException;
 trait PreparesProjectData
 {
     /**
-     * Media selections are consumed inside handleRecordCreation/Update, after
-     * the project row exists, so media can be synchronized atomically with
-     * it. Indexed by form field.
+     * Consumed after the project row exists, so media syncs atomically with it.
      *
      * @var array<string, mixed>
      */
     private array $projectMediaSelections = [];
 
-    /**
-     * Direct uploads waiting to be stored through MediaStorageService.
-     * Indexed by form field (cover_uploads, gallery_uploads, ...).
-     *
-     * @var array<string, mixed>
-     */
+    /** @var array<string, mixed> */
     private array $projectMediaUploads = [];
 
-    /**
-     * Amenity IDs selected on the form. Synced with the project write.
-     *
-     * @var array<int, mixed>
-     */
+    /** @var array<int, mixed> */
     private array $projectAmenitySelections = [];
 
     /**
-     * Work item rows from the Construction Progress repeater, normalized for
-     * persistence. Indexed by display order.
-     *
      * `weight` is the exact decimal string written to the column;
      * `weight_hundredths` is used for totals and comparisons.
      *
@@ -65,34 +51,21 @@ trait PreparesProjectData
      */
     private array $projectWorkItems = [];
 
-    /**
-     * Whether construction progress data was present on the submitted form.
-     * False lets P0.7-era API/test callers keep working without touching
-     * progress fields.
-     */
+    // False keeps older API/test callers working without progress fields.
     private bool $projectProgressSubmitted = false;
 
-    /**
-     * Mode/manual percentage as they were stored before this save. Captured
-     * before the parent write so changes can be recorded accurately.
-     */
+    // Captured before the parent write, so changes are recorded accurately.
     private ?ProgressCalculationMode $originalProgressMode = null;
 
     private ?int $originalManualProgress = null;
 
-    /**
-     * Progress mode and manual percentage stashed from the column payload.
-     *
-     * @var array{mode: ProgressCalculationMode, manual: int|null}
-     */
+    /** @var array{mode: ProgressCalculationMode, manual: int|null} */
     private array $progressSettings = [
         'mode' => ProgressCalculationMode::Manual,
         'manual' => null,
     ];
 
     /**
-     * Normalise the slug and enum fields coming from the form.
-     *
      * @param  array<string, mixed>  $data
      * @return array{0: string, 1: ProjectStatus, 2: PublicationStatus}
      */
@@ -118,9 +91,6 @@ trait PreparesProjectData
     }
 
     /**
-     * Validate and normalise structured project information that is not a
-     * plain column value before it reaches the model.
-     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -150,14 +120,9 @@ trait PreparesProjectData
     }
 
     /**
-     * A payment plan whose stages all carry a percent must total
-     * exactly 100% — otherwise the public page renders a partial bar
-     * with no warning. A stage with its percent still blank means the
-     * plan is being composed, so a draft can still be saved mid-edit;
-     * only a fully-percented plan that does not add up is rejected.
-     * This is a save-time validation (not a live warning) for the
-     * same reason the work-item weights are validated: a partial plan
-     * must never reach the public page silently.
+     * A fully-percented plan must total exactly 100%, or the public page
+     * renders a partial bar with no warning. A blank percent means the plan
+     * is still being composed, so a draft can be saved mid-edit.
      *
      * @param  list<array{label: string, percent: int|null, note: string|null}>|null  $plan
      */
@@ -185,8 +150,7 @@ trait PreparesProjectData
     }
 
     /**
-     * Completion dates can never precede the construction start date. Empty
-     * values stay nullable; only pairs are compared.
+     * Completion dates can never precede the construction start date.
      *
      * @param  array<string, mixed>  $data
      */
@@ -213,9 +177,6 @@ trait PreparesProjectData
     }
 
     /**
-     * Stash the media selections and direct uploads out of the column payload
-     * (they are not columns) so the parent record write never sees them.
-     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -248,8 +209,6 @@ trait PreparesProjectData
     }
 
     /**
-     * Stash the amenity selection out of the column payload.
-     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -265,11 +224,8 @@ trait PreparesProjectData
     }
 
     /**
-     * Stash the construction progress payload out of the column data.
-     *
      * `work_items` is the repeater's array, not a column, so it must never
-     * reach the model. The mode and manual percentage are real columns and are
-     * normalised here instead.
+     * reach the model.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -331,8 +287,6 @@ trait PreparesProjectData
     }
 
     /**
-     * Prefill the Construction Progress repeater and settings from the record.
-     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -364,14 +318,8 @@ trait PreparesProjectData
         return $data;
     }
 
-    /**
-     * Replace the project's work items and record the resulting history,
-     * atomically with the project write.
-     *
-     * Not submitted (older API/tests): progress columns already carry their
-     * own values and work items are left exactly as they are, so no history
-     * noise is produced for unrelated saves.
-     */
+    // Not submitted (older API/tests): work items are left as they are, so
+    // unrelated saves produce no history noise.
     protected function syncProjectProgress(Project $project, User $actor): void
     {
         if (! $this->projectProgressSubmitted) {
@@ -469,11 +417,8 @@ trait PreparesProjectData
         }
     }
 
-    /**
-     * Re-check the configuration that determines the published percentage.
-     * Only Automatic mode needs a valid weighted set; Manual mode always has
-     * a number (possibly null) and never depends on the repeater.
-     */
+    // Only Automatic mode needs a valid weighted set; Manual mode never
+    // depends on the repeater.
     protected function guardProgressConfiguration(): void
     {
         if ($this->progressSettings['mode'] !== ProgressCalculationMode::Automatic) {
@@ -513,8 +458,6 @@ trait PreparesProjectData
     }
 
     /**
-     * Update an existing work item and append history only for real changes.
-     *
      * @param  array{name: string, progress: int, weight: ?string, weight_hundredths: ?int, remarks: ?string, display_order: int}  $workItem
      */
     private function recordWorkItemChange(ProjectWorkItem $record, array $workItem, User $actor): void
@@ -552,8 +495,7 @@ trait PreparesProjectData
     }
 
     /**
-     * Normalise repeater rows. Repeater UUID keys and partially filled rows
-     * are dropped; remaining rows are validated.
+     * Repeater UUID keys and partially filled rows are dropped.
      *
      * @return list<array{id?: int, name: string, progress: int, weight: ?string, weight_hundredths: ?int, remarks: ?string, display_order: int}>
      */
@@ -658,9 +600,6 @@ trait PreparesProjectData
     }
 
     /**
-     * Prefill media selections on the edit form from the project's stored
-     * references.
-     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -700,8 +639,8 @@ trait PreparesProjectData
     }
 
     /**
-     * Prefill the amenity picker (active amenities plus any already assigned,
-     * so an inactive assignment can still be reviewed and removed).
+     * Includes already-assigned amenities, so an inactive assignment can
+     * still be reviewed and removed.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -716,10 +655,7 @@ trait PreparesProjectData
         return $data;
     }
 
-    /**
-     * Enforce the publishing lifecycle on the server, independently of the
-     * Filament action visibility.
-     */
+    // Server-side enforcement, independent of Filament action visibility.
     protected function guardPublicationTransition(User $actor, Project $candidate, ?Project $original = null): void
     {
         $wasPublished = $original?->publication_status === PublicationStatus::Published;
@@ -754,9 +690,6 @@ trait PreparesProjectData
     }
 
     /**
-     * Convert the publication status and scheduled datetime from the form into
-     * the columns that are persisted.
-     *
      * The datetime is entered in config('publishing.timezone') and stored as
      * UTC; publishing immediately always records the actual publication time.
      *
@@ -805,12 +738,8 @@ trait PreparesProjectData
         return $data;
     }
 
-    /**
-     * Record the publication lifecycle event for a saved project.
-     *
-     * The recorder derives the event from the before/after status pair, so
-     * ordinary edits that do not touch publication produce no event.
-     */
+    // The recorder derives the event from the before/after status pair, so
+    // ordinary edits that do not touch publication produce no event.
     protected function recordPublicationEvent(
         Project $project,
         ?string $beforeStatus,
@@ -828,9 +757,6 @@ trait PreparesProjectData
     }
 
     /**
-     * Store direct uploads through the central media pipeline, then merge
-     * their IDs with the Media Library selections.
-     *
      * Ordered roles append new uploads after the selected library items;
      * a new cover or feature photo replaces the selected one.
      *
@@ -868,14 +794,8 @@ trait PreparesProjectData
         return $result;
     }
 
-    /**
-     * Replace the project's media references atomically with the project
-     * write, including the embedded description images extracted from the
-     * stored rich text.
-     *
-     * Must run inside the same database transaction as the project write so a
-     * rejected or failed reference update rolls the project change back.
-     */
+    // Must run inside the same database transaction as the project write, so
+    // a rejected or failed reference update rolls the project change back.
     protected function syncProjectMedia(Project $project): void
     {
         $selections = $this->projectMediaSelections;
@@ -891,13 +811,8 @@ trait PreparesProjectData
         app(ProjectMediaSynchronizer::class)->sync($project, $selections);
     }
 
-    /**
-     * Replace the amenity assignments atomically with the project write.
-     *
-     * Unknown IDs and inactive amenities that are not already assigned are
-     * rejected; duplicates are collapsed by the pivot's unique constraint
-     * and sync().
-     */
+    // Unknown IDs and inactive amenities that are not already assigned are
+    // rejected; duplicates are collapsed by the pivot's unique constraint.
     protected function syncProjectAmenities(Project $project): void
     {
         $requested = [];

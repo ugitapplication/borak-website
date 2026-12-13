@@ -80,7 +80,6 @@ class CompanySeedingTest extends TestCase
         $this->assertDatabaseHas('navigation_items', ['id' => $existingAbout->getKey()]);
         $this->assertDatabaseHas('navigation_items', ['id' => $legacyLink->getKey()]);
 
-        // The seeded structure is created with stable keys.
         $this->assertDatabaseHas('navigation_items', [
             'key' => 'about-us',
             'location' => NavigationItem::LOCATION_HEADER,

@@ -207,7 +207,7 @@ class BlockRenderingTest extends TestCase
     public function test_block_with_invalid_stored_config_is_skipped(): void
     {
         $page = $this->makeBlocksPage([
-            ['hero', ['heading' => ''], true], // heading is required
+            ['hero', ['heading' => ''], true],
             ['cta', ['heading' => 'Fallback CTA', 'button_label' => 'Go', 'button_url' => '/contact'], true],
         ]);
 

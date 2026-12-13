@@ -18,12 +18,12 @@ use Tests\TestCase;
  * notice slim strip, the Final CTA with its book-a-call button, the
  * real book-a-call modal, the cookie banner — and the retirement of
  * the interim homepage sections (leadership, intro, history,
- * what_we_do). Content rules pinned here: retiring the intro removes
- * the last homepage carrier of the unverified "Do good" quote, and
- * retiring the leadership grid removes its contradictory empty state
- * while the trust strip above already shows the board. The Final CTA
- * headline in a fresh seed is the reference template's closing line
- * as a placeholder — HASAN's wording approval is still open.
+ * what_we_do). Retiring the intro removes the last homepage carrier
+ * of the unverified "Do good" quote, and retiring the leadership
+ * grid removes its contradictory empty state while the trust strip
+ * above already shows the board. The Final CTA headline in a fresh
+ * seed is the reference template's closing line as a placeholder —
+ * HASAN's wording approval is still open.
  */
 class HomepagePhase5CloseTest extends TestCase
 {
@@ -40,20 +40,13 @@ class HomepagePhase5CloseTest extends TestCase
     {
         $keys = collect(HomepageSections::SECTIONS)->map(fn (array $section): string => $section['key'])->all();
 
-        // Clean rebuild (2026-12-05): the company intro returns as a
-        // fixed section directly after Search, before Featured.
-        // Quote retirement (2026-12-06): the standalone Quote section
-        // leaves the homepage, its premium design now in the Trust
-        // leader; 'quote-era' joins RETIRED_TYPES.
-        // Location retirement (2026-12-06, HASAN): the Location
-        // section leaves the homepage for now; 'location' joins
-        // RETIRED_TYPES. Project map return (2026-12-06, HASAN):
-        // the Google Maps section comes back as its own closing
-        // section directly before the Final CTA, so 'project_map'
-        // leaves RETIRED_TYPES and joins the registry instead.
-        // Landmarks (2026-12-06, HASAN): the Westin Dhaka and the
-        // Unique Trade Centre as a full-bleed showcase directly
-        // after Trust, before Architecture.
+        // The company intro returns as a fixed section directly
+        // after Search, before Featured. Quote and Location retired —
+        // their types join RETIRED_TYPES. The Google Maps section
+        // returns as its own closing section directly before the
+        // Final CTA. Landmarks: the Westin Dhaka and the Unique
+        // Trade Centre as a full-bleed showcase after Trust, before
+        // Architecture.
         $this->assertSame([
             'hero',
             'search',
@@ -158,10 +151,9 @@ class HomepagePhase5CloseTest extends TestCase
         $this->assertStringNotContainsString('data-quote-era', $html);
         $this->assertStringNotContainsString('data-location', $html);
 
-        // The retired rows are still in the database — unregistering
+        // The retired rows stay in the database — unregistering
         // only, never deleting data. Six, not four: the Phase 5
-        // setup's own quote-era and location rows retired with their
-        // sections (2026-12-06) and count as retired rows too.
+        // setup's own quote-era and location rows count too.
         $this->assertSame(6, $page->blocks()->whereIn('block_type', HomepageSections::RETIRED_TYPES)->count());
     }
 

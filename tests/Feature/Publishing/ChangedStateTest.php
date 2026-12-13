@@ -92,7 +92,6 @@ class ChangedStateTest extends TestCase
         $this->assertSame('<p>Edited body copy.</p>', PendingChanges::effectiveSnapshot($page)['content'] ?? null);
         $this->assertSame(PublicationEventType::Changed, $page->publicationEvents()->latest('id')->firstOrFail()->event);
 
-        // The unapproved edit stays invisible publicly.
         $this->get('/changed-state-page')
             ->assertOk()
             ->assertSee('Live body copy.')
@@ -154,7 +153,6 @@ class ChangedStateTest extends TestCase
         );
         $this->assertSame(PublicationEventType::Changed, $project->publicationEvents()->latest('id')->firstOrFail()->event);
 
-        // The unapproved edit stays invisible publicly.
         $this->get('/projects/changed-state-project')
             ->assertOk()
             ->assertSee('Live Project Name')
@@ -211,7 +209,6 @@ class ChangedStateTest extends TestCase
         );
         $this->assertSame(PublicationEventType::Changed, $person->publicationEvents()->latest('id')->firstOrFail()->event);
 
-        // The unapproved edit stays invisible publicly.
         $this->get(route('company.leadership'))
             ->assertOk()
             ->assertSee('Live Person Name')
@@ -268,8 +265,6 @@ class ChangedStateTest extends TestCase
         $this->assertFalse($committee->isApproved());
         $this->assertSame(PublicationEventType::Changed, $committee->publicationEvents()->latest('id')->firstOrFail()->event);
 
-        // The unapproved edit stays invisible publicly, and a user who
-        // can publish but cannot approve cannot make it live.
         $this->get(route('governance.committees.show', ['slug' => 'changed-state-committee']))
             ->assertOk()
             ->assertSee('Live Committee Name')
@@ -335,8 +330,8 @@ class ChangedStateTest extends TestCase
         $this->assertFalse($document->isApproved());
         $this->assertSame(PublicationEventType::Changed, $document->publicationEvents()->latest('id')->firstOrFail()->event);
 
-        // The unapproved edit stays invisible publicly: the document
-        // listing still shows the live title, never the pending one.
+        // The document listing still shows the live title, never the
+        // pending one.
         $this->assertTrue(
             InvestorDocument::query()->published()->whereKey($document->getKey())->where('title', 'Live Document Title')->exists(),
         );
@@ -348,7 +343,6 @@ class ChangedStateTest extends TestCase
             ->assertSee('Live Document Title')
             ->assertDontSee('Edited Document Title');
 
-        // A user who can publish but cannot approve cannot make it live.
         $publisher = User::factory()->create();
         $publisher->givePermissionTo([Permissions::INVESTOR_DOCUMENTS_PUBLISH]);
 
@@ -413,8 +407,6 @@ class ChangedStateTest extends TestCase
         $this->assertNull($content->approved_at);
         $this->assertSame(PublicationEventType::Changed, $content->publicationEvents()->latest('id')->firstOrFail()->event);
 
-        // The unapproved edit stays invisible publicly, and a user who
-        // can publish but cannot approve cannot make it live.
         $this->get(route('governance.code-of-conduct'))
             ->assertOk()
             ->assertSee('Live governance statement.')

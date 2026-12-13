@@ -11,11 +11,7 @@ use Illuminate\Support\Str;
  */
 class CommitteeTypeFactory extends Factory
 {
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function definition(): array
     {
         $name = fake()->unique()->words(3, true);

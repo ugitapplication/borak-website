@@ -97,7 +97,6 @@ export function MediaPicker({
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     searchRef.current = e.target.value;
     setSearch(e.target.value);
-    // Debounce search.
     if (searchTimerRef.current) {
       clearTimeout(searchTimerRef.current);
     }
@@ -171,7 +170,6 @@ export function MediaPicker({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
       <div className="fixed inset-0" onClick={onClose} />
       <div className="relative w-full max-w-4xl h-[82vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
@@ -196,7 +194,6 @@ export function MediaPicker({
           </button>
         </div>
 
-        {/* Tabs */}
         <div className="flex items-center justify-between px-6 pt-3 border-b border-slate-200 bg-slate-50/70">
           <div className="flex items-center gap-1">
             {(
@@ -243,7 +240,6 @@ export function MediaPicker({
           </div>
         )}
 
-        {/* Body */}
         <div className="flex-1 overflow-hidden flex">
           {tab === 'library' && (
             <>
@@ -319,7 +315,6 @@ export function MediaPicker({
                 )}
               </div>
 
-              {/* Detail sidebar */}
               <div className="w-64 border-l border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between overflow-y-auto">
                 {selected ? (
                   <div className="space-y-3">

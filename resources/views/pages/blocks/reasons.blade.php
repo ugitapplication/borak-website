@@ -1,59 +1,33 @@
 {{--
-    Three Reasons — ERA pinned slider (Phase 3).
+    Three Reasons — ERA pinned slider.
 
-    Reasons to choose Borak, swapped by scroll inside a pinned
-    section. CMS-driven: the reasons come from the block config
-    (a repeater in admin), so the editor can add, remove and
-    reorder them — the section works with 2, 3, 4 or any number up
-    to 6. The pin height, the progress pager and the eyebrow
-    all derive from the actual count, never a hard-coded 3. The
-    background is the intro section's sky (bg-era-sky), not cream.
+    CMS-driven: the reasons come from the block config (a repeater in
+    admin), so the editor can add, remove and reorder them — the section
+    works with 2 to 6. The pin height, progress pager and eyebrow all
+    derive from the actual count, never a hard-coded 3.
 
-    The wording ships as the Arena template's BENEFITS copy, adapted
-    to Borak/Dhaka — a PLACEHOLDER until HASAN approves Borak's own
-    wording (port plan §5 Q2). It states no facts beyond "since
-    1991" and the three Dhaka addresses.
+    The wording ships as the Arena template's BENEFITS copy, adapted to
+    Borak/Dhaka — a PLACEHOLDER until HASAN approves Borak's own wording.
+    It states no facts beyond "since 1991" and the three Dhaka addresses.
 
-    Photographs: the photo picked per reason in admin; with no photo,
-    the Media Library image titled "Reasons — {title}"; else a
-    bundled photograph in public/images.
+    The dome is 120px deep: the arch depth must not exceed the 120px
+    overlap, or the page background shows through the corners as a white
+    triangle. The slide is a stacked, centred single column — never a
+    2-col grid: the portrait image overflowed the 100vh stage and the
+    pager cut through the description. The title is capped at 4rem so
+    the 100vh stage still fits the photo, description and pager.
 
-    Motion: the section is (count × 100vh + 100vh) with a sticky
-    100vh stage on desktop (100vh dwell per reason, the template's
-    pin length); a small script maps scroll progress to the active
-    slide. Each slide change replays the template's motion, wired
-    into the existing systems — never a rebuild: the title rises
-    word by word behind its mask (the shared .word-mask system,
-    1.25s, staggered 90ms), the image settles from scale 1.14 over
-    1.8s, the description and caption rise + fade with a 0.25s
-    delay, and the pager is a progress line with prev/next arrows
-    (no rotating badge — removed 2026-12-06, HASAN's call). The dome
-    is 120px deep (the arch depth must not exceed the 120px overlap,
-    or the page background shows through the corners as a white
-    triangle). The title is huge and navy (the ERA reference
-    proportion: clamp(2.75rem, 7vw, 4rem), text-era-navy) — the
-    section's hero, not a modest heading. (4rem, not 5rem: the
-    100vh stage also has to fit a tall photo, description, caption
-    and pager, so the title is capped to leave the photo room —
-    64px is still a third bigger than the old 48px text-display.) The slide is
-    a STACKED, CENTRED single column — huge title on top, then a
-    wide landscape photo, then the description below it (the ERA
-    reference layout) — never a 2-col grid: the portrait image
-    overflowed the 100vh stage and the pager cut through the
-    description. The photo is a flexible landscape frame (flex-1,
-    capped at 56vh) so the whole slide always fits the stage and the pager
-    keeps its own clear row below it. On mobile (≤1023px) and under
-    prefers-reduced-motion the pin is off: all reasons stack, fully
-    visible, no JS needed. Visibility never depends on JS — a slide
-    without .is-active is only hidden on desktop with JS running.
+    On mobile (≤1023px) and under prefers-reduced-motion the pin is off:
+    all reasons stack, fully visible, no JS needed. Visibility never
+    depends on JS — a slide without .is-active is only hidden on desktop
+    with JS running.
 --}}
 @php
     use App\Models\Media;
     use App\Support\Blocks\Types\ReasonsBlock;
 
-    // CMS config first; a block with no reasons configured (e.g. a
-    // row seeded before the repeater existed) renders the three
-    // placeholder defaults, so the section never renders empty.
+    // A block with no reasons configured renders the three placeholder
+    // defaults, so the section never renders empty.
     $configured = array_values(array_filter(
         (array) ($config['reasons'] ?? []),
         fn ($reason) => is_array($reason)
@@ -64,8 +38,6 @@
     $reasons = $configured !== [] ? $configured : ReasonsBlock::defaultReasons();
     $count = count($reasons);
 
-    // Bundled photographs, cycled when a reason has no photo picked
-    // and no Media Library image titled "Reasons — {title}".
     $fallbacks = [
         ['path' => 'images/reasons-location.jpg', 'width' => 883, 'height' => 1157, 'alt' => 'Borak Mehnur — Banani, Dhaka'],
         ['path' => 'images/reasons-built.jpg', 'width' => 1176, 'height' => 1600, 'alt' => 'Landscaped terraces and natural materials'],

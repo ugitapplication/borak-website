@@ -11,15 +11,14 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Best-effort email notification for a stored enquiry.
- *
- * The enquiry row is written before this runs, so a mail failure can
- * never lose an enquiry: it is recorded on the row (`email_error`) and
- * in the log, and the Filament inbox remains the source of truth.
- * Mail goes to the dedicated enquiry inbox from Site Settings when one
- * is set, falling back to the public Primary email only when it is
- * blank. When neither address is configured, no mail is attempted —
- * the enquiry is still stored and the inbox is used.
+ * Best-effort email notification for a stored enquiry. The enquiry row
+ * is written before this runs, so a mail failure can never lose an
+ * enquiry: it is recorded on the row (`email_error`) and in the log, and
+ * the Filament inbox remains the source of truth. Mail goes to the
+ * dedicated enquiry inbox from Site Settings when one is set, falling
+ * back to the public Primary email only when it is blank. When neither
+ * address is configured, no mail is attempted — the enquiry is still
+ * stored and the inbox is used.
  */
 final class EnquiryNotifier
 {

@@ -8,7 +8,7 @@
      scrolls: a small floating rail at the screen's edge — call,
      WhatsApp and the form — instead of a bar eating the page's
      bottom. Each button names itself on hover and to assistive
-     technology; the icons are the site's outline style. --}}
+     technology. --}}
 <div class="fixed right-4 bottom-20 z-30 flex flex-col gap-2.5 lg:right-6 lg:bottom-8" role="navigation" aria-label="Quick contact">
     @if (filled($phoneHref))
         <a href="tel:{{ $phoneHref }}" class="group relative grid size-11 place-items-center rounded-full bg-brand-500 text-white shadow-lg ring-1 ring-black/10 transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label="Call us">

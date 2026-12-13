@@ -16,13 +16,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 /**
- * A leadership record shown in the controlled leadership module.
- *
- * Publication, revisions and editorial reviews follow the same rules as
- * pages and projects: a record publishes directly when its author holds
- * the publish permission; only a record with "requires review" switched
- * on (or a Company Profile) must pass through Submit → Approve, and only
- * then must the visible content match an approved revision.
+ * Publish gate is permission-based, never role-based: a record publishes
+ * directly when its author holds the publish permission; only a record
+ * with "requires review" on (or a Company Profile) must pass Submit → Approve.
  */
 class Person extends Model
 {
@@ -75,10 +71,8 @@ class Person extends Model
     }
 
     /**
-     * Whether an approver has stamped this record — either by
-     * approving a flagged submission, or by publishing it directly
-     * (approver-publish). The stamp is voided whenever new edits are
-     * saved on a live record.
+     * Approver stamp, from approving a submission or publishing directly.
+     * Voided whenever new edits are saved on a live record.
      */
     public function isApproved(): bool
     {
@@ -138,10 +132,9 @@ class Person extends Model
     }
 
     /**
-     * Committees this person sits on as a member (the pivot). Chairs are
-     * held separately on the committee itself — see Committee::chair —
-     * so a chair who is not a pivot member still shows on the detail
-     * page; the detail controller merges both sides.
+     * Chairs are held on the committee itself, not the pivot — see
+     * Committee::chair — so a chair who is not a pivot member still
+     * shows on the detail page; the controller merges both sides.
      *
      * @return BelongsToMany<Committee, $this>
      */
@@ -155,12 +148,6 @@ class Person extends Model
     }
 
     /**
-     * The teams this person belongs to. One record, many teams: the same
-     * person can sit on the Board as Managing Director and in the
-     * Management Team as a Member. The pivot carries the title held in
-     * that team (designation), the order within the team, and exactly
-     * one primary team.
-     *
      * @return BelongsToMany<LeadershipGroup, $this>
      */
     public function groups(): BelongsToMany
@@ -173,49 +160,29 @@ class Person extends Model
             ->orderBy('leadership_groups.id');
     }
 
-    /**
-     * The primary membership, if any — the team that stands for the
-     * person on the detail page.
-     */
     public function primaryMembership(): ?LeadershipGroup
     {
         return $this->groups->first(fn (LeadershipGroup $group): bool => (bool) $group->pivot->is_primary)
             ?? $this->groups->first();
     }
 
-    /**
-     * The group used for display: the primary team, or null when the
-     * person belongs to no team (they render nowhere on public pages).
-     */
     public function primaryGroup(): ?LeadershipGroup
     {
         return $this->primaryMembership();
     }
 
-    /**
-     * The group used for display. Kept under its old name for callers
-     * that ask for "the" group of a person — it is the primary team.
-     */
+    /** Kept under its old name for existing callers. */
     public function effectiveGroup(): ?LeadershipGroup
     {
         return $this->primaryGroup();
     }
 
-    /**
-     * Strict board check for committee rules: only a person with a
-     * membership in the group flagged as the board qualifies. A person
-     * with no memberships never qualifies.
-     */
     public function isBoardMember(): bool
     {
         return $this->groups->contains(fn (LeadershipGroup $group): bool => (bool) $group->is_board);
     }
 
-    /**
-     * The title shown for this person in a team: the membership's own
-     * designation when the admin set one, otherwise the person's main
-     * position. Both are admin-entered — nothing is derived here.
-     */
+    /** Both sources are admin-entered — nothing is derived here. */
     public function designationForGroup(LeadershipGroup|string $groupOrSlug): string
     {
         $group = is_string($groupOrSlug)
@@ -233,11 +200,6 @@ class Person extends Model
         return filled($designation) ? (string) $designation : (string) $this->position_title;
     }
 
-    /**
-     * The name as shown on cards and the detail page: the verified name
-     * with credentials after it when set ("FCA, FCS"). Schema, titles
-     * and breadcrumbs keep the plain name.
-     */
     public function displayName(): string
     {
         return filled($this->credentials)
@@ -246,12 +208,6 @@ class Person extends Model
     }
 
     /**
-     * Replace this person's team memberships with the given rows. Each
-     * row carries a leadership_group_id plus the pivot values; rows for
-     * unknown groups are dropped, duplicate groups keep the first row,
-     * and exactly one membership ends up primary (the first marked one,
-     * or the first row when none is marked).
-     *
      * @param  array<int, array{leadership_group_id: mixed, designation?: mixed, display_order?: mixed, is_primary?: mixed}>  $memberships
      */
     public function syncMemberships(array $memberships): void
@@ -357,9 +313,6 @@ class Person extends Model
             && $this->published_at->lte(now());
     }
 
-    /**
-     * Live on the public site, but with pending edits that are not live yet.
-     */
     public function isChanged(): bool
     {
         return $this->publication_status === PublicationStatus::Changed
@@ -378,10 +331,8 @@ class Person extends Model
     }
 
     /**
-     * Public photo URL, resolved only for a public image from the library.
-     * Filament's image components treat a root-relative state as a
-     * filesystem path and report the file as missing, so admin views pass
-     * $absolute: true; public <img> tags use the root-relative form.
+     * Filament treats a root-relative state as a filesystem path and
+     * reports the file missing, so admin views pass $absolute: true.
      */
     public function photoUrl(string $variant = 'medium', bool $absolute = false): ?string
     {
@@ -398,11 +349,6 @@ class Person extends Model
             : $resolver->url($media, $variant);
     }
 
-    /**
-     * Public URL of the attached message PDF, or null when no PDF is
-     * attached. Only a public PDF from the library qualifies — a
-     * private file or a non-PDF never produces a public link.
-     */
     public function messageDocumentUrl(): ?string
     {
         $media = $this->messageDocument;
@@ -426,10 +372,6 @@ class Person extends Model
     }
 
     /**
-     * The message split into paragraphs, in order. Messages are stored
-     * as plain text or as RichEditor HTML; tags are stripped first so a
-     * formatted message never leaks raw markup into a plain-text list.
-     *
      * @return array<int, string>
      */
     public function messageParagraphs(): array
@@ -452,32 +394,16 @@ class Person extends Model
         )));
     }
 
-    /**
-     * The message rendered as safe HTML for public pages. Stored
-     * RichEditor HTML passes through the shared page sanitizer;
-     * legacy plain-text messages are escaped and split into
-     * paragraphs, so old records render exactly as before.
-     */
     public function messageHtml(): string
     {
         return $this->richTextHtml((string) $this->message);
     }
 
-    /**
-     * The biography rendered as safe HTML for the detail page. See
-     * messageHtml(): HTML is sanitized, plain text is escaped into
-     * paragraphs.
-     */
     public function bioHtml(): string
     {
         return $this->richTextHtml((string) $this->bio);
     }
 
-    /**
-     * Render stored rich text: HTML content is sanitized with the same
-     * sanitizer the page renderer uses; plain text is escaped and
-     * wrapped in paragraphs.
-     */
     private function richTextHtml(string $value): string
     {
         $value = trim($value);
@@ -505,11 +431,6 @@ class Person extends Model
         return $html;
     }
 
-    /**
-     * The homepage teaser for the message: its first paragraph, or the
-     * biography's opening when no message has been published yet.
-     * Plain text only — any stored HTML is stripped first.
-     */
     public function messageExcerpt(int $limit = 320): ?string
     {
         $paragraphs = $this->messageParagraphs();
@@ -538,28 +459,18 @@ class Person extends Model
         return mb_substr($initials, 0, 3);
     }
 
-    /**
-     * The primary team's name, or null when the person belongs to no
-     * team. Never falls back to a hardcoded group name: a person with
-     * no membership renders nowhere.
-     */
+    /** Never falls back to a hardcoded group name. */
     public function typeLabel(): ?string
     {
         return $this->primaryGroup()?->name;
     }
 
-    /**
-     * The public address of this person's detail page. A slug is always
-     * generated on save, so this never falls back to an id-based URL.
-     */
     public function publicUrl(): string
     {
         return route('company.leadership.show', ['slug' => $this->slug]);
     }
 
     /**
-     * Other current appointments, one per line as entered in admin.
-     *
      * @return array<int, string>
      */
     public function otherAppointmentsList(): array
@@ -574,11 +485,6 @@ class Person extends Model
         )));
     }
 
-    /**
-     * The biography capped for display. Tags are stripped first, so a
-     * formatted biography is never cut mid-tag — only the display is
-     * capped, never the stored text.
-     */
     public function bioExcerpt(int $words = 250): ?string
     {
         if (! filled($this->bio)) {
@@ -589,10 +495,8 @@ class Person extends Model
     }
 
     /**
-     * Normalise the slug and keep it unique. A slug is generated from
-     * the name only when blank, and never regenerated from a later name
-     * change — a published detail URL must stay stable once shared.
-     * A collision takes a numeric suffix.
+     * A slug is generated from the name only when blank, never from a
+     * later name change — a published detail URL must stay stable.
      */
     private static function uniqueSlug(Person $person): string
     {

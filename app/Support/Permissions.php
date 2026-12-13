@@ -43,16 +43,16 @@ final class Permissions
     public const PAGES_REJECT_REVIEW = 'pages.reject_review';
 
     /**
-     * Phase 3: gates the `html` block and any raw-HTML / custom-CSS
-     * capability in the merged visual editor. Never granted to editors;
-     * an author without it cannot save a document containing such blocks.
+     * Gates the `html` block and any raw-HTML / custom-CSS capability
+     * in the merged visual editor. Never granted to editors; an author
+     * without it cannot save a document containing such blocks.
      */
     public const PAGES_USE_CUSTOM_HTML = 'pages.use_custom_html';
 
     /**
-     * Phase 3: restores a historical content revision from the visual
-     * editor API (the Filament history page already restores via the
-     * same ContentRevisionRestorer).
+     * Restores a historical content revision from the visual editor
+     * API (the Filament history page already restores via the same
+     * ContentRevisionRestorer).
      */
     public const REVISIONS_RESTORE = 'revisions.restore';
 
@@ -245,9 +245,9 @@ final class Permissions
     public const JOBS_DELETE = 'jobs.delete';
 
     /**
-     * Two-tier publish (D1): an actor holding this publishes a job
-     * directly. Without it, HR can create and edit a job but the job
-     * stays unpublished until an approver publishes it.
+     * Two-tier publish: an actor holding this publishes a job directly.
+     * Without it, HR can create and edit a job but the job stays
+     * unpublished until an approver publishes it.
      */
     public const JOBS_PUBLISH = 'jobs.publish';
 

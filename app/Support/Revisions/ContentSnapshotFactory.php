@@ -175,9 +175,8 @@ final class ContentSnapshotFactory
         // The message, appointment date and other appointments are shown
         // on the public detail page, so they are review-tracked content
         // too — but only when set, so previously approved people without
-        // them keep their fingerprint (same conditional-key rule as
-        // representing/credentials above). The message PDF is tracked
-        // under media for the same reason.
+        // them keep their fingerprint. The message PDF is tracked under
+        // media for the same reason.
         if (filled($person->message)) {
             $fields['message'] = $person->message;
         }
@@ -201,8 +200,7 @@ final class ContentSnapshotFactory
         // Memberships beyond the primary-only default are tracked too:
         // a second team, or a designation on the single team, changes
         // where the person appears publicly. The key appears only then,
-        // so previously approved single-team people keep their fingerprint
-        // (same conditional-key rule as representing/credentials above).
+        // so previously approved single-team people keep their fingerprint.
         $memberships = self::membershipSnapshotRows(
             $person->groups->map(static fn ($group): array => [
                 'leadership_group_id' => (int) $group->getKey(),
@@ -327,10 +325,9 @@ final class ContentSnapshotFactory
     }
 
     /**
-     * Normalise membership rows into the canonical snapshot shape shared
-     * by the live snapshot and pending snapshots built from form data:
-     * one row per group (first wins), exactly the stored pivot values,
-     * sorted by display order then group id so the fingerprint is stable
+     * Canonical snapshot shape shared by live and pending snapshots: one
+     * row per group (first wins), exactly the stored pivot values, sorted
+     * by display order then group id so the fingerprint is stable
      * regardless of repeater order.
      *
      * @param  array<int, array{leadership_group_id: mixed, designation?: mixed, display_order?: mixed, is_primary?: mixed}>  $rows
@@ -367,7 +364,6 @@ final class ContentSnapshotFactory
     }
 
     /**
-     * Normalise committee member rows into the canonical snapshot shape.
      * A blank role stores as 'Member' (see Committee::syncMembers), so
      * the snapshot applies the same rule — otherwise a pending snapshot
      * built from the form would never match the live snapshot after
@@ -406,8 +402,6 @@ final class ContentSnapshotFactory
     }
 
     /**
-     * The structured `/company` profile is a singleton record, so its
-     * snapshot carries every editorial field plus its public social image.
      * Publication lifecycle and audit metadata stay out: they are recorded
      * separately and must never be restored through a revision.
      *
@@ -547,16 +541,10 @@ final class ContentSnapshotFactory
             'specifications' => ProjectSpecifications::normalize($project->specifications),
         ];
 
-        // Content the form edits that the snapshot never tracked: the
-        // repeaters (highlights, availability, payment plan, unit
-        // types, landmarks) and the fields the project-form rebuild
-        // added (type, tagline, sizes, land details, sale/rent
-        // toggles, video, feature-photo caption) plus the Maps link,
-        // the internal source note and the review toggle. Without
-        // them, an edit to a live project silently discards those
-        // fields: the pending snapshot cannot see them, so its
-        // fingerprint matches the live one and no pending revision is
-        // recorded.
+        // Every field the form edits must be tracked here: without it an
+        // edit to a live project silently discards those fields — the
+        // pending snapshot cannot see them, so its fingerprint matches
+        // the live one and no pending revision is recorded.
         //
         // A key appears only when set, so previously approved records
         // without the content keep their fingerprint (same

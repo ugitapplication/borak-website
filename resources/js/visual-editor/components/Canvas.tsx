@@ -39,9 +39,7 @@ interface CanvasProps {
   isLoading: boolean;
   error: string | null;
   previewEmbedUrl: string;
-  /** Incremented by the shell after every successful save. */
   reloadKey: number;
-  /** True while the document has changes the canvas does not show yet. */
   dirty: boolean;
   pageSlug: string;
   viewport: EditorViewport;
@@ -73,9 +71,6 @@ export function Canvas({
 }: CanvasProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  // Scroll the selected block into view inside the same-origin preview
-  // iframe whenever the selection changes. This is the selection ↔ canvas
-  // sync point: selecting a layer brings the matching page section into view.
   useEffect(() => {
     const iframe = iframeRef.current;
     const doc = iframe?.contentDocument;
@@ -117,7 +112,6 @@ export function Canvas({
         className="flex-1 min-h-0 w-full flex flex-col rounded-xl border border-slate-200/80 bg-white shadow-[0_12px_40px_-10px_rgba(15,23,42,0.14)] overflow-hidden"
         style={{ maxWidth: canvasWidth }}
       >
-        {/* Frame chrome: address + device + freshness note. */}
         <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-3 py-2">
           <span className="flex items-center gap-1.5" aria-hidden="true">
             <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />

@@ -30,8 +30,7 @@ trait PreparesPersonData
     private ?UploadedFile $messageDocumentUpload = null;
 
     /**
-     * Normalise the form payload into persisted columns and enforce the
-     * publication lifecycle independently of action visibility.
+     * Enforces the publication lifecycle independently of action visibility.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -154,8 +153,6 @@ trait PreparesPersonData
         try {
             app(MediaStorageService::class)->delete($media);
         } catch (Throwable) {
-            // Best effort cleanup; the original exception is rethrown by
-            // the caller.
         }
     }
 
@@ -247,8 +244,8 @@ trait PreparesPersonData
     }
 
     /**
-     * Keep RichEditor HTML intact while enforcing a plain-text length
-     * limit. Returns the trimmed HTML, or null when empty.
+     * Enforces a plain-text length limit on RichEditor HTML without cutting
+     * a tag in half. Returns the trimmed HTML, or null when empty.
      */
     private function limitRichText(mixed $value, int $max, string $field): ?string
     {
@@ -268,10 +265,8 @@ trait PreparesPersonData
     }
 
     /**
-     * Resolve the submitted slug: a blank slug is generated from the
-     * name, and anything entered is normalised. Uniqueness itself is
-     * enforced by the form rule and the model's saving hook, so two
-     * people with the same name never collide.
+     * Uniqueness itself is enforced by the form rule and the model's saving
+     * hook, so two people with the same name never collide.
      */
     private function resolveSlug(mixed $slug, string $name): string
     {
@@ -411,12 +406,9 @@ trait PreparesPersonData
     }
 
     /**
-     * Replace this person's committee memberships with the given rows.
-     * The mirror of Committee::syncMembers from the other side of the
-     * same pivot — kept here (rather than on the model) so the whole
-     * Person-side committee write lives in this trait with the
-     * normalisation. Person::syncCommittees is the natural future home
-     * once the pending-snapshot chain carries committees too.
+     * The mirror of Committee::syncMembers from the other side of the same
+     * pivot — kept here (rather than on the model) so the whole Person-side
+     * committee write lives in this trait with the normalisation.
      *
      * @param  array<int, array{committee_id: mixed, role?: mixed, display_order?: mixed}>  $committees
      */

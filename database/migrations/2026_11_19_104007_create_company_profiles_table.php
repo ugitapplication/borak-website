@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Structured Company Profile content.
-     *
      * The `/company` address is a reserved application route, so the profile
      * is a singleton record rendered through one developer-controlled
      * template rather than a CMS page. Editors change fields; they cannot

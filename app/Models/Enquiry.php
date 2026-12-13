@@ -12,8 +12,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * One inbound enquiry from the public site.
- *
  * Stored first, emailed second: the row is the record, the email is a
  * notification. `email_sent_at` is set only when the notification was
  * accepted by the mailer; `email_error` records a failure so the sales

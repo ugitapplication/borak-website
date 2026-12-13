@@ -16,40 +16,16 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Seeds the About page (`/about-us`) with the sections of the company's
- * long-standing about page: who we are, the Unique Group, the founding
- * story, values, vision and mission, the logo statement, the company
- * profile and charter, and the Chairperson's and Managing Director's
- * messages.
- *
- * Every word is the company's own published copy, taken from
- * borakbd.com/about.html — nothing is invented here. The section
- * photographs are downloaded from the same page into the media library
- * (they are the company's own assets); if a download fails, the section
- * is seeded without its photograph rather than failing the seed. All of
- * it stays editable in the admin panel afterwards.
- *
- * Like the homepage seeder, existing records are never overwritten:
- * the page is created once, its blocks only while it has none, and the
- * two leaders only while no person carries their name.
- *
- * Re-running the seeder on an already-seeded page applies the 2026-11-26
- * design upgrade in place (see syncExistingPage): empty image slots are
- * filled from the media library (a first seed whose downloads failed
- * heals itself), the Foundation section trades its stock photograph for
- * the founder's portrait, Who We Are gains its magazine treatment, and
- * the statistics strip is replaced by the Our Journey timeline. Edited
- * copy is never touched — only empty slots are filled and the two
- * structural changes above are made.
+ * Seeds the About page (`/about-us`) from the company's own published
+ * copy on borakbd.com/about.html — nothing is invented here. Existing
+ * records are never overwritten: the page is created once, blocks only
+ * while it has none, leaders only while no person carries their name,
+ * and a re-run only fills empty image slots or applies structural
+ * upgrades — edited copy is never touched.
  */
 class AboutPageSeeder extends Seeder
 {
-    /**
-     * Section photographs on the live about page, keyed for the blocks
-     * and people that use them.
-     *
-     * @var array<string, array{file: string, title: string, alt: string}>
-     */
+    /** @var array<string, array{file: string, title: string, alt: string}> */
     private const IMAGE_SOURCES = [
         'hero' => [
             'file' => 'about_company_profile.jpg',
@@ -145,7 +121,6 @@ class AboutPageSeeder extends Seeder
     }
 
     /**
-     * Download the live page's photographs into the media library.
      * Idempotent by title; a failed download yields null for that key
      * and the seed continues without the photograph.
      *
@@ -195,8 +170,8 @@ class AboutPageSeeder extends Seeder
     }
 
     /**
-     * The two leaders whose messages close the page. Created only when
-     * no person carries the name yet — admin edits are never overwritten.
+     * Created only when no person carries the name yet — admin edits
+     * are never overwritten.
      *
      * @param  array<string, Media|null>  $media
      * @return array{chairperson: Person, md: Person}
@@ -273,8 +248,6 @@ TEXT,
     }
 
     /**
-     * The page's sections, in the live about page's order.
-     *
      * @param  array<string, Media|null>  $media
      * @param  array{chairperson: Person, md: Person}  $people
      * @return array<int, array{block_type: string, label: string, config: array<string, mixed>}>
@@ -487,14 +460,9 @@ HTML,
     }
 
     /**
-     * The page's closing invitation. A reader who has finished the
-     * company's story — its history, values and leaders — is offered the
-     * two natural next steps: see the proof (the projects) or start a
-     * conversation (the contact page). It renders as the call-to-action
-     * block's full-width band over the dusk photograph of the head
-     * office tower: compact enough to close the page in a single
-     * screenful, where the contained panel's stacked contact rows ran
-     * long on a phone. Shared by the fresh seed and the upgrade sync.
+     * Full-width band over the dusk photograph of the head office tower,
+     * compact enough to close the page in a single screenful on a phone.
+     * Shared by the fresh seed and the upgrade sync.
      *
      * @return array{block_type: string, label: string, config: array<string, mixed>}
      */
@@ -519,12 +487,9 @@ HTML,
     }
 
     /**
-     * Vision and Mission are two parallel statements, so they render as
-     * two panels under one heading — the feature list's panel layout —
-     * instead of one long editorial column where the two blur together.
-     * Photographs an editor gave the old editorial column are carried
-     * onto the matching panel, never dropped. Shared by the fresh seed
-     * and the upgrade sync.
+     * Two parallel statements render as two panels, not one long column
+     * where they blur together. Photographs an editor gave the old
+     * editorial column are carried onto the matching panel, never dropped.
      *
      * @return array{block_type: string, label: string, config: array<string, mixed>}
      */
@@ -550,7 +515,6 @@ HTML,
     }
 
     /**
-     * Our Journey — the company's verified milestones as a timeline.
      * Every date is from the company's own published record: the Group's
      * 1982 start is stated in its charter, the rest in the company
      * profile. Shared by the fresh seed and the upgrade sync.
@@ -594,14 +558,8 @@ HTML,
 
     /**
      * Bring a page seeded by the first version up to the current design
-     * without disturbing editorial work: fill image slots that are still
-     * empty (a first seed whose downloads failed heals itself), give the
-     * Foundation section the founder's portrait and Who We Are its
-     * magazine treatment, replace the seeded statistics strip with the
-     * Our Journey timeline, turn the seeded Vision and Mission column
-     * into its two panels, append the closing invitation when the page
-     * has none (or turn the seeded closing panel into the band), and
-     * tidy the block order afterwards.
+     * without disturbing editorial work: only empty slots are filled and
+     * only unedited seeded sections are converted or removed.
      *
      * @param  array<string, Media|null>  $media
      */
@@ -610,7 +568,6 @@ HTML,
         $blocks = $page->blocks()->orderBy('sort_order')->get();
         $structureChanged = false;
 
-        // The stock photograph the first version seeded for Foundation.
         $stockPhotoId = Media::query()
             ->where('title', 'About — Foundation of Passion')
             ->value('id');
@@ -654,11 +611,9 @@ HTML,
             }
         }
 
-        // Vision and Mission began as one long editorial column; as two
-        // parallel statements they belong in two panels. Convert only
-        // while the body still holds the seeded text — an edited column
-        // is the editor's, not the seeder's — and carry any photographs
-        // the editor chose onto the matching panel.
+        // Convert only while the body still holds the seeded text — an
+        // edited column is the editor's, not the seeder's — and carry any
+        // photographs the editor chose onto the matching panel.
         $visionMission = $blocks->first(
             fn (PageBlock $block): bool => $block->block_type === 'editorial' && $block->label === 'Vision and Mission',
         );
@@ -709,9 +664,8 @@ HTML,
             $structureChanged = true;
         }
 
-        // The closing invitation goes last, after the leaders' messages,
-        // and is only ever appended when the page has none — an existing
-        // one (and any edits to it) is the editor's.
+        // Only ever appended when the page has none — an existing one
+        // (and any edits to it) is the editor's.
         if (! $blocks->contains('block_type', 'cta')) {
             $cta = $this->closingCtaBlock($media['who_we_are']?->getKey());
 
@@ -728,10 +682,9 @@ HTML,
             $structureChanged = true;
         }
 
-        // The first closing invitation was the contained panel; the page
-        // now closes with the full-width band. Upgrade only while the
-        // panel still holds the seeded words word for word — an edited
-        // heading means the editor has taken ownership of the section.
+        // Upgrade the panel to the band only while it still holds the
+        // seeded words word for word — an edited heading means the editor
+        // has taken ownership of the section.
         $closingCta = $blocks->firstWhere('block_type', 'cta');
 
         if ($closingCta !== null
@@ -742,14 +695,11 @@ HTML,
             ])->save();
         }
 
-        // The ERA rebuild (2026-12-05): the About page's sections render
-        // in the calm ERA treatment. Convert the generic blocks to the
-        // about-* types by (type, label) — type change only, config is
-        // never touched, so editor edits survive. Runs after every other
-        // upgrade above, because those still match on the generic types
-        // (the Vision/Mission conversion, the journey sort order).
-        // The feature lists also gain their tone here when the editor
-        // has not chosen one: the Values band is dark, Vision and
+        // Convert the generic blocks to the about-* types by (type, label)
+        // — type change only, config is never touched, so editor edits
+        // survive. Runs after the upgrades above, because those still
+        // match on the generic types. Feature lists gain their tone here
+        // when the editor has not chosen one: Values is dark, Vision and
         // Mission are light panels.
         foreach ($page->blocks()->orderBy('sort_order')->get() as $block) {
             $config = (array) ($block->config ?? []);
@@ -794,15 +744,6 @@ HTML,
         }
     }
 
-    /**
-     * Who We Are's magazine treatment for an existing block: its second
-     * photograph, the drop cap, the sector cards, and the creed pull-quote
-     * inside the copy — each only where the editor has not already set
-     * their own.
-     *
-     * @param  array<string, mixed>  $config
-     * @param  array<string, Media|null>  $media
-     */
     private function syncWhoWeAre(array &$config, array $media, bool &$changed): void
     {
         if (empty($config['media_id']) && $media['who_we_are'] !== null) {
@@ -847,9 +788,8 @@ HTML,
     }
 
     /**
-     * The Foundation section is the founder's story: swap the old site's
-     * stock photograph (or an empty slot) for his portrait, and caption
-     * it, unless the editor has already chosen their own image.
+     * Swap the old site's stock photograph (or an empty slot) for the
+     * founder's portrait, unless the editor has already chosen their own.
      *
      * @param  array<string, mixed>  $config
      * @param  array<string, Media|null>  $media
@@ -869,11 +809,6 @@ HTML,
         }
     }
 
-    /**
-     * Where the journey belongs: directly after the Company Profile
-     * section (the slot the statistics strip occupied), or at the end
-     * of the page when the profile section cannot be found.
-     */
     private function journeySortOrder(Page $page): int
     {
         $profile = $page->blocks()
@@ -892,9 +827,6 @@ HTML,
         return (int) $page->blocks()->max('sort_order') + 1;
     }
 
-    /**
-     * Byte offset just after the nth occurrence of $needle, or null.
-     */
     private function nthPosition(string $haystack, string $needle, int $n): ?int
     {
         $offset = 0;

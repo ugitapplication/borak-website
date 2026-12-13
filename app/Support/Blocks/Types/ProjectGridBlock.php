@@ -13,14 +13,12 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Project Grid — the Featured Projects section (ERA restyle,
- * 2026-12-05: the template's "Landmarks of Dhaka" header — a huge
- * stacked serif title, a "View all projects" pill with a rising
- * fill on hover — over portrait, photograph-led cards in a
- * carousel). Project data itself is never copied into the block;
- * the block stores only display options and, in manual source
- * mode, the chosen project IDs. Unpublished or deleted projects
- * drop out at query time.
+ * Project Grid — the Featured Projects section: a huge stacked serif
+ * title, a "View all projects" pill with a rising fill on hover, over
+ * portrait, photograph-led cards in a carousel. Project data itself is
+ * never copied into the block; the block stores only display options
+ * and, in manual source mode, the chosen project IDs. Unpublished or
+ * deleted projects drop out at query time.
  *
  * Source modes:
  *   - manual: the author hand-picks projects (project_ids, config order).

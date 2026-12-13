@@ -62,7 +62,6 @@ class MediaDeletionProtectionTest extends TestCase
             $this->assertStringContainsString('content', $e->getMessage());
         }
 
-        // Files and record survive the blocked deletion.
         $this->assertTrue(Storage::disk($media->disk)->exists($media->path));
         $this->assertTrue(Storage::disk($media->disk)->exists($media->variantPath('thumb')));
         $this->assertDatabaseHas('media', ['id' => $media->id, 'deleted_at' => null]);
@@ -84,12 +83,11 @@ class MediaDeletionProtectionTest extends TestCase
                 $media->fresh()->{$method}();
                 $this->fail('Expected a MediaDeletionNotAuthorizedException for '.$method.'(), none was thrown.');
             } catch (MediaDeletionNotAuthorizedException) {
-                // expected: direct model deletion is refused; only the locked
+                // Direct model deletion is refused; only the locked
                 // storage-service path may authorize a delete operation.
             }
         }
 
-        // Record and files survive both attempts.
         $this->assertDatabaseHas('media', ['id' => $media->id, 'deleted_at' => null]);
         $this->assertTrue(Storage::disk($media->disk)->exists($media->path));
     }
@@ -118,7 +116,6 @@ class MediaDeletionProtectionTest extends TestCase
             $media->forceDelete();
             $this->fail('Expected a MediaDeletionNotAuthorizedException, none was thrown.');
         } catch (MediaDeletionNotAuthorizedException) {
-            // expected
         }
 
         $this->assertDatabaseHas('media', ['id' => $media->id, 'deleted_at' => null]);
@@ -130,7 +127,6 @@ class MediaDeletionProtectionTest extends TestCase
         $first = $this->uploadImage();
         $second = $this->uploadImage();
 
-        // The authorized service path still works end to end.
         app(MediaStorageService::class)->delete($first->fresh());
         $this->assertSoftDeleted('media', ['id' => $first->id]);
 
@@ -141,7 +137,6 @@ class MediaDeletionProtectionTest extends TestCase
             $second->fresh()->delete();
             $this->fail('Expected a MediaDeletionNotAuthorizedException, none was thrown.');
         } catch (MediaDeletionNotAuthorizedException) {
-            // expected
         }
 
         $this->assertDatabaseHas('media', ['id' => $second->id, 'deleted_at' => null]);
@@ -179,11 +174,9 @@ class MediaDeletionProtectionTest extends TestCase
             $this->assertStringContainsString('Beta page', $e->getMessage());
         }
 
-        // Files and record survive the blocked deletion.
         $this->assertTrue(Storage::disk($media->disk)->exists($media->path));
         $this->assertDatabaseHas('media', ['id' => $media->id, 'deleted_at' => null]);
 
-        // Still blocked while one reference remains.
         $synchronizer->detach($pageA, 'content', [$media->id]);
 
         try {
@@ -193,7 +186,6 @@ class MediaDeletionProtectionTest extends TestCase
             $this->assertCount(1, $e->toArray());
         }
 
-        // Deletable once every reference is gone.
         $synchronizer->detach($pageB, 'content', [$media->id]);
         app(MediaStorageService::class)->delete($media->fresh());
         $this->assertSoftDeleted('media', ['id' => $media->id]);

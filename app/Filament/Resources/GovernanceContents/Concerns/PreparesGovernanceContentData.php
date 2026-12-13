@@ -15,8 +15,7 @@ use Illuminate\Validation\ValidationException;
 trait PreparesGovernanceContentData
 {
     /**
-     * Normalise the form payload into persisted columns and enforce the
-     * publication lifecycle independently of action visibility.
+     * Enforces the publication lifecycle independently of action visibility.
      *
      * Maker-checker rules (see MakerCheckerGate, decided 2026-11-22): a
      * user with the approve permission publishes directly: creating or
@@ -179,8 +178,6 @@ trait PreparesGovernanceContentData
     }
 
     /**
-     * Whether the normalised payload changes any stored content field.
-     *
      * @param  array<string, mixed>  $data
      */
     protected function contentChanged(array $data, GovernanceContent $original): bool

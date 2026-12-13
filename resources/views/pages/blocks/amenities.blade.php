@@ -1,22 +1,19 @@
 {{--
-    Amenities — ERA pinned tabs (Phase 4).
+    Amenities — ERA pinned tabs.
 
-    A pinned section whose background photograph swaps as you scroll
-    through five amenity tabs. DATA RULE: when the CMS holds two or
-    more active Amenity rows, those render (name + description); the
-    CMS holds only one test row today ("Rooftop Pool Test"), so the
-    section falls back to the reference template's five — Gated
-    community / Swimming pool / Parking area / Gym & wellness /
-    Landscaping — as CLEARLY-MARKED PLACEHOLDER copy. The placeholder
-    descriptions state facilities that are NOT verified for Borak
-    (rooftop pool, gymnasium, "almost 50% open space") and must be
-    approved or replaced before go-live. Photographs are Media
-    Library images titled "Amenities — …", else the bundled
-    photographs (placeholders).
+    DATA RULE: when the CMS holds two or more active Amenity rows,
+    those render (name + description); the CMS holds only one test
+    row today ("Rooftop Pool Test"), so the section falls back to
+    the reference template's five — Gated community / Swimming pool /
+    Parking area / Gym & wellness / Landscaping — as CLEARLY-MARKED
+    PLACEHOLDER copy. The placeholder descriptions state facilities
+    that are NOT verified for Borak (rooftop pool, gymnasium, "almost
+    50% open space") and must be approved or replaced before go-live.
+    Photographs are Media Library images titled "Amenities — …", else
+    the bundled photographs (placeholders).
 
-    Motion: the section is (n+1)*100vh with a sticky 100vh stage on
-    desktop; scroll progress picks the active tab and swaps the
-    background. Tabs are clickable (they scroll to their position).
+    Motion: scroll progress picks the active tab and swaps the
+    background; tabs are clickable (they scroll to their position).
     On mobile (≤1023px) and under prefers-reduced-motion the pin is
     off: the five amenities stack as cards, fully visible, no JS
     needed. Visibility never depends on JS.

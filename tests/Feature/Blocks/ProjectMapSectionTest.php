@@ -46,7 +46,6 @@ class ProjectMapSectionTest extends TestCase
             'area' => 'Banani',
             'city' => 'Dhaka',
         ]);
-        // Not on the map: a draft, and a published project with no pin.
         Project::factory()->create(['name' => 'Draft Tower', 'latitude' => 23.8, 'longitude' => 90.4]);
         Project::factory()->published()->create(['name' => 'Unlocated Heights']);
 

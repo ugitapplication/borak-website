@@ -6,9 +6,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Single validation/normalisation boundary for the grouped project
- * specifications JSON.
- *
- * Stored shape:
+ * specifications JSON. Stored shape:
  * [
  *   { "group": "General", "items": [ { "label": "Architect", "value": "..." } ] },
  * ]
@@ -32,8 +30,6 @@ final class ProjectSpecifications
     public const MAX_VALUE_LENGTH = 500;
 
     /**
-     * Normalise submitted repeater state for persistence.
-     *
      * Empty groups and completely empty item rows are discarded; a partially
      * filled item (one half missing) rejects the whole save.
      *

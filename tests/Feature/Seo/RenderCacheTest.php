@@ -91,7 +91,6 @@ class RenderCacheTest extends TestCase
 
         $this->assertStringContainsString('Snapshot heading', $rendered);
 
-        // The public page still serves the cached persisted render.
         $this->get('/cached-page')->assertOk()->assertSee('First heading')->assertDontSee('Snapshot heading');
     }
 }

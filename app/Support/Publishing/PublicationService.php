@@ -28,19 +28,15 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The single implementation of publishing and unpublishing a record.
- *
- * Table row actions and edit-page header actions both call this service,
+ * The single implementation of publishing and unpublishing a record:
+ * table row actions and edit-page header actions both call this service,
  * so the two places can never drift apart. The readiness checks here are
- * the same checks publish runs: the publishing-status panel reads them
+ * the same checks publish runs — the publishing-status panel reads them
  * through readiness(), the publish action enforces them.
  */
 final class PublicationService
 {
     /**
-     * Blockers that stop this record from being published, as plain
-     * messages. Empty means the record is ready to publish.
-     *
      * For a Changed record the checks read the PENDING content — the
      * content that would actually go live — not the old live row.
      *
@@ -50,9 +46,8 @@ final class PublicationService
     public function readiness(Model $record, User $actor): array
     {
         if ($record instanceof Page) {
-            // The review gate used to run on the form save that published
-            // a page; saving never publishes any more, so the gate has to
-            // run here, on the publish path itself. Only a page with
+            // Saving never publishes any more, so the review gate runs
+            // here, on the publish path itself. Only a page with
             // "requires review" switched on is gated — and then only when
             // the content going live matches an approval exactly.
             return array_merge(
@@ -64,10 +59,8 @@ final class PublicationService
         }
 
         if ($record instanceof Project) {
-            // The review gate used to run on the form save that published
-            // a project; saving never publishes any more, so the gate has
-            // to run here, on the publish path itself — exactly as it
-            // does for pages. Only a project with "requires review"
+            // Same as for pages: saving never publishes any more, so the
+            // gate runs here. Only a project with "requires review"
             // switched on is gated — and then only when the content
             // going live matches an approval exactly.
             $description = $record->isChanged()
@@ -156,9 +149,6 @@ final class PublicationService
     }
 
     /**
-     * Publish the record: authorize, enforce readiness, stamp approval
-     * when an approver publishes, transition the status and notify.
-     *
      * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
      *
      * @throws ValidationException When a readiness blocker stops publication.
@@ -167,9 +157,9 @@ final class PublicationService
     {
         Gate::authorize('publish', $record);
 
-        // A Changed record is published through Publish changes, which
-        // applies the pending edits. A plain publish must never silently
-        // discard them or publish the old live content as if it were new.
+        // A Changed record is published through Publish changes. A plain
+        // publish must never silently discard the pending edits or publish
+        // the old live content as if it were new.
         if (method_exists($record, 'isChanged') && $record->isChanged()) {
             throw ValidationException::withMessages([
                 'publication' => 'This record has unpublished edits. Use Publish changes to make them live.',
@@ -190,13 +180,10 @@ final class PublicationService
     }
 
     /**
-     * Publish the pending edits of a Changed record: apply the pending
-     * revision to the live row, keep the original publication date, and
-     * return the status to Published. Approval is gated on the pending
-     * content (see readiness): only a record with "requires review"
-     * switched on stays blocked without an approval, and an approver
-     * publishing stamps the approval, exactly as a first-time publish
-     * does.
+     * Approval is gated on the pending content (see readiness): only a
+     * record with "requires review" switched on stays blocked without an
+     * approval, and an approver publishing stamps the approval, exactly
+     * as a first-time publish does.
      *
      * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
      *
@@ -241,8 +228,8 @@ final class PublicationService
                 summary: 'Published pending edits from revision #'.$pending->revision_number.'.',
             );
 
-            // The status returns to Published; published_at is left alone
-            // so the record keeps its original publication date.
+            // published_at is left alone so the record keeps its original
+            // publication date.
             if ($record instanceof Page) {
                 $record->update([
                     'status' => PageStatus::Published,
@@ -275,8 +262,6 @@ final class PublicationService
     }
 
     /**
-     * Return the record to draft.
-     *
      * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
      */
     public function unpublish(Model $record, User $actor): void
@@ -285,7 +270,7 @@ final class PublicationService
 
         // The homepage can never be taken down: unpublishing it serves
         // the bare fallback page to every visitor. The action is hidden
-        // for the homepage, and this is the safety net for any other path.
+        // for the homepage; this is the safety net for any other path.
         if ($record instanceof Page && $record->isHomepage()) {
             throw ValidationException::withMessages([
                 'status' => 'The homepage must stay published — it is the front door of the site.',
@@ -341,10 +326,6 @@ final class PublicationService
         );
     }
 
-    /**
-     * The media check for one popup notice type: the file must exist
-     * and be public, or the notice has nothing to show.
-     */
     private function popupNoticeMediaBlocker(mixed $mediaId, string $kind): ?string
     {
         $media = $mediaId !== null ? Media::query()->find($mediaId) : null;
@@ -359,9 +340,6 @@ final class PublicationService
     }
 
     /**
-     * Run a validator that throws on failure and return its messages as
-     * plain blocker strings.
-     *
      * @return array<int, string>
      */
     private function validatorBlockers(callable $check): array
@@ -481,11 +459,10 @@ final class PublicationService
     }
 
     /**
-     * Publishing by an approver IS the approval: stamp it on the record
-     * so the published content is never left unapproved. The gate is
-     * purely permission-based — any user holding the type's approve
-     * permission stamps the approval, whatever role they hold — and a
-     * record that already carries an approval is left untouched.
+     * Publishing by an approver IS the approval. The gate is purely
+     * permission-based — any user holding the type's approve permission
+     * stamps the approval, whatever role they hold — and a record that
+     * already carries an approval is left untouched.
      *
      * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
      */

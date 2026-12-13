@@ -1,12 +1,10 @@
 @extends('layouts.site')
 
 @section('content')
-    {{-- A photographic hero like the projects listing: a published
-         project's cover under the dark gradient (deep navy when no
-         cover exists), breadcrumbs, and the page intro. The cover
-         uses the homepage Direction B treatment — decode-gated
-         kenburns (data-hero-photo + .hero-photo, motion.css) with a
-         slow parallax drift — and the headline rises word by word
+    {{-- A photographic hero like the projects listing. The cover uses
+         the homepage Direction B treatment — decode-gated kenburns
+         (data-hero-photo + .hero-photo, motion.css) with a slow
+         parallax drift — and the headline rises word by word
          through the mask (data-word-reveal). --}}
     <section class="leadership-hero relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark">
         @if (($heroImage ?? null) !== null)

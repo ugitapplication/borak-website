@@ -10,22 +10,20 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Three Reasons — ERA pinned slider (Phase 3 of the ERA homepage port).
- *
- * Three reasons to choose Borak, swapped by scroll inside a pinned
- * section. The reasons are CMS-driven: the editor adds, removes and
- * reorders them in the repeater below, so the section works with 2,
- * 3, 4 or any number up to 6 — the pin height, the progress pager
- * and the rotating badge all derive from the actual count, never a
- * hard-coded 3.
+ * Three Reasons — ERA pinned slider. Three reasons to choose Borak,
+ * swapped by scroll inside a pinned section. The reasons are
+ * CMS-driven: the editor adds, removes and reorders them in the
+ * repeater below, so the section works with 2, 3, 4 or any number up
+ * to 6 — the pin height, the progress pager and the rotating badge
+ * all derive from the actual count, never a hard-coded 3.
  *
  * The wording ships as the Arena template's BENEFITS copy, adapted
  * to Borak/Dhaka — a PLACEHOLDER until HASAN approves Borak's own
- * wording (port plan §5 Q2). It states no facts beyond "since 1991"
- * and the three Dhaka addresses, which are verified. Each reason's
- * photograph is picked from the Media Library; with no photo the
- * blade falls back to the Media Library image titled
- * "Reasons — {title}" and then to a bundled photograph.
+ * wording. It states no facts beyond "since 1991" and the three
+ * Dhaka addresses, which are verified. Each reason's photograph is
+ * picked from the Media Library; with no photo the blade falls back
+ * to the Media Library image titled "Reasons — {title}" and then to
+ * a bundled photograph.
  */
 final class ReasonsBlock extends Block
 {
@@ -109,12 +107,12 @@ final class ReasonsBlock extends Block
             'reasons.*.caption' => ['nullable', 'string', 'max:120'],
             'reasons.*.label' => ['nullable', 'string', 'max:60'],
             'reasons.*.photo_media_id' => ['nullable', 'integer'],
-            // Legacy key from the pre-CMS shape (the block only carried
-            // a note). Existing rows still store it; the renderer merges
-            // defaults then rejects unknown keys, so dropping it here
-            // would make every already-seeded Reasons section vanish
-            // until the seeder backfill runs. The seeder replaces the
-            // whole config on those rows; the blade ignores this key.
+            // Legacy key from the pre-CMS shape. Existing rows still store
+            // it; the renderer merges defaults then rejects unknown keys,
+            // so dropping it here would make every already-seeded Reasons
+            // section vanish until the seeder backfill runs. The seeder
+            // replaces the whole config on those rows; the blade ignores
+            // this key.
             'note' => ['nullable', 'string'],
         ];
     }

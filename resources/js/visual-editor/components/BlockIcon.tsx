@@ -346,7 +346,6 @@ const PATHS: IconPaths = {
   ),
 };
 
-/** Icon for a block type, from the demo's card-library mapping. */
 const BLOCK_ICONS: Record<string, string> = {
   hero: 'panel-top',
   rich_text: 'align-left',

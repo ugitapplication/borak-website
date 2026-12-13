@@ -18,11 +18,9 @@ use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
 
 /**
- * Visual tree editor for one menu (header or footer).
- *
- * Dragging reorders within a level and nests under another item. Every
- * drop rewrites parent_id + sort_order for the affected sibling sets
- * only, renumbering 10 / 20 / 30. The admin never sees a number.
+ * Visual tree editor for one menu (header or footer). A drop rewrites
+ * parent_id + sort_order for the affected sibling sets only,
+ * renumbering 10 / 20 / 30 — the admin never sees a number.
  */
 class NavigationTreeEditor extends Component implements HasForms
 {
@@ -53,13 +51,10 @@ class NavigationTreeEditor extends Component implements HasForms
 
     public string $renamingLabel = '';
 
-    /** Plain-language message shown when a move is rejected. */
     public ?string $notice = null;
 
-    /** Ids ticked for a bulk action. */
     public array $selected = [];
 
-    /** Which preview mini-tab is showing: header, overlay or footer. */
     public string $previewTab = 'header';
 
     public bool $bulkDeleting = false;
@@ -107,10 +102,8 @@ class NavigationTreeEditor extends Component implements HasForms
     }
 
     /**
-     * The public menu for one location, built through the same
-     * NavigationMenu the public site uses, so the preview can never
-     * drift from what visitors see. Called fresh on every render, so
-     * every tree edit shows up in the preview immediately.
+     * Built through the same NavigationMenu the public site uses, so
+     * the preview can never drift from what visitors see.
      *
      * @return Collection<int, NavigationItem>
      */
@@ -120,10 +113,6 @@ class NavigationTreeEditor extends Component implements HasForms
     }
 
     /**
-     * The two inline links visitors see in the site header, resolved
-     * exactly as the public header resolves them: by system key
-     * first, falling back to the resolved URL path.
-     *
      * @param  Collection<int, NavigationItem>  $header
      * @return array{projects: ?NavigationItem, about: ?NavigationItem}
      */
@@ -147,10 +136,8 @@ class NavigationTreeEditor extends Component implements HasForms
     }
 
     /**
-     * Footer link groups, grouped exactly as the public footer groups
-     * them: root items carrying a matching system key provide a
-     * group, and any root without a key lands in Legal. A group shows
-     * the root children, or the root itself when it has none.
+     * Grouped exactly as the public footer groups them: a root without
+     * a matching system key lands in Legal.
      *
      * @param  Collection<int, NavigationItem>  $footer
      * @return array<string, Collection<int, NavigationItem>>
@@ -200,11 +187,6 @@ class NavigationTreeEditor extends Component implements HasForms
     }
 
     /**
-     * Nested tree for this menu: each node carries its label, its
-     * destination (page title or URL), its active state, its children
-     * and its depth. A search narrows the tree to matches plus their
-     * ancestors, so the editor keeps the context of each hit.
-     *
      * @return array<int, array<string, mixed>>
      */
     public function tree(): array
@@ -222,9 +204,8 @@ class NavigationTreeEditor extends Component implements HasForms
         }
 
         // An item whose parent lives in the other menu, or was removed,
-        // never appears in the public tree, but the editor still needs
-        // to see it, so it is shown at the top level here with a badge
-        // explaining why visitors cannot see it.
+        // never appears publicly, but the editor still needs to see it,
+        // so it shows at the top level with a badge.
         $ids = $items->pluck('id')
             ->map(static fn (mixed $id): int => (int) $id)
             ->all();
@@ -248,11 +229,8 @@ class NavigationTreeEditor extends Component implements HasForms
     }
 
     /**
-     * Why this item does not appear on the public site, in plain
-     * language, or null when visitors can see it. The reasons come
-     * from the same rules the public renderer uses: the item own
-     * active state and isRenderable(), then the same checks walked up
-     * the parent chain, because a hidden parent hides its children.
+     * Same rules the public renderer uses, walked up the parent chain:
+     * a hidden parent hides its children.
      *
      * @param  Collection<int, NavigationItem>  $lookup
      */
@@ -315,10 +293,6 @@ class NavigationTreeEditor extends Component implements HasForms
     }
 
     /**
-     * Every item in this menu plus any parent living outside it (other
-     * menu, or removed), so the reason for a hidden item can be walked
-     * up the chain. Two queries at most: parents, then grandparents.
-     *
      * @param  Collection<int, NavigationItem>  $items
      * @return Collection<int, NavigationItem>
      */
@@ -448,9 +422,6 @@ class NavigationTreeEditor extends Component implements HasForms
         $this->expanded = [];
     }
 
-    /**
-     * One click, no confirmation: flip the Active switch.
-     */
     public function toggleActive(int $id): void
     {
         abort_unless(auth()->user()?->can(Permissions::NAVIGATION_UPDATE), 403);
@@ -466,10 +437,6 @@ class NavigationTreeEditor extends Component implements HasForms
             ->send();
     }
 
-    /**
-     * Tick every item currently shown in the tree (a search narrows
-     * the selection to its matches).
-     */
     public function selectAllVisible(): void
     {
         $ids = [];
@@ -588,13 +555,6 @@ class NavigationTreeEditor extends Component implements HasForms
         $this->bulkDeletingChildrenCount = 0;
     }
 
-    /**
-     * Delete every ticked item. "Move sub-items up one level" keeps
-     * the sub-items under the nearest surviving parent (or the top
-     * level when the whole branch is ticked); "Delete with sub-items"
-     * removes the whole branches. Sibling sets touched by a move are
-     * renumbered so the order stays clean.
-     */
     public function confirmBulkDelete(): void
     {
         abort_unless(auth()->user()?->can(Permissions::NAVIGATION_DELETE), 403);
@@ -667,10 +627,6 @@ class NavigationTreeEditor extends Component implements HasForms
     }
 
     /**
-     * The nearest ancestor of $item that is not itself being deleted,
-     * or null for the top level. Children of a deleted item land here
-     * instead of under a parent that no longer exists.
-     *
      * @param  Collection<int, NavigationItem>  $byId
      * @param  array<int, int>  $selectedSet
      */
@@ -738,11 +694,7 @@ class NavigationTreeEditor extends Component implements HasForms
         $this->renamingLabel = '';
     }
 
-    /**
-     * Apply a drag-and-drop move. The browser already rejects drops
-     * that would go too deep; this is the server-side backstop, and a
-     * rejected move leaves the menu exactly as it was.
-     */
+    /** Server-side backstop for the browser's own drop checks. */
     public function moveItem(int $id, ?int $newParentId, int $newIndex): void
     {
         abort_unless(auth()->user()?->can(Permissions::NAVIGATION_UPDATE), 403);
@@ -862,8 +814,6 @@ class NavigationTreeEditor extends Component implements HasForms
     }
 
     /**
-     * Longest chain below this item: 0 for an item with no sub-items.
-     *
      * @param  Collection<int, Collection<int, NavigationItem>>  $childrenByParent
      */
     private function subtreeHeight(Collection $childrenByParent, int $id): int
@@ -889,10 +839,6 @@ class NavigationTreeEditor extends Component implements HasForms
         }
     }
 
-    /**
-     * Open the slide-over to add an item under $parentId (or at the top
-     * level when null). The menu and the parent are already filled in.
-     */
     public function openAddSubmenu(?int $parentId = null): void
     {
         abort_unless(auth()->user()?->can(Permissions::NAVIGATION_CREATE), 403);
@@ -948,11 +894,6 @@ class NavigationTreeEditor extends Component implements HasForms
         $this->data = [];
     }
 
-    /**
-     * Save the slide-over form. A new item always lands at the end of
-     * its level; an edited item keeps its place unless its parent
-     * changed, in which case it lands at the end of its new level.
-     */
     public function saveItem(): void
     {
         $data = $this->form->getState();
@@ -1027,11 +968,6 @@ class NavigationTreeEditor extends Component implements HasForms
         $this->deletingChildrenCount = 0;
     }
 
-    /**
-     * Delete with a choice, never a dead end. "Move children up" keeps
-     * the sub-items under this item's parent; "Delete with children"
-     * removes the whole branch.
-     */
     public function confirmDelete(): void
     {
         abort_unless(auth()->user()?->can(Permissions::NAVIGATION_DELETE), 403);

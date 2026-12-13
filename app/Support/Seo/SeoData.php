@@ -3,12 +3,11 @@
 namespace App\Support\Seo;
 
 /**
- * The SEO payload a public view hands to the site layout.
- *
- * This is a plain value object on purpose: controllers build it through
- * SeoService and the layout only reads it, so no controller or view ever
- * assembles meta tags or JSON-LD by hand. `toArray()` keeps the existing
- * `$seo` array contract the layout already understands.
+ * The SEO payload a public view hands to the site layout. This is a plain
+ * value object on purpose: controllers build it through SeoService and
+ * the layout only reads it, so no controller or view ever assembles meta
+ * tags or JSON-LD by hand. `toArray()` keeps the existing `$seo` array
+ * contract the layout already understands.
  */
 final class SeoData
 {

@@ -117,7 +117,6 @@ class Phase3OneEditorTest extends TestCase
         $this->assertStringContainsString('state='.$nonce, $html);
         $this->assertStringContainsString('Showing your unsaved edits.', $html);
 
-        // The refresh only previews — nothing was written to the page.
         $this->assertSame('Saved title', $page->fresh()->title);
     }
 

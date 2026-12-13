@@ -7,12 +7,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Extracts and validates the Media IDs a Page's stored HTML references.
- *
- * The RichEditor only writes `data-media-id` from the Media Library picker,
- * but stored content is still untrusted input: it may be old, hand-edited, or
- * crafted. Every ID is therefore re-resolved against the database and must
- * point at a non-deleted, public image. Invalid references reject the whole
- * save instead of being silently dropped.
+ * The RichEditor only writes `data-media-id` from the Media Library
+ * picker, but stored content is still untrusted input: it may be old,
+ * hand-edited, or crafted. Every ID is therefore re-resolved against
+ * the database and must point at a non-deleted, public image. Invalid
+ * references reject the whole save instead of being silently dropped.
  */
 final class PageMediaReferenceExtractor
 {
@@ -86,22 +85,12 @@ final class PageMediaReferenceExtractor
 
     private function guardAgainstMalformedAttributes(string $html, string $errorKey): void
     {
-        // Detect bare attribute without '=' — malformed, reject instead of silently ignoring
-        // Regex matches "data-media-id" followed by something that's NOT a word character/hyphen
-        // AND NOT followed by optional whitespace then '='. This excludes:
-        //  - data-media-id="123" (valid)
-        //  - data-media-id='123' (valid)
-        //  - data-media-id=123 (valid)
-        //  - data-media-id something (bare attribute) -> matched, reject
-        //  - data-media-id> (bare attribute at end of tag) -> matched, reject
-        //  - data-media-id- (start of longer attribute name) -> NOT matched (good)
+        // Bare attribute without '=' — malformed, reject instead of silently ignoring.
         if (preg_match('/\\bdata-media-id(?![\\w-])(?!\\s*=)/i', $html) === 1) {
             throw $this->invalidReference($errorKey);
         }
 
-        // Detect attribute with '=' but no value — malformed, reject instead of silently ignoring
-        // Regex matches "data-media-id" followed by '=' then whitespace or end of string
-        // This excludes data-media-id="123" etc. because those have non-whitespace after '='
+        // Attribute with '=' but no value — malformed, reject instead of silently ignoring.
         if (preg_match('/\\bdata-media-id\\s*=\\s*(?=\\s|>|$)/i', $html) === 1) {
             throw $this->invalidReference($errorKey);
         }

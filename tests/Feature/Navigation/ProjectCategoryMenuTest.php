@@ -64,7 +64,6 @@ class ProjectCategoryMenuTest extends TestCase
             $this->assertFalse($child->opensInNewTab());
         }
 
-        // Categories with only draft projects, or no projects at all, stay out.
         $this->assertNotContains('Hospitality', $projects->children->pluck('label')->all());
         $this->assertNotContains('Empty', $projects->children->pluck('label')->all());
     }
@@ -200,13 +199,11 @@ class ProjectCategoryMenuTest extends TestCase
         $header = Str::before($html, '<main');
         $footer = Str::after($html, '<footer');
 
-        // The overlay (rendered inside the header) shows the types as sublinks.
         $this->assertStringContainsString('href="/projects?category=residential"', $header);
         $this->assertStringContainsString('href="/projects?category=land"', $header);
         $this->assertStringContainsString('Residential', $header);
         $this->assertStringContainsString('Land', $header);
 
-        // Projects now has children, so the overlay shows its expand button.
         $this->assertStringContainsString('aria-label="Show Projects pages"', $header);
 
         // This footer Projects item has no system key, so it stays a plain

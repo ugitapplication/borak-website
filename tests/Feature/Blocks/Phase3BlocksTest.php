@@ -193,20 +193,16 @@ class Phase3BlocksTest extends TestCase
             $this->assertArrayHasKey(Block::VALIDATION_KEY, $errors, "Block [{$type}] must reject its invalid value.");
         }
 
-        // A video from any host outside the YouTube/Vimeo allowlist fails.
         $errors = $this->validationErrors('video', ['url' => 'https://player.example.com/embed/1']);
 
         $this->assertArrayHasKey(Block::VALIDATION_KEY, $errors);
 
-        // An image block must reference a public image, not a private or
-        // missing one.
         $private = Media::factory()->create();
 
         $errors = $this->validationErrors('image', ['media_id' => $private->id, 'alt' => 'Private']);
 
         $this->assertArrayHasKey(Block::VALIDATION_KEY, $errors);
 
-        // A video poster must be a public image when one is given.
         $errors = $this->validationErrors('video', [
             'url' => 'https://youtu.be/dQw4w9WgXcQ',
             'poster_media_id' => $private->id,

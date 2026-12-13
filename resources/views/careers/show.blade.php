@@ -1,11 +1,8 @@
 {{--
-    Job detail — a fixed page built in code (D3). Hero (title, summary,
-    meta strip) → numbered lists → "What you will get" + benefits link
-    → sticky sidebar (live countdown to deadline, salary/openings,
-    "Apply now", "Copy link") → Apply section → up to 3 more roles
-    (same-department first). The salary cell renders only when HR
-    entered a figure; the countdown renders only when the role has a
-    deadline.
+    Job detail — a fixed page built in code (D3).
+
+    The salary cell renders only when HR entered a figure; the
+    countdown renders only when the role has a deadline.
 --}}
 @extends('layouts.site')
 
@@ -163,7 +160,6 @@
                 }
             }
 
-            // Copy the page link to the clipboard.
             var copyButton = document.querySelector('[data-copy-link]');
             if (copyButton) {
                 copyButton.addEventListener('click', function () {

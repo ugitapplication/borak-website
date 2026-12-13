@@ -2,15 +2,12 @@
     Template A document library. Documents arrive grouped by fiscal-year
     range (most-recent-first, with a count per year); inside a year they
     run in published order — no period bundles. Year-grouped hubs pass
-    groupTitle "Year" and arrive grouped by calendar year instead. The
-    year sidebar is
-    desktop-only; phones get a horizontal year selector that sticks under
-    the header. A row names its file — the title links to the download
+    groupTitle "Year" and arrive grouped by calendar year instead.
+    A row names its file — the title links to the download
     and the actions carry Preview + Download — never a bare "Download PDF".
-    A search box and a type select filter the groups. The group heading
-    already says the fiscal year, so the row meta shows just the period.
-    One compact row per document inside a white list, so a library of
-    fifty documents stays scannable instead of a long card scroll.
+    The group heading already says the fiscal year, so the row meta shows
+    just the period. One compact row per document inside a white list, so
+    a library of fifty documents stays scannable instead of a long card scroll.
 --}}
 <div class="doc-library">
     <nav aria-label="{{ ($groupTitle ?? 'Fiscal year').'s' }}" class="doc-library__mobile-nav sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden">

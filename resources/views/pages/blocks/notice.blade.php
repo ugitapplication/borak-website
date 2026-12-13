@@ -1,9 +1,7 @@
 {{--
-    Investor notice — a slim strip, not a section: one line of CMS
-    content (eyebrow + body) and an optional small button, sitting
-    directly above the Final CTA. The strip never invents content:
-    it renders only what the editor typed. (Phase 5 restyle — the
-    old bordered panel read as a second CTA.)
+    Investor notice — a slim strip, not a section, sitting directly
+    above the Final CTA. The strip never invents content: it renders
+    only what the editor typed.
 --}}
 @php
     $tone = $config['tone'] ?? 'brand';

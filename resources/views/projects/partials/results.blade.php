@@ -1,8 +1,7 @@
 {{--
-    The listing's results: count, empty state, card grid and
-    pagination. Rendered inside the full page and, on its own, as
-    the fragment the instant-filter script swaps in — one source
-    for both, so the two can never drift apart.
+    The listing's results, rendered inside the full page and, on its
+    own, as the fragment the instant-filter script swaps in — one
+    source for both, so the two can never drift apart.
 --}}
 @php
     $settings = app(\App\Support\Settings\SettingsService::class);

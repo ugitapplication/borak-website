@@ -4,8 +4,7 @@ namespace App\Support\Blocks;
 
 /**
  * Patterns (insertable sections) and starters (whole-page templates) for
- * the merged visual editor, adapted from demo (3)'s 27 patterns — never
- * copied verbatim, and never with the demos' US seed data.
+ * the merged visual editor.
  *
  * Copy rules (binding): no prices, no project specs, no board names, no
  * invented figures. Statistics values are an em dash with a "replace with
