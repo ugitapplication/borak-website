@@ -131,6 +131,16 @@ class PageManagementTest extends TestCase
         $this->get('/admin/pages/create')->assertForbidden();
     }
 
+    public function test_viewer_cannot_edit_a_page(): void
+    {
+        $viewer = $this->userWithRole(Roles::VIEWER);
+        $page = Page::factory()->create();
+
+        $this->actingAs($viewer);
+
+        $this->get('/admin/pages/'.$page->getKey().'/edit')->assertForbidden();
+    }
+
     public function test_content_manager_can_view_page_details(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);

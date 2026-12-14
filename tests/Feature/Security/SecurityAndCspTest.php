@@ -3,17 +3,14 @@
 namespace Tests\Feature\Security;
 
 use App\Enums\PageStatus;
-use App\Enums\ReviewDecision;
-use App\Models\ContentReview;
 use App\Models\Page;
-use App\Support\Permissions;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * VE-6: Security, CSP and preview isolation tests.
+ * Security, CSP and preview isolation tests.
  *
  * Verifies defense-in-depth headers, frame restrictions, draft
  * confidentiality, preview nonce validation, and that no draft content
@@ -94,8 +91,7 @@ class SecurityAndCspTest extends TestCase
     public function test_page_preview_embed_has_frame_restrictions(): void
     {
         // The Preview tab embeds the draft-aware preview, so the frame
-        // restrictions live on the preview response now that the
-        // standalone visual-editor route redirects (one editor).
+        // restrictions live on the preview response.
         $editor = $this->userWithRole(Roles::EDITOR);
         $page = Page::factory()->create([
             'title' => 'Editor Page',
@@ -169,103 +165,5 @@ class SecurityAndCspTest extends TestCase
         $response->assertOk();
         $response->assertHeader('Cache-Control', 'no-store, private');
         $response->assertHeader('Referrer-Policy', 'no-referrer');
-    }
-
-    public function test_viewer_is_redirected_from_retired_editor(): void
-    {
-        $viewer = $this->userWithRole(Roles::VIEWER);
-        $page = Page::factory()->create([
-            'slug' => 'viewer-page',
-            'content_type' => Page::CONTENT_TYPE_BLOCKS,
-            'status' => PageStatus::Draft,
-        ]);
-
-        $this->actingAs($viewer);
-
-        // Viewers can view the page, so the retired editor route
-        // redirects them to the single editor — the Edit page itself
-        // is what refuses them, not this route.
-        $this->get(route('admin.pages.visual-editor', $page))
-            ->assertRedirect(route('filament.admin.resources.pages.edit', ['record' => $page, 'tab' => 'preview']));
-        $this->postJson(route('api.visual-editor.save', $page), [
-            'blocks' => [],
-        ])->assertForbidden();
-    }
-
-    public function test_viewer_cannot_save_draft(): void
-    {
-        $viewer = $this->userWithRole(Roles::VIEWER);
-        $page = Page::factory()->create([
-            'slug' => 'viewer-save-page',
-            'content_type' => Page::CONTENT_TYPE_BLOCKS,
-            'status' => PageStatus::Draft,
-        ]);
-
-        $this->actingAs($viewer);
-
-        $this->postJson(route('api.visual-editor.save', $page), [
-            'blocks' => [],
-        ])->assertForbidden();
-    }
-
-    public function test_publish_requires_publisher_role(): void
-    {
-        $editor = $this->userWithRole(Roles::EDITOR);
-        $page = Page::factory()->create([
-            'slug' => 'publish-page',
-            'content_type' => Page::CONTENT_TYPE_BLOCKS,
-            'status' => PageStatus::Draft,
-        ]);
-
-        $this->actingAs($editor);
-
-        $this->postJson(route('api.visual-editor.publish', $page))->assertForbidden();
-    }
-
-    public function test_author_cannot_approve_own_submission(): void
-    {
-        $editor = $this->userWithRole(Roles::EDITOR);
-        $page = Page::factory()->create([
-            'slug' => 'maker-checker-page',
-            'content_type' => Page::CONTENT_TYPE_BLOCKS,
-            'status' => PageStatus::Draft,
-        ]);
-
-        $this->actingAs($editor);
-
-        $this->postJson(route('api.visual-editor.save', $page), [
-            'blocks' => [
-                [
-                    'uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa01',
-                    'parent_uuid' => null,
-                    'block_type' => 'cta',
-                    'sort_order' => 0,
-                    'schema_version' => 1,
-                    'config' => ['heading' => 'Test CTA', 'button_label' => 'Go', 'button_url' => '/contact'],
-                    'design' => null,
-                    'label' => null,
-                    'is_enabled' => true,
-                ],
-            ],
-        ])->assertStatus(200);
-
-        $this->postJson(route('api.visual-editor.submit', $page), [
-            'summary' => 'Please review',
-        ])->assertStatus(200);
-
-        // Grant the approve permission. The editor now holds combined create +
-        // approve authority, so they may self-approve their own submitted
-        // revision (permission-based self-approval, Case B).
-        $editor->givePermissionTo(Permissions::PAGES_APPROVE);
-
-        $this->postJson(route('api.visual-editor.approve', $page))->assertStatus(200);
-
-        $this->assertDatabaseHas('content_reviews', [
-            'reviewable_type' => $page->getMorphClass(),
-            'reviewable_id' => $page->getKey(),
-            'decision' => ReviewDecision::Approved->value,
-            'self_approval' => true,
-            'approval_authority' => ContentReview::AUTHORITY_CREATE_APPROVE,
-        ]);
     }
 }

@@ -45,8 +45,7 @@ final class RichTextBlock extends Block
     {
         return [
             // Placeholder copy: a fresh block must save cleanly, so the
-            // default is valid copy the author replaces (see also the
-            // matching BLOCK_DEFAULTS in the visual editor).
+            // default is valid copy the author replaces.
             'content' => 'Add your text here.',
         ];
     }

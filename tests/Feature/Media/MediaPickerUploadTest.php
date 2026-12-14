@@ -12,12 +12,12 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * Upload and URL-import endpoints for the Visual Editor media picker.
+ * Upload and URL-import endpoints behind the admin image picker.
  *
  * Both create public images through the central MediaStorageService, so
  * the picker can insert a freshly added image exactly like a listed one.
  */
-class VisualEditorMediaUploadTest extends TestCase
+class MediaPickerUploadTest extends TestCase
 {
     use RefreshDatabase, SeedsAccessControl;
 
@@ -30,6 +30,7 @@ class VisualEditorMediaUploadTest extends TestCase
 
         config()->set('media.disks.public', 'public');
         config()->set('media.disks.private', 'local');
+        config()->set('media.max_file_size', 50 * 1024 * 1024);
 
         $this->seedAccessControl();
     }
@@ -40,7 +41,7 @@ class VisualEditorMediaUploadTest extends TestCase
 
         $this->actingAs($editor);
 
-        $response = $this->postJson(route('api.visual-editor.media.upload'), [
+        $response = $this->postJson(route('media.upload'), [
             'file' => UploadedFile::fake()->image('hero.jpg', 800, 600),
         ]);
 
@@ -57,13 +58,39 @@ class VisualEditorMediaUploadTest extends TestCase
         $this->assertSame(600, $media->height);
         $this->assertTrue(Storage::disk('public')->exists($media->path));
         $this->assertSame($editor->getKey(), $media->uploaded_by);
+
+        // The picker uses url directly as an <img> src: it must be a
+        // resolvable /storage/... URL, never the raw storage path.
+        $this->assertStringStartsWith('/storage/', (string) $response->json('media.url'));
+    }
+
+    public function test_upload_accepts_an_image_under_the_raised_limit(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        $this->post(route('media.upload'), [
+            'file' => UploadedFile::fake()->image('large.jpg', 100, 100)->size(20480), // 20 MB
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $this->assertSame(Media::CATEGORY_IMAGE, Media::first()->category);
+    }
+
+    public function test_upload_rejects_an_image_over_the_raised_limit(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        $this->post(route('media.upload'), [
+            'file' => UploadedFile::fake()->image('huge.jpg', 100, 100)->size(61440), // 60 MB
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
+
+        $this->assertSame(0, Media::query()->count());
     }
 
     public function test_upload_rejects_a_non_image_file(): void
     {
         $this->actingAs($this->userWithRole(Roles::EDITOR));
 
-        $this->postJson(route('api.visual-editor.media.upload'), [
+        $this->postJson(route('media.upload'), [
             'file' => UploadedFile::fake()->create('notes.txt', 10, 'text/plain'),
         ])->assertStatus(422);
 
@@ -74,13 +101,13 @@ class VisualEditorMediaUploadTest extends TestCase
     {
         $this->actingAs($this->userWithRole(Roles::EDITOR));
 
-        $this->postJson(route('api.visual-editor.media.upload'), [])
+        $this->postJson(route('media.upload'), [])
             ->assertStatus(422);
     }
 
     public function test_upload_as_guest_is_unauthorized(): void
     {
-        $this->postJson(route('api.visual-editor.media.upload'), [
+        $this->postJson(route('media.upload'), [
             'file' => UploadedFile::fake()->image('hero.jpg', 100, 100),
         ])->assertStatus(401);
     }
@@ -89,7 +116,7 @@ class VisualEditorMediaUploadTest extends TestCase
     {
         $this->actingAs($this->userWithRole(Roles::VIEWER));
 
-        $this->postJson(route('api.visual-editor.media.upload'), [
+        $this->postJson(route('media.upload'), [
             'file' => UploadedFile::fake()->image('hero.jpg', 100, 100),
         ])->assertStatus(403);
     }
@@ -98,7 +125,7 @@ class VisualEditorMediaUploadTest extends TestCase
     {
         $this->actingAs($this->userWithRole(Roles::EDITOR));
 
-        $this->postJson(route('api.visual-editor.media.from-url'), [
+        $this->postJson(route('media.from-url'), [
             'url' => 'not a url',
         ])->assertStatus(422);
     }
@@ -107,7 +134,7 @@ class VisualEditorMediaUploadTest extends TestCase
     {
         $this->actingAs($this->userWithRole(Roles::EDITOR));
 
-        $this->postJson(route('api.visual-editor.media.from-url'), [
+        $this->postJson(route('media.from-url'), [
             'url' => 'ftp://example.com/photo.jpg',
         ])->assertStatus(422);
     }
@@ -116,7 +143,7 @@ class VisualEditorMediaUploadTest extends TestCase
     {
         $this->actingAs($this->userWithRole(Roles::EDITOR));
 
-        $this->postJson(route('api.visual-editor.media.from-url'), [
+        $this->postJson(route('media.from-url'), [
             'url' => 'http://127.0.0.1/photo.jpg',
         ])->assertStatus(422);
     }
@@ -132,7 +159,7 @@ class VisualEditorMediaUploadTest extends TestCase
 
         $this->actingAs($this->userWithRole(Roles::EDITOR));
 
-        $response = $this->postJson(route('api.visual-editor.media.from-url'), [
+        $response = $this->postJson(route('media.from-url'), [
             'url' => 'https://images.example.com/photo.jpg',
             'alt_text' => 'A photo',
         ]);
@@ -158,7 +185,7 @@ class VisualEditorMediaUploadTest extends TestCase
 
         $this->actingAs($this->userWithRole(Roles::EDITOR));
 
-        $this->postJson(route('api.visual-editor.media.from-url'), [
+        $this->postJson(route('media.from-url'), [
             'url' => 'https://example.com/page.html',
         ])->assertStatus(422);
 
@@ -167,48 +194,8 @@ class VisualEditorMediaUploadTest extends TestCase
 
     public function test_from_url_requires_authentication(): void
     {
-        $this->postJson(route('api.visual-editor.media.from-url'), [
+        $this->postJson(route('media.from-url'), [
             'url' => 'https://example.com/photo.jpg',
         ])->assertStatus(401);
-    }
-
-    public function test_list_returns_public_images_with_resolvable_urls(): void
-    {
-        $public = Media::factory()->public()->create(['original_name' => 'hero-photo.jpg']);
-        Media::factory()->create(['visibility' => Media::VISIBILITY_PRIVATE, 'original_name' => 'private-photo.jpg']);
-        Media::factory()->document()->create(['original_name' => 'brochure.pdf']);
-
-        $this->actingAs($this->userWithRole(Roles::EDITOR));
-
-        $response = $this->getJson(route('api.visual-editor.media'));
-
-        $response->assertStatus(200);
-
-        $items = $response->json('media');
-
-        $this->assertCount(1, $items);
-        $this->assertSame($public->getKey(), $items[0]['id']);
-        // The picker uses url directly as an <img> src: it must be a
-        // resolvable /storage/... URL, never the raw storage path.
-        $this->assertStringStartsWith('/storage/', (string) $items[0]['url']);
-    }
-
-    public function test_list_search_filters_by_name(): void
-    {
-        Media::factory()->public()->create(['original_name' => 'sunset-villa.jpg']);
-        Media::factory()->public()->create(['original_name' => 'office-tower.jpg']);
-
-        $this->actingAs($this->userWithRole(Roles::EDITOR));
-
-        $response = $this->getJson(route('api.visual-editor.media', ['search' => 'sunset']));
-
-        $response->assertStatus(200);
-        $this->assertCount(1, $response->json('media'));
-        $this->assertSame('sunset-villa.jpg', $response->json('media.0.original_name'));
-    }
-
-    public function test_list_as_guest_is_unauthorized(): void
-    {
-        $this->getJson(route('api.visual-editor.media'))->assertStatus(401);
     }
 }

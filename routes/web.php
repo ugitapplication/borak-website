@@ -12,6 +12,7 @@ use App\Http\Controllers\InvestorController;
 use App\Http\Controllers\JobApplicationCvController;
 use App\Http\Controllers\LandownerController;
 use App\Http\Controllers\LegalPageController;
+use App\Http\Controllers\Media\UploadController;
 use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PagePreviewController;
 use App\Http\Controllers\PopupNoticeController;
@@ -358,166 +359,28 @@ Route::get('/preview/{page}', PagePreviewController::class)
 
 /*
 |--------------------------------------------------------------------------
-| Visual Editor
+| Media picker uploads
 |--------------------------------------------------------------------------
 |
-| The standalone Visual Editor route is retired (Phase 3, one editor):
-| it redirects to the single editor with its Preview tab open. The route
-| name is kept so old bookmarks keep working. The document and manifest
-| APIs below return JSON for the React canvas. Draft content is never
-| exposed through public routes.
-*/
-
-use App\Http\Controllers\VisualEditor\DocumentController;
-use App\Http\Controllers\VisualEditor\ManifestController;
-use App\Models\Page;
-use App\Support\Permissions;
-use Illuminate\Support\Facades\Gate;
-
-Route::get('/admin/pages/{page}/visual-editor', function (Page $page) {
-    abort_unless(Gate::allows(Permissions::PAGES_VIEW, $page), 403);
-
-    return redirect()->route('filament.admin.resources.pages.edit', ['record' => $page, 'tab' => 'preview']);
-})->middleware([
-    EnsureUserIsActive::class,
-    FilamentAuthenticate::class,
-])->name('admin.pages.visual-editor');
-
-Route::get('/api/visual-editor/pages/{page}/document', DocumentController::class)
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-    ])
-    ->name('api.visual-editor.document');
-
-Route::get('/api/visual-editor/manifest', ManifestController::class)
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-    ])
-    ->name('api.visual-editor.manifest');
-
-use App\Http\Controllers\VisualEditor\MediaController;
-use App\Http\Controllers\VisualEditor\MediaUploadController;
-
-Route::post('/api/visual-editor/pages/{page}/save', [DocumentController::class, 'save'])
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-        'throttle:60,1',
-    ])
-    ->name('api.visual-editor.save');
-
-Route::post('/api/visual-editor/pages/{page}/preview-snapshot', [DocumentController::class, 'previewSnapshot'])
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-        'throttle:30,1',
-    ])
-    ->name('api.visual-editor.preview-snapshot');
-
-Route::post('/api/visual-editor/pages/{page}/submit', [DocumentController::class, 'submit'])
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-        'throttle:30,1',
-    ])
-    ->name('api.visual-editor.submit');
-
-Route::post('/api/visual-editor/pages/{page}/approve', [DocumentController::class, 'approve'])
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-        'throttle:30,1',
-    ])
-    ->name('api.visual-editor.approve');
-
-Route::post('/api/visual-editor/pages/{page}/request-changes', [DocumentController::class, 'requestChanges'])
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-        'throttle:30,1',
-    ])
-    ->name('api.visual-editor.request-changes');
-
-Route::post('/api/visual-editor/pages/{page}/publish', [DocumentController::class, 'publish'])
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-        'throttle:20,1',
-    ])
-    ->name('api.visual-editor.publish');
-
-Route::get('/api/visual-editor/pages/{page}/review-status', [DocumentController::class, 'reviewStatus'])
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-    ])
-    ->name('api.visual-editor.review-status');
-
-/*
-|--------------------------------------------------------------------------
-| Visual Editor revisions + signed preview link (Phase 3)
-|--------------------------------------------------------------------------
-|
-| Revisions are listed for the editor's Revisions menu; restore is a
-| separate permission-gated action (revisions.restore) that reuses the
-| existing server-side restorer. The preview-link endpoint issues a
-| 7-day signed URL for the saved draft.
+| Called by the admin image picker (MediaPickerField) to add a public
+| image by file upload or by image URL. Both go through the central
+| MediaStorageService, so validation and storage match the Media Library.
 |
 */
 
-Route::get('/api/visual-editor/pages/{page}/revisions', [DocumentController::class, 'revisions'])
+Route::post('/admin/media/upload', [UploadController::class, 'store'])
     ->middleware([
         EnsureUserIsActive::class,
         FilamentAuthenticate::class,
     ])
-    ->name('api.visual-editor.revisions');
+    ->name('media.upload');
 
-Route::post('/api/visual-editor/pages/{page}/restore', [DocumentController::class, 'restore'])
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-        'throttle:20,1',
-    ])
-    ->name('api.visual-editor.restore');
-
-Route::get('/api/visual-editor/pages/{page}/preview-link', [DocumentController::class, 'previewLink'])
+Route::post('/admin/media/from-url', [UploadController::class, 'storeFromUrl'])
     ->middleware([
         EnsureUserIsActive::class,
         FilamentAuthenticate::class,
     ])
-    ->name('api.visual-editor.preview-link');
-
-use App\Http\Controllers\VisualEditor\EntityController;
-
-Route::get('/api/visual-editor/entities', EntityController::class)
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-    ])
-    ->name('api.visual-editor.entities');
-
-Route::get('/api/visual-editor/media', MediaController::class)
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-    ])
-    ->name('api.visual-editor.media');
-
-Route::post('/api/visual-editor/media/upload', [MediaUploadController::class, 'upload'])
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-    ])
-    ->name('api.visual-editor.media.upload');
-
-Route::post('/api/visual-editor/media/from-url', [MediaUploadController::class, 'fromUrl'])
-    ->middleware([
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-    ])
-    ->name('api.visual-editor.media.from-url');
+    ->name('media.from-url');
 
 /*
 |--------------------------------------------------------------------------

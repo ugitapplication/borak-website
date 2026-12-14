@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 /**
  * Deep-copy a page's design into a new Draft, so an admin can copy a
- * page's design and edit the copy in the visual editor. The copy is
+ * page's design and edit the copy in the page editor. The copy is
  * always a Draft with a new slug, so duplicating never publishes
  * anything and never changes the original page. Revisions, reviews and
  * publication events are NOT copied — the copy starts with a fresh

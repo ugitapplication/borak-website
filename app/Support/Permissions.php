@@ -44,15 +44,14 @@ final class Permissions
 
     /**
      * Gates the `html` block and any raw-HTML / custom-CSS capability
-     * in the merged visual editor. Never granted to editors; an author
+     * in the page editor. Never granted to editors; an author
      * without it cannot save a document containing such blocks.
      */
     public const PAGES_USE_CUSTOM_HTML = 'pages.use_custom_html';
 
     /**
-     * Restores a historical content revision from the visual editor
-     * API (the Filament history page already restores via the same
-     * ContentRevisionRestorer).
+     * Restores a historical content revision (the Filament history
+     * page restores via the same ContentRevisionRestorer).
      */
     public const REVISIONS_RESTORE = 'revisions.restore';
 
@@ -290,7 +289,7 @@ final class Permissions
             self::PAGES_SUBMIT_REVIEW => 'Submit pages for review',
             self::PAGES_APPROVE => 'Approve pages for publication',
             self::PAGES_REJECT_REVIEW => 'Request changes on pages',
-            self::PAGES_USE_CUSTOM_HTML => 'Use raw HTML blocks in the visual editor',
+            self::PAGES_USE_CUSTOM_HTML => 'Use raw HTML blocks in the page editor',
             self::REVISIONS_RESTORE => 'Restore historical content revisions',
             self::MEDIA_VIEW => 'View media',
             self::MEDIA_UPLOAD => 'Upload media',

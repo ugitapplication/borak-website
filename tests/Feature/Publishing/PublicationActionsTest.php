@@ -384,11 +384,6 @@ class PublicationActionsTest extends TestCase
                 continue;
             }
 
-            // The visual editor is its own full-screen page, not a form.
-            if ($filename === 'EditPageVisually.php') {
-                continue;
-            }
-
             $pageClasses[] = 'App\\Filament\\Resources\\'.str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname());
         }
 
