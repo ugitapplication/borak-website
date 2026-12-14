@@ -25,7 +25,7 @@ class CommitteeFactory extends Factory
         return [
             'name' => Str::headline($name).' Committee',
             'slug' => Str::slug($name).'-committee-'.fake()->unique()->numberBetween(1000, 9999),
-            'committee_type_id' => CommitteeType::query()->where('slug', 'audit')->first()?->getKey()
+            'committee_type_id' => CommitteeType::query()->where('name', 'Audit Committee')->first()?->getKey()
                 ?? CommitteeType::factory()->audit()->create()->getKey(),
             'charter' => fake()->paragraph(),
             'chair_person_id' => null,

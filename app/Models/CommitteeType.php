@@ -4,12 +4,10 @@ namespace App\Models;
 
 use Database\Factories\CommitteeTypeFactory;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Str;
 
 /** Types are admin-managed data, not code. */
 class CommitteeType extends Model
@@ -19,7 +17,6 @@ class CommitteeType extends Model
 
     protected $fillable = [
         'name',
-        'slug',
         'description',
         'sort_order',
         'is_active',
@@ -58,12 +55,5 @@ class CommitteeType extends Model
             ->withTrashed()
             ->where('committee_type_id', $this->getKey())
             ->exists();
-    }
-
-    protected function slug(): Attribute
-    {
-        return Attribute::make(
-            set: static fn (?string $value): string => Str::slug((string) $value),
-        );
     }
 }

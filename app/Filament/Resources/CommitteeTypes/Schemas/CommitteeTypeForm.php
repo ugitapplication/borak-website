@@ -8,10 +8,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Str;
 
 class CommitteeTypeForm
 {
@@ -29,23 +26,11 @@ class CommitteeTypeForm
                             ->maxLength(255)
                             ->autofocus()
                             ->unique(ignoreRecord: true)
-                            ->helperText('Shown as the committee heading on the public governance pages, for example “Audit Committee”.')
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
-                                if (blank($get('slug')) && filled($state)) {
-                                    $set('slug', Str::slug((string) $state));
-                                }
-                            }),
-                        TextInput::make('slug')
-                            ->required()
-                            ->maxLength(255)
-                            ->unique(ignoreRecord: true)
-                            ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
-                            ->helperText('Lowercase letters, numbers and single hyphens. Used in governance filters.'),
+                            ->helperText('Shown as a small label above the committee name on the public governance pages, only when it differs from the committee name.'),
                         Textarea::make('description')
                             ->rows(3)
                             ->maxLength(1000)
-                            ->helperText('Shown under the type name on the public governance pages.')
+                            ->helperText('Internal note for admins — not shown on the public site.')
                             ->columnSpanFull(),
                         TextInput::make('sort_order')
                             ->label('Display order')

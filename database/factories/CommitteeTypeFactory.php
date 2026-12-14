@@ -18,7 +18,6 @@ class CommitteeTypeFactory extends Factory
 
         return [
             'name' => Str::headline($name).' Committee',
-            'slug' => Str::slug($name).'-committee',
             'description' => null,
             'sort_order' => fake()->numberBetween(0, 90),
             'is_active' => true,
@@ -29,7 +28,6 @@ class CommitteeTypeFactory extends Factory
     {
         return $this->state(fn (): array => [
             'name' => 'Audit Committee',
-            'slug' => 'audit',
             'sort_order' => 10,
         ]);
     }
