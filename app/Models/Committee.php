@@ -138,21 +138,6 @@ class Committee extends Model
     }
 
     /**
-     * A stored pivot role, normalised to the titles the admin form
-     * offers. Legacy rows carry "member" or "chair" in lowercase; both
-     * map to their canonical title. Anything unrecognised falls back to
-     * $default instead of blocking the form.
-     */
-    public static function canonicalRole(mixed $role, string $default = 'Member'): string
-    {
-        return match (strtolower(trim((string) ($role ?? '')))) {
-            'chairperson', 'chair', 'chairman' => 'Chairperson',
-            'member' => 'Member',
-            default => $default,
-        };
-    }
-
-    /**
      * @param  array<int, array{person_id: mixed, role?: mixed, display_order?: mixed}>  $members
      */
     public function syncMembers(array $members): void

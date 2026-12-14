@@ -115,16 +115,13 @@ class CommitteeForm
                                 ->hidden(! self::canCreatePeople())
                                 ->modalHeading('Add a new person'))
                             ->helperText('Shown first on the public page. Use the + button to add a new person without leaving this page.'),
-                        Select::make('chair_title')
+                        TextInput::make('chair_title')
                             ->label('Chair title')
-                            ->options([
-                                'Chairperson' => 'Chairperson',
-                                'Member' => 'Member',
-                            ])
                             ->default('Chairperson')
                             ->required()
-                            ->native(false)
-                            ->afterStateHydrated(function (Select $component, ?Committee $record): void {
+                            ->maxLength(32)
+                            ->placeholder('e.g. Chairperson')
+                            ->afterStateHydrated(function (TextInput $component, ?Committee $record): void {
                                 if ($record === null || filled($component->getState())) {
                                     return;
                                 }
@@ -147,15 +144,11 @@ class CommitteeForm
                                     ->createOptionAction(fn (Action $action) => $action
                                         ->hidden(! self::canCreatePeople())
                                         ->modalHeading('Add a new person')),
-                                Select::make('role')
+                                TextInput::make('role')
                                     ->label('Title in this committee')
-                                    ->options([
-                                        'Chairperson' => 'Chairperson',
-                                        'Member' => 'Member',
-                                    ])
+                                    ->maxLength(32)
                                     ->default('Member')
-                                    ->required()
-                                    ->native(false),
+                                    ->placeholder('e.g. Chairperson, Member'),
                                 // No visible order number: the row sequence is
                                 // the order, and saving rewrites the numbers to
                                 // match it. A typed number would only ever be
@@ -271,7 +264,7 @@ class CommitteeForm
         return self::boardMembersQuery(Person::query())
             ->ordered()
             ->with('photo')
-            ->get(['id', 'name', 'position_title'])
+            ->get(['id', 'name', 'position_title', 'photo_media_id'])
             ->mapWithKeys(fn (Person $person): array => [
                 $person->getKey() => self::personOptionLabel($person),
             ])
@@ -322,7 +315,7 @@ class CommitteeForm
             ->reject(fn (Person $person): bool => $chairId !== null && $person->getKey() === $chairId)
             ->map(fn (Person $person): array => [
                 'person_id' => $person->getKey(),
-                'role' => Committee::canonicalRole($person->pivot->role),
+                'role' => filled($person->pivot->role) ? (string) $person->pivot->role : 'Member',
                 'display_order' => (int) $person->pivot->display_order,
             ])
             ->values()
@@ -331,7 +324,11 @@ class CommitteeForm
 
     private static function chairTitle(Committee $record): string
     {
-        return Committee::canonicalRole($record->chairRole(), 'Chairperson');
+        $role = $record->chair_person_id === null
+            ? null
+            : $record->members()->where('people.id', $record->chair_person_id)->first()?->pivot?->role;
+
+        return filled($role) ? (string) $role : 'Chairperson';
     }
 
     /**
