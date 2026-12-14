@@ -304,12 +304,12 @@ final class PendingChanges
             }
 
             if ($chairId !== null && $personId === $chairId) {
-                $chairTitle = Committee::canonicalRole($row['role'] ?? null, 'Chairperson');
+                $chairTitle = filled($row['role'] ?? null) ? (string) $row['role'] : 'Chairperson';
 
                 continue;
             }
 
-            $row['role'] = Committee::canonicalRole($row['role'] ?? null);
+            $row['role'] = filled($row['role'] ?? null) ? (string) $row['role'] : 'Member';
             $members[] = $row;
         }
 

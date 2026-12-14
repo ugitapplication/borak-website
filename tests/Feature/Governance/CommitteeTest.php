@@ -473,15 +473,15 @@ class CommitteeTest extends TestCase
             $committee->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
         );
 
-        // Choosing "Member" as the chair title stores no special title:
-        // the public page falls back to the chair's own position title.
+        // A free-text title is stored exactly as typed: the chair's
+        // title is the admin's words, not a fixed list.
         Livewire::test(EditCommittee::class, ['record' => $committee->getRouteKey()])
-            ->fillForm(['chair_title' => 'Member'])
+            ->fillForm(['chair_title' => 'Chairman'])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertSame(
-            'Member',
+            'Chairman',
             $committee->fresh()->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
         );
 
@@ -489,8 +489,7 @@ class CommitteeTest extends TestCase
 
         $this->get(route('governance.committees.show', ['slug' => 'audit-committee']))
             ->assertOk()
-            ->assertSee('Managing Director')
-            ->assertDontSee('Chairperson');
+            ->assertSee('Chairman');
     }
 
     public function test_committee_detail_without_a_published_chair_shows_no_chair_section(): void
@@ -560,7 +559,7 @@ class CommitteeTest extends TestCase
                 'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
                 'chair_person_id' => $chair->getKey(),
                 'members' => [
-                    ['person_id' => $member->getKey(), 'role' => 'Member', 'display_order' => 1],
+                    ['person_id' => $member->getKey(), 'role' => 'Convenor', 'display_order' => 1],
                 ],
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -570,7 +569,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::query()->where('slug', 'audit-committee')->sole();
 
         $this->assertSame(
-            'Member',
+            'Convenor',
             $committee->members()->where('people.id', $member->getKey())->firstOrFail()->pivot->role,
         );
         // Choosing a chair adds them to the members with the title from
