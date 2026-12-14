@@ -49,6 +49,10 @@ final class SettingsService
             'contact_hero_media_id' => null,
             'contact_faqs' => null,
             'google_analytics_measurement_id' => null,
+            'investor_contact_name' => null,
+            'investor_contact_designation' => null,
+            'investor_email' => null,
+            'investor_phone' => null,
         ], $snapshot);
     }
 
@@ -161,6 +165,38 @@ final class SettingsService
     public function generalContact(): ?string
     {
         return $this->snapshot()['general_contact'];
+    }
+
+    public function investorContactName(): ?string
+    {
+        return $this->snapshot()['investor_contact_name'] ?? null;
+    }
+
+    public function investorContactDesignation(): ?string
+    {
+        return $this->snapshot()['investor_contact_designation'] ?? null;
+    }
+
+    public function investorEmail(): ?string
+    {
+        return $this->snapshot()['investor_email'] ?? null;
+    }
+
+    public function investorPhone(): ?string
+    {
+        return $this->snapshot()['investor_phone'] ?? null;
+    }
+
+    /**
+     * A role on its own is not a contact: the Investor Relations contact
+     * page keeps its honest empty state until a name, an email or a phone
+     * is actually published.
+     */
+    public function hasInvestorContactDetails(): bool
+    {
+        return filled($this->investorContactName())
+            || filled($this->investorEmail())
+            || filled($this->investorPhone());
     }
 
     /**
@@ -344,6 +380,10 @@ final class SettingsService
             'additional_emails' => $this->stringList($settings?->additional_emails),
             'registered_address' => $this->nullableString($settings?->registered_address, data_get(config('site.contact'), 'address')),
             'general_contact' => $this->nullableString($settings?->general_contact),
+            'investor_contact_name' => $this->nullableString($settings?->investor_contact_name),
+            'investor_contact_designation' => $this->nullableString($settings?->investor_contact_designation),
+            'investor_email' => $this->nullableString($settings?->investor_email),
+            'investor_phone' => $this->nullableString($settings?->investor_phone),
             'social_links' => $this->buildSocialLinks($settings),
             'seo' => [
                 'title' => $this->string(

@@ -651,10 +651,25 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
         window.setTimeout(reveal, 2500);
     };
 
+    const REVEAL_RATIO = 0.15;
+
     const revealObserver = new IntersectionObserver(
         (entries) => {
             entries.forEach((entry) => {
                 if (!entry.isIntersecting) {
+                    return;
+                }
+
+                // The threshold measures the target against its own height, so
+                // a target taller than the viewport can never reach 15%: long
+                // legal text (6,000px+, /privacy and /cookies) or one long
+                // rich-text block stayed at opacity 0 forever, i.e. the page
+                // looked blank. Tall targets reveal as soon as they enter;
+                // everything else keeps the measured threshold.
+                const tallerThanViewport =
+                    entry.boundingClientRect.height > window.innerHeight;
+
+                if (!tallerThanViewport && entry.intersectionRatio < REVEAL_RATIO) {
                     return;
                 }
 
@@ -668,7 +683,7 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
                 entry.target.classList.add('is-visible');
             });
         },
-        { threshold: 0.15, rootMargin: '0px 0px -8% 0px' },
+        { threshold: [0, REVEAL_RATIO], rootMargin: '0px 0px -8% 0px' },
     );
 
     document.querySelectorAll('main [data-block-uuid]').forEach((section, index) => {
@@ -752,6 +767,74 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
     document.querySelectorAll('main [data-word-reveal], main [data-clip-reveal], main [data-timeline]').forEach((element) => {
         revealObserver.observe(element);
     });
+}
+
+/*
+ * "On this page" rail (long content pages: legal policy text): mark the
+ * section the reader is in, so the rail doubles as a position marker. The
+ * last heading above the reading line wins; the mapping is built from the
+ * hrefs the server rendered, so the rail never invents an anchor.
+ */
+const pageOutline = document.querySelector('[data-page-outline]');
+
+if (pageOutline) {
+    const outlineLinks = new Map(
+        Array.from(pageOutline.querySelectorAll('a[href^="#"]')).map((link) => [
+            decodeURIComponent(link.getAttribute('href').slice(1)),
+            link,
+        ]),
+    );
+
+    const outlineHeadings = Array.from(document.querySelectorAll('.page__content h2')).filter(
+        (heading) => heading.id !== '' && outlineLinks.has(heading.id),
+    );
+
+    if (outlineHeadings.length > 0) {
+        const readingLine = 200;
+        let activeOutlineId = null;
+        let outlineTicking = false;
+
+        const refreshOutline = () => {
+            outlineTicking = false;
+
+            let current = outlineHeadings[0];
+
+            for (const heading of outlineHeadings) {
+                if (heading.getBoundingClientRect().top - readingLine > 0) {
+                    break;
+                }
+
+                current = heading;
+            }
+
+            if (current.id === activeOutlineId) {
+                return;
+            }
+
+            activeOutlineId = current.id;
+
+            outlineLinks.forEach((link, id) => {
+                if (id === activeOutlineId) {
+                    link.setAttribute('aria-current', 'true');
+                } else {
+                    link.removeAttribute('aria-current');
+                }
+            });
+        };
+
+        window.addEventListener(
+            'scroll',
+            () => {
+                if (!outlineTicking) {
+                    outlineTicking = true;
+                    requestAnimationFrame(refreshOutline);
+                }
+            },
+            { passive: true },
+        );
+
+        refreshOutline();
+    }
 }
 
 /*

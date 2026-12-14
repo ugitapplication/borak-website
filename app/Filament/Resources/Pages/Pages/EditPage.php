@@ -110,7 +110,7 @@ class EditPage extends EditRecord
 
         $data = $this->resolveScheduleChoice($data, $this->record instanceof Page ? $this->record : null);
 
-        [$slug, $status] = $this->normalizeSlugAndStatus($data);
+        [$slug, $status] = $this->normalizeSlugAndStatus($data, $this->record instanceof Page ? $this->record : null);
 
         $this->guardPublicationViaSave($actor, $status, $this->record instanceof Page ? $this->record : null);
 

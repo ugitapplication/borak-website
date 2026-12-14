@@ -83,6 +83,14 @@ class EditCommittee extends EditRecord
 
                     $this->fillForm();
                 }),
+            // The live public page, so an editor can preview exactly what
+            // visitors see without hunting for the Governance section.
+            Action::make('viewPublicPage')
+                ->label('View public page')
+                ->icon(Heroicon::OutlinedEye)
+                ->url(fn (): string => route('governance.committees.show', ['slug' => $this->record->slug]), shouldOpenInNewTab: true)
+                ->visible(fn (): bool => $this->record instanceof Committee
+                    && ($this->record->isPublished() || $this->record->isChanged())),
             ViewAction::make()
                 ->authorize('view'),
             RestoreAction::make()

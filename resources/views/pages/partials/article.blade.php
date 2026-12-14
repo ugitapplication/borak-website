@@ -1,3 +1,15 @@
+@php
+    // The body is one stored HTML document. DocumentOutline drops a body
+    // heading that only repeats the hero title and returns the h2 list that
+    // powers the "On this page" rail — the text itself stays CMS-owned.
+    $outline = \App\Support\Pages\DocumentOutline::build(
+        (string) $page->renderedContent(),
+        $page->title,
+    );
+
+    $showOutline = count($outline['headings']) > 2;
+@endphp
+
 <article class="page">
     {{-- Corporate hero, the same treatment as the governance pages: deep
          navy, breadcrumbs, serif title, excerpt as the intro. Generic CMS
@@ -22,8 +34,29 @@
 
     <section class="section">
         <div class="site-container">
-            <div class="page__content prose" data-reveal>
-                {!! $page->renderedContent() !!}
+            {{-- No data-reveal on the body: a legal document runs thousands
+                 of pixels deep, so gating it behind an entrance animation
+                 only ever risks it staying hidden (the observer's ratio
+                 threshold is unmeasurable on a target taller than the
+                 viewport). Long-form reading starts visible. --}}
+            <div class="page__layout{{ $showOutline ? ' page__layout--with-outline' : '' }}">
+                @if ($showOutline)
+                    <nav class="page__outline sticky-under-header" aria-labelledby="page-outline-title" data-page-outline>
+                        <p class="page__outline-title" id="page-outline-title">On this page</p>
+
+                        <ul class="page__outline-list">
+                            @foreach ($outline['headings'] as $heading)
+                                <li>
+                                    <a class="page__outline-link" href="#{{ $heading['id'] }}">{{ $heading['label'] }}</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </nav>
+                @endif
+
+                <div class="page__content prose">
+                    {!! $outline['html'] !!}
+                </div>
             </div>
         </div>
     </section>

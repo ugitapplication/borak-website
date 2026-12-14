@@ -50,6 +50,15 @@ class PagesTable
                         ? 'Served at the site root. It cannot be deleted or moved from its slug.'
                         : null)
                     ->toggleable(),
+                TextColumn::make('system_page')
+                    ->label('System page')
+                    ->badge()
+                    ->state(fn (Page $record): ?string => Page::isReservedSlug($record->slug) ? 'System' : null)
+                    ->icon(fn (Page $record): ?Heroicon => Page::isReservedSlug($record->slug) ? Heroicon::OutlinedLockClosed : null)
+                    ->color('gray')
+                    ->placeholder('')
+                    ->tooltip('Part of the site’s legal pages: the web address is fixed, but the content can still be edited.')
+                    ->toggleable(),
                 TextColumn::make('slug')
                     ->label('Web address')
                     ->searchable()

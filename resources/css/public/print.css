@@ -33,6 +33,7 @@
     .site-footer,
     .preview-banner,
     .breadcrumb,
+    .page__outline,
     .btn,
     .error-page__actions {
         display: none !important;

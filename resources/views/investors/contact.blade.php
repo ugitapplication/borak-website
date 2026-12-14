@@ -1,6 +1,14 @@
 @extends('layouts.site')
 
 @section('content')
+    @php
+        $investorName = $settings->investorContactName();
+        $investorDesignation = $settings->investorContactDesignation();
+        $investorEmail = $settings->investorEmail();
+        $investorPhone = $settings->investorPhone();
+        $registeredAddress = $settings->registeredAddress();
+    @endphp
+
     <div class="inv-page">
         {{-- ERA hero: dark navy, the featured project cover under a dark
              gradient when one exists, deep navy when it does not. --}}
@@ -36,10 +44,56 @@
 
         <section class="section inv-arch">
             <div class="site-container">
-                <x-ui.empty-state
-                    title="Investor relations contact details are not published yet"
-                    text="Verified contact details for investor relations will be published here once they are supplied by the Company Secretary."
-                />
+                @if ($hasInvestorContact)
+                    {{-- Every detail below comes from Site settings; a field
+                         left empty is simply not shown, never filled in. --}}
+                    <div class="inv-section-head">
+                        <p class="kicker">Investor relations</p>
+                        <h2 class="inv-section-head__title">Speak to investor relations</h2>
+                        <p class="inv-section-head__intro">Shareholder and investor queries are handled by the contact below. Please include your shareholder details so the team can help you quickly.</p>
+                    </div>
+
+                    <div class="mt-10 grid gap-4 md:grid-cols-2">
+                        @if (filled($investorName))
+                            <div class="border border-line bg-surface p-6 md:p-7">
+                                <p class="text-[11px] font-semibold tracking-[0.22em] text-muted uppercase">Investor relations contact</p>
+                                <p class="mt-3 font-serif text-2xl leading-tight text-ink">{{ $investorName }}</p>
+
+                                @if (filled($investorDesignation))
+                                    <p class="mt-1.5 text-sm text-muted">{{ $investorDesignation }}</p>
+                                @endif
+                            </div>
+                        @endif
+
+                        @if (filled($investorEmail))
+                            <div class="border border-line bg-surface p-6 md:p-7">
+                                <p class="text-[11px] font-semibold tracking-[0.22em] text-muted uppercase">Email</p>
+                                <a href="mailto:{{ $investorEmail }}" class="mt-3 block break-words font-serif text-2xl leading-tight text-ink underline decoration-line underline-offset-4 transition-colors hover:text-brand-500 hover:decoration-brand-500">{{ $investorEmail }}</a>
+                            </div>
+                        @endif
+
+                        @if (filled($investorPhone))
+                            <div class="border border-line bg-surface p-6 md:p-7">
+                                <p class="text-[11px] font-semibold tracking-[0.22em] text-muted uppercase">Phone</p>
+                                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $investorPhone) }}" class="mt-3 block font-serif text-2xl leading-tight text-ink underline decoration-line underline-offset-4 transition-colors hover:text-brand-500 hover:decoration-brand-500">{{ $investorPhone }}</a>
+                            </div>
+                        @endif
+
+                        @if (filled($registeredAddress))
+                            <div class="border border-line bg-surface p-6 md:p-7">
+                                <p class="text-[11px] font-semibold tracking-[0.22em] text-muted uppercase">Registered office</p>
+                                <p class="mt-3 text-base leading-7 text-ink">{{ $registeredAddress }}</p>
+                            </div>
+                        @endif
+                    </div>
+                @else
+                    {{-- No investor contact detail is configured: the honest
+                         empty state stays, and a draft is never simulated. --}}
+                    <x-ui.empty-state
+                        title="Investor relations contact details are not published yet"
+                        text="Verified contact details for investor relations will be published here once they are supplied by the Company Secretary."
+                    />
+                @endif
 
                 <div class="mt-10 text-center">
                     <a class="inv-pill" href="{{ route('contact') }}">
