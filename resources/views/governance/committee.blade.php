@@ -27,8 +27,10 @@
 
                 <p class="kicker kicker--on-dark mt-7">{{ $committee->typeLabel() }}</p>
                 <h1 class="mt-3 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl">{{ $committee->name }}</h1>
-                @if (filled($committee->charter))
-                    <p class="mt-5 max-w-xl text-lg leading-8 text-on-dark-muted">{{ $committee->charter }}</p>
+                {{-- A stored "<p></p>" is not an introduction: the section only
+                    renders when the charter carries visible text. --}}
+                @if (trim(strip_tags((string) $committee->charter)) !== '')
+                    <div class="mt-5 max-w-xl text-lg leading-8 text-on-dark-muted">{!! $committee->charterHtml() !!}</div>
                 @endif
             </div>
         </div>

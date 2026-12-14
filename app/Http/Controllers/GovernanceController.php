@@ -136,7 +136,7 @@ class GovernanceController extends Controller
         $seo = app(SeoService::class)->webPage(
             $committee->name,
             $committee->charter
-                ? mb_substr(trim(preg_replace('/\s+/', ' ', $committee->charter)), 0, 160)
+                ? mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags($committee->charter))), 0, 160)
                 : 'Charter and members of the '.$committee->name.' of BORAK.',
             $url,
             [

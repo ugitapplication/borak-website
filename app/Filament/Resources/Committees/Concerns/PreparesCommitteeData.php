@@ -63,7 +63,7 @@ trait PreparesCommitteeData
         $data = PublicationSchedule::normalizeScheduledPublication($data);
 
         $this->assertBoardMember($data['chair_person_id'] ?? null, 'data.chair_person_id');
-        $data['members'] = $this->normalizeMembers($data['members'] ?? [], $data['chair_person_id'] ?? null);
+        $data['members'] = $this->normalizeMembers($data['members'] ?? [], $data['chair_person_id'] ?? null, $data['chair_title'] ?? null);
         $this->guardPublicationTransition($actor, $data, $original);
 
         if ($original !== null) {
@@ -284,16 +284,14 @@ trait PreparesCommitteeData
     /**
      * Normalise the Members repeater into the rows the committee syncs.
      * Every member must be a published board member; duplicate people
-     * keep the first row; a blank role becomes "Member". The chair
-     * always has a row: choosing a chair adds one with no role set when
-     * they are not already a member — the admin sets the role in the
-     * members list, and the public page falls back to the person's
-     * position title until then. An existing row keeps whatever role
-     * the admin set for it. No title is ever invented here.
+     * keep the first row; a blank role becomes "Member". The chair's row
+     * is written here from the Chair title field, never from the
+     * repeater — the form no longer lists the chair as a member, so this
+     * is the single place that keeps the two in sync.
      *
      * @return array<int, array{person_id: int, role: string, display_order: int}>
      */
-    private function normalizeMembers(mixed $members, mixed $chairId): array
+    private function normalizeMembers(mixed $members, mixed $chairId, mixed $chairTitle = null): array
     {
         $rows = [];
 
@@ -321,10 +319,10 @@ trait PreparesCommitteeData
 
         $chairId = is_numeric($chairId) ? (int) $chairId : null;
 
-        if ($chairId !== null && ! isset($rows[$chairId])) {
+        if ($chairId !== null) {
             $rows[$chairId] = [
                 'person_id' => $chairId,
-                'role' => '',
+                'role' => filled($chairTitle) ? mb_substr(trim((string) $chairTitle), 0, 32) : 'Chairperson',
                 'display_order' => 0,
             ];
         }

@@ -442,7 +442,7 @@ class CommitteeTest extends TestCase
         );
     }
 
-    public function test_committee_form_does_not_stamp_a_chair_title_on_the_chair(): void
+    public function test_committee_form_stores_the_chair_title_from_the_chair_title_field(): void
     {
         $chair = Person::factory()->published()->board()->create([
             'name' => 'Chair Person',
@@ -466,15 +466,25 @@ class CommitteeTest extends TestCase
 
         $committee = Committee::query()->where('slug', 'audit-committee')->sole();
 
-        // Choosing a chair adds them to the members, but must not invent
-        // a title for them: the stored role is only the generic label.
-        $this->assertNotSame(
+        // The Chair title field defaults to Chairperson, and that is the
+        // title stored on the chair's membership row.
+        $this->assertSame(
             'Chairperson',
             $committee->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
         );
 
-        // The public page then shows the chair's own position title —
-        // the real, admin-entered title — and no invented chair title.
+        // Choosing "Member" as the chair title stores no special title:
+        // the public page falls back to the chair's own position title.
+        Livewire::test(EditCommittee::class, ['record' => $committee->getRouteKey()])
+            ->fillForm(['chair_title' => 'Member'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(
+            'Member',
+            $committee->fresh()->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
+        );
+
         $committee->update(['publication_status' => PublicationStatus::Published->value]);
 
         $this->get(route('governance.committees.show', ['slug' => 'audit-committee']))
@@ -534,7 +544,7 @@ class CommitteeTest extends TestCase
             ->assertDontSee('Chairperson');
     }
 
-    public function test_committee_form_saves_member_roles_and_adds_the_chair_without_inventing_a_title(): void
+    public function test_committee_form_saves_member_roles_and_adds_the_chair_with_the_chair_title(): void
     {
         $chair = Person::factory()->published()->board()->create(['name' => 'Chair Person']);
         $member = Person::factory()->published()->board()->create(['name' => 'Member Person']);
@@ -550,7 +560,7 @@ class CommitteeTest extends TestCase
                 'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
                 'chair_person_id' => $chair->getKey(),
                 'members' => [
-                    ['person_id' => $member->getKey(), 'role' => 'Member of the Committee', 'display_order' => 1],
+                    ['person_id' => $member->getKey(), 'role' => 'Member', 'display_order' => 1],
                 ],
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -560,23 +570,26 @@ class CommitteeTest extends TestCase
         $committee = Committee::query()->where('slug', 'audit-committee')->sole();
 
         $this->assertSame(
-            'Member of the Committee',
+            'Member',
             $committee->members()->where('people.id', $member->getKey())->firstOrFail()->pivot->role,
         );
-        // Choosing a chair adds them to the members, but the stored role
-        // is only the generic label — no title is invented for them.
+        // Choosing a chair adds them to the members with the title from
+        // the Chair title field, which defaults to Chairperson.
         $this->assertSame(
-            'Member',
+            'Chairperson',
             $committee->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
         );
     }
 
-    public function test_chair_role_can_be_changed_from_the_committee_form(): void
+    public function test_chair_title_can_be_changed_from_the_committee_form(): void
     {
-        $chair = Person::factory()->published()->board()->create(['name' => 'Chair Person']);
+        $chair = Person::factory()->published()->board()->create([
+            'name' => 'Chair Person',
+            'position_title' => 'Managing Director',
+        ]);
 
         // Membership edits are blocked once a committee is published,
-        // so the role is changed while the committee is still a draft.
+        // so the title is changed while the committee is still a draft.
         $committee = Committee::factory()->create([
             'name' => 'Audit Committee',
             'slug' => 'audit-committee',
@@ -591,15 +604,13 @@ class CommitteeTest extends TestCase
 
         Livewire::test(EditCommittee::class, ['record' => $committee->getRouteKey()])
             ->fillForm([
-                'members' => [
-                    ['person_id' => $chair->getKey(), 'role' => 'Convenor', 'display_order' => 0],
-                ],
+                'chair_title' => 'Member',
             ])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertSame(
-            'Convenor',
+            'Member',
             $committee->fresh()->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
         );
 
@@ -610,7 +621,7 @@ class CommitteeTest extends TestCase
 
         $this->get(route('governance.committees.show', ['slug' => 'audit-committee']))
             ->assertOk()
-            ->assertSee('Convenor')
+            ->assertSee('Managing Director')
             ->assertDontSee('Chairperson');
     }
 
@@ -628,7 +639,7 @@ class CommitteeTest extends TestCase
             ->assertSee('Drag rows to reorder');
     }
 
-    public function test_choosing_a_chair_adds_a_member_row_before_saving(): void
+    public function test_choosing_a_chair_adds_the_chair_row_only_on_save(): void
     {
         $chair = Person::factory()->published()->board()->create(['name' => 'Chair Person']);
 
@@ -642,7 +653,24 @@ class CommitteeTest extends TestCase
             ->map(fn ($id): int => (int) $id)
             ->all();
 
-        $this->assertSame([$chair->getKey()], $members);
+        $this->assertSame([], $members);
+
+        $component
+            ->fillForm([
+                'name' => 'Audit Committee',
+                'slug' => 'audit-committee',
+                'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $committee = Committee::query()->where('slug', 'audit-committee')->sole();
+
+        $this->assertSame(
+            'Chairperson',
+            $committee->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
+        );
     }
 
     public function test_member_order_follows_the_row_sequence_not_the_typed_numbers(): void
