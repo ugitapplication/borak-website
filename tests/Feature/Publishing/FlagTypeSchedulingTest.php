@@ -93,8 +93,8 @@ class FlagTypeSchedulingTest extends TestCase
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
         // The migration seeds the audit type; reuse it instead of
-        // creating a second one with the same slug.
-        $type = CommitteeType::query()->where('slug', 'audit')->firstOrFail();
+        // creating a second one with the same name.
+        $type = CommitteeType::query()->where('name', 'Audit Committee')->firstOrFail();
 
         $this->actingAs($manager);
 

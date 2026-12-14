@@ -236,7 +236,7 @@ class ChangedStateTest extends TestCase
         $committee = Committee::factory()->published()->create([
             'name' => 'Live Committee Name',
             'slug' => 'changed-state-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
             'chair_person_id' => $chair->getKey(),
         ]);
         $committee->members()->attach($chair->getKey(), ['role' => 'Chairperson', 'display_order' => 0]);

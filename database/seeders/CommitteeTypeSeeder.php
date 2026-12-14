@@ -8,15 +8,15 @@ use Illuminate\Database\Seeder;
 class CommitteeTypeSeeder extends Seeder
 {
     /**
-     * @return array<string, array{name: string, sort_order: int}>
+     * @return array<int, array{name: string, sort_order: int}>
      */
     private function types(): array
     {
         return [
-            'audit' => ['name' => 'Audit Committee', 'sort_order' => 10],
-            'nomination-remuneration' => ['name' => 'Nomination & Remuneration Committee', 'sort_order' => 20],
-            'investment-risk' => ['name' => 'Investment & Risk Management Committee', 'sort_order' => 30],
-            'csr-sustainability' => ['name' => 'CSR & Sustainability Committee', 'sort_order' => 40],
+            ['name' => 'Audit Committee', 'sort_order' => 10],
+            ['name' => 'Nomination & Remuneration Committee', 'sort_order' => 20],
+            ['name' => 'Investment & Risk Management Committee', 'sort_order' => 30],
+            ['name' => 'CSR & Sustainability Committee', 'sort_order' => 40],
         ];
     }
 
@@ -25,12 +25,10 @@ class CommitteeTypeSeeder extends Seeder
      */
     public function run(): void
     {
-        foreach ($this->types() as $slug => $details) {
+        foreach ($this->types() as $details) {
             CommitteeType::firstOrCreate(
-                ['slug' => $slug],
+                ['name' => $details['name']],
                 [
-                    'name' => $details['name'],
-                    'slug' => $slug,
                     'description' => null,
                     'sort_order' => $details['sort_order'],
                     'is_active' => true,

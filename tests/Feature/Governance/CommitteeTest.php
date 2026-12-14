@@ -58,7 +58,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::factory()->published()->create([
             'name' => 'Audit Committee',
             'slug' => 'audit-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
             'chair_person_id' => $chair->getKey(),
         ]);
 
@@ -88,7 +88,7 @@ class CommitteeTest extends TestCase
         Committee::factory()->published()->create([
             'name' => 'Audit & Risk Committee',
             'slug' => 'audit-risk-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
         ]);
 
         $this->get(route('governance.index'))
@@ -112,12 +112,12 @@ class CommitteeTest extends TestCase
     {
         $published = Committee::factory()->published()->create([
             'name' => 'Audit Committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
         ]);
 
         Committee::factory()->create([
             'name' => 'Draft Committee Nobody Sees',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
         ]);
 
         $this->get(route('governance.committees'))
@@ -156,7 +156,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::factory()->published()->create([
             'name' => 'Audit Committee',
             'slug' => 'audit-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
             'chair_person_id' => $chair->getKey(),
         ]);
 
@@ -170,7 +170,7 @@ class CommitteeTest extends TestCase
         Committee::factory()->published()->create([
             'name' => 'Nomination & Remuneration Committee',
             'slug' => 'nomination-remuneration-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
         ]);
 
         $this->get(route('governance.committees'))
@@ -207,7 +207,7 @@ class CommitteeTest extends TestCase
             'name' => 'Audit Committee',
             'slug' => 'audit-committee',
             'charter' => 'The audit committee oversees financial reporting.',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
         ]);
 
         $this->get(route('governance.committees.show', ['slug' => $committee->slug]))
@@ -223,7 +223,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::factory()->published()->create([
             'name' => 'Audit Committee',
             'slug' => 'audit-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
         ]);
 
         $this->get(route('governance.committees.show', ['slug' => $committee->slug]))
@@ -261,7 +261,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::factory()->published()->create([
             'name' => 'Audit Committee',
             'slug' => 'audit-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
             'chair_person_id' => $chair->getKey(),
         ]);
 
@@ -298,7 +298,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::factory()->published()->create([
             'name' => 'Nomination & Remuneration Committee',
             'slug' => 'nomination-remuneration-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Nomination & Remuneration Committee')->firstOrFail()->getKey(),
             'chair_person_id' => $chair->getKey(),
         ]);
 
@@ -323,7 +323,7 @@ class CommitteeTest extends TestCase
         Committee::factory()->published()->create([
             'name' => 'Nomination & Remuneration Committee',
             'slug' => 'nomination-remuneration-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Nomination & Remuneration Committee')->firstOrFail()->getKey(),
             'chair_person_id' => $chair->getKey(),
         ]);
 
@@ -348,7 +348,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::factory()->published()->create([
             'name' => 'Nomination & Remuneration Committee',
             'slug' => 'nomination-remuneration-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Nomination & Remuneration Committee')->firstOrFail()->getKey(),
             'members_heading' => 'NR Committee Members',
             'chair_person_id' => $chair->getKey(),
         ]);
@@ -374,7 +374,7 @@ class CommitteeTest extends TestCase
             ->fillForm([
                 'name' => 'Nomination & Remuneration Committee',
                 'slug' => 'nomination-remuneration-committee',
-                'committee_type_id' => CommitteeType::where('slug', 'nomination-remuneration')->firstOrFail()->getKey(),
+                'committee_type_id' => CommitteeType::where('name', 'Nomination & Remuneration Committee')->firstOrFail()->getKey(),
                 'members_heading' => 'NR Committee Members',
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -402,7 +402,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::factory()->published()->create([
             'name' => 'Audit Committee',
             'slug' => 'audit-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
             'chair_heading' => 'Chairman of the Committee',
             'chair_person_id' => $chair->getKey(),
         ]);
@@ -429,7 +429,7 @@ class CommitteeTest extends TestCase
             ->fillForm([
                 'name' => 'Audit Committee',
                 'slug' => 'audit-committee',
-                'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+                'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
                 'chair_heading' => 'Chairman of the Committee',
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -457,7 +457,7 @@ class CommitteeTest extends TestCase
             ->fillForm([
                 'name' => 'Audit Committee',
                 'slug' => 'audit-committee',
-                'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+                'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
                 'chair_person_id' => $chair->getKey(),
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -493,7 +493,7 @@ class CommitteeTest extends TestCase
         Committee::factory()->published()->create([
             'name' => 'Risk Committee',
             'slug' => 'risk-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'investment-risk')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Investment & Risk Management Committee')->firstOrFail()->getKey(),
             'chair_person_id' => $draftChair->getKey(),
         ]);
 
@@ -517,7 +517,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::factory()->published()->create([
             'name' => 'Audit Committee',
             'slug' => 'audit-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
             'chair_person_id' => $chair->getKey(),
         ]);
         $committee->members()->attach([
@@ -547,7 +547,7 @@ class CommitteeTest extends TestCase
             ->fillForm([
                 'name' => 'Audit Committee',
                 'slug' => 'audit-committee',
-                'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+                'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
                 'chair_person_id' => $chair->getKey(),
                 'members' => [
                     ['person_id' => $member->getKey(), 'role' => 'Member of the Committee', 'display_order' => 1],
@@ -580,7 +580,7 @@ class CommitteeTest extends TestCase
         $committee = Committee::factory()->create([
             'name' => 'Audit Committee',
             'slug' => 'audit-committee',
-            'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
             'chair_person_id' => $chair->getKey(),
         ]);
         $committee->members()->attach($chair->getKey(), ['role' => 'Chairperson', 'display_order' => 0]);
@@ -656,7 +656,7 @@ class CommitteeTest extends TestCase
             ->fillForm([
                 'name' => 'Audit Committee',
                 'slug' => 'audit-committee',
-                'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+                'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
                 'members' => [
                     ['person_id' => $second->getKey(), 'role' => 'Member', 'display_order' => 7],
                     ['person_id' => $first->getKey(), 'role' => 'Member', 'display_order' => 3],

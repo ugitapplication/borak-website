@@ -45,26 +45,13 @@ class CommitteeForm
                         ->label('Name')
                         ->required()
                         ->maxLength(255)
-                        ->unique(table: CommitteeType::class)
-                        ->live(onBlur: true)
-                        ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
-                            if (blank($get('slug')) && filled($state)) {
-                                $set('slug', Str::slug((string) $state));
-                            }
-                        }),
-                    TextInput::make('slug')
-                        ->required()
-                        ->maxLength(255)
-                        ->unique(table: CommitteeType::class)
-                        ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
-                        ->helperText('Lowercase letters, numbers and single hyphens.'),
+                        ->unique(table: CommitteeType::class),
                     Textarea::make('description')
                         ->rows(2)
                         ->maxLength(1000),
                 ])
                 ->createOptionUsing(fn (array $data): int => CommitteeType::create([
                     'name' => $data['name'],
-                    'slug' => $data['slug'],
                     'description' => $data['description'] ?? null,
                     'sort_order' => 0,
                     'is_active' => true,

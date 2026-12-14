@@ -36,7 +36,6 @@ class CommitteeTypeTest extends TestCase
         Livewire::test(CreateCommitteeType::class)
             ->fillForm([
                 'name' => 'Risk Committee',
-                'slug' => 'risk',
                 'description' => 'Oversees risk.',
                 'sort_order' => 35,
                 'is_active' => true,
@@ -44,7 +43,7 @@ class CommitteeTypeTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $type = CommitteeType::query()->where('slug', 'risk')->sole();
+        $type = CommitteeType::query()->where('name', 'Risk Committee')->sole();
 
         $this->assertSame('Risk Committee', $type->name);
         $this->assertSame(35, $type->sort_order);
@@ -54,7 +53,6 @@ class CommitteeTypeTest extends TestCase
     {
         $type = CommitteeType::factory()->create([
             'name' => 'Risk Committee',
-            'slug' => 'risk',
         ]);
 
         Committee::factory()->published()->create([
@@ -70,7 +68,6 @@ class CommitteeTypeTest extends TestCase
         Livewire::test(EditCommitteeType::class, ['record' => $type->getRouteKey()])
             ->fillForm([
                 'name' => 'Risk & Compliance Committee',
-                'slug' => 'risk',
             ])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -84,7 +81,6 @@ class CommitteeTypeTest extends TestCase
     {
         $type = CommitteeType::factory()->create([
             'name' => 'Used Type',
-            'slug' => 'used-type',
         ]);
 
         Committee::factory()->create([
@@ -101,7 +97,7 @@ class CommitteeTypeTest extends TestCase
             ->callTableAction('delete', $type)
             ->assertNotified('This type is in use');
 
-        $this->assertDatabaseHas('committee_types', ['slug' => 'used-type']);
+        $this->assertDatabaseHas('committee_types', ['name' => 'Used Type']);
     }
 
     public function test_only_a_published_board_member_can_chair_a_committee(): void
@@ -118,7 +114,7 @@ class CommitteeTypeTest extends TestCase
             ->fillForm([
                 'name' => 'New Committee',
                 'slug' => 'new-committee',
-                'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+                'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
                 'chair_person_id' => $executive->getKey(),
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -135,7 +131,7 @@ class CommitteeTypeTest extends TestCase
             ->fillForm([
                 'name' => 'New Committee',
                 'slug' => 'new-committee',
-                'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+                'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
                 'chair_person_id' => $boardMember->getKey(),
                 'publication_status' => PublicationStatus::Draft->value,
             ])

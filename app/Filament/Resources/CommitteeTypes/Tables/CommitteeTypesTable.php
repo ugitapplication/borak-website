@@ -30,10 +30,6 @@ class CommitteeTypesTable
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('slug')
-                    ->label('Web address')
-                    ->searchable()
-                    ->toggleable(),
                 TextColumn::make('committees_count')
                     ->label('Committees')
                     ->sortable()
