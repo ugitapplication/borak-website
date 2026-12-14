@@ -45,6 +45,13 @@ class PageForm
         $record = $schema->getRecord();
         $isHomepageRecord = $record instanceof Page && $record->isHomepage();
 
+        // The legal pages (privacy, terms, cookies, accessibility) are CMS
+        // pages whose address is reserved by the system. Their content stays
+        // editable, but the address is fixed: the route serves exactly that
+        // slug, so letting an author rename it would break the page.
+        $isSystemPage = $record instanceof Page && Page::isReservedSlug($record->slug);
+        $currentSlug = $record instanceof Page ? $record->slug : null;
+
         // A new homepage is identified by its prefilled slug before the record
         // exists, so visibility and guidance follow the slug while editing.
         $isHomepage = fn (Get $get): bool => $isHomepageRecord
@@ -99,7 +106,7 @@ class PageForm
                             RichEditor::make('content')
                                 ->fileAttachments(false)
                                 ->plugins([MediaImagePlugin::make()])
-                                ->helperText('Page body (rich text mode).')
+                                ->helperText('The main text of this page. The page title is already printed above it, so start with your first section heading (Heading 2) — a Heading 1 here would repeat the title. Headings also build the “On this page” menu for long pages.')
                                 ->visible(fn (Get $get): bool => self::isHtmlMode($get))
                                 ->dehydrated(fn (Get $get): bool => self::isHtmlMode($get))
                                 ->columnSpanFull(),
@@ -194,8 +201,9 @@ class PageForm
                                         ->required()
                                         ->maxLength(255)
                                         ->unique(ignoreRecord: true)
-                                        ->rule(new ValidPageSlug)
-                                        ->disabled(fn (Get $get): bool => $record !== null && ! $isHomepageRecord && ! $get('slug_unlocked'))
+                                        ->rule(new ValidPageSlug($currentSlug))
+                                        ->prefixIcon($isSystemPage ? Heroicon::OutlinedLockClosed : null)
+                                        ->disabled(fn (Get $get): bool => $record !== null && ! $isHomepageRecord && ($isSystemPage || ! $get('slug_unlocked')))
                                         ->dehydrated()
                                         ->live(onBlur: true)
                                         // A hint action, not a suffix action: affix
@@ -205,12 +213,13 @@ class PageForm
                                         ->hintAction(
                                             Action::make('change_address')
                                                 ->label('Change address')
-                                                ->visible(fn (Get $get): bool => $record !== null && ! $isHomepageRecord && ! $get('slug_unlocked'))
+                                                ->visible(fn (Get $get): bool => $record !== null && ! $isHomepageRecord && ! $isSystemPage && ! $get('slug_unlocked'))
                                                 ->action(function (Set $set): void {
                                                     $set('slug_unlocked', true);
                                                 }),
                                         )
                                         ->helperText(fn (Get $get): string => match (true) {
+                                            $isSystemPage => 'Fixed address — this page is part of the site’s legal pages. You can edit the content, but the address stays at /'.$currentSlug.'.',
                                             $record !== null && ! $isHomepageRecord && $get('slug_unlocked') => 'Changing this breaks the current link — bookmarks, search results and links from other pages will stop working. No redirect is created automatically, so add one under Redirects if the old address was shared anywhere.',
                                             blank($get('slug')) => 'The public URL will appear here.',
                                             $get('slug') === Page::homeSlug() => 'Public URL: '.url('/').' (site homepage; /home is not used).',

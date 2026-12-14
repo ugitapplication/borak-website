@@ -56,6 +56,25 @@
     margin-bottom: 0;
 }
 
+/* A CMS body can carry its own h1 (the rich editor exposes one). It must
+   not fall back to the browser default — same serif voice as the hero,
+   one step down, so the document keeps a single typographic hierarchy. */
+.prose h1 {
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(1.875rem, 2.8vw, 2.375rem);
+    font-weight: 400;
+    line-height: 1.15;
+    margin: 0 0 1.25rem;
+    text-wrap: balance;
+}
+
+/* Anchored headings clear the sticky site header when the page index
+   jumps to them. */
+.prose :is(h1, h2, h3, h4, h5) {
+    scroll-margin-top: 6.5rem;
+}
+
 .prose p {
     margin: 1.15rem 0;
 }

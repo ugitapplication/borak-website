@@ -4,6 +4,7 @@ namespace Tests\Feature\Investors;
 
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
+use App\Models\SiteSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -150,6 +151,38 @@ class InvestorHubTest extends TestCase
         $this->get(route('investors.contact'))
             ->assertOk()
             ->assertSee('Investor relations contact details are not published yet');
+    }
+
+    public function test_investors_contact_page_renders_the_configured_investor_contact_details(): void
+    {
+        SiteSetting::factory()->create([
+            'investor_contact_name' => 'Nusrat Jahan',
+            'investor_contact_designation' => 'Company Secretary',
+            'investor_email' => 'investors@borakbd.com',
+            'investor_phone' => '+8801700000000',
+            'registered_address' => 'Borak Mehnur, Banani, Dhaka',
+        ]);
+
+        $this->get(route('investors.contact'))
+            ->assertOk()
+            ->assertSee('Nusrat Jahan')
+            ->assertSee('Company Secretary')
+            ->assertSee('investors@borakbd.com')
+            ->assertSee('+8801700000000')
+            ->assertSee('Borak Mehnur, Banani, Dhaka')
+            ->assertDontSee('Investor relations contact details are not published yet');
+    }
+
+    public function test_investors_contact_page_keeps_the_empty_state_when_only_a_role_is_set(): void
+    {
+        SiteSetting::factory()->create([
+            'investor_contact_designation' => 'Company Secretary',
+        ]);
+
+        $this->get(route('investors.contact'))
+            ->assertOk()
+            ->assertSee('Investor relations contact details are not published yet')
+            ->assertDontSee('Company Secretary</p>', false);
     }
 
     public function test_ipo_page_shows_no_unverified_ipo_status_wording(): void

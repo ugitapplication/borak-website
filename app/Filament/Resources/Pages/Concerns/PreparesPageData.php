@@ -95,7 +95,7 @@ trait PreparesPageData
      * @param  array<string, mixed>  $data
      * @return array{0: string, 1: PageStatus}
      */
-    protected function normalizeSlugAndStatus(array $data): array
+    protected function normalizeSlugAndStatus(array $data, ?Page $original = null): array
     {
         $slug = Str::slug((string) ($data['slug'] ?? ''));
 
@@ -109,9 +109,13 @@ trait PreparesPageData
             ]);
         }
 
-        if (Page::isReservedSlug($slug)) {
+        // A page that already owns a reserved address keeps it: the legal
+        // pages (privacy, terms, cookies, accessibility) are CMS pages, and
+        // their editor must still save content. Only moving onto a reserved
+        // address — or claiming one at creation — is rejected.
+        if (Page::isReservedSlug($slug) && $original?->slug !== $slug) {
             throw ValidationException::withMessages([
-                'data.slug' => 'This slug is reserved by the system. Choose another one.',
+                'data.slug' => 'This address is reserved for the site’s own pages (such as /projects or /admin). Choose another one.',
             ]);
         }
 

@@ -36,7 +36,7 @@ class CommitteeForm
             ->options(fn (?Committee $record): array => self::typeOptions($record))
             ->required()
             ->native(false)
-            ->helperText('Types are managed from the Committees list — use “Manage types” there, or create one here with the + button. Renaming a type updates every page that shows it.');
+            ->helperText('Choose the kind of committee. Use the + button to add a new type.');
 
         if (Auth::user() instanceof User && Auth::user()->can(Permissions::COMMITTEE_TYPES_CREATE)) {
             $typeSelect
@@ -75,34 +75,37 @@ class CommitteeForm
             ->components([
                 ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Section::make('Committee')
-                    ->description('The committee name and charter visitors see on the Governance pages. Use the verified name and charter.')
+                    ->description('The name and introduction visitors see on the Governance pages.')
                     ->schema([
                         TextInput::make('name')
                             ->required()
                             ->maxLength(150)
-                            ->autofocus(),
+                            ->autofocus()
+                            ->live(onBlur: true)
+                            // Show the web address as the name is typed (only
+                            // while it is still empty, so a deliberate address
+                            // is never overwritten). On save a blank address is
+                            // generated from the name anyway.
+                            ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                if (blank($get('slug')) && filled($state)) {
+                                    $set('slug', Str::slug((string) $state));
+                                }
+                            }),
                         TextInput::make('slug')
                             ->label('Web address')
                             ->maxLength(150)
-                            ->helperText('Leave blank to generate it from the name. Letters, numbers and hyphens only, for example “audit-committee”.'),
+                            ->helperText('Leave blank and we will create it from the name, for example “audit-committee”.'),
                         $typeSelect,
-                        TextInput::make('display_order')
-                            ->label('Display order')
-                            ->numeric()
-                            ->integer()
-                            ->minValue(0)
-                            ->default(0)
-                            ->helperText('Lower numbers appear first.'),
                         Textarea::make('charter')
-                            ->label('Charter')
+                            ->label('Introduction (charter)')
                             ->rows(6)
                             ->maxLength(5000)
-                            ->helperText('The committee’s charter or terms of reference, in plain language. Published only after verification.')
+                            ->helperText('Shown under the committee name on the public page. Publish only verified text.')
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
                 Section::make('Membership')
-                    ->description('Only published board members can be chosen. The chair is shown first on the public page.')
+                    ->description('Only published board members can be chosen. The chair appears first on the public page.')
                     ->schema([
                         Placeholder::make('no_board_members')
                             ->label('')
@@ -121,8 +124,41 @@ class CommitteeForm
                             ->preload()
                             ->native(false)
                             ->nullable()
+                            ->live(onBlur: true)
+                            // Add the chair to the members list straight away,
+                            // so setting their public title below is visible
+                            // work instead of a surprise after saving. The
+                            // save normalization does the same as a safety net.
+                            ->afterStateUpdated(function (Get $get, Set $set, mixed $state): void {
+                                $personId = is_numeric($state) ? (int) $state : null;
+
+                                // Only an eligible board member gets a row. An
+                                // ineligible id (tampered state) must still fail
+                                // on the chair field itself at save, not be
+                                // smuggled into the members list here.
+                                if ($personId === null || ! array_key_exists($personId, self::memberOptions())) {
+                                    return;
+                                }
+
+                                $members = $get('members');
+                                $members = is_array($members) ? $members : [];
+
+                                foreach ($members as $row) {
+                                    if (is_array($row) && (int) ($row['person_id'] ?? 0) === $personId) {
+                                        return;
+                                    }
+                                }
+
+                                $members[] = [
+                                    'person_id' => $personId,
+                                    'role' => '',
+                                    'display_order' => count($members),
+                                ];
+
+                                $set('members', $members);
+                            })
                             ->visible(fn (?Committee $record): bool => $record !== null || filled(self::memberOptions()))
-                            ->helperText('The committee chair, shown first on the public page. Choosing a chair adds them to the members below — set their role there (for example “Chairman” or “Chairperson”).'),
+                            ->helperText('Shown first on the public page. We add the chair to the members list below so you can set their title there.'),
                         Repeater::make('members')
                             ->label('Members')
                             ->schema([
@@ -133,20 +169,23 @@ class CommitteeForm
                                     ->searchable()
                                     ->native(false),
                                 TextInput::make('role')
-                                    ->label('Role in this committee')
+                                    ->label('Title in this committee')
                                     ->maxLength(32)
                                     ->default('Member')
-                                    ->placeholder('e.g. Chairperson, Member of the Committee')
-                                    ->helperText('Shown on the public committee page, exactly as typed.'),
+                                    ->placeholder('e.g. Chairperson, Member'),
+                                // No visible order number: the row sequence is
+                                // the order, and saving rewrites the numbers to
+                                // match it. A typed number would only ever be
+                                // overwritten, which reads as a broken form.
                                 TextInput::make('display_order')
-                                    ->label('Order')
                                     ->numeric()
                                     ->integer()
                                     ->minValue(0)
                                     ->default(0)
-                                    ->helperText('Lower numbers appear first. Drag rows to reorder — the numbers follow the row order when saved.'),
+                                    ->hidden()
+                                    ->dehydrated(),
                             ])
-                            ->columns(3)
+                            ->columns(2)
                             ->reorderable(true)
                             ->addActionLabel('Add member')
                             ->default(fn (?Committee $record): array => $record !== null
@@ -175,15 +214,23 @@ class CommitteeForm
 
                                 return $person?->name ?? 'Committee member';
                             })
-                            ->helperText('Published board members of this committee. Every member’s role is shown on the public page.')
+                            ->helperText('Drag rows to reorder — the top row appears first. The chair is included here only so you can set their title; the public page shows the chair separately and does not repeat them in this list.')
                             ->visible(fn (?Committee $record): bool => $record !== null || filled(self::memberOptions()))
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
-                Section::make('Headings (optional)')
-                    ->description('Only if this committee needs different headings from the defaults.')
+                Section::make('Advanced settings (optional)')
+                    ->description('Display order and custom headings — most committees never need these. The committees list can also be reordered by dragging rows there.')
                     ->collapsed()
                     ->schema([
+                        TextInput::make('display_order')
+                            ->label('Display order')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->default(0)
+                            ->helperText('Committees with lower numbers appear first on the committees list.')
+                            ->columnSpanFull(),
                         TextInput::make('members_heading')
                             ->label('Members heading')
                             ->maxLength(150)
@@ -197,8 +244,8 @@ class CommitteeForm
                             ->helperText('Heading shown above the chair on the public committee page. Leave empty to use “Chair of the committee”.')
                             ->columnSpanFull(),
                     ]),
-                Section::make('Publication')
-                    ->description('Drafts and unpublished committees never appear on the public site. A committee needs approval by a user with approval permission before it can be published.')
+                Section::make('Publishing')
+                    ->description('Draft committees are visible only in admin, never on the public site. Saving never publishes.')
                     ->schema([
                         Select::make('publication_status')
                             ->label('Publication status')
@@ -209,8 +256,8 @@ class CommitteeForm
                             ->native(false)
                             ->live()
                             ->helperText(fn (): string => self::canPublish()
-                                ? 'Saving never publishes. Schedule it for later here, or use the Publish button at the top when the committee is ready — publishing records your approval.'
-                                : 'You can save drafts. A user with publish permission must publish or schedule the committee after approval.'),
+                                ? 'Keep it as a Draft, or Schedule it for a future date. To publish now: save first, then press Publish at the top — publishing also records your approval.'
+                                : 'You can save drafts. Someone with publish permission must publish it after approval.'),
                         DateTimePicker::make('scheduled_for')
                             ->label('Publish at')
                             ->seconds(false)

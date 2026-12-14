@@ -7,6 +7,7 @@ use App\Models\InvestorDocumentType;
 use App\Models\Media;
 use App\Models\Project;
 use App\Support\Seo\SeoService;
+use App\Support\Settings\SettingsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -147,7 +148,7 @@ class InvestorController extends Controller
         );
     }
 
-    public function contact(SeoService $seoService): View
+    public function contact(SettingsService $settings, SeoService $seoService): View
     {
         $seo = $seoService->simple(
             'Investor Relations Contact',
@@ -161,6 +162,8 @@ class InvestorController extends Controller
         )->toArray();
 
         return view('investors.contact', [
+            'settings' => $settings,
+            'hasInvestorContact' => $settings->hasInvestorContactDetails(),
             'heroImage' => $this->heroImage(),
             'seo' => $seo,
         ]);

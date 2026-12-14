@@ -614,6 +614,64 @@ class CommitteeTest extends TestCase
             ->assertDontSee('Chairperson');
     }
 
+    public function test_edit_form_member_rows_do_not_repeat_the_order_instructions(): void
+    {
+        $committee = Committee::factory()->create(['name' => 'Audit Committee']);
+
+        $this->actingAs($this->userWithRole(Roles::ADMINISTRATOR));
+
+        // The order explanation lives once on the members list, not on every
+        // row, and there is no editable order number to be overwritten.
+        Livewire::test(EditCommittee::class, ['record' => $committee->getRouteKey()])
+            ->assertDontSee('exactly as typed')
+            ->assertDontSee('numbers follow the row order')
+            ->assertSee('Drag rows to reorder');
+    }
+
+    public function test_choosing_a_chair_adds_a_member_row_before_saving(): void
+    {
+        $chair = Person::factory()->published()->board()->create(['name' => 'Chair Person']);
+
+        $this->actingAs($this->userWithRole(Roles::ADMINISTRATOR));
+
+        $component = Livewire::test(CreateCommittee::class)
+            ->set('data.chair_person_id', $chair->getKey());
+
+        $members = collect($component->get('data.members'))
+            ->pluck('person_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $this->assertSame([$chair->getKey()], $members);
+    }
+
+    public function test_member_order_follows_the_row_sequence_not_the_typed_numbers(): void
+    {
+        $first = Person::factory()->published()->board()->create(['name' => 'First Person']);
+        $second = Person::factory()->published()->board()->create(['name' => 'Second Person']);
+
+        $this->actingAs($this->userWithRole(Roles::ADMINISTRATOR));
+
+        Livewire::test(CreateCommittee::class)
+            ->fillForm([
+                'name' => 'Audit Committee',
+                'slug' => 'audit-committee',
+                'committee_type_id' => CommitteeType::where('slug', 'audit')->firstOrFail()->getKey(),
+                'members' => [
+                    ['person_id' => $second->getKey(), 'role' => 'Member', 'display_order' => 7],
+                    ['person_id' => $first->getKey(), 'role' => 'Member', 'display_order' => 3],
+                ],
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $committee = Committee::query()->where('slug', 'audit-committee')->sole();
+
+        $this->assertSame(0, (int) $committee->members()->where('people.id', $second->getKey())->firstOrFail()->pivot->display_order);
+        $this->assertSame(1, (int) $committee->members()->where('people.id', $first->getKey())->firstOrFail()->pivot->display_order);
+    }
+
     public function test_policies_and_compliance_pages_return_200(): void
     {
         $this->get(route('governance.policies'))

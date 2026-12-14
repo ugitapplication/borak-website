@@ -4,6 +4,7 @@ namespace Tests\Feature\Pages;
 
 use App\Enums\PageStatus;
 use App\Filament\Resources\Pages\Pages\CreatePage;
+use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Models\Page;
 use App\Support\Revisions\ContentRevisionRestorer;
 use App\Support\Roles;
@@ -74,22 +75,75 @@ class ReservedSlugTest extends TestCase
         }
     }
 
-    public function test_reserved_paths_are_not_rendered_as_public_pages(): void
+    public function test_a_legal_page_can_keep_its_reserved_slug_when_edited(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        $page = Page::factory()->published()->create([
+            'slug' => 'cookies',
+            'title' => 'Cookie Policy',
+            'content' => '<p>Original cookie policy.</p>',
+        ]);
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'title' => 'Cookie Policy',
+                'slug' => 'cookies',
+                'content_type' => Page::CONTENT_TYPE_HTML,
+                'content' => '<p>Updated cookie policy.</p>',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('cookies', $page->fresh()->slug);
+    }
+
+    public function test_another_page_cannot_be_renamed_onto_a_reserved_slug(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        $page = Page::factory()->create([
+            'slug' => 'annual-dinner',
+            'title' => 'Annual Dinner',
+            'status' => PageStatus::Draft,
+        ]);
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm([
+                'slug' => 'cookies',
+                'slug_unlocked' => true,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['slug']);
+
+        $this->assertSame('annual-dinner', $page->fresh()->slug);
+    }
+
+    public function test_reserved_paths_are_served_only_by_their_own_routes(): void
     {
         foreach (['privacy', 'terms', 'cookies', 'accessibility'] as $slug) {
             Page::factory()->published()->create([
                 'slug' => $slug,
                 'title' => 'Reserved '.ucfirst($slug),
-                'content' => '<p>Body.</p>',
+                'content' => '<p>Body for '.$slug.'.</p>',
             ]);
         }
 
-        // Reserved paths have no module route in this phase, so the CMS page
-        // must never be served at them: the catch-all excludes them and the
-        // request resolves to a 404 rather than the reserved page body.
+        // The four legal slugs have explicit routes (LegalPageController), so
+        // their CMS page is served there. The catch-all never renders a
+        // reserved path itself.
         foreach (['privacy', 'terms', 'cookies', 'accessibility'] as $slug) {
-            $this->get('/'.$slug)->assertNotFound();
+            $this->get('/'.$slug)
+                ->assertOk()
+                ->assertSee('Body for '.$slug.'.');
         }
+
+        // A reserved path with no module route stays unreachable: the
+        // catch-all excludes it rather than serving a page.
+        $this->get('/news')->assertNotFound();
+        $this->get('/lands')->assertNotFound();
     }
 
     public function test_restoring_a_snapshot_does_not_reclaim_reserved_slugs(): void

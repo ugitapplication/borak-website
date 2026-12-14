@@ -3193,16 +3193,18 @@ body[data-lightbox-open='true'] {
     color: #b3261e;
 }
 
-/* The banner sits in the flow after the footer, at the end of the
-   page, instead of fixed over the viewport bottom — a fixed banner
-   covers whatever content is scrolled under it (on the contact page
-   it covered the intent cards). Same cream card, text and buttons;
-   only the position changes, so it never overlaps page content on
-   any page. The body is a flex column with a flex-1 main, so on
-   short pages the banner still rests at the viewport bottom. */
+/* A compact card pinned to the bottom corner: it must be visible
+   without scrolling past the footer. Full width with side margins on
+   phones; at 768px it collapses to a 32rem card in the bottom-right
+   corner, so it never stretches across the page or covers the
+   contact page's intent cards the way a full-width fixed bar did. */
 .cookie-banner {
-    position: static;
-    margin: 1rem;
+    position: fixed;
+    right: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    left: 1rem;
+    z-index: 80;
+    margin: 0;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -3215,7 +3217,9 @@ body[data-lightbox-open='true'] {
 
 @media (min-width: 768px) {
     .cookie-banner {
-        margin: 1.5rem 1.5rem 1.5rem auto;
+        right: 1.5rem;
+        bottom: max(1.5rem, env(safe-area-inset-bottom));
+        left: auto;
         flex-direction: row;
         align-items: center;
         max-width: 32rem;

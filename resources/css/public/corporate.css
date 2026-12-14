@@ -1201,6 +1201,130 @@ a.person-card:hover .person-card__media img {
     max-width: 68ch;
 }
 
+/*
+ * Long-form document layout (legal pages). The reading column keeps the
+ * article's left edge; on desktop the "On this page" rail sits beside it
+ * as a sticky index, and at phone width the same list becomes a
+ * horizontally scrolling strip above the text — 6,000px of policy text
+ * is navigable without scrolling to find a section.
+ */
+.page__layout {
+    display: grid;
+    gap: 2.5rem;
+}
+
+/* A grid item defaults to min-width:auto, which lets the nowrap outline
+   strip push the whole column wider than the phone screen. */
+.page__layout > * {
+    min-width: 0;
+}
+
+/*
+ * The fixed scroll rail (motion.css) sits 1.25rem from the edge and is
+ * about 17px wide. Between 64rem and the width where the 90rem container
+ * gains centring margins, the article's text would start underneath it.
+ * The document is inset — hero and body together, so the title and the
+ * reading column keep the same left edge.
+ */
+@media (min-width: 64rem) {
+    .page > :is(.page__header, .section) > .site-container {
+        padding-inline-start: 4rem;
+    }
+}
+
+.page__outline {
+    border-block: 1px solid var(--color-line);
+    padding-block: 0.75rem;
+}
+
+.page__outline-title {
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.048em;
+    margin: 0 0 0.5rem;
+    text-transform: uppercase;
+}
+
+.page__outline-list {
+    display: flex;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    overflow-x: auto;
+    padding: 0;
+    scrollbar-width: none;
+}
+
+.page__outline-list::-webkit-scrollbar {
+    display: none;
+}
+
+.page__outline-link {
+    color: var(--color-ink-soft);
+    display: block;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    padding: 0.5rem 1rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.page__outline-link:hover {
+    color: var(--color-brand-500);
+}
+
+.page__outline-link:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: -2px;
+}
+
+.page__outline-link[aria-current='true'] {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+@media (min-width: 64rem) {
+    .page__layout--with-outline {
+        align-items: start;
+        column-gap: 5rem;
+        grid-template-columns: minmax(0, 68ch) 15rem;
+    }
+
+    .page__layout--with-outline .page__content {
+        grid-column: 1;
+        grid-row: 1;
+        max-width: none;
+    }
+
+    .page__layout--with-outline .page__outline {
+        border-block: 0;
+        grid-column: 2;
+        grid-row: 1;
+        max-height: calc(100vh - 8rem);
+        overflow-y: auto;
+        padding-block: 0;
+        position: sticky;
+        scrollbar-width: thin;
+        top: 5.5rem;
+    }
+
+    .page__outline-list {
+        display: block;
+        overflow: visible;
+    }
+
+    .page__outline-link {
+        border-left: 1px solid var(--color-line);
+        padding: 0.375rem 0 0.375rem 0.875rem;
+        white-space: normal;
+    }
+
+    .page__outline-link[aria-current='true'] {
+        border-left-color: var(--color-brand-500);
+    }
+}
+
 
 /* The statement is the page intro: the opening paragraph reads as a lead,
    the rest at body size. The statement HTML arrives without classes, so

@@ -101,6 +101,29 @@ class SettingsForm
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
+                Section::make('Investor relations contact')
+                    ->description('Shown on the Investor Relations contact page. Leave all four fields empty to keep the honest “not published yet” message instead of an incomplete contact card.')
+                    ->schema([
+                        TextInput::make('investor_contact_name')
+                            ->label('Contact person')
+                            ->maxLength(255)
+                            ->helperText('The person investors should address, usually the Company Secretary.'),
+                        TextInput::make('investor_contact_designation')
+                            ->label('Their role')
+                            ->maxLength(255)
+                            ->placeholder('Company Secretary')
+                            ->helperText('Shown under the name, e.g. Company Secretary.'),
+                        TextInput::make('investor_email')
+                            ->label('Investor relations email')
+                            ->email()
+                            ->maxLength(255)
+                            ->helperText('The address investors write to. Leave empty to hide the email from the page.'),
+                        TextInput::make('investor_phone')
+                            ->label('Investor relations phone')
+                            ->maxLength(50)
+                            ->helperText('The number investors call. Leave empty to hide the phone from the page.'),
+                    ])
+                    ->columns(2),
                 Section::make('Mail')
                     ->description('Outgoing email for website enquiries. Leave a field empty to keep using the mail settings from the server configuration (.env). Save the settings, then send a test email to verify them.')
                     ->schema([
