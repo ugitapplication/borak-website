@@ -3,16 +3,17 @@
 namespace App\Filament\Resources\Committees\Schemas;
 
 use App\Enums\PublicationStatus;
-use App\Filament\Resources\People\PersonResource;
-use App\Filament\Schemas\PublicationPanel;
+use App\Filament\Blocks\Components\MediaPickerField;
 use App\Models\Committee;
 use App\Models\CommitteeType;
+use App\Models\LeadershipGroup;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CommitteeForm
 {
@@ -59,8 +61,8 @@ class CommitteeForm
         }
 
         return $schema
+            ->columns(1)
             ->components([
-                ...($record !== null ? [PublicationPanel::section($record)] : []),
                 Section::make('Committee')
                     ->description('The name and introduction visitors see on the Governance pages.')
                     ->schema([
@@ -83,10 +85,10 @@ class CommitteeForm
                             ->maxLength(150)
                             ->helperText('Leave blank and we will create it from the name, for example “audit-committee”.'),
                         $typeSelect,
-                        Textarea::make('charter')
+                        RichEditor::make('charter')
                             ->label('Introduction (charter)')
-                            ->rows(6)
                             ->maxLength(5000)
+                            ->fileAttachments(false)
                             ->helperText('Shown under the committee name on the public page. Publish only verified text.')
                             ->columnSpanFull(),
                     ])
@@ -94,72 +96,66 @@ class CommitteeForm
                 Section::make('Membership')
                     ->description('Only published board members can be chosen. The chair appears first on the public page.')
                     ->schema([
-                        Placeholder::make('no_board_members')
-                            ->label('')
-                            ->content(fn (): HtmlString => new HtmlString('No published board members yet. <a href="'.e(PersonResource::getUrl('index')).'">Add them under Leadership</a> first, then come back here.'))
-                            ->visible(fn (): bool => self::memberOptions() === [])
-                            ->columnSpanFull(),
                         Select::make('chair_person_id')
                             ->label('Chair')
                             ->relationship(
                                 name: 'chair',
                                 titleAttribute: 'name',
-                                modifyQueryUsing: fn (Builder $query): Builder => self::boardMembersQuery($query),
+                                modifyQueryUsing: fn (Builder $query): Builder => self::boardMembersQuery($query)->with('photo'),
                             )
-                            ->getOptionLabelFromRecordUsing(fn (Person $record): string => $record->name.($record->position_title ? ' — '.$record->position_title : ''))
+                            ->getOptionLabelFromRecordUsing(fn (Person $record): HtmlString => new HtmlString(self::personOptionLabel($record)))
+                            ->allowHtml()
                             ->searchable()
                             ->preload()
                             ->native(false)
                             ->nullable()
-                            ->live(onBlur: true)
-                            // Add the chair to the members list straight away,
-                            // so setting their public title below is visible
-                            // work instead of a surprise after saving. The
-                            // save normalization does the same as a safety net.
-                            ->afterStateUpdated(function (Get $get, Set $set, mixed $state): void {
-                                $personId = is_numeric($state) ? (int) $state : null;
-
-                                // Only an eligible board member gets a row. An
-                                // ineligible id (tampered state) must still fail
-                                // on the chair field itself at save, not be
-                                // smuggled into the members list here.
-                                if ($personId === null || ! array_key_exists($personId, self::memberOptions())) {
+                            ->createOptionForm(fn (): array => self::createPersonForm())
+                            ->createOptionUsing(fn (array $data): int => self::createPerson($data))
+                            ->createOptionAction(fn (Action $action) => $action
+                                ->hidden(! self::canCreatePeople())
+                                ->modalHeading('Add a new person'))
+                            ->helperText('Shown first on the public page. Use the + button to add a new person without leaving this page.'),
+                        Select::make('chair_title')
+                            ->label('Chair title')
+                            ->options([
+                                'Chairperson' => 'Chairperson',
+                                'Member' => 'Member',
+                            ])
+                            ->default('Chairperson')
+                            ->required()
+                            ->native(false)
+                            ->afterStateHydrated(function (Select $component, ?Committee $record): void {
+                                if ($record === null || filled($component->getState())) {
                                     return;
                                 }
 
-                                $members = $get('members');
-                                $members = is_array($members) ? $members : [];
-
-                                foreach ($members as $row) {
-                                    if (is_array($row) && (int) ($row['person_id'] ?? 0) === $personId) {
-                                        return;
-                                    }
-                                }
-
-                                $members[] = [
-                                    'person_id' => $personId,
-                                    'role' => '',
-                                    'display_order' => count($members),
-                                ];
-
-                                $set('members', $members);
+                                $component->state(self::chairTitle($record));
                             })
-                            ->visible(fn (?Committee $record): bool => $record !== null || filled(self::memberOptions()))
-                            ->helperText('Shown first on the public page. We add the chair to the members list below so you can set their title there.'),
+                            ->helperText('The title shown for the chair on the public page. “Member” means no special title — the person’s own designation is shown instead.'),
                         Repeater::make('members')
                             ->label('Members')
                             ->schema([
                                 Select::make('person_id')
                                     ->label('Person')
                                     ->options(fn (): array => self::memberOptions())
+                                    ->allowHtml()
                                     ->required()
                                     ->searchable()
-                                    ->native(false),
-                                TextInput::make('role')
+                                    ->native(false)
+                                    ->createOptionForm(fn (): array => self::createPersonForm())
+                                    ->createOptionUsing(fn (array $data): int => self::createPerson($data))
+                                    ->createOptionAction(fn (Action $action) => $action
+                                        ->hidden(! self::canCreatePeople())
+                                        ->modalHeading('Add a new person')),
+                                Select::make('role')
                                     ->label('Title in this committee')
-                                    ->maxLength(32)
+                                    ->options([
+                                        'Chairperson' => 'Chairperson',
+                                        'Member' => 'Member',
+                                    ])
                                     ->default('Member')
-                                    ->placeholder('e.g. Chairperson, Member'),
+                                    ->required()
+                                    ->native(false),
                                 // No visible order number: the row sequence is
                                 // the order, and saving rewrites the numbers to
                                 // match it. A typed number would only ever be
@@ -201,8 +197,7 @@ class CommitteeForm
 
                                 return $person?->name ?? 'Committee member';
                             })
-                            ->helperText('Drag rows to reorder — the top row appears first. The chair is included here only so you can set their title; the public page shows the chair separately and does not repeat them in this list.')
-                            ->visible(fn (?Committee $record): bool => $record !== null || filled(self::memberOptions()))
+                            ->helperText('Drag rows to reorder — the top row appears first. The chair is not listed here; set their title in the Chair title field above.')
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
@@ -265,8 +260,9 @@ class CommitteeForm
     }
 
     /**
-     * People offered as members: published board members, name plus
-     * position so two people with similar names stay apart.
+     * People offered as members: published board members, shown with
+     * their photo (or initials) so two people with similar names stay
+     * apart at a glance.
      *
      * @return array<int, string>
      */
@@ -274,29 +270,140 @@ class CommitteeForm
     {
         return self::boardMembersQuery(Person::query())
             ->ordered()
+            ->with('photo')
             ->get(['id', 'name', 'position_title'])
             ->mapWithKeys(fn (Person $person): array => [
-                $person->getKey() => $person->name.($person->position_title ? ' — '.$person->position_title : ''),
+                $person->getKey() => self::personOptionLabel($person),
             ])
             ->all();
     }
 
+    private static function personOptionLabel(Person $person): string
+    {
+        $photoUrl = $person->photoUrl('thumb', absolute: true);
+
+        $avatar = $photoUrl !== null
+            ? '<img src="'.e($photoUrl).'" alt="" style="width:32px;height:32px;border-radius:9999px;object-fit:cover;flex-shrink:0;">'
+            : '<span style="width:32px;height:32px;border-radius:9999px;background:#0f298f;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;">'.e(self::monogram($person->name)).'</span>';
+
+        return '<span style="display:flex;align-items:center;gap:0.5rem;min-width:0;">'
+            .$avatar
+            .'<span style="min-width:0;">'
+            .'<span style="display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'.e($person->name).'</span>'
+            .'<span style="display:block;font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'.e($person->position_title ?? '').'</span>'
+            .'</span></span>';
+    }
+
+    private static function monogram(string $name): string
+    {
+        $initials = '';
+
+        foreach (array_slice(preg_split('/\s+/', trim($name)) ?: [], 0, 2) as $word) {
+            $initials .= mb_strtoupper(mb_substr($word, 0, 1));
+        }
+
+        return $initials !== '' ? $initials : '?';
+    }
+
     /**
+     * Members without the chair: the chair's title lives in the Chair
+     * title field, so the chair never appears as a member row.
+     *
      * @return array<int, array{person_id: int, role: string, display_order: int}>
      */
     private static function memberRows(Committee $record): array
     {
+        $chairId = $record->chair_person_id;
+
         return $record->members()
             ->orderByPivot('display_order')
             ->orderBy('people.name')
             ->get()
+            ->reject(fn (Person $person): bool => $chairId !== null && $person->getKey() === $chairId)
             ->map(fn (Person $person): array => [
                 'person_id' => $person->getKey(),
-                'role' => filled($person->pivot->role) ? (string) $person->pivot->role : 'Member',
+                'role' => Committee::canonicalRole($person->pivot->role),
                 'display_order' => (int) $person->pivot->display_order,
             ])
             ->values()
             ->all();
+    }
+
+    private static function chairTitle(Committee $record): string
+    {
+        return Committee::canonicalRole($record->chairRole(), 'Chairperson');
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private static function createPersonForm(): array
+    {
+        return [
+            TextInput::make('name')
+                ->label('Name')
+                ->required()
+                ->maxLength(255),
+            TextInput::make('position_title')
+                ->label('Designation')
+                ->required()
+                ->maxLength(150)
+                ->helperText('Shown under the name in the picker and on the public page.'),
+            MediaPickerField::make('photo_media_id')
+                ->label('Portrait image')
+                ->helperText('Optional. When empty, the picker shows the person’s initials.'),
+        ];
+    }
+
+    private static function canCreatePeople(): bool
+    {
+        $actor = Auth::user();
+
+        return $actor instanceof User
+            && $actor->can(Permissions::PEOPLE_CREATE)
+            && $actor->can(Permissions::PEOPLE_PUBLISH);
+    }
+
+    /**
+     * Creates the person as a published board member, so they can be
+     * picked straight away. A draft person would never appear in the
+     * picker, which is exactly the round trip this replaces.
+     */
+    private static function createPerson(array $data): int
+    {
+        $actor = Auth::user();
+
+        abort_unless($actor instanceof User, 403);
+
+        $board = LeadershipGroup::board();
+
+        if ($board === null) {
+            throw ValidationException::withMessages([
+                'name' => 'The Board leadership group is missing, so the person cannot be added as a board member.',
+            ]);
+        }
+
+        $person = Person::create([
+            'name' => trim((string) $data['name']),
+            'position_title' => trim((string) $data['position_title']),
+            'photo_media_id' => $data['photo_media_id'] ?? null,
+            'publication_status' => PublicationStatus::Published->value,
+            'published_at' => now(),
+            'requires_review' => false,
+            'created_by' => $actor->getKey(),
+            'updated_by' => $actor->getKey(),
+            'approved_by' => $actor->can(Permissions::PEOPLE_APPROVE) ? $actor->getKey() : null,
+            'approved_at' => $actor->can(Permissions::PEOPLE_APPROVE) ? now() : null,
+        ]);
+
+        $person->syncMemberships([[
+            'leadership_group_id' => $board->getKey(),
+            'designation' => trim((string) $data['position_title']),
+            'display_order' => 0,
+            'is_primary' => true,
+        ]]);
+
+        return $person->getKey();
     }
 
     /**

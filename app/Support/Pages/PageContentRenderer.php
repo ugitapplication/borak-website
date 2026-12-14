@@ -50,4 +50,36 @@ final class PageContentRenderer
                 ->allowMediaSchemes(['http', 'https']),
         );
     }
+
+    /**
+     * A RichEditor value as safe HTML. Values carrying tags are
+     * sanitized; legacy plain text is split into escaped paragraphs.
+     * An empty editor value ("<p></p>") renders nothing.
+     */
+    public static function richTextHtml(string $value): string
+    {
+        $value = trim($value);
+
+        if ($value === '') {
+            return '';
+        }
+
+        if ($value !== strip_tags($value)) {
+            return self::sanitizer()->sanitize($value);
+        }
+
+        $paragraphs = preg_split('/\R\s*\R/', $value) ?: [];
+
+        $html = '';
+
+        foreach ($paragraphs as $paragraph) {
+            $paragraph = trim($paragraph);
+
+            if ($paragraph !== '') {
+                $html .= '<p>'.e($paragraph).'</p>';
+            }
+        }
+
+        return $html;
+    }
 }

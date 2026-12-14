@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PublicationStatus;
+use App\Support\Pages\PageContentRenderer;
 use Database\Factories\CommitteeFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -129,6 +130,26 @@ class Committee extends Model
         }
 
         return (string) $role;
+    }
+
+    public function charterHtml(): string
+    {
+        return PageContentRenderer::richTextHtml((string) $this->charter);
+    }
+
+    /**
+     * A stored pivot role, normalised to the titles the admin form
+     * offers. Legacy rows carry "member" or "chair" in lowercase; both
+     * map to their canonical title. Anything unrecognised falls back to
+     * $default instead of blocking the form.
+     */
+    public static function canonicalRole(mixed $role, string $default = 'Member'): string
+    {
+        return match (strtolower(trim((string) ($role ?? '')))) {
+            'chairperson', 'chair', 'chairman' => 'Chairperson',
+            'member' => 'Member',
+            default => $default,
+        };
     }
 
     /**

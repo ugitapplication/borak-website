@@ -284,7 +284,37 @@ final class PendingChanges
             $data[$key] = $value;
         }
 
-        $data['members'] = $snapshot['members'] ?? [];
+        // The snapshot stores the chair as a member row, but the form
+        // keeps the chair apart: the title comes from the Chair title
+        // field and the chair never appears in the members list.
+        $chairId = $snapshot['fields']['chair_person_id'] ?? $record->chair_person_id;
+        $chairId = is_numeric($chairId) ? (int) $chairId : null;
+        $chairTitle = 'Chairperson';
+        $members = [];
+
+        foreach ($snapshot['members'] ?? [] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $personId = is_numeric($row['person_id'] ?? null) ? (int) $row['person_id'] : null;
+
+            if ($personId === null) {
+                continue;
+            }
+
+            if ($chairId !== null && $personId === $chairId) {
+                $chairTitle = Committee::canonicalRole($row['role'] ?? null, 'Chairperson');
+
+                continue;
+            }
+
+            $row['role'] = Committee::canonicalRole($row['role'] ?? null);
+            $members[] = $row;
+        }
+
+        $data['chair_title'] = $chairTitle;
+        $data['members'] = $members;
 
         return $data;
     }

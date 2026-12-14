@@ -396,39 +396,12 @@ class Person extends Model
 
     public function messageHtml(): string
     {
-        return $this->richTextHtml((string) $this->message);
+        return PageContentRenderer::richTextHtml((string) $this->message);
     }
 
     public function bioHtml(): string
     {
-        return $this->richTextHtml((string) $this->bio);
-    }
-
-    private function richTextHtml(string $value): string
-    {
-        $value = trim($value);
-
-        if ($value === '') {
-            return '';
-        }
-
-        if ($value !== strip_tags($value)) {
-            return PageContentRenderer::sanitizer()->sanitize($value);
-        }
-
-        $paragraphs = preg_split('/\R\s*\R/', $value) ?: [];
-
-        $html = '';
-
-        foreach ($paragraphs as $paragraph) {
-            $paragraph = trim($paragraph);
-
-            if ($paragraph !== '') {
-                $html .= '<p>'.e($paragraph).'</p>';
-            }
-        }
-
-        return $html;
+        return PageContentRenderer::richTextHtml((string) $this->bio);
     }
 
     public function messageExcerpt(int $limit = 320): ?string
