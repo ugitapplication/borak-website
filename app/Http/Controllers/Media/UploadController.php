@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\Controllers\VisualEditor;
+namespace App\Http\Controllers\Media;
 
 use App\Http\Controllers\Controller;
 use App\Models\Media;
 use App\Support\Media\MediaStorageService;
+use App\Support\Media\MediaUrlResolver;
 use App\Support\Media\MediaValidationException;
 use App\Support\Permissions;
 use Illuminate\Http\Client\ConnectionException;
@@ -16,11 +17,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Both create a public image through the central MediaStorageService —
- * the same path the Media Library admin uses — so validation, variant
- * generation and storage stay in one place.
+ * Upload and URL-import endpoints behind the admin image picker
+ * (MediaPickerField). Both create a public image through the central
+ * MediaStorageService — the same path the Media Library admin uses —
+ * so validation, variant generation and storage stay in one place.
  */
-final class MediaUploadController extends Controller
+final class UploadController extends Controller
 {
     /**
      * SVG is deliberately excluded: it can carry scripts and must never
@@ -39,7 +41,7 @@ final class MediaUploadController extends Controller
         private readonly MediaStorageService $storage,
     ) {}
 
-    public function upload(Request $request): JsonResponse
+    public function store(Request $request): JsonResponse
     {
         abort_unless($request->user()->can(Permissions::MEDIA_UPLOAD), 403);
 
@@ -63,7 +65,7 @@ final class MediaUploadController extends Controller
         }
 
         return response()->json([
-            'media' => MediaController::present($media),
+            'media' => self::present($media),
         ], 201);
     }
 
@@ -73,7 +75,7 @@ final class MediaUploadController extends Controller
      * service exactly like an upload, so a URL that does not actually
      * serve an image is rejected.
      */
-    public function fromUrl(Request $request): JsonResponse
+    public function storeFromUrl(Request $request): JsonResponse
     {
         abort_unless($request->user()->can(Permissions::MEDIA_UPLOAD), 403);
 
@@ -191,8 +193,31 @@ final class MediaUploadController extends Controller
         }
 
         return response()->json([
-            'media' => MediaController::present($media),
+            'media' => self::present($media),
         ], 201);
+    }
+
+    /**
+     * The single JSON shape for one media item, so the picker treats a
+     * freshly created item exactly like a listed one.
+     *
+     * @return array{id: int, uuid: string, title: ?string, original_name: ?string, mime_type: ?string, size: int, width: int, height: int, alt_text: ?string, url: ?string, created_at: ?string}
+     */
+    private static function present(Media $media): array
+    {
+        return [
+            'id' => (int) $media->getKey(),
+            'uuid' => (string) $media->uuid,
+            'title' => $media->title,
+            'original_name' => $media->original_name,
+            'mime_type' => $media->mime_type,
+            'size' => (int) $media->size,
+            'width' => (int) $media->width,
+            'height' => (int) $media->height,
+            'alt_text' => $media->alt_text,
+            'url' => $media->isPublic() ? app(MediaUrlResolver::class)->url($media) : null,
+            'created_at' => $media->created_at?->toISOString(),
+        ];
     }
 
     /** SSRF guard: only http/https, with a host, and no IP-literal host in a private or reserved range. */

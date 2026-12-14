@@ -18,7 +18,7 @@ use Livewire\Attributes\Renderless;
  * plus an image-URL tab. The picker stores the media ID and shows the
  * chosen image as a thumbnail with its file name, type, size and
  * dimensions — never a bare file name. Uploads and URLs go through the
- * visual editor's media endpoints, so the same validation and SSRF guards
+ * media upload endpoints, so the same validation and SSRF guards
  * apply; the Library tab lists public images only, and the upload zone
  * and URL tab are hidden without the media.upload permission. A freshly
  * uploaded image appears at the top of the grid and is selected right
@@ -55,12 +55,12 @@ final class MediaPickerField extends Field
 
     public function uploadUrl(): string
     {
-        return route('api.visual-editor.media.upload');
+        return route('media.upload');
     }
 
     public function fromUrlEndpoint(): string
     {
-        return route('api.visual-editor.media.from-url');
+        return route('media.from-url');
     }
 
     #[Exposed]

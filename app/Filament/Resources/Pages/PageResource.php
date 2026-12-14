@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Pages;
 
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
-use App\Filament\Resources\Pages\Pages\EditPageVisually;
 use App\Filament\Resources\Pages\Pages\ListPages;
 use App\Filament\Resources\Pages\Pages\PageHistory;
 use App\Filament\Resources\Pages\Pages\ViewPage;
@@ -102,7 +101,6 @@ class PageResource extends Resource
             'create' => CreatePage::route('/create'),
             'view' => ViewPage::route('/{record}'),
             'edit' => EditPage::route('/{record}/edit'),
-            'visual-editor' => EditPageVisually::route('/{record}/builder'),
             'history' => PageHistory::route('/{record}/history'),
         ];
     }

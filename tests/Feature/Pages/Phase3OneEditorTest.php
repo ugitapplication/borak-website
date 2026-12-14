@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Pages;
 
-use App\Filament\Resources\Pages\PageResource;
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
@@ -19,11 +18,11 @@ use Tests\TestCase;
 
 /**
  * Phase 3 (One editor) of the Pages create/edit rebuild (audit §4.1,
- * §4.9): the Filament form editor is the only editor. The React visual
- * editor is its Preview tab — a read-only render of the page as visitors
- * see it. Both losing routes redirect to the Edit page with the Preview
- * tab open, never deleted, so bookmarks survive. The duplicate-page
- * notification points at the single editor, never at a second editor.
+ * §4.9): the Filament form editor is the only editor. Its Preview tab is
+ * a read-only render of the page as visitors see it, and the retired
+ * standalone editor routes are gone rather than redirected. The
+ * duplicate-page notification points at the single editor, never at a
+ * second editor.
  */
 class Phase3OneEditorTest extends TestCase
 {
@@ -34,47 +33,6 @@ class Phase3OneEditorTest extends TestCase
         parent::setUp();
 
         $this->seedAccessControl();
-    }
-
-    public function test_builder_route_redirects_to_edit_page_with_preview_tab(): void
-    {
-        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
-        $page = Page::factory()->create();
-
-        $this->actingAs($admin);
-
-        $this->get(PageResource::getUrl('visual-editor', ['record' => $page]))
-            ->assertRedirect(PageResource::getUrl('edit', ['record' => $page]).'?tab=preview');
-    }
-
-    public function test_builder_route_forbidden_without_update_permission(): void
-    {
-        $viewer = $this->userWithRole(Roles::VIEWER);
-        $page = Page::factory()->create();
-
-        $this->actingAs($viewer);
-
-        $this->get(PageResource::getUrl('visual-editor', ['record' => $page]))
-            ->assertForbidden();
-    }
-
-    public function test_standalone_visual_editor_route_redirects_to_edit_page_with_preview_tab(): void
-    {
-        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
-        $viewer = $this->userWithRole(Roles::VIEWER);
-        $page = Page::factory()->create();
-
-        $this->actingAs($admin);
-
-        $this->get(route('admin.pages.visual-editor', $page))
-            ->assertRedirect(route('filament.admin.resources.pages.edit', ['record' => $page, 'tab' => 'preview']));
-
-        // A viewer may view the page, so the retired route redirects them
-        // too — the Edit page itself is what refuses them, not this route.
-        $this->actingAs($viewer);
-
-        $this->get(route('admin.pages.visual-editor', $page))
-            ->assertRedirect(route('filament.admin.resources.pages.edit', ['record' => $page, 'tab' => 'preview']));
     }
 
     public function test_edit_page_has_edit_and_preview_tabs_and_no_second_editor(): void
@@ -89,10 +47,8 @@ class Phase3OneEditorTest extends TestCase
         $this->assertStringContainsString('Page preview', $html);
         $this->assertStringContainsString(route('admin.pages.preview', ['page' => $page]).'?embed=1', $html);
         $this->assertStringNotContainsString('Visual editor', $html);
-        // The retired React editor must not be offered. The media picker
-        // legitimately uses /api/visual-editor/* endpoints (Phase 5a), so
-        // assert the retired editor ROUTES, not the bare substring.
-        $this->assertStringNotContainsString(route('admin.pages.visual-editor', $page), $html);
+        // The retired React editor must not be offered, and its /builder
+        // alias must stay gone.
         $this->assertStringNotContainsString('/builder', $html);
     }
 

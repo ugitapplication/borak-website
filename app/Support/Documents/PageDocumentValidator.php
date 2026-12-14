@@ -8,7 +8,7 @@ use App\Support\Blocks\BlockRegistry;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Validates Visual Editor document trees before persistence. Enforces:
+ * Validates block document trees before persistence. Enforces:
  * parent existence and same-page ownership, container rules, cycle
  * prevention, maximum nesting depth, maximum total node count, valid
  * block types, and deterministic sibling ordering. All failures throw

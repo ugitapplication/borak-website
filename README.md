@@ -10,7 +10,6 @@ from the Filament admin panel — no content is hard-coded in views.
 - PHP ^8.3 (see the version note below), Laravel 13, Filament 5, Livewire 4,
   TailwindCSS 4, Vite 8
 - Spatie Laravel Permission (roles & permissions), Intervention Image
-- React 19 + TypeScript visual page builder (in `resources/js/visual-editor`)
 - PHPUnit 12 for tests, Laravel Pint for code style
 
 > **PHP version note (Phase 0, 2026-11-22):** `composer.json` requires PHP
@@ -54,7 +53,7 @@ primary/footer navigation, the homepage, the company profile and the roles
 - **Company profile & leadership**, **settings & offices**, **redirects**.
 
 Duplicating a page (Pages → Duplicate) deep-copies its design and blocks
-into a new Draft with a new slug, ready to edit in the visual editor.
+into a new Draft with a new slug, ready to edit in the page editor.
 
 ## Tests
 

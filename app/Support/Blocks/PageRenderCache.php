@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Cache;
  * Busts happen two ways, deliberately redundant:
  * - the key itself changes when the page or any block is updated, and
  * - `forget()` bumps the generation counter, called from the Page model's
- *   `updated` hook, so every publish path (visual-editor publish,
- *   review approve, scheduled publisher, Filament edit) busts the cache
+ *   `updated` hook, so every publish path (review approve, scheduled
+ *   publisher, Filament edit) busts the cache
  *   without each flow having to remember to do it.
  *
  * Preview snapshots pass explicit block collections to the renderer and
