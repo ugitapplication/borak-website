@@ -11,6 +11,7 @@ use App\Filament\Widgets\NewEnquiriesWidget;
 use App\Filament\Widgets\RecentActivityWidget;
 use App\Filament\Widgets\SiteHealthWidget;
 use App\Models\Committee;
+use App\Models\ContentRevision;
 use App\Models\Enquiry;
 use App\Models\InvestorDocument;
 use App\Models\JobApplication;
@@ -25,6 +26,7 @@ use App\Support\Reviews\ReviewService;
 use App\Support\Roles;
 use App\Support\Settings\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
@@ -365,6 +367,40 @@ class WorkFirstDashboardTest extends TestCase
             ->assertSee($enquiry->name)
             ->assertSee('applied')
             ->assertSee($application->name);
+    }
+
+    public function test_dashboard_renders_when_activity_rows_point_at_a_deleted_model(): void
+    {
+        $admin = $this->userWithRole(Roles::SUPER_ADMIN);
+
+        // Orphaned rows left behind when the GovernanceContent model
+        // was deleted in PR #169: morphTo() throws "Class not found"
+        // on them, which used to take down the whole dashboard.
+        DB::table('content_revisions')->insert([
+            'revisionable_type' => 'App\\Models\\GovernanceContent',
+            'revisionable_id' => 1,
+            'revision_number' => 1,
+            'snapshot' => json_encode([]),
+            'fingerprint' => str_repeat('a', 64),
+            'author_id' => $admin->getKey(),
+            'origin' => ContentRevision::ORIGIN_CREATE,
+            'created_at' => now(),
+        ]);
+
+        PublicationEvent::create([
+            'eventable_type' => 'App\\Models\\GovernanceContent',
+            'eventable_id' => 1,
+            'event' => PublicationEventType::Published,
+            'changed_by' => $admin->getKey(),
+        ]);
+
+        $this->actingAs($admin);
+
+        $this->get('/admin')->assertOk();
+
+        Livewire::test(RecentActivityWidget::class)
+            ->assertSee('Recent activity')
+            ->assertSee('No activity yet');
     }
 
     public function test_site_health_hides_once_analytics_and_mail_are_configured(): void

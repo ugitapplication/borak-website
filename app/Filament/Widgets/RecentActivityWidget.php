@@ -102,6 +102,15 @@ class RecentActivityWidget extends Widget
         $items = [];
 
         foreach (ContentRevision::query()->latest('id')->limit(40)->with('author')->get() as $revision) {
+            // A row pointing at a deleted model (GovernanceContent was
+            // removed in PR #169) makes morphTo() throw "Class not
+            // found" before the null-record guard below can run — skip
+            // it here so one orphaned row cannot take down the
+            // whole dashboard.
+            if (! class_exists($revision->revisionable_type)) {
+                continue;
+            }
+
             /** @var Model|null $record */
             $record = $revision->revisionable;
 
@@ -144,6 +153,12 @@ class RecentActivityWidget extends Widget
         $items = [];
 
         foreach (PublicationEvent::query()->latest('id')->limit(40)->with('actor')->get() as $event) {
+            // Same orphaned-model guard as revisionItems(): a row
+            // pointing at a deleted model throws on morphTo().
+            if (! class_exists($event->eventable_type)) {
+                continue;
+            }
+
             /** @var Model|null $record */
             $record = $event->eventable;
 

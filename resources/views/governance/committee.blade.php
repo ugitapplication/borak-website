@@ -25,7 +25,9 @@
                     ['label' => $committee->name],
                 ]" />
 
-                <p class="kicker kicker--on-dark mt-7">{{ $committee->typeLabel() }}</p>
+                @if ($committee->showsTypeLabel())
+                    <p class="kicker kicker--on-dark mt-7">{{ $committee->typeLabel() }}</p>
+                @endif
                 <h1 class="mt-3 font-serif text-5xl leading-[1.05] font-normal text-balance md:text-6xl">{{ $committee->name }}</h1>
                 {{-- A stored "<p></p>" is not an introduction: the section only
                     renders when the charter carries visible text. --}}
