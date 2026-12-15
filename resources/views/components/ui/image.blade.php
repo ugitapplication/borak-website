@@ -10,6 +10,7 @@
     'fetchpriority' => null,
     'placeholder' => true,
     'fit' => 'cover',
+    'variant' => 'medium',
 ])
 @php
     use App\Models\Media;
@@ -42,15 +43,21 @@
     $isContain = $fit === 'contain';
     $fitClass = $isContain ? 'h-auto w-full object-contain' : 'h-full w-full object-cover';
 
+    // variant="original" serves the uploaded file itself, with no
+    // resized variant anywhere in the chain: the homepage hero must
+    // never lose quality to a downscale. Every other caller keeps the
+    // medium variant and its responsive srcset.
+    $isOriginal = $variant === 'original';
+
     if ($media instanceof Media && $media->isImage()) {
-        $src ??= $resolver->url($media, 'medium');
-        $srcset = $resolver->srcset($media);
-        $avifSrcset = $resolver->srcsetForFormat($media, 'avif');
-        $webpSrcset = $resolver->srcsetForFormat($media, 'webp');
+        $src ??= $resolver->url($media, $isOriginal ? 'original' : 'medium');
+        $srcset = $isOriginal ? null : $resolver->srcset($media);
+        $avifSrcset = $isOriginal ? null : $resolver->srcsetForFormat($media, 'avif');
+        $webpSrcset = $isOriginal ? null : $resolver->srcsetForFormat($media, 'webp');
         $width ??= $media->width;
         $height ??= $media->height;
         $alt ??= $media->displayAlt();
-        $placeholderUrl = $placeholder && ! $isContain && ! $media->has_alpha
+        $placeholderUrl = $placeholder && ! $isOriginal && ! $isContain && ! $media->has_alpha
             ? $resolver->placeholderUrl($media)
             : null;
     }

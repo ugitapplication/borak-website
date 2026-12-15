@@ -174,10 +174,55 @@ class HomepageHeroEraTest extends TestCase
 
         $this->assertStringContainsString('has-night-image', $html);
         $this->assertStringContainsString('hero-era__img--night', $html);
-        // Variant URLs carry the media uuid, so the picked photo wins
+        // Original URLs carry the media path, so the picked photo wins
         // over the titled library image.
-        $this->assertStringContainsString($configured->uuid, $html);
-        $this->assertStringNotContainsString($titled->uuid, $html);
+        $this->assertStringContainsString($configured->path, $html);
+        $this->assertStringNotContainsString($titled->path, $html);
+    }
+
+    public function test_hero_day_image_loads_the_original_file(): void
+    {
+        $day = Media::factory()->public()->create(['width' => 3000, 'height' => 1503]);
+
+        $this->createHomepageWithHeroEra(['background_media_id' => $day->getKey()]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        preg_match('/<img[^>]*hero-era__img--day[^>]*>/', $html, $matches);
+        $this->assertNotEmpty($matches, 'The hero day image was not rendered.');
+        $img = $matches[0];
+
+        // The original file, not a resized variant: no srcset, no
+        // variant path anywhere on the tag.
+        $this->assertStringContainsString($day->path, $img);
+        $this->assertStringNotContainsString('srcset=', $img);
+        $this->assertStringNotContainsString('media/variants', $img);
+        $this->assertStringContainsString('width="3000"', $img);
+        $this->assertStringContainsString('height="1503"', $img);
+        $this->assertStringContainsString('loading="eager"', $img);
+        $this->assertStringContainsString('fetchpriority="high"', $img);
+    }
+
+    public function test_hero_night_image_loads_the_original_file(): void
+    {
+        $night = Media::factory()->public()->create(['width' => 3000, 'height' => 1503]);
+
+        $this->createHomepageWithHeroEra(['night_media_id' => $night->getKey()]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('has-night-image', $html);
+
+        preg_match('/<img[^>]*hero-era__img--night[^>]*>/', $html, $matches);
+        $this->assertNotEmpty($matches, 'The hero night image was not rendered.');
+        $img = $matches[0];
+
+        $this->assertStringContainsString($night->path, $img);
+        $this->assertStringNotContainsString('srcset=', $img);
+        $this->assertStringNotContainsString('media/variants', $img);
+        $this->assertStringContainsString('width="3000"', $img);
+        $this->assertStringContainsString('height="1503"', $img);
+        $this->assertStringContainsString('loading="lazy"', $img);
     }
 
     public function test_hotspot_pins_come_from_the_block_config(): void

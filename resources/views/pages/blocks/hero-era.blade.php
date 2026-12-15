@@ -99,12 +99,12 @@
     <div class="hero-era__sticky">
         <div class="hero-era__bg{{ $nightMedia !== null ? ' has-night-image' : '' }}" data-hero-era-bg>
             @if ($dayMedia !== null)
-                <x-ui.image :media="$dayMedia" alt="Borak Park Valley — rooftop pool and landscaped terraces" loading="eager" fetchpriority="high" sizes="100vw" data-hero-era-img class="hero-era__img hero-era__img--day" />
+                <x-ui.image :media="$dayMedia" alt="Borak Park Valley — rooftop pool and landscaped terraces" loading="eager" fetchpriority="high" sizes="100vw" variant="original" data-hero-era-img class="hero-era__img hero-era__img--day" />
             @else
                 <img src="{{ asset('images/park-valley-day.jpg') }}" width="2400" height="1485" alt="Borak Park Valley — rooftop pool and landscaped terraces" fetchpriority="high" data-hero-era-img class="hero-era__img hero-era__img--day">
             @endif
             @if ($nightMedia !== null)
-                <x-ui.image :media="$nightMedia" alt="" loading="lazy" sizes="100vw" data-hero-era-img class="hero-era__img hero-era__img--night" />
+                <x-ui.image :media="$nightMedia" alt="" loading="lazy" sizes="100vw" variant="original" data-hero-era-img class="hero-era__img hero-era__img--night" />
             @endif
             <div class="hero-era__night-tint" aria-hidden="true"></div>
             <div class="hero-era__night-glow" aria-hidden="true"></div>
