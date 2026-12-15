@@ -8,7 +8,6 @@ use App\Filament\Resources\People\PersonResource;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Committee;
 use App\Models\ContentReview;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
@@ -44,7 +43,7 @@ use Illuminate\Validation\ValidationException;
 final class PublicationPanel
 {
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     public static function section(Model $record): Section
     {
@@ -709,7 +708,7 @@ final class PublicationPanel
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private static function historyUrl(Model $record): string
     {
@@ -722,7 +721,7 @@ final class PublicationPanel
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private static function statusLabel(Model $record): string
     {
@@ -734,11 +733,11 @@ final class PublicationPanel
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private static function reviewLabel(Model $record): string
     {
-        if ($record instanceof InvestorDocument || $record instanceof Committee || $record instanceof GovernanceContent || $record instanceof PopupNotice) {
+        if ($record instanceof InvestorDocument || $record instanceof Committee || $record instanceof PopupNotice) {
             return $record->isApproved() ? 'Approved' : 'Awaiting approval';
         }
 
@@ -755,7 +754,7 @@ final class PublicationPanel
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private static function timingLabel(Model $record): string
     {
@@ -786,7 +785,7 @@ final class PublicationPanel
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private static function readinessLabel(Model $record): string
     {
@@ -826,7 +825,7 @@ final class PublicationPanel
      * Read against the pending revision, so the panel says "ready" exactly
      * when the action would succeed.
      *
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private static function pendingLabel(Model $record): string
     {

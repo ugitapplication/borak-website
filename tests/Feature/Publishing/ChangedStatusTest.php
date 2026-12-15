@@ -2,11 +2,9 @@
 
 namespace Tests\Feature\Publishing;
 
-use App\Enums\GovernanceContentPage;
 use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Committees\Pages\ListCommittees;
-use App\Filament\Resources\GovernanceContents\Pages\ListGovernanceContents;
 use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
@@ -16,7 +14,6 @@ use App\Filament\Widgets\AtAGlanceWidget;
 use App\Filament\Widgets\NeedsAttentionWidget;
 use App\Filament\Widgets\WorkQueueStatsWidget;
 use App\Models\Committee;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
@@ -62,14 +59,12 @@ class ChangedStatusTest extends TestCase
         Person::factory()->create(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
         Committee::factory()->create(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
         InvestorDocument::factory()->create(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
-        GovernanceContent::factory()->create(['page' => GovernanceContentPage::CodeOfConduct, 'publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
 
         Livewire::test(ListPages::class)->assertOk()->assertSee('Edits pending');
         Livewire::test(ListProjects::class)->assertOk()->assertSee('Edits pending');
         Livewire::test(ListPeople::class)->assertOk()->assertSee('Edits pending');
         Livewire::test(ListCommittees::class)->assertOk()->assertSee('Edits pending');
         Livewire::test(ListInvestorDocuments::class)->assertOk()->assertSee('Edits pending');
-        Livewire::test(ListGovernanceContents::class)->assertOk()->assertSee('Edits pending');
     }
 
     public function test_publication_panel_labels_a_changed_record_as_live_with_unpublished_edits(): void

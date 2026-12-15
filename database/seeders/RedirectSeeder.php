@@ -28,6 +28,12 @@ class RedirectSeeder extends Seeder
 
         $this->redirect('/company-profile', '/about-us', 'Legacy company profile address; the profile is a section of the About page.');
 
+        // The Governance index pages are retired: the hub lists document
+        // titles that link straight to each document's dedicated page.
+        $this->redirect('/governance/code-of-conduct', '/governance', 'The Code of Conduct index page is retired; documents live on the Governance hub.');
+        $this->redirect('/governance/compliance', '/governance', 'The Compliance index page is retired; documents live on the Governance hub.');
+        $this->redirect('/governance/policies', '/governance', 'The Policies index page is retired; documents live on the Governance hub.');
+
         // The leaders' messages are sections of the About page now.
         $this->redirect('/company/message-chairperson', '/about-us#message-chairperson', 'The Chairperson’s message is a section of the About page.');
         $this->redirect('/company/message-md', '/about-us#message-md', 'The Managing Director’s message is a section of the About page.');

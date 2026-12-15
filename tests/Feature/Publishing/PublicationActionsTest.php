@@ -2,11 +2,9 @@
 
 namespace Tests\Feature\Publishing;
 
-use App\Enums\GovernanceContentPage;
 use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Committees\Pages\ListCommittees;
-use App\Filament\Resources\GovernanceContents\Pages\ListGovernanceContents;
 use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
 use App\Filament\Resources\Pages\Pages\ListPages;
 use App\Filament\Resources\People\Pages\ListPeople;
@@ -14,7 +12,6 @@ use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Models\Committee;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
@@ -279,7 +276,6 @@ class PublicationActionsTest extends TestCase
         $person = Person::factory()->create(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
         $committee = Committee::factory()->create(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
         $document = InvestorDocument::factory()->create(['publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
-        $content = GovernanceContent::factory()->create(['page' => GovernanceContentPage::CodeOfConduct, 'publication_status' => PublicationStatus::Changed, 'published_at' => now()->subDay()]);
 
         Livewire::test(ListPages::class)
             ->assertTableActionVisible('publish_changes', $page)
@@ -292,8 +288,6 @@ class PublicationActionsTest extends TestCase
             ->assertTableActionVisible('publish_changes', $committee);
         Livewire::test(ListInvestorDocuments::class)
             ->assertTableActionVisible('publish_changes', $document);
-        Livewire::test(ListGovernanceContents::class)
-            ->assertTableActionVisible('publish_changes', $content);
 
         $publishedProject = $this->createProject(['publication_status' => PublicationStatus::Published, 'published_at' => now()->subDay()]);
 

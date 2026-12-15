@@ -13,6 +13,7 @@ use App\Models\InvestorDocumentType;
 use App\Models\Job;
 use App\Models\JobApplication;
 use App\Models\LeadershipGroup;
+use App\Models\Media;
 use App\Models\NavigationItem;
 use App\Models\Office;
 use App\Models\Page;
@@ -20,7 +21,9 @@ use App\Models\Person;
 use App\Models\PopupNotice;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use App\Models\Redirect;
 use App\Models\SiteSetting;
+use App\Models\User;
 use App\Policies\AmenityPolicy;
 use App\Policies\CareerContentPolicy;
 use App\Policies\CommitteePolicy;
@@ -32,6 +35,7 @@ use App\Policies\InvestorDocumentTypePolicy;
 use App\Policies\JobApplicationPolicy;
 use App\Policies\JobPolicy;
 use App\Policies\LeadershipGroupPolicy;
+use App\Policies\MediaPolicy;
 use App\Policies\NavigationItemPolicy;
 use App\Policies\OfficePolicy;
 use App\Policies\PagePolicy;
@@ -39,8 +43,10 @@ use App\Policies\PersonPolicy;
 use App\Policies\PopupNoticePolicy;
 use App\Policies\ProjectCategoryPolicy;
 use App\Policies\ProjectPolicy;
+use App\Policies\RedirectPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingsPolicy;
+use App\Policies\UserPolicy;
 use App\Support\Blocks\BlockRegistry;
 use App\Support\Blocks\Types\AboutEditorialBlock;
 use App\Support\Blocks\Types\AboutFeatureListBlock;
@@ -179,6 +185,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Job::class, JobPolicy::class);
         Gate::policy(JobApplication::class, JobApplicationPolicy::class);
         Gate::policy(CareerContent::class, CareerContentPolicy::class);
+        Gate::policy(Media::class, MediaPolicy::class);
+        Gate::policy(Redirect::class, RedirectPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
 
         // Admin-managed mail settings win over the .env mail config.
         // apply() is safe when the settings table does not exist yet

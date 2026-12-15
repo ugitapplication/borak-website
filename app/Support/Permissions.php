@@ -171,18 +171,6 @@ final class Permissions
 
     public const COMMITTEES_REJECT_REVIEW = 'committees.reject_review';
 
-    public const GOVERNANCE_CONTENTS_VIEW = 'governance_contents.view';
-
-    public const GOVERNANCE_CONTENTS_CREATE = 'governance_contents.create';
-
-    public const GOVERNANCE_CONTENTS_UPDATE = 'governance_contents.update';
-
-    public const GOVERNANCE_CONTENTS_DELETE = 'governance_contents.delete';
-
-    public const GOVERNANCE_CONTENTS_PUBLISH = 'governance_contents.publish';
-
-    public const GOVERNANCE_CONTENTS_APPROVE = 'governance_contents.approve';
-
     public const POPUP_NOTICES_VIEW = 'popup_notices.view';
 
     public const POPUP_NOTICES_CREATE = 'popup_notices.create';
@@ -349,12 +337,6 @@ final class Permissions
             self::COMMITTEES_PUBLISH => 'Publish and unpublish committees',
             self::COMMITTEES_APPROVE => 'Approve committees for publication',
             self::COMMITTEES_REJECT_REVIEW => 'Request changes on committees',
-            self::GOVERNANCE_CONTENTS_VIEW => 'View governance pages',
-            self::GOVERNANCE_CONTENTS_CREATE => 'Create governance pages',
-            self::GOVERNANCE_CONTENTS_UPDATE => 'Update governance pages',
-            self::GOVERNANCE_CONTENTS_DELETE => 'Delete governance pages',
-            self::GOVERNANCE_CONTENTS_PUBLISH => 'Publish and unpublish governance pages',
-            self::GOVERNANCE_CONTENTS_APPROVE => 'Approve governance pages for publication',
             self::POPUP_NOTICES_VIEW => 'View popup notices',
             self::POPUP_NOTICES_CREATE => 'Create popup notices',
             self::POPUP_NOTICES_UPDATE => 'Update popup notices',
@@ -425,7 +407,6 @@ final class Permissions
             'Leadership' => self::peopleOptions(),
             'Leadership Groups' => self::leadershipGroupOptions(),
             'Investor Documents' => self::investorDocumentOptions(),
-            'Governance Pages' => self::governanceContentOptions(),
             'Popup Notices' => self::popupNoticeOptions(),
             'Committees' => self::committeeOptions(),
             'Committee Types' => self::committeeTypeOptions(),
@@ -625,18 +606,6 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'committee_types.'),
-            ARRAY_FILTER_USE_KEY,
-        );
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function governanceContentOptions(): array
-    {
-        return array_filter(
-            self::definitions(),
-            static fn (string $name): bool => str_starts_with($name, 'governance_contents.'),
             ARRAY_FILTER_USE_KEY,
         );
     }

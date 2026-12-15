@@ -163,15 +163,6 @@ class RoleForm
                             ->formatStateUsing(fn (?Role $record): array => self::permissionState($record, 'investor_documents.'))
                             ->columns(2),
                     ]),
-                Section::make('Governance Pages permissions')
-                    ->description('Controls access to governance pages.')
-                    ->schema([
-                        CheckboxList::make('governance_content_permissions')
-                            ->hiddenLabel()
-                            ->options(Permissions::governanceContentOptions())
-                            ->formatStateUsing(fn (?Role $record): array => self::permissionState($record, 'governance_contents.'))
-                            ->columns(2),
-                    ]),
                 Section::make('Committee permissions')
                     ->description('Controls access to committees.')
                     ->schema([
@@ -235,7 +226,6 @@ class RoleForm
         'people_permissions',
         'leadership_group_permissions',
         'investor_document_permissions',
-        'governance_content_permissions',
         'committee_permissions',
         'committee_type_permissions',
         'enquiry_permissions',

@@ -2,12 +2,13 @@
 
 namespace Tests\Feature\Governance;
 
-use App\Enums\GovernanceContentPage;
-use App\Filament\Resources\GovernanceContents\Pages\ListGovernanceContents;
-use App\Models\GovernanceContent;
+use App\Enums\PublicationStatus;
+use App\Enums\RedirectStatusCode;
+use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
 use App\Models\Media;
+use App\Models\Redirect;
 use App\Support\Roles;
 use Database\Seeders\InvestorDocumentTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,27 +36,28 @@ class GovernanceDocumentCreateTest extends TestCase
         $this->seed(InvestorDocumentTypeSeeder::class);
     }
 
-    public function test_list_page_shows_the_create_document_button(): void
+    public function test_documents_list_shows_the_create_document_button(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
 
         $this->actingAs($manager);
 
-        Livewire::test(ListGovernanceContents::class)
+        Livewire::test(ListInvestorDocuments::class)
             ->assertOk()
             ->assertSee('Create Document');
     }
 
-    public function test_create_document_form_has_only_type_title_and_file(): void
+    public function test_create_document_form_has_exactly_title_type_description_and_file(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
 
         $this->actingAs($manager);
 
-        Livewire::test(ListGovernanceContents::class)
+        Livewire::test(ListInvestorDocuments::class)
             ->mountAction('createDocument')
-            ->assertFormFieldExists('type_id')
             ->assertFormFieldExists('title')
+            ->assertFormFieldExists('type_id')
+            ->assertFormFieldExists('description')
             ->assertFormFieldExists('file_upload')
             ->assertFormFieldDoesNotExist('summary')
             ->assertFormFieldDoesNotExist('fiscal_year_start')
@@ -65,17 +67,18 @@ class GovernanceDocumentCreateTest extends TestCase
             ->assertFormFieldDoesNotExist('is_gated');
     }
 
-    public function test_content_manager_creates_a_published_code_of_conduct_document(): void
+    public function test_content_manager_creates_a_published_code_of_conduct_document_with_a_description(): void
     {
         $type = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
 
         $this->actingAs($manager);
 
-        Livewire::test(ListGovernanceContents::class)
+        Livewire::test(ListInvestorDocuments::class)
             ->callAction('createDocument', data: [
-                'type_id' => $type->getKey(),
                 'title' => 'Code of Conduct For - Chairperson, Board Members, MD or CEO',
+                'type_id' => $type->getKey(),
+                'description' => '<p>We do business with integrity.</p>',
                 'file_upload' => UploadedFile::fake()->createWithContent(
                     'code-of-conduct-leadership.pdf',
                     "%PDF-1.4\n%fake-body\n%%EOF",
@@ -88,6 +91,8 @@ class GovernanceDocumentCreateTest extends TestCase
             ->sole();
 
         $this->assertSame($type->getKey(), $document->type_id);
+        $this->assertSame('<p>We do business with integrity.</p>', $document->description);
+        $this->assertSame('code-of-conduct-for-chairperson-board-members-md-or-ceo', $document->slug);
         $this->assertTrue($document->isPublished());
         $this->assertNotNull($document->media_id);
         $this->assertNull($document->fiscal_year_start);
@@ -108,10 +113,11 @@ class GovernanceDocumentCreateTest extends TestCase
 
         $this->actingAs($manager);
 
-        Livewire::test(ListGovernanceContents::class)
+        Livewire::test(ListInvestorDocuments::class)
             ->callAction('createDocument', data: [
-                'type_id' => $type->getKey(),
                 'title' => 'Compliance Certificate on Corporate Governance',
+                'type_id' => $type->getKey(),
+                'description' => '<p>Certified compliant with the BSEC code.</p>',
                 'file_upload' => UploadedFile::fake()->createWithContent(
                     'compliance-certificate.pdf',
                     "%PDF-1.4\n%fake-body\n%%EOF",
@@ -125,18 +131,15 @@ class GovernanceDocumentCreateTest extends TestCase
 
         $this->assertSame($type->getKey(), $document->type_id);
         $this->assertSame(InvestorDocumentType::HUB_POLICIES, $document->type->hub);
+        $this->assertSame('<p>Certified compliant with the BSEC code.</p>', $document->description);
         $this->assertTrue($document->isPublished());
         $this->assertNull($document->fiscal_year_start);
         $this->assertNull($document->period_type);
 
-        GovernanceContent::factory()->published()->create([
-            'page' => GovernanceContentPage::Compliance,
-            'statement' => '<p>We comply with the BSEC code.</p>',
-        ]);
-
-        $this->get(route('governance.compliance'))
+        $this->get($document->governanceUrl())
             ->assertOk()
-            ->assertSee('Compliance Certificate on Corporate Governance');
+            ->assertSee('Compliance Certificate on Corporate Governance')
+            ->assertSee('Certified compliant with the BSEC code.');
     }
 
     public function test_editor_creates_a_draft_that_waits_for_approval(): void
@@ -146,10 +149,11 @@ class GovernanceDocumentCreateTest extends TestCase
 
         $this->actingAs($editor);
 
-        Livewire::test(ListGovernanceContents::class)
+        Livewire::test(ListInvestorDocuments::class)
             ->callAction('createDocument', data: [
-                'type_id' => $type->getKey(),
                 'title' => 'Code of Conduct For - Employees',
+                'type_id' => $type->getKey(),
+                'description' => '<p>The code for every employee.</p>',
                 'file_upload' => UploadedFile::fake()->createWithContent(
                     'code-of-conduct-employees.pdf',
                     "%PDF-1.4\n%fake-body\n%%EOF",
@@ -163,44 +167,108 @@ class GovernanceDocumentCreateTest extends TestCase
 
         $this->assertTrue($document->isDraft());
         $this->assertFalse($document->isApproved());
+        $this->assertSame('<p>The code for every employee.</p>', $document->description);
 
-        GovernanceContent::factory()->published()->create([
-            'page' => GovernanceContentPage::CodeOfConduct,
-            'statement' => '<p>We do business with integrity.</p>',
-        ]);
-
-        $this->get(route('governance.code-of-conduct'))
-            ->assertOk()
-            ->assertDontSee('Code of Conduct For - Employees');
+        $this->get($document->governanceUrl())->assertNotFound();
+        $this->get(route('governance.index'))->assertDontSee('Code of Conduct For - Employees');
     }
 
-    public function test_public_code_of_conduct_page_lists_both_documents_without_duplicating_the_picked_one(): void
+    public function test_dedicated_code_of_conduct_page_renders_title_description_and_file(): void
     {
         $type = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
 
-        $leadership = $this->publishedDocumentWithFile([
+        $document = $this->publishedDocumentWithFile([
             'title' => 'Code of Conduct For - Chairperson, Board Members, MD or CEO',
             'type_id' => $type->getKey(),
+            'description' => '<p>We do business with integrity.</p><ul><li>Act in the company’s best interests.</li></ul>',
         ]);
-        $employees = $this->publishedDocumentWithFile([
+
+        $this->get($document->governanceUrl())
+            ->assertOk()
+            ->assertSee('Code of Conduct For - Chairperson, Board Members, MD or CEO')
+            ->assertSee('We do business with integrity.')
+            ->assertSee('Act in the company’s best interests.')
+            ->assertSee('Preview')
+            ->assertSee('Download');
+    }
+
+    public function test_dedicated_page_404s_for_a_draft_document(): void
+    {
+        $type = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
+
+        $document = $this->publishedDocumentWithFile([
+            'title' => 'Code of Conduct For - Employees',
+            'type_id' => $type->getKey(),
+            'publication_status' => PublicationStatus::Draft,
+            'published_at' => null,
+        ]);
+
+        $this->get($document->governanceUrl())->assertNotFound();
+    }
+
+    public function test_dedicated_page_404s_when_the_section_does_not_match_the_documents_hub(): void
+    {
+        $type = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
+
+        $document = $this->publishedDocumentWithFile([
             'title' => 'Code of Conduct For - Employees',
             'type_id' => $type->getKey(),
         ]);
 
-        GovernanceContent::factory()->published()->create([
-            'page' => GovernanceContentPage::CodeOfConduct,
-            'statement' => '<p>We do business with integrity.</p>',
-            'document_id' => $leadership->getKey(),
+        $this->get('/governance/compliance/'.$document->slug)->assertNotFound();
+    }
+
+    public function test_dedicated_page_404s_for_a_non_governance_document(): void
+    {
+        $type = InvestorDocumentType::query()->where('slug', 'annual-report')->firstOrFail();
+
+        $document = $this->publishedDocumentWithFile([
+            'title' => 'Annual Report 2025',
+            'type_id' => $type->getKey(),
         ]);
 
-        $response = $this->get(route('governance.code-of-conduct'));
+        $this->get('/governance/code-of-conduct/'.$document->slug)->assertNotFound();
+    }
 
-        $response->assertOk()
+    public function test_hub_lists_the_three_groups_with_document_titles_linking_to_dedicated_pages(): void
+    {
+        $codeOfConduct = $this->publishedDocumentWithFile([
+            'title' => 'Code of Conduct For - Chairperson, Board Members, MD or CEO',
+            'type_id' => InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail()->getKey(),
+        ]);
+        $compliance = $this->publishedDocumentWithFile([
+            'title' => 'Compliance Certificate on Corporate Governance',
+            'type_id' => InvestorDocumentType::query()->where('slug', 'compliance')->firstOrFail()->getKey(),
+        ]);
+
+        $response = $this->get(route('governance.index'))
+            ->assertOk()
+            ->assertSee('Board Committees')
+            ->assertSee('Code of Conduct')
+            ->assertSee('Corporate Governance')
             ->assertSee('Code of Conduct For - Chairperson, Board Members, MD or CEO')
-            ->assertSee('Code of Conduct For - Employees');
+            ->assertSee('Compliance Certificate on Corporate Governance')
+            ->assertSee($codeOfConduct->governanceUrl())
+            ->assertSee($compliance->governanceUrl());
 
-        $this->assertSame(1, substr_count($response->getContent(), 'Code of Conduct For - Chairperson, Board Members, MD or CEO'));
-        $this->assertSame(1, substr_count($response->getContent(), 'Code of Conduct For - Employees'));
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'Code of Conduct For - Chairperson, Board Members, MD or CEO'));
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'Compliance Certificate on Corporate Governance'));
+    }
+
+    public function test_retired_index_urls_redirect_to_the_governance_hub(): void
+    {
+        foreach (['/governance/code-of-conduct', '/governance/compliance', '/governance/policies'] as $source) {
+            Redirect::query()->create([
+                'source_path' => $source,
+                'target_url' => '/governance',
+                'status_code' => RedirectStatusCode::PermanentlyMoved,
+                'is_active' => true,
+            ]);
+        }
+
+        foreach (['/governance/code-of-conduct', '/governance/compliance', '/governance/policies'] as $source) {
+            $this->get($source)->assertRedirect('/governance', 301);
+        }
     }
 
     private function publishedDocumentWithFile(array $overrides = []): InvestorDocument

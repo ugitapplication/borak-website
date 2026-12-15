@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\GovernanceContentPage;
 use App\Filament\Pages\ManageCompanyProfile;
 use App\Filament\Pages\ManageSettings;
 use App\Filament\Resources\Amenities\AmenityResource;
@@ -12,8 +11,6 @@ use App\Filament\Resources\Committees\Pages\CreateCommittee;
 use App\Filament\Resources\Committees\Pages\ListCommittees;
 use App\Filament\Resources\CommitteeTypes\CommitteeTypeResource;
 use App\Filament\Resources\Enquiries\EnquiryResource;
-use App\Filament\Resources\GovernanceContents\GovernanceContentResource;
-use App\Filament\Resources\GovernanceContents\Pages\ListGovernanceContents;
 use App\Filament\Resources\InvestorDocuments\InvestorDocumentResource;
 use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
 use App\Filament\Resources\InvestorDocumentTypes\InvestorDocumentTypeResource;
@@ -31,9 +28,6 @@ use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Resources\Redirects\RedirectResource;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
-use App\Models\GovernanceContent;
-use App\Models\InvestorDocument;
-use App\Models\InvestorDocumentType;
 use App\Models\Person;
 use App\Support\Roles;
 use Filament\Facades\Filament;
@@ -81,7 +75,6 @@ class AdminNavigationTest extends TestCase
             PopupNoticeResource::class => ['Popup Notices', 'Website', 7],
             InvestorDocumentResource::class => ['Documents', 'Investors & Governance', 1],
             CommitteeResource::class => ['Committees', 'Investors & Governance', 2],
-            GovernanceContentResource::class => ['Code of Conduct & Compliance', 'Investors & Governance', 3],
             JobResource::class => ['Jobs', 'Careers', 1],
             JobApplicationResource::class => ['Applications', 'Careers', 2],
             CareerContentResource::class => ['Careers page text', 'Careers', 3],
@@ -134,7 +127,6 @@ class AdminNavigationTest extends TestCase
             'Popup Notices',
             'Documents',
             'Committees',
-            'Code of Conduct & Compliance',
             'Jobs',
             'Applications',
             'Careers page text',
@@ -162,41 +154,6 @@ class AdminNavigationTest extends TestCase
         Livewire::test(ListCommittees::class)
             ->assertActionVisible('manageTypes')
             ->assertActionHasUrl('manageTypes', CommitteeTypeResource::getUrl('index'));
-    }
-
-    public function test_governance_list_has_no_delete_action_and_signposts_documents(): void
-    {
-        $admin = $this->userWithRole(Roles::SUPER_ADMIN);
-
-        $type = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
-
-        $document = InvestorDocument::factory()->create([
-            'title' => 'Code of Conduct 2024',
-            'type_id' => $type->getKey(),
-        ]);
-
-        $conduct = GovernanceContent::factory()->create([
-            'page' => GovernanceContentPage::CodeOfConduct,
-            'document_id' => $document->getKey(),
-        ]);
-
-        $compliance = GovernanceContent::factory()->create([
-            'page' => GovernanceContentPage::Compliance,
-        ]);
-
-        $this->actingAs($admin);
-
-        $expectedUrl = InvestorDocumentResource::getUrl('index', [
-            'filters' => ['type_id' => ['value' => $type->getKey()]],
-        ]);
-
-        Livewire::test(ListGovernanceContents::class)
-            ->assertSee('Page text visitors read')
-            ->assertSee('Downloadable document: managed in Documents')
-            ->assertSee('No document attached')
-            ->assertSee('View documents')
-            ->assertTableActionDoesNotExist('delete')
-            ->assertTableActionHasUrl('view_documents', $expectedUrl, $conduct);
     }
 
     public function test_committee_create_shows_notice_when_no_published_board_members_exist(): void

@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use Database\Seeders\CommitteeTypeSeeder;
-use Database\Seeders\GovernanceContentSeeder;
 use Database\Seeders\InvestorDocumentTypeSeeder;
 use Database\Seeders\LeadershipGroupSeeder;
 use Database\Seeders\NavigationSeeder;
@@ -80,7 +79,6 @@ class BorakInstallCommand extends Command
             LeadershipGroupSeeder::class,
             CommitteeTypeSeeder::class,
             InvestorDocumentTypeSeeder::class,
-            GovernanceContentSeeder::class,
             RedirectSeeder::class,
             NavigationSeeder::class,
         ];

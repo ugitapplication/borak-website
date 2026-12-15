@@ -6,7 +6,6 @@ use App\Enums\PageStatus;
 use App\Enums\PopupNoticeContentType;
 use App\Enums\PublicationStatus;
 use App\Models\Committee;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Media;
 use App\Models\Page;
@@ -40,7 +39,7 @@ final class PublicationService
      * For a Changed record the checks read the PENDING content — the
      * content that would actually go live — not the old live row.
      *
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      * @return array<int, string>
      */
     public function readiness(Model $record, User $actor): array
@@ -139,7 +138,7 @@ final class PublicationService
             );
         }
 
-        if ($record instanceof Committee || $record instanceof GovernanceContent) {
+        if ($record instanceof Committee) {
             return $this->validatorBlockers(
                 fn () => app(MakerCheckerGate::class)->assertPublishable($record, $actor),
             );
@@ -149,7 +148,7 @@ final class PublicationService
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      *
      * @throws ValidationException When a readiness blocker stops publication.
      */
@@ -185,7 +184,7 @@ final class PublicationService
      * approval, and an approver publishing stamps the approval, exactly
      * as a first-time publish does.
      *
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      *
      * @throws ValidationException When there are no pending edits, or a readiness blocker stops publication.
      */
@@ -262,7 +261,7 @@ final class PublicationService
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     public function unpublish(Model $record, User $actor): void
     {
@@ -281,7 +280,7 @@ final class PublicationService
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      * @return array<int, string>
      */
     private function pageBlockers(Page $page): array
@@ -354,7 +353,7 @@ final class PublicationService
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private function transition(Model $record, bool $publish, User $actor): void
     {
@@ -400,7 +399,7 @@ final class PublicationService
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private function statusValue(Model $record): ?string
     {
@@ -412,7 +411,7 @@ final class PublicationService
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private function label(Model $record): string
     {
@@ -422,14 +421,13 @@ final class PublicationService
             $record instanceof Person => 'Leadership record',
             $record instanceof InvestorDocument => 'Document',
             $record instanceof Committee => 'Committee',
-            $record instanceof GovernanceContent => 'Governance page',
             $record instanceof PopupNotice => 'Popup notice',
             default => 'Record',
         };
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private function unpublishTitle(Model $record, string $label): string
     {
@@ -439,7 +437,7 @@ final class PublicationService
     }
 
     /**
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private function notificationBody(Model $record, bool $publish): ?string
     {
@@ -464,7 +462,7 @@ final class PublicationService
      * stamps the approval, whatever role they hold — and a record that
      * already carries an approval is left untouched.
      *
-     * @param  Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice  $record
+     * @param  Page|Project|Person|InvestorDocument|Committee|PopupNotice  $record
      */
     private function stampApprovalIfApprover(Model $record, User $actor): void
     {
@@ -495,7 +493,7 @@ final class PublicationService
         }
     }
 
-    private function approvePermission(Page|Project|Person|InvestorDocument|Committee|GovernanceContent|PopupNotice $record): string
+    private function approvePermission(Page|Project|Person|InvestorDocument|Committee|PopupNotice $record): string
     {
         return match (true) {
             $record instanceof Page => Permissions::PAGES_APPROVE,
@@ -503,7 +501,6 @@ final class PublicationService
             $record instanceof Person => Permissions::PEOPLE_APPROVE,
             $record instanceof InvestorDocument => Permissions::INVESTOR_DOCUMENTS_APPROVE,
             $record instanceof Committee => Permissions::COMMITTEES_APPROVE,
-            $record instanceof GovernanceContent => Permissions::GOVERNANCE_CONTENTS_APPROVE,
             $record instanceof PopupNotice => Permissions::POPUP_NOTICES_APPROVE,
         };
     }

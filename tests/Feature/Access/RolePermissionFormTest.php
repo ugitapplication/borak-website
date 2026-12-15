@@ -43,13 +43,13 @@ class RolePermissionFormTest extends TestCase
         );
     }
 
-    public function test_editing_a_roles_name_preserves_governance_committee_type_and_leadership_group_permissions(): void
+    public function test_editing_a_roles_name_preserves_committee_committee_type_and_leadership_group_permissions(): void
     {
         $role = Role::findOrCreate('Custom Approver', 'web');
 
         $role->syncPermissions([
-            Permissions::GOVERNANCE_CONTENTS_VIEW,
-            Permissions::GOVERNANCE_CONTENTS_APPROVE,
+            Permissions::COMMITTEES_VIEW,
+            Permissions::COMMITTEES_APPROVE,
             Permissions::COMMITTEE_TYPES_VIEW,
             Permissions::COMMITTEE_TYPES_UPDATE,
             Permissions::LEADERSHIP_GROUPS_VIEW,
@@ -67,8 +67,8 @@ class RolePermissionFormTest extends TestCase
         $this->assertSame('Renamed Approver', $role->fresh()->name);
 
         foreach ([
-            Permissions::GOVERNANCE_CONTENTS_VIEW,
-            Permissions::GOVERNANCE_CONTENTS_APPROVE,
+            Permissions::COMMITTEES_VIEW,
+            Permissions::COMMITTEES_APPROVE,
             Permissions::COMMITTEE_TYPES_VIEW,
             Permissions::COMMITTEE_TYPES_UPDATE,
             Permissions::LEADERSHIP_GROUPS_VIEW,

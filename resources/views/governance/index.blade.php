@@ -36,9 +36,8 @@
         <div class="site-container">
             <ul class="leadership-nav__list">
                 <li><a class="leadership-nav__link" href="#board-committees">Board Committees</a></li>
-                <li><a class="leadership-nav__link" href="#policies">Policies</a></li>
-                <li><a class="leadership-nav__link" href="#compliance">Compliance</a></li>
-                <li><a class="leadership-nav__link" href="{{ route('company.leadership') }}#board-of-directors">Board of Directors</a></li>
+                <li><a class="leadership-nav__link" href="#code-of-conduct">Code of Conduct</a></li>
+                <li><a class="leadership-nav__link" href="#corporate-governance">Corporate Governance</a></li>
             </ul>
         </div>
     </nav>
@@ -48,7 +47,7 @@
             <div class="company-section__header" data-reveal>
                 <div>
                     <p class="kicker">Board</p>
-                    <h2 class="company-section__title">Board committees</h2>
+                    <h2 class="company-section__title"><span class="mr-3 font-serif text-2xl italic text-brand-600 md:text-3xl">01</span>Board Committees</h2>
                 </div>
                 <p class="company-section__intro">Committees of the board, their charters and members.</p>
             </div>
@@ -143,46 +142,59 @@
         </div>
     </section>
 
-    <section class="section section--subtle" id="policies">
+    <section class="section section--subtle" id="code-of-conduct">
         <div class="site-container">
             <div class="company-section__header" data-reveal>
                 <div>
-                    <p class="kicker">Policies</p>
-                    <h2 class="company-section__title">Policies</h2>
+                    <p class="kicker">Code of Conduct</p>
+                    <h2 class="company-section__title"><span class="mr-3 font-serif text-2xl italic text-brand-600 md:text-3xl">02</span>Code of Conduct</h2>
                 </div>
-                <p class="company-section__intro">Board-approved policies of BORAK.</p>
+                <p class="company-section__intro">The codes of conduct approved by the board.</p>
+            </div>
+
+            @if ($codeOfConductDocuments->isEmpty())
+                <x-ui.empty-state
+                    title="Code of Conduct documents are not published yet"
+                    text="Verified codes of conduct will be published here once they are approved by the board."
+                />
+            @else
+                <ul class="document-list" data-reveal>
+                    @foreach ($codeOfConductDocuments as $document)
+                        <li class="document-row">
+                            <a class="font-serif text-xl leading-snug text-ink hover:text-brand-700 hover:underline hover:underline-offset-4 md:text-2xl" href="{{ $document->governanceUrl() }}">{{ $document->title }}</a>
+                            <span class="text-brand-600" aria-hidden="true">&rarr;</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    </section>
+
+    <section class="section" id="corporate-governance">
+        <div class="site-container">
+            <div class="company-section__header" data-reveal>
+                <div>
+                    <p class="kicker">Corporate Governance</p>
+                    <h2 class="company-section__title"><span class="mr-3 font-serif text-2xl italic text-brand-600 md:text-3xl">03</span>Corporate Governance</h2>
+                </div>
+                <p class="company-section__intro">Board-approved governance documents.</p>
             </div>
 
             @if ($policies->isEmpty())
                 <x-ui.empty-state
-                    title="Policies are not published yet"
-                    text="Verified policies will be published here once they are approved by the board."
+                    title="Governance documents are not published yet"
+                    text="Verified governance documents will be published here once they are approved by the board."
                 />
             @else
-                <div data-reveal>
-                    @include('investors.partials.document-list', ['documents' => $policies])
-                </div>
+                <ul class="document-list" data-reveal>
+                    @foreach ($policies as $document)
+                        <li class="document-row">
+                            <a class="font-serif text-xl leading-snug text-ink hover:text-brand-700 hover:underline hover:underline-offset-4 md:text-2xl" href="{{ $document->governanceUrl() }}">{{ $document->title }}</a>
+                            <span class="text-brand-600" aria-hidden="true">&rarr;</span>
+                        </li>
+                    @endforeach
+                </ul>
             @endif
-
-            <p>
-                <a class="link-arrow" href="{{ route('governance.policies') }}">All policies</a>
-            </p>
-        </div>
-    </section>
-
-    <section class="section bg-surface-dark text-on-dark" id="compliance">
-        <div class="site-container">
-            <div class="max-w-3xl py-4 md:py-8" data-reveal>
-                <p class="kicker kicker--on-dark">Governance framework</p>
-                <h2 class="mt-3 font-serif text-3xl leading-tight font-normal text-balance md:text-4xl">Compliance</h2>
-                <p class="mt-4 max-w-xl text-lg leading-8 text-on-dark-muted">
-                    Corporate governance compliance of BORAK — the governance statement, code of conduct and board committees.
-                </p>
-                <div class="company-hero__actions">
-                    <a class="link-arrow link-arrow--on-dark" href="{{ route('governance.compliance') }}">Read the compliance statement</a>
-                    <a class="link-arrow link-arrow--on-dark" href="{{ route('governance.policies') }}">All policies</a>
-                </div>
-            </div>
         </div>
     </section>
 @endsection

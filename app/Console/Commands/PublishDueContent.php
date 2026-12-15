@@ -19,13 +19,12 @@ class PublishDueContent extends Command
         $failed = array_sum(array_column($result, 'failed'));
 
         $this->info(sprintf(
-            'Published %d page(s), %d project(s), %d leadership record(s), %d committee(s), %d document(s) and %d governance page(s).',
+            'Published %d page(s), %d project(s), %d leadership record(s), %d committee(s) and %d document(s).',
             $result['pages']['published'],
             $result['projects']['published'],
             $result['people']['published'],
             $result['committees']['published'],
             $result['investor_documents']['published'],
-            $result['governance_contents']['published'],
         ));
 
         if ($blocked > 0) {

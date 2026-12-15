@@ -3,7 +3,6 @@
 namespace App\Support\Reviews;
 
 use App\Models\Committee;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\PopupNotice;
 use App\Models\User;
@@ -58,7 +57,7 @@ final class MakerCheckerGate
         ])->save();
     }
 
-    public function isApproved(InvestorDocument|Committee|GovernanceContent|PopupNotice $record): bool
+    public function isApproved(InvestorDocument|Committee|PopupNotice $record): bool
     {
         return $record->isApproved();
     }
@@ -74,7 +73,7 @@ final class MakerCheckerGate
      *
      * @throws ValidationException
      */
-    public function assertPublishable(InvestorDocument|Committee|GovernanceContent|PopupNotice $record, User $actor, bool $contentApproved = true, string $field = 'data.publication_status'): void
+    public function assertPublishable(InvestorDocument|Committee|PopupNotice $record, User $actor, bool $contentApproved = true, string $field = 'data.publication_status'): void
     {
         $approved = $contentApproved && $record->isApproved();
 
@@ -87,12 +86,11 @@ final class MakerCheckerGate
         ]);
     }
 
-    private function approvePermission(InvestorDocument|Committee|GovernanceContent|PopupNotice $record): string
+    private function approvePermission(InvestorDocument|Committee|PopupNotice $record): string
     {
         return match (true) {
             $record instanceof InvestorDocument => Permissions::INVESTOR_DOCUMENTS_APPROVE,
             $record instanceof Committee => Permissions::COMMITTEES_APPROVE,
-            $record instanceof GovernanceContent => Permissions::GOVERNANCE_CONTENTS_APPROVE,
             $record instanceof PopupNotice => Permissions::POPUP_NOTICES_APPROVE,
         };
     }

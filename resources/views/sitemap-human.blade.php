@@ -47,8 +47,9 @@
                     @foreach ($committees as $committee)
                         <li><a href="{{ route('governance.committees.show', ['slug' => $committee->slug]) }}" class="text-accent hover:underline">{{ $committee->name }}</a></li>
                     @endforeach
-                    <li><a href="{{ route('governance.policies') }}" class="text-accent hover:underline">Policies</a></li>
-                    <li><a href="{{ route('governance.compliance') }}" class="text-accent hover:underline">Compliance</a></li>
+                    @foreach ($governanceDocuments as $document)
+                        <li><a href="{{ $document->governanceUrl() }}" class="text-accent hover:underline">{{ $document->title }}</a></li>
+                    @endforeach
                 </ul>
             </section>
         </div>

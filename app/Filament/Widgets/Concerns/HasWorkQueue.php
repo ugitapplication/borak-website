@@ -6,7 +6,6 @@ use App\Enums\PageStatus;
 use App\Enums\PublicationStatus;
 use App\Enums\ReviewDecision;
 use App\Filament\Resources\Committees\CommitteeResource;
-use App\Filament\Resources\GovernanceContents\GovernanceContentResource;
 use App\Filament\Resources\InvestorDocuments\InvestorDocumentResource;
 use App\Filament\Resources\Pages\PageResource;
 use App\Filament\Resources\People\PersonResource;
@@ -14,7 +13,6 @@ use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Committee;
 use App\Models\ContentReview;
 use App\Models\ContentRevision;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
@@ -107,18 +105,6 @@ trait HasWorkQueue
                 'approve_permission' => Permissions::COMMITTEES_APPROVE,
                 'publish_permission' => Permissions::COMMITTEES_PUBLISH,
             ],
-            [
-                'model' => GovernanceContent::class,
-                'resource' => GovernanceContentResource::class,
-                'label' => 'Governance pages',
-                'singular' => 'Governance page',
-                'title_column' => 'title',
-                'status_column' => 'publication_status',
-                'filter' => 'publication_status',
-                'workflow' => 'flag',
-                'approve_permission' => Permissions::GOVERNANCE_CONTENTS_APPROVE,
-                'publish_permission' => Permissions::GOVERNANCE_CONTENTS_PUBLISH,
-            ],
         ];
     }
 
@@ -159,12 +145,6 @@ trait HasWorkQueue
 
     protected static function recordTitle(array $type, Model $record): string
     {
-        // Governance pages have no title column: the page itself (Code
-        // of Conduct, Compliance) is the title.
-        if ($record instanceof GovernanceContent) {
-            return $record->page->label();
-        }
-
         return (string) ($record->{$type['title_column']} ?? $type['singular']);
     }
 
@@ -375,19 +355,18 @@ trait HasWorkQueue
             return app(ReviewIntegrity::class)->publicationAllowed($record);
         }
 
-        if ($record instanceof InvestorDocument || $record instanceof Committee || $record instanceof GovernanceContent) {
+        if ($record instanceof InvestorDocument || $record instanceof Committee) {
             return $record->isApproved() || $user->can(self::approvePermissionFor($record));
         }
 
         return true;
     }
 
-    protected static function approvePermissionFor(InvestorDocument|Committee|GovernanceContent $record): string
+    protected static function approvePermissionFor(InvestorDocument|Committee $record): string
     {
         return match (true) {
             $record instanceof InvestorDocument => Permissions::INVESTOR_DOCUMENTS_APPROVE,
             $record instanceof Committee => Permissions::COMMITTEES_APPROVE,
-            default => Permissions::GOVERNANCE_CONTENTS_APPROVE,
         };
     }
 
