@@ -7,6 +7,7 @@ use App\Enums\PublicationStatus;
 use App\Filament\Resources\PopupNotices\Pages\CreatePopupNotice;
 use App\Filament\Resources\PopupNotices\Pages\EditPopupNotice;
 use App\Filament\Resources\PopupNotices\Pages\ListPopupNotices;
+use App\Filament\Resources\PopupNotices\Pages\ViewPopupNotice;
 use App\Filament\Resources\PopupNotices\PopupNoticeResource;
 use App\Models\Media;
 use App\Models\Page;
@@ -467,6 +468,108 @@ class PopupNoticeTest extends TestCase
         $this->assertSame(PublicationStatus::Published, $notice->publication_status);
         $this->assertSame('New title', $notice->title);
         $this->assertFalse(PendingChanges::hasPendingChanges($notice));
+    }
+
+    public function test_publish_changes_applies_a_removed_title_and_label(): void
+    {
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        $notice = PopupNotice::factory()->published()->create([
+            'title' => 'Old title',
+            'label' => 'Offer',
+            'body' => '<p>Old text.</p>',
+        ]);
+
+        Livewire::test(EditPopupNotice::class, ['record' => $notice->getKey()])
+            ->fillForm([
+                'title' => '',
+                'label' => '',
+                'publication_status' => PublicationStatus::Published->value,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(PublicationStatus::Changed, $notice->refresh()->publication_status);
+        $this->assertSame('Old title', $notice->title);
+
+        app(PublicationService::class)->publishChanges($notice->refresh(), $admin);
+
+        $notice->refresh();
+
+        $this->assertSame(PublicationStatus::Published, $notice->publication_status);
+        $this->assertNull($notice->title);
+        $this->assertNull($notice->label);
+        $this->assertFalse(PendingChanges::hasPendingChanges($notice));
+    }
+
+    public function test_content_manager_can_toggle_active_from_the_table(): void
+    {
+        $notice = PopupNotice::factory()->published()->create(['is_active' => true]);
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(ListPopupNotices::class)
+            ->assertTableActionVisible('toggleActive', $notice)
+            ->callTableAction('toggleActive', $notice)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertFalse($notice->fresh()->is_active);
+
+        Livewire::test(ListPopupNotices::class)
+            ->callTableAction('toggleActive', $notice)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertTrue($notice->fresh()->is_active);
+    }
+
+    public function test_content_manager_can_publish_and_unpublish_from_the_table(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $notice = PopupNotice::factory()->create();
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListPopupNotices::class)
+            ->assertTableActionVisible('publish', $notice)
+            ->callTableAction('publish', $notice)
+            ->assertHasNoTableActionErrors();
+
+        $notice->refresh();
+
+        $this->assertSame(PublicationStatus::Published, $notice->publication_status);
+        $this->assertNotNull($notice->published_at);
+
+        Livewire::test(ListPopupNotices::class)
+            ->assertTableActionVisible('unpublish', $notice)
+            ->callTableAction('unpublish', $notice)
+            ->assertHasNoTableActionErrors();
+
+        $notice->refresh();
+
+        $this->assertSame(PublicationStatus::Draft, $notice->publication_status);
+        $this->assertNull($notice->published_at);
+    }
+
+    public function test_view_page_shows_publish_edit_and_preview_actions(): void
+    {
+        $draft = PopupNotice::factory()->create();
+        $live = PopupNotice::factory()->published()->create();
+
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(ViewPopupNotice::class, ['record' => $draft->getKey()])
+            ->assertActionVisible('publish')
+            ->assertActionVisible('edit')
+            ->assertActionVisible('preview_popup')
+            ->assertActionHidden('unpublish');
+
+        Livewire::test(ViewPopupNotice::class, ['record' => $live->getKey()])
+            ->assertActionVisible('unpublish')
+            ->assertActionVisible('edit')
+            ->assertActionVisible('preview_popup')
+            ->assertActionHidden('publish');
     }
 
     public function test_scheduled_notice_publishes_when_approved(): void
