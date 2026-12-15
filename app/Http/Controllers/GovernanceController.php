@@ -201,6 +201,20 @@ class GovernanceController extends Controller
             ->with('document.file')
             ->first();
 
+        $documents = InvestorDocument::query()
+            ->published()
+            ->forHub(InvestorDocumentType::HUB_CODE_OF_CONDUCT)
+            ->whereNotNull('media_id')
+            ->ordered()
+            ->with(['file', 'type'])
+            ->get();
+
+        // The picked document may predate the hub listing or sit under
+        // another type: keep it visible once, never twice.
+        if ($content?->document !== null && ! $documents->contains('id', $content->document->getKey())) {
+            $documents->push($content->document);
+        }
+
         $heroImage = $this->heroImage();
 
         $seo = app(SeoService::class)->webPage(
@@ -215,6 +229,7 @@ class GovernanceController extends Controller
 
         return view('governance.code-of-conduct', [
             'content' => $content,
+            'documents' => $documents,
             'heroImage' => $heroImage,
             'heroOverlay' => $heroImage !== null,
             'seo' => $seo,

@@ -22,6 +22,7 @@ class InvestorDocumentTypeSeeder extends Seeder
             'price-sensitive-information' => ['name' => 'Price Sensitive Information', 'description' => 'Price-sensitive information notices published by BORAK.', 'sort_order' => 65, 'scope' => InvestorDocumentType::SCOPE_INVESTORS, 'hub' => InvestorDocumentType::HUB_PRICE_SENSITIVE],
             'disclosure' => ['name' => 'Disclosure', 'description' => 'Price-sensitive and other regulatory disclosures.', 'sort_order' => 70, 'scope' => InvestorDocumentType::SCOPE_INVESTORS, 'hub' => InvestorDocumentType::HUB_DISCLOSURES],
             'policy' => ['name' => 'Policy', 'description' => 'Board-approved company policies.', 'sort_order' => 80, 'scope' => InvestorDocumentType::SCOPE_GOVERNANCE, 'hub' => InvestorDocumentType::HUB_POLICIES],
+            'compliance' => ['name' => 'Compliance', 'description' => 'Compliance certificates and corporate governance compliance documents.', 'sort_order' => 85, 'scope' => InvestorDocumentType::SCOPE_GOVERNANCE, 'hub' => InvestorDocumentType::HUB_POLICIES],
             'code-of-conduct' => ['name' => 'Code of Conduct', 'description' => 'Codes of conduct for the board and employees.', 'sort_order' => 90, 'scope' => InvestorDocumentType::SCOPE_GOVERNANCE, 'hub' => InvestorDocumentType::HUB_CODE_OF_CONDUCT],
             'notice' => ['name' => 'Notice', 'description' => 'General notices to shareholders and investors.', 'sort_order' => 100, 'scope' => InvestorDocumentType::SCOPE_INVESTORS, 'hub' => InvestorDocumentType::HUB_DISCLOSURES],
         ];
