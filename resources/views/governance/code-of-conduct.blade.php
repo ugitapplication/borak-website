@@ -92,7 +92,7 @@
             </section>
         @endif
 
-        @if ($content->document !== null)
+        @if ($documents->isNotEmpty())
             <section class="section">
                 <div class="site-container">
                     <div class="company-section__header" data-reveal>
@@ -104,7 +104,7 @@
                     </div>
 
                     <div data-reveal>
-                        @include('investors.partials.document-list', ['documents' => collect([$content->document])])
+                        @include('investors.partials.document-list', ['documents' => $documents])
                     </div>
                 </div>
             </section>
