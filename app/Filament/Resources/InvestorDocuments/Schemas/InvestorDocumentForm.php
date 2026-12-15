@@ -136,6 +136,7 @@ class InvestorDocumentForm
                                             ->native(false)
                                             ->searchable()
                                             ->live()
+                                            ->visible(fn (Get $get): bool => self::selectedTypeScope($get) !== InvestorDocumentType::SCOPE_GOVERNANCE)
                                             ->helperText('A fiscal year always runs July–June. Pick the start year.'),
                                         Select::make('period_type')
                                             ->label('Quarter')
@@ -160,11 +161,13 @@ class InvestorDocumentForm
                                             ->nullable()
                                             ->native(false)
                                             ->displayFormat('d/m/Y')
+                                            ->visible(fn (Get $get): bool => self::selectedTypeScope($get) !== InvestorDocumentType::SCOPE_GOVERNANCE)
                                             ->helperText('The date printed on the document, not the upload date.'),
                                         Textarea::make('summary')
                                             ->label('Summary')
                                             ->rows(2)
                                             ->maxLength(300)
+                                            ->visible(fn (Get $get): bool => self::selectedTypeScope($get) !== InvestorDocumentType::SCOPE_GOVERNANCE)
                                             ->helperText('One sentence shown under the title. Leave it blank rather than typing filler.')
                                             ->columnSpanFull(),
                                         RichEditor::make('description')
@@ -298,6 +301,7 @@ class InvestorDocumentForm
                             ->schema([
                                 Section::make('Visibility')
                                     ->description('Who can open the file.')
+                                    ->visible(fn (Get $get): bool => self::selectedTypeScope($get) !== InvestorDocumentType::SCOPE_GOVERNANCE)
                                     ->schema([
                                         Toggle::make('is_gated')
                                             ->label('Sign-in required to download')
@@ -355,10 +359,14 @@ class InvestorDocumentForm
                                                 $checks = [
                                                     ['Title filled in', filled($get('title'))],
                                                     ['Document type chosen', filled($get('type_id'))],
-                                                    ['Fiscal year set', filled($get('fiscal_year_start'))],
-                                                    ['PDF file attached', filled($get('media_id')) || filled($get('file_upload'))],
-                                                    ['Approved', $record instanceof InvestorDocument && $record->isApproved()],
                                                 ];
+
+                                                if (self::selectedTypeScope($get) !== InvestorDocumentType::SCOPE_GOVERNANCE) {
+                                                    $checks[] = ['Fiscal year set', filled($get('fiscal_year_start'))];
+                                                }
+
+                                                $checks[] = ['PDF file attached', filled($get('media_id')) || filled($get('file_upload'))];
+                                                $checks[] = ['Approved', $record instanceof InvestorDocument && $record->isApproved()];
 
                                                 $items = collect($checks)->map(fn (array $check): string => $check[1]
                                                     ? '<li style="color:#15803d;">✓ '.$check[0].'</li>'
@@ -462,6 +470,11 @@ class InvestorDocumentForm
     private static function selectedTypeIsQuarterly(Get $get): bool
     {
         return self::selectedType($get)?->isQuarterly() ?? false;
+    }
+
+    private static function selectedTypeScope(Get $get): ?string
+    {
+        return self::selectedType($get)?->scope;
     }
 
     private static function selectedTypeHub(Get $get): ?string

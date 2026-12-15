@@ -304,6 +304,139 @@ class InvestorDocumentFormTest extends TestCase
         $this->assertNull($document->login_process_url);
     }
 
+    public function test_governance_types_hide_the_investor_fields(): void
+    {
+        $codeOfConduct = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $both = InvestorDocumentType::factory()->create([
+            'name' => 'Shared policy',
+            'slug' => 'shared-policy',
+            'scope' => InvestorDocumentType::SCOPE_BOTH,
+            'hub' => InvestorDocumentType::HUB_POLICIES,
+        ]);
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm(['type_id' => $codeOfConduct->getKey()])
+            ->assertFormFieldHidden('fiscal_year_start')
+            ->assertFormFieldHidden('document_date')
+            ->assertFormFieldHidden('summary')
+            ->assertFormFieldHidden('is_gated')
+            ->assertFormFieldVisible('title')
+            ->assertFormFieldVisible('description')
+            ->assertFormFieldVisible('file_upload')
+            ->assertDontSee('Fiscal year set');
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm(['type_id' => $financials->getKey()])
+            ->assertFormFieldVisible('fiscal_year_start')
+            ->assertFormFieldVisible('document_date')
+            ->assertFormFieldVisible('summary')
+            ->assertFormFieldVisible('is_gated')
+            ->assertSee('Fiscal year set');
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm(['type_id' => $both->getKey()])
+            ->assertFormFieldVisible('fiscal_year_start')
+            ->assertFormFieldVisible('document_date')
+            ->assertFormFieldVisible('summary');
+    }
+
+    public function test_governance_documents_save_without_the_investor_fields(): void
+    {
+        $codeOfConduct = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
+                'title' => 'Code of Conduct For - Employees',
+                'type_id' => $codeOfConduct->getKey(),
+                'fiscal_year_start' => 2026,
+                'document_date' => '2026-12-15',
+                'summary' => 'A summary that does not belong here.',
+                'description' => '<p>We do business with integrity.</p>',
+                'file_upload' => UploadedFile::fake()->createWithContent(
+                    'code-of-conduct-employees.pdf',
+                    "%PDF-1.4\n%fake-body\n%%EOF",
+                ),
+                'publication_status' => 'draft',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $document = InvestorDocument::query()->where('title', 'Code of Conduct For - Employees')->sole();
+
+        $this->assertNull($document->fiscal_year_start);
+        $this->assertNull($document->period_type);
+        $this->assertNull($document->document_date);
+        $this->assertNull($document->summary);
+        $this->assertSame('<p>We do business with integrity.</p>', $document->description);
+        $this->assertNotNull($document->media_id);
+    }
+
+    public function test_investor_fields_clear_when_the_type_changes_to_governance(): void
+    {
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $codeOfConduct = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+
+        $this->actingAs($manager);
+
+        $document = InvestorDocument::factory()->draft()->create([
+            'type_id' => $financials->getKey(),
+            'title' => 'Q1 2026 Financial Statements',
+            'fiscal_year_start' => 2026,
+            'period_type' => 'q1',
+            'document_date' => '2026-12-15',
+            'summary' => 'Quarterly results.',
+        ]);
+
+        Livewire::test(EditInvestorDocument::class, ['record' => $document->getKey()])
+            ->fillForm(['type_id' => $codeOfConduct->getKey()])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $document->refresh();
+
+        $this->assertNull($document->fiscal_year_start);
+        $this->assertNull($document->period_type);
+        $this->assertNull($document->document_date);
+        $this->assertNull($document->summary);
+    }
+
+    public function test_governance_documents_without_a_fiscal_year_do_not_need_attention(): void
+    {
+        $codeOfConduct = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
+        $financials = InvestorDocumentType::query()->where('slug', 'financials')->firstOrFail();
+        $file = Media::factory()->document()->create();
+
+        $governanceWithFile = InvestorDocument::factory()->draft()->create([
+            'type_id' => $codeOfConduct->getKey(),
+            'fiscal_year_start' => null,
+            'media_id' => $file->getKey(),
+        ]);
+        $governanceWithoutFile = InvestorDocument::factory()->draft()->create([
+            'type_id' => $codeOfConduct->getKey(),
+            'fiscal_year_start' => null,
+            'media_id' => null,
+        ]);
+        $investorWithoutYear = InvestorDocument::factory()->draft()->create([
+            'type_id' => $financials->getKey(),
+            'fiscal_year_start' => null,
+            'media_id' => $file->getKey(),
+        ]);
+
+        $needingAttention = InvestorDocument::query()->needsAttention()->pluck('id')->all();
+
+        $this->assertNotContains($governanceWithFile->getKey(), $needingAttention);
+        $this->assertContains($governanceWithoutFile->getKey(), $needingAttention);
+        $this->assertContains($investorWithoutYear->getKey(), $needingAttention);
+    }
+
     public function test_notice_upload_in_the_form_attaches_the_notice_file(): void
     {
         $agm = InvestorDocumentType::query()->where('slug', 'agm')->firstOrFail();

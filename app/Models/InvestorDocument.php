@@ -212,7 +212,13 @@ class InvestorDocument extends Model
     public function scopeNeedsAttention(Builder $query): Builder
     {
         return $query->where(function (Builder $query): void {
-            $query->whereNull('fiscal_year_start')->orWhereNull('media_id');
+            $query->whereNull('media_id')
+                ->orWhere(function (Builder $query): void {
+                    // A missing fiscal year only matters for investor
+                    // documents: a governance document has no fiscal year.
+                    $query->whereNull('fiscal_year_start')
+                        ->whereHas('type', fn (Builder $type): Builder => $type->where('scope', '!=', InvestorDocumentType::SCOPE_GOVERNANCE));
+                });
         });
     }
 
