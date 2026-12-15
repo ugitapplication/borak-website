@@ -571,8 +571,12 @@ final class ContentRevisionRestorer
         }
 
         $notice->forceFill([
-            'title' => $fields['title'] ?? $notice->title,
-            'label' => $fields['label'] ?? $notice->label,
+            // A removed title or label is a null in the snapshot, and
+            // null is a real value here — not a missing key. `??` would
+            // treat it as missing and restore the old value, so the
+            // removal could never go live.
+            'title' => array_key_exists('title', $fields) ? $fields['title'] : $notice->title,
+            'label' => array_key_exists('label', $fields) ? $fields['label'] : $notice->label,
             'content_type' => $type,
             'body' => $fields['body'] ?? null,
             'image_media_id' => $imageId,

@@ -22,6 +22,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class PopupNoticesTable
@@ -101,6 +102,67 @@ class PopupNoticesTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
+                Action::make('toggleActive')
+                    ->label(fn (PopupNotice $record): string => $record->is_active ? 'Disable' : 'Enable')
+                    ->icon(fn (PopupNotice $record): Heroicon => $record->is_active
+                        ? Heroicon::OutlinedEyeSlash
+                        : Heroicon::OutlinedEye)
+                    ->color(fn (PopupNotice $record): string => $record->is_active ? 'warning' : 'success')
+                    ->requiresConfirmation()
+                    // The switch applies immediately — it is the
+                    // off-switch for a live notice, not a content edit,
+                    // so it never waits for Publish changes.
+                    ->visible(fn (PopupNotice $record): bool => ! $record->trashed())
+                    ->authorize('update')
+                    ->action(function (PopupNotice $record): void {
+                        Gate::authorize('update', $record);
+
+                        $record->update(['is_active' => ! $record->is_active]);
+
+                        Notification::make()
+                            ->success()
+                            ->title($record->is_active ? 'Popup active' : 'Popup hidden')
+                            ->body($record->is_active ? 'The notice will pop up again.' : 'The notice stops popping up immediately.')
+                            ->send();
+                    }),
+                Action::make('publish')
+                    ->label('Publish')
+                    ->icon(Heroicon::OutlinedRocketLaunch)
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->modalDescription('The notice will pop up on the public site immediately.')
+                    ->visible(fn (PopupNotice $record): bool => $record->isDraft() && ! $record->trashed())
+                    ->authorize('publish')
+                    ->action(function (PopupNotice $record): void {
+                        $actor = Auth::user();
+
+                        abort_unless($actor instanceof User, 403);
+
+                        try {
+                            app(PublicationService::class)->publish($record, $actor);
+                        } catch (ValidationException $exception) {
+                            Notification::make()
+                                ->danger()
+                                ->title('Publication blocked')
+                                ->body(collect($exception->errors())->flatten()->first())
+                                ->send();
+                        }
+                    }),
+                Action::make('unpublish')
+                    ->label('Unpublish')
+                    ->icon(Heroicon::OutlinedArrowUturnLeft)
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalDescription('The notice will stop popping up on the public site.')
+                    ->visible(fn (PopupNotice $record): bool => $record->isPublished() && ! $record->trashed())
+                    ->authorize('unpublish')
+                    ->action(function (PopupNotice $record): void {
+                        $actor = Auth::user();
+
+                        abort_unless($actor instanceof User, 403);
+
+                        app(PublicationService::class)->unpublish($record, $actor);
+                    }),
                 ActionGroup::make([
                     Action::make('preview_popup')
                         ->label('Preview popup')
