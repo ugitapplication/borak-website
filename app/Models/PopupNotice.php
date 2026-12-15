@@ -32,6 +32,7 @@ class PopupNotice extends Model
 
     protected $fillable = [
         'title',
+        'label',
         'content_type',
         'body',
         'image_media_id',

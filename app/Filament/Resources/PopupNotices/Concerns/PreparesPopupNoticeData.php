@@ -41,13 +41,11 @@ trait PreparesPopupNoticeData
     {
         $title = trim((string) ($data['title'] ?? ''));
 
-        if ($title === '') {
-            throw ValidationException::withMessages([
-                'data.title' => 'Give the notice a title.',
-            ]);
-        }
+        $data['title'] = $title === '' ? null : mb_substr($title, 0, 200);
 
-        $data['title'] = mb_substr($title, 0, 200);
+        $label = trim((string) ($data['label'] ?? ''));
+
+        $data['label'] = $label === '' ? null : mb_substr($label, 0, 100);
 
         $type = PopupNoticeContentType::tryFrom((string) ($data['content_type'] ?? ''));
 
@@ -61,9 +59,12 @@ trait PreparesPopupNoticeData
 
         // A notice holds exactly one kind of content: the other kinds
         // are cleared, so switching types never leaves stale content
-        // behind to surface later.
-        $data['body'] = $type === PopupNoticeContentType::Text && filled($data['body'] ?? null)
-            ? mb_substr(trim((string) $data['body']), 0, 20000)
+        // behind to surface later. A body of only empty paragraphs
+        // (what the editor sends for blank text) counts as no text.
+        $body = $type === PopupNoticeContentType::Text ? trim((string) ($data['body'] ?? '')) : '';
+
+        $data['body'] = $body !== '' && trim(strip_tags($body)) !== ''
+            ? mb_substr($body, 0, 20000)
             : null;
         $data['image_media_id'] = $type === PopupNoticeContentType::Image
             ? $this->resolveImageId($data['image_media_id'] ?? null)
@@ -75,6 +76,15 @@ trait PreparesPopupNoticeData
         // The upload itself is transient: the stored Media id above is
         // what persists, never the UploadedFile.
         unset($data['pdf_upload']);
+
+        // A title is optional now, but a popup still needs something to
+        // show: a title, text, an image or a PDF. An entirely empty
+        // notice cannot be saved.
+        if ($data['title'] === null && blank($data['body']) && $data['image_media_id'] === null && $data['pdf_media_id'] === null) {
+            throw ValidationException::withMessages([
+                'data.title' => 'Add a title, text, an image or a PDF — a popup needs at least one.',
+            ]);
+        }
 
         $linkLabel = trim((string) ($data['link_label'] ?? ''));
         $linkUrl = trim((string) ($data['link_url'] ?? ''));
@@ -290,7 +300,7 @@ trait PreparesPopupNoticeData
      */
     protected function contentChanged(array $data, PopupNotice $original): bool
     {
-        $contentFields = ['title', 'content_type', 'body', 'image_media_id', 'pdf_media_id', 'link_label', 'link_url', 'show_on', 'is_active'];
+        $contentFields = ['title', 'label', 'content_type', 'body', 'image_media_id', 'pdf_media_id', 'link_label', 'link_url', 'show_on', 'is_active'];
 
         foreach ($contentFields as $field) {
             $value = $data[$field] ?? null;

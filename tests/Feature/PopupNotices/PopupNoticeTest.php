@@ -14,6 +14,7 @@ use App\Models\PopupNotice;
 use App\Models\User;
 use App\Support\Media\MediaUrlResolver;
 use App\Support\Publishing\PublicationService;
+use App\Support\Publishing\ScheduledPublisher;
 use App\Support\Revisions\PendingChanges;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -156,6 +157,72 @@ class PopupNoticeTest extends TestCase
             ->assertSee(app(MediaUrlResolver::class)->absoluteUrl($image), false);
     }
 
+    public function test_image_notice_without_a_title_renders_clean_without_a_heading(): void
+    {
+        $this->homepage();
+
+        $image = $this->publicImage();
+
+        PopupNotice::factory()->published()->image()->create([
+            'title' => null,
+            'label' => null,
+            'image_media_id' => $image->getKey(),
+        ]);
+
+        $response = $this->get('/')->assertOk();
+
+        $response->assertSee('popup-notice--wide', false);
+        $response->assertSee('popup-notice--clean', false);
+        $response->assertSee('aria-label="Popup notice"', false);
+        $response->assertSee(app(MediaUrlResolver::class)->absoluteUrl($image), false);
+
+        // The dialog itself takes the initial focus (tabindex + the
+        // focus call in app.js), so the close button never shows its
+        // ring on open — the ring only appears when a keyboard user
+        // tabs to it.
+        preg_match('/<dialog[^>]*>/', $response->getContent(), $tag);
+
+        $this->assertStringContainsString('tabindex="-1"', $tag[0] ?? '');
+
+        $dialog = $this->popupDialogHtml($response->getContent());
+
+        $this->assertNotSame('', $dialog);
+        $this->assertStringNotContainsString('<h2', $dialog);
+        $this->assertStringNotContainsString('u-eyebrow', $dialog);
+        $this->assertStringNotContainsString('popup-notice-title', $dialog);
+    }
+
+    public function test_label_renders_as_the_eyebrow_when_set(): void
+    {
+        $this->homepage();
+
+        PopupNotice::factory()->published()->create([
+            'title' => 'Annual General Meeting',
+            'label' => 'Offer',
+            'body' => '<p>The meeting will be held soon.</p>',
+        ]);
+
+        $response = $this->get('/')->assertOk();
+
+        $dialog = $this->popupDialogHtml($response->getContent());
+
+        $this->assertNotSame('', $dialog);
+        $this->assertStringContainsString('<p class="u-eyebrow">Offer</p>', $dialog);
+        $this->assertStringContainsString('Annual General Meeting', $dialog);
+        $this->assertStringNotContainsString('<p class="u-eyebrow">Notice</p>', $dialog);
+    }
+
+    /**
+     * The dialog markup only: the homepage itself renders eyebrows and
+     * headings elsewhere, so negative assertions must stay inside it.
+     */
+    private function popupDialogHtml(string $html): string
+    {
+        preg_match('/<dialog[^>]*data-popup-notice[^>]*>(.*?)<\/dialog>/s', $html, $matches);
+
+        return $matches[1] ?? '';
+    }
+
     public function test_pdf_notice_renders_the_preview_frame_and_download_link(): void
     {
         $this->homepage();
@@ -259,6 +326,50 @@ class PopupNoticeTest extends TestCase
         $this->assertTrue($notice->isDraft());
     }
 
+    public function test_popup_notice_form_saves_a_text_notice_without_a_title(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::ADMINISTRATOR));
+
+        Livewire::test(CreatePopupNotice::class)
+            ->fillForm([
+                'title' => '',
+                'label' => 'Offer',
+                'content_type' => 'text',
+                'body' => '<p>The meeting will be held soon.</p>',
+                'show_on' => 'homepage',
+                'is_active' => true,
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $notice = PopupNotice::query()->sole();
+
+        $this->assertNull($notice->title);
+        $this->assertSame('Offer', $notice->label);
+        $this->assertStringContainsString('The meeting will be held soon.', $notice->body);
+        $this->assertTrue($notice->isDraft());
+    }
+
+    public function test_popup_notice_form_refuses_a_notice_with_no_content_at_all(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::ADMINISTRATOR));
+
+        Livewire::test(CreatePopupNotice::class)
+            ->fillForm([
+                'title' => '',
+                'content_type' => 'text',
+                'body' => '',
+                'show_on' => 'homepage',
+                'is_active' => true,
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['title']);
+
+        $this->assertSame(0, PopupNotice::query()->count());
+    }
+
     public function test_editing_a_published_notice_saves_as_pending_changes(): void
     {
         $this->actingAs($this->userWithRole(Roles::ADMINISTRATOR));
@@ -296,6 +407,36 @@ class PopupNoticeTest extends TestCase
             ->assertOk()
             ->assertSee('Old title')
             ->assertDontSee('New title');
+    }
+
+    public function test_editing_only_the_label_on_a_published_notice_saves_as_pending_changes(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::ADMINISTRATOR));
+
+        $notice = PopupNotice::factory()->published()->create([
+            'title' => 'Old title',
+            'body' => '<p>Old text.</p>',
+        ]);
+
+        Livewire::test(EditPopupNotice::class, ['record' => $notice->getKey()])
+            ->fillForm([
+                'label' => 'Offer',
+                'publication_status' => PublicationStatus::Published->value,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $notice->refresh();
+
+        $this->assertSame(PublicationStatus::Changed, $notice->publication_status);
+        $this->assertNull($notice->label);
+        $this->assertTrue(PendingChanges::hasPendingChanges($notice));
+        $this->assertSame(
+            'Offer',
+            PendingChanges::effectiveSnapshot($notice)['fields']['label'] ?? null,
+        );
+        $this->assertNull($notice->approved_by);
+        $this->assertNull($notice->approved_at);
     }
 
     public function test_publish_changes_applies_the_pending_edits(): void
@@ -340,7 +481,7 @@ class PopupNoticeTest extends TestCase
             'approved_at' => now(),
         ]);
 
-        $result = app(\App\Support\Publishing\ScheduledPublisher::class)->run();
+        $result = app(ScheduledPublisher::class)->run();
 
         $this->assertSame(1, $result['popup_notices']['published']);
         $this->assertTrue($notice->refresh()->isPublished());

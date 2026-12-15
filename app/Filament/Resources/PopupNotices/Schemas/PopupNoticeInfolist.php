@@ -20,7 +20,11 @@ class PopupNoticeInfolist
                 Section::make('Popup notice')
                     ->schema([
                         TextEntry::make('title')
-                            ->label('Title'),
+                            ->label('Title')
+                            ->placeholder('No title — this notice shows only its content'),
+                        TextEntry::make('label')
+                            ->label('Label')
+                            ->placeholder('No label'),
                         TextEntry::make('content_type')
                             ->label('Content type')
                             ->formatStateUsing(fn (PopupNoticeContentType $state): string => $state->label()),

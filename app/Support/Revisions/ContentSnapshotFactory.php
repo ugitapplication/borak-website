@@ -306,6 +306,7 @@ final class ContentSnapshotFactory
             'kind' => 'popup_notice',
             'fields' => [
                 'title' => $notice->title,
+                'label' => $notice->label,
                 'content_type' => $notice->content_type instanceof PopupNoticeContentType
                     ? $notice->content_type->value
                     : $notice->content_type,

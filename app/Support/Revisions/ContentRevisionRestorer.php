@@ -572,6 +572,7 @@ final class ContentRevisionRestorer
 
         $notice->forceFill([
             'title' => $fields['title'] ?? $notice->title,
+            'label' => $fields['label'] ?? $notice->label,
             'content_type' => $type,
             'body' => $fields['body'] ?? null,
             'image_media_id' => $imageId,

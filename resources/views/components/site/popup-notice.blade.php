@@ -32,24 +32,32 @@
     if ($notice === null) {
         $notice = \App\Models\PopupNotice::currentForPage(request()->is('/'));
     }
+
+    $isImageNotice = $notice !== null && $notice->content_type === PopupNoticeContentType::Image;
+    $isCleanNotice = $isImageNotice && blank($notice->title) && blank($notice->label);
 @endphp
 
 @if ($notice !== null)
     <dialog
-        class="popup-notice"
+        class="popup-notice{{ $isImageNotice ? ' popup-notice--wide' : '' }}{{ $isCleanNotice ? ' popup-notice--clean' : '' }}"
         data-popup-notice
         data-popup-notice-id="{{ $notice->getKey() }}"
         @if ($isPreview) data-popup-preview @endif
         data-lenis-prevent
-        aria-labelledby="popup-notice-title"
+        tabindex="-1"
+        @if (filled($notice->title)) aria-labelledby="popup-notice-title" @else aria-label="Popup notice" @endif
     >
         <button type="button" class="popup-notice__close" data-popup-notice-close aria-label="Close notice">
             <span aria-hidden="true">&times;</span>
         </button>
 
-        <p class="u-eyebrow">Notice</p>
+        @if (filled($notice->label))
+            <p class="u-eyebrow">{{ $notice->label }}</p>
+        @endif
 
-        <h2 id="popup-notice-title" class="popup-notice__title">{{ $notice->title }}</h2>
+        @if (filled($notice->title))
+            <h2 id="popup-notice-title" class="popup-notice__title">{{ $notice->title }}</h2>
+        @endif
 
         @if ($notice->content_type === PopupNoticeContentType::Text)
             <div class="popup-notice__body">{!! $notice->bodyHtml() !!}</div>
@@ -57,7 +65,7 @@
             <img
                 class="popup-notice__image"
                 src="{{ app(MediaUrlResolver::class)->absoluteUrl($notice->image) }}"
-                alt="{{ $notice->title }}"
+                alt="{{ filled($notice->title) ? $notice->title : ($notice->image?->title ?? '') }}"
             >
         @elseif ($notice->content_type === PopupNoticeContentType::Pdf && $notice->pdfFile !== null)
             <iframe

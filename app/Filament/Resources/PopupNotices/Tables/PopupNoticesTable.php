@@ -33,6 +33,7 @@ class PopupNoticesTable
             ->columns([
                 TextColumn::make('title')
                     ->label('Title')
+                    ->placeholder('—')
                     ->searchable()
                     ->sortable()
                     ->wrap(),
