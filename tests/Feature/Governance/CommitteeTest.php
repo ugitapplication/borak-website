@@ -97,15 +97,16 @@ class CommitteeTest extends TestCase
             ->assertSee('Audit Committee');
     }
 
-    public function test_governance_hub_has_section_navigation_and_a_compliance_section(): void
+    public function test_governance_hub_has_section_navigation_for_the_three_groups(): void
     {
         $this->get(route('governance.index'))
             ->assertOk()
             ->assertSee('#board-committees')
-            ->assertSee('#policies')
-            ->assertSee('#compliance')
-            ->assertSee('Board of Directors')
-            ->assertSee('Read the compliance statement');
+            ->assertSee('#code-of-conduct')
+            ->assertSee('#corporate-governance')
+            ->assertSee('Board Committees')
+            ->assertSee('Code of Conduct')
+            ->assertSee('Corporate Governance');
     }
 
     public function test_committees_list_returns_200_and_lists_published_committees_only(): void
@@ -697,17 +698,6 @@ class CommitteeTest extends TestCase
 
         $this->assertSame(0, (int) $committee->members()->where('people.id', $second->getKey())->firstOrFail()->pivot->display_order);
         $this->assertSame(1, (int) $committee->members()->where('people.id', $first->getKey())->firstOrFail()->pivot->display_order);
-    }
-
-    public function test_policies_and_compliance_pages_return_200(): void
-    {
-        $this->get(route('governance.policies'))
-            ->assertOk()
-            ->assertSee('Policies are not published yet');
-
-        $this->get(route('governance.compliance'))
-            ->assertOk()
-            ->assertSee('The Corporate Governance Statement is not published yet');
     }
 
     public function test_navigation_badge_counts_committees_awaiting_approval(): void

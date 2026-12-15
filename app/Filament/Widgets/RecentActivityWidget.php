@@ -9,7 +9,6 @@ use App\Filament\Widgets\Concerns\HasWorkQueue;
 use App\Models\Committee;
 use App\Models\ContentRevision;
 use App\Models\Enquiry;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\JobApplication;
 use App\Models\Page;
@@ -53,7 +52,7 @@ class RecentActivityWidget extends Widget
             return false;
         }
 
-        foreach ([Page::class, Project::class, Person::class, InvestorDocument::class, Committee::class, GovernanceContent::class, Enquiry::class, JobApplication::class] as $model) {
+        foreach ([Page::class, Project::class, Person::class, InvestorDocument::class, Committee::class, Enquiry::class, JobApplication::class] as $model) {
             if (static::canViewType($model)) {
                 return true;
             }
@@ -241,8 +240,7 @@ class RecentActivityWidget extends Widget
             || $record instanceof Project
             || $record instanceof Person
             || $record instanceof InvestorDocument
-            || $record instanceof Committee
-            || $record instanceof GovernanceContent;
+            || $record instanceof Committee;
     }
 
     /**

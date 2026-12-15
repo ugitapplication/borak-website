@@ -2,14 +2,12 @@
 
 namespace App\Support\Revisions;
 
-use App\Enums\GovernanceContentPage;
 use App\Enums\LandAreaUnit;
 use App\Enums\PopupNoticeContentType;
 use App\Enums\PopupNoticeShowOn;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
 use App\Models\Committee;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\LeadershipGroup;
 use App\Models\Page;
@@ -53,7 +51,6 @@ final class PendingSnapshotBuilder
             $record instanceof Person => self::forPerson($record, $data),
             $record instanceof Committee => self::forCommittee($record, $data),
             $record instanceof InvestorDocument => self::forInvestorDocument($record, $data),
-            $record instanceof GovernanceContent => self::forGovernanceContent($record, $data),
             $record instanceof PopupNotice => self::forPopupNotice($record, $data),
             default => throw new \InvalidArgumentException('Unsupported record type for pending snapshots: '.get_class($record)),
         };
@@ -519,33 +516,6 @@ final class PendingSnapshotBuilder
             : ($meetingDate !== null && $meetingDate !== '' ? (string) $meetingDate : null);
         $snapshot['fields']['notice_media_id'] = isset($data['notice_media_id']) && is_numeric($data['notice_media_id']) ? (int) $data['notice_media_id'] : null;
         $snapshot['fields']['login_process_url'] = $data['login_process_url'] ?? null;
-
-        return $snapshot;
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    public static function forGovernanceContent(GovernanceContent $content, array $data): array
-    {
-        $snapshot = ContentSnapshotFactory::forRecord($content);
-
-        foreach (['statement', 'framework_text'] as $key) {
-            if (array_key_exists($key, $data)) {
-                $snapshot['fields'][$key] = $data[$key];
-            }
-        }
-
-        if (array_key_exists('page', $data)) {
-            $page = $data['page'];
-            $snapshot['fields']['page'] = $page instanceof GovernanceContentPage ? $page->value : $page;
-        }
-
-        $snapshot['fields']['topics'] = GovernanceContent::normalizeTopics($data['topics'] ?? []);
-        $snapshot['fields']['document_id'] = isset($data['document_id']) && is_numeric($data['document_id'])
-            ? (int) $data['document_id']
-            : null;
 
         return $snapshot;
     }

@@ -414,7 +414,7 @@
 
 /*
  * The Preview + Download pills are styled once, unscoped, in
- * corporate.css (the governance documents page has no .inv-page
+ * corporate.css (the governance document page has no .inv-page
  * wrapper); the actions row owns the spacing, so no margin lives here.
  */
 

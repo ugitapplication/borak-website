@@ -12,7 +12,6 @@ use App\Filament\Widgets\RecentActivityWidget;
 use App\Filament\Widgets\SiteHealthWidget;
 use App\Models\Committee;
 use App\Models\Enquiry;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\JobApplication;
 use App\Models\Page;
@@ -277,9 +276,10 @@ class WorkFirstDashboardTest extends TestCase
             'published_at' => now()->addDay(),
         ]);
 
-        // A scheduled governance page with no approval, seen by an editor
+        // A scheduled document with no approval, seen by an editor
         // who cannot approve: Needs approval.
-        $governance = GovernanceContent::factory()->create([
+        $document = InvestorDocument::factory()->create([
+            'title' => 'Scheduled Document',
             'publication_status' => PublicationStatus::Scheduled,
             'published_at' => now()->addDay(),
         ]);
@@ -294,7 +294,7 @@ class WorkFirstDashboardTest extends TestCase
 
         $editor = User::factory()->create();
         $editor->givePermissionTo([
-            Permissions::GOVERNANCE_CONTENTS_VIEW,
+            Permissions::INVESTOR_DOCUMENTS_VIEW,
             Permissions::COMMITTEES_VIEW,
         ]);
 
@@ -302,7 +302,7 @@ class WorkFirstDashboardTest extends TestCase
 
         Livewire::test(NeedsAttentionWidget::class)
             ->assertSee('Needs approval')
-            ->assertSee($governance->page->label())
+            ->assertSee($document->title)
             ->assertDontSee('Ready');
     }
 

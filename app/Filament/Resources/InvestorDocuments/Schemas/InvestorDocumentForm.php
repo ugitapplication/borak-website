@@ -13,6 +13,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -165,6 +166,11 @@ class InvestorDocumentForm
                                             ->rows(2)
                                             ->maxLength(300)
                                             ->helperText('One sentence shown under the title. Leave it blank rather than typing filler.')
+                                            ->columnSpanFull(),
+                                        RichEditor::make('description')
+                                            ->label('Description')
+                                            ->fileAttachments(false)
+                                            ->helperText('The full text shown on the document’s dedicated Governance page — statement and topics. Leave it blank when there is no approved text yet.')
                                             ->columnSpanFull(),
                                     ])
                                     ->columns(2),

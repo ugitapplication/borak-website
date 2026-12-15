@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Investors;
 
-use App\Filament\Resources\GovernanceContents\Schemas\GovernanceContentForm;
 use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
 use App\Filament\Resources\InvestorDocuments\Pages\ViewInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Schemas\InvestorDocumentForm;
@@ -94,33 +93,6 @@ class InvestorDocumentFileVisibilityTest extends TestCase
         Livewire::test(ViewInvestorDocument::class, ['record' => $bare->getKey()])
             ->assertOk()
             ->assertSee('No file attached');
-    }
-
-    public function test_governance_document_picker_label_shows_file_metadata(): void
-    {
-        $media = $this->documentMedia();
-        $document = InvestorDocument::factory()->published()->create([
-            'title' => 'Code of Conduct 2024',
-            'media_id' => $media->getKey(),
-            'fiscal_year_start' => 2024,
-        ]);
-        $bare = InvestorDocument::factory()->published()->create([
-            'title' => 'Document without a file',
-            'media_id' => null,
-            'fiscal_year_start' => 2024,
-        ]);
-
-        $label = GovernanceContentForm::documentOptionLabel($document->fresh());
-
-        $this->assertStringContainsString('Code of Conduct 2024', $label);
-        $this->assertStringContainsString('PDF', $label);
-        $this->assertStringContainsString('120.6 KB', $label);
-        $this->assertStringContainsString('10 Nov 2026', $label);
-
-        $this->assertStringContainsString(
-            'No file attached',
-            GovernanceContentForm::documentOptionLabel($bare->fresh()),
-        );
     }
 
     private function documentMedia(): Media

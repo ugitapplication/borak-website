@@ -7,7 +7,6 @@ use App\Models\Committee;
 use App\Models\CommitteeType;
 use App\Models\CompanyProfile;
 use App\Models\Enquiry;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\LeadershipGroup;
 use App\Models\Media;
@@ -25,7 +24,6 @@ use App\Policies\CommitteePolicy;
 use App\Policies\CommitteeTypePolicy;
 use App\Policies\CompanyProfilePolicy;
 use App\Policies\EnquiryPolicy;
-use App\Policies\GovernanceContentPolicy;
 use App\Policies\InvestorDocumentPolicy;
 use App\Policies\LeadershipGroupPolicy;
 use App\Policies\MediaPolicy;
@@ -50,7 +48,7 @@ class PolicyRegistrationTest extends TestCase
         // Every policy must be registered explicitly in
         // AppServiceProvider. Relying on naming-convention discovery
         // hides a missing registration until the first authorization
-        // check — four policies (GovernanceContent, Media, Redirect,
+        // check — three policies (Media, Redirect,
         // User) were missing exactly that way.
         $expected = [
             Role::class => RolePolicy::class,
@@ -68,13 +66,12 @@ class PolicyRegistrationTest extends TestCase
             CommitteeType::class => CommitteeTypePolicy::class,
             LeadershipGroup::class => LeadershipGroupPolicy::class,
             Enquiry::class => EnquiryPolicy::class,
-            GovernanceContent::class => GovernanceContentPolicy::class,
             Media::class => MediaPolicy::class,
             Redirect::class => RedirectPolicy::class,
             User::class => UserPolicy::class,
         ];
 
-        $this->assertCount(19, $expected);
+        $this->assertCount(18, $expected);
 
         // Gate::policies() returns only explicitly registered policies,
         // so this pins the registration itself, not the framework's

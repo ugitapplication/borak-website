@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PublicationStatus;
+use App\Support\Pages\PageContentRenderer;
 use Database\Factories\InvestorDocumentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Fiscal year is a range (Bangladesh FY is 1 July–30 June): only the
@@ -61,6 +63,7 @@ class InvestorDocument extends Model
 
     protected $fillable = [
         'title',
+        'slug',
         'type_id',
         'fiscal_year_start',
         'period_type',
@@ -68,6 +71,7 @@ class InvestorDocument extends Model
         'period_label',
         'year',
         'summary',
+        'description',
         'media_id',
         'is_gated',
         'publication_status',
@@ -110,6 +114,21 @@ class InvestorDocument extends Model
             // sync with the type so an insert never trips the constraint.
             if ($document->type_id !== null && $document->isDirty('type_id')) {
                 $document->category = $document->type?->slug ?? $document->category;
+            }
+
+            // Slugs are stable once set: a title edit never moves the
+            // public URL.
+            if (blank($document->slug) && filled($document->title)) {
+                $base = Str::slug($document->title) ?: 'document';
+                $slug = $base;
+                $suffix = 2;
+
+                while (static::slugExists($slug, $document)) {
+                    $slug = $base.'-'.$suffix;
+                    $suffix++;
+                }
+
+                $document->slug = $slug;
             }
 
             if ($document->publication_status === PublicationStatus::Published) {
@@ -276,6 +295,45 @@ class InvestorDocument extends Model
     public function periodLine(): ?string
     {
         return $this->periodDisplay();
+    }
+
+    private static function slugExists(string $slug, InvestorDocument $except): bool
+    {
+        $query = static::query()->where('slug', $slug);
+
+        if ($except->exists) {
+            $query->whereKeyNot($except->getKey());
+        }
+
+        return $query->exists();
+    }
+
+    /** The governance URL section for this document's hub, or null outside governance. */
+    public function governanceSection(): ?string
+    {
+        return match ($this->type?->hub) {
+            InvestorDocumentType::HUB_CODE_OF_CONDUCT => 'code-of-conduct',
+            InvestorDocumentType::HUB_POLICIES => 'compliance',
+            default => null,
+        };
+    }
+
+    /** Dedicated governance page URL, or null when the document has no governance section or slug. */
+    public function governanceUrl(): ?string
+    {
+        $section = $this->governanceSection();
+
+        if ($section === null || blank($this->slug)) {
+            return null;
+        }
+
+        return route('governance.document', ['section' => $section, 'slug' => $this->slug]);
+    }
+
+    /** The description as sanitised HTML for the dedicated governance page. */
+    public function descriptionHtml(): string
+    {
+        return PageContentRenderer::richTextHtml((string) $this->description);
     }
 
     public function downloadUrl(): string

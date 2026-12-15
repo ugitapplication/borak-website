@@ -2,16 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\GovernanceContentPage;
 use App\Models\Committee;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
 use App\Models\Media;
-use App\Models\Person;
 use App\Models\Project;
 use App\Support\Seo\SeoService;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
 
 class GovernanceController extends Controller
@@ -24,13 +20,20 @@ class GovernanceController extends Controller
             ->with(['chair.photo', 'members.photo', 'type'])
             ->get();
 
+        $codeOfConductDocuments = InvestorDocument::query()
+            ->published()
+            ->forHub(InvestorDocumentType::HUB_CODE_OF_CONDUCT)
+            ->whereNotNull('media_id')
+            ->ordered()
+            ->with(['file', 'type'])
+            ->get();
+
         $policies = InvestorDocument::query()
             ->published()
             ->forHub(InvestorDocumentType::HUB_POLICIES)
             ->whereNotNull('media_id')
             ->ordered()
             ->with(['file', 'type'])
-            ->limit(5)
             ->get();
 
         $heroImage = $this->heroImage();
@@ -45,7 +48,57 @@ class GovernanceController extends Controller
 
         return view('governance.index', [
             'committees' => $committees,
+            'codeOfConductDocuments' => $codeOfConductDocuments,
             'policies' => $policies,
+            'heroImage' => $heroImage,
+            'heroOverlay' => $heroImage !== null,
+            'seo' => $seo,
+        ]);
+    }
+
+    /**
+     * One page, one document: the hub lists titles and links straight
+     * here. The section in the URL must match the document's hub, so a
+     * Code of Conduct document never renders under /compliance/.
+     */
+    public function document(string $section, string $slug): View
+    {
+        $hub = match ($section) {
+            'code-of-conduct' => InvestorDocumentType::HUB_CODE_OF_CONDUCT,
+            'compliance' => InvestorDocumentType::HUB_POLICIES,
+            default => abort(404),
+        };
+
+        $document = InvestorDocument::query()
+            ->published()
+            ->forHub($hub)
+            ->where('slug', $slug)
+            ->whereNotNull('media_id')
+            ->with(['file', 'type'])
+            ->firstOrFail();
+
+        $sectionLabel = $section === 'code-of-conduct' ? 'Code of Conduct' : 'Corporate Governance';
+        $url = $document->governanceUrl() ?? route('governance.index');
+
+        $excerpt = trim((string) preg_replace('/\s+/', ' ', strip_tags((string) ($document->description ?? $document->summary ?? ''))));
+
+        $heroImage = $this->heroImage();
+
+        $seo = app(SeoService::class)->webPage(
+            $document->title,
+            $excerpt !== '' ? mb_substr($excerpt, 0, 160) : $document->title,
+            $url,
+            [
+                ['name' => 'Governance', 'item' => route('governance.index')],
+                ['name' => $sectionLabel, 'item' => route('governance.index')],
+                ['name' => $document->title, 'item' => $url],
+            ],
+        )->toArray();
+
+        return view('governance.document', [
+            'document' => $document,
+            'section' => $section,
+            'sectionLabel' => $sectionLabel,
             'heroImage' => $heroImage,
             'heroOverlay' => $heroImage !== null,
             'seo' => $seo,
@@ -151,134 +204,6 @@ class GovernanceController extends Controller
             'members' => $members,
             'chair' => $chair,
             'chairRole' => $chair !== null ? $committee->chairRole() : null,
-            'heroImage' => $heroImage,
-            'heroOverlay' => $heroImage !== null,
-            'seo' => $seo,
-        ]);
-    }
-
-    public function policies(): View
-    {
-        $documents = InvestorDocument::query()
-            ->published()
-            ->forHub(InvestorDocumentType::HUB_POLICIES)
-            ->whereNotNull('media_id')
-            ->ordered()
-            ->with(['file', 'type'])
-            ->get();
-
-        $seo = app(SeoService::class)->simple(
-            'Policies',
-            'Policies of BORAK — corporate governance, code of conduct and other board-approved policies.',
-            route('governance.policies'),
-            'website',
-            [
-                ['name' => 'Governance', 'item' => route('governance.index')],
-                ['name' => 'Policies', 'item' => route('governance.policies')],
-            ],
-        )->toArray();
-
-        return view('governance.documents', [
-            'documents' => $documents,
-            'title' => 'Policies',
-            'intro' => 'Board-approved policies of BORAK.',
-            'emptyTitle' => 'Policies are not published yet',
-            'emptyText' => 'Verified policies will be published here once they are approved by the board.',
-            'seo' => $seo,
-        ]);
-    }
-
-    /**
-     * The board-approved statement and topics written by the Company
-     * Secretary, plus the full Code of Conduct document to download.
-     * Until the content is published, the page shows an honest empty state.
-     */
-    public function codeOfConduct(): View
-    {
-        $content = GovernanceContent::query()
-            ->published()
-            ->ofPage(GovernanceContentPage::CodeOfConduct)
-            ->with('document.file')
-            ->first();
-
-        $documents = InvestorDocument::query()
-            ->published()
-            ->forHub(InvestorDocumentType::HUB_CODE_OF_CONDUCT)
-            ->whereNotNull('media_id')
-            ->ordered()
-            ->with(['file', 'type'])
-            ->get();
-
-        // The picked document may predate the hub listing or sit under
-        // another type: keep it visible once, never twice.
-        if ($content?->document !== null && ! $documents->contains('id', $content->document->getKey())) {
-            $documents->push($content->document);
-        }
-
-        $heroImage = $this->heroImage();
-
-        $seo = app(SeoService::class)->webPage(
-            'Code of Conduct',
-            'Code of conduct of BORAK — the ethical standards and business conduct expected of the board, management and employees.',
-            route('governance.code-of-conduct'),
-            [
-                ['name' => 'Governance', 'item' => route('governance.index')],
-                ['name' => 'Code of Conduct', 'item' => route('governance.code-of-conduct')],
-            ],
-        )->toArray();
-
-        return view('governance.code-of-conduct', [
-            'content' => $content,
-            'documents' => $documents,
-            'heroImage' => $heroImage,
-            'heroOverlay' => $heroImage !== null,
-            'seo' => $seo,
-        ]);
-    }
-
-    public function compliance(): View
-    {
-        $content = GovernanceContent::query()
-            ->published()
-            ->ofPage(GovernanceContentPage::Compliance)
-            ->with('document.file')
-            ->first();
-
-        $boardCount = Person::query()
-            ->published()
-            ->whereHas('groups', fn (Builder $group): Builder => $group->where('is_board', true))
-            ->count();
-
-        $policies = InvestorDocument::query()
-            ->published()
-            ->forHub(InvestorDocumentType::HUB_POLICIES)
-            ->whereNotNull('media_id')
-            ->ordered()
-            ->with(['file', 'type'])
-            ->get();
-
-        $committees = Committee::query()
-            ->published()
-            ->ordered()
-            ->get(['slug', 'name']);
-
-        $heroImage = $this->heroImage();
-
-        $seo = app(SeoService::class)->webPage(
-            'Compliance',
-            'Corporate governance compliance of BORAK — the governance statement, code of conduct and board committees.',
-            route('governance.compliance'),
-            [
-                ['name' => 'Governance', 'item' => route('governance.index')],
-                ['name' => 'Compliance', 'item' => route('governance.compliance')],
-            ],
-        )->toArray();
-
-        return view('governance.compliance', [
-            'content' => $content,
-            'boardCount' => $boardCount,
-            'policies' => $policies,
-            'committees' => $committees,
             'heroImage' => $heroImage,
             'heroOverlay' => $heroImage !== null,
             'seo' => $seo,

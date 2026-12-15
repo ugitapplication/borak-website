@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Committee;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
 use App\Models\Page;
 use App\Models\Person;
 use App\Models\Project;
 use App\Models\Redirect;
 use App\Support\Seo\SeoService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
@@ -80,6 +82,7 @@ class SitemapController extends Controller
             'companySubpages' => $entries['companySubpages'],
             'investorDocuments' => $this->publicDocuments(),
             'committees' => $entries['committees'],
+            'governanceDocuments' => $entries['governanceDocuments'],
             'seo' => app(SeoService::class)->simple(
                 'Sitemap',
                 'Every public page of the BORAK website — projects, company, investors and governance.',
@@ -102,7 +105,7 @@ class SitemapController extends Controller
             ->where('slug', '!=', Page::homeSlug())
             ->whereNotIn('slug', self::COMPANY_SUBPAGE_SLUGS)
             ->orderBy('slug')
-            ->get(['slug', 'title', 'updated_at'])
+            ->get(['slug', 'title', 'canonical_url', 'updated_at'])
             ->reject(function (Page $page): bool {
                 return Redirect::query()
                     ->active()
@@ -110,6 +113,18 @@ class SitemapController extends Controller
                     ->exists();
             })
             ->values();
+
+        $governanceDocuments = InvestorDocument::query()
+            ->published()
+            ->whereHas('type', fn (Builder $type): Builder => $type->whereIn('hub', [
+                InvestorDocumentType::HUB_CODE_OF_CONDUCT,
+                InvestorDocumentType::HUB_POLICIES,
+            ]))
+            ->whereNotNull('media_id')
+            ->whereNotNull('slug')
+            ->ordered()
+            ->with('type')
+            ->get(['id', 'slug', 'title', 'type_id', 'updated_at']);
 
         return [
             'pages' => $pages,
@@ -125,12 +140,14 @@ class SitemapController extends Controller
                 ->published()
                 ->ordered()
                 ->get(['slug', 'name', 'updated_at']),
+            'governanceDocuments' => $governanceDocuments,
             'investorHubUpdatedAt' => InvestorDocument::query()
                 ->published()
                 ->max('updated_at'),
-            'governanceHubUpdatedAt' => Committee::query()
-                ->published()
-                ->max('updated_at'),
+            'governanceHubUpdatedAt' => collect([
+                Committee::query()->published()->max('updated_at'),
+                $governanceDocuments->max('updated_at'),
+            ])->filter()->max(),
         ];
     }
 

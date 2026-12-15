@@ -2,7 +2,6 @@
 
 namespace App\Support\Revisions;
 
-use App\Enums\GovernanceContentPage;
 use App\Enums\LandAreaUnit;
 use App\Enums\PopupNoticeContentType;
 use App\Enums\PopupNoticeShowOn;
@@ -10,7 +9,6 @@ use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
 use App\Models\Committee;
 use App\Models\CompanyProfile;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\PageBlock;
@@ -42,7 +40,7 @@ final class ContentSnapshotFactory
 {
     public const FORMAT = 1;
 
-    public static function forRecord(Page|Project|Person|CompanyProfile|Committee|InvestorDocument|GovernanceContent|PopupNotice $record): array
+    public static function forRecord(Page|Project|Person|CompanyProfile|Committee|InvestorDocument|PopupNotice $record): array
     {
         return match (true) {
             $record instanceof Page => self::forPage($record),
@@ -50,7 +48,6 @@ final class ContentSnapshotFactory
             $record instanceof CompanyProfile => self::forCompanyProfile($record),
             $record instanceof Committee => self::forCommittee($record),
             $record instanceof InvestorDocument => self::forInvestorDocument($record),
-            $record instanceof GovernanceContent => self::forGovernanceContent($record),
             $record instanceof PopupNotice => self::forPopupNotice($record),
             default => self::forPerson($record),
         };
@@ -272,26 +269,6 @@ final class ContentSnapshotFactory
                 'meeting_date' => $document->meeting_date?->format('Y-m-d'),
                 'notice_media_id' => $document->notice_media_id !== null ? (int) $document->notice_media_id : null,
                 'login_process_url' => $document->login_process_url,
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public static function forGovernanceContent(GovernanceContent $content): array
-    {
-        return [
-            'revision_format' => self::FORMAT,
-            'kind' => 'governance_content',
-            'fields' => [
-                'page' => $content->page instanceof GovernanceContentPage
-                    ? $content->page->value
-                    : $content->page,
-                'statement' => $content->statement,
-                'topics' => GovernanceContent::normalizeTopics($content->topics),
-                'framework_text' => $content->framework_text,
-                'document_id' => $content->document_id !== null ? (int) $content->document_id : null,
             ],
         ];
     }

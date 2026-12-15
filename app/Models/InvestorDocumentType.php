@@ -61,8 +61,8 @@ class InvestorDocumentType extends Model
         self::HUB_IPO => 'investors.ipo',
         self::HUB_DISCLOSURES => 'investors.disclosures',
         self::HUB_PRICE_SENSITIVE => 'investors.price-sensitive',
-        self::HUB_POLICIES => 'governance.policies',
-        self::HUB_CODE_OF_CONDUCT => 'governance.code-of-conduct',
+        self::HUB_POLICIES => 'governance.index',
+        self::HUB_CODE_OF_CONDUCT => 'governance.index',
     ];
 
     /**

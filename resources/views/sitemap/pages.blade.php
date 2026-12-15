@@ -62,12 +62,14 @@
     <url>
         <loc>{{ route('governance.committees') }}</loc>
     </url>
+@foreach ($governanceDocuments as $document)
     <url>
-        <loc>{{ route('governance.policies') }}</loc>
+        <loc>{{ $document->governanceUrl() }}</loc>
+@if ($document->updated_at)
+        <lastmod>{{ $document->updated_at->toAtomString() }}</lastmod>
+@endif
     </url>
-    <url>
-        <loc>{{ route('governance.compliance') }}</loc>
-    </url>
+@endforeach
 @foreach ($committees as $committee)
     <url>
         <loc>{{ route('governance.committees.show', ['slug' => $committee->slug]) }}</loc>
@@ -78,7 +80,7 @@
 @endforeach
 @foreach ($pages as $page)
     <url>
-        <loc>{{ url('/'.$page->slug) }}</loc>
+        <loc>{{ $page->canonicalUrl() }}</loc>
 @if ($page->updated_at)
         <lastmod>{{ $page->updated_at->toAtomString() }}</lastmod>
 @endif

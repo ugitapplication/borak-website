@@ -4,6 +4,8 @@ namespace Tests\Feature\Investors;
 
 use App\Models\Committee;
 use App\Models\InvestorDocument;
+use App\Models\InvestorDocumentType;
+use App\Models\Media;
 use App\Models\Page;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,7 +16,12 @@ class InvestorSitemapTest extends TestCase
 
     public function test_sitemap_includes_investor_and_governance_hubs(): void
     {
-        $content = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+        $document = InvestorDocument::factory()->published()->create([
+            'type_id' => InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail()->getKey(),
+            'media_id' => Media::factory()->document()->create()->getKey(),
+        ]);
+
+        $content = (string) $this->get('/sitemap-pages.xml')->assertOk()->getContent();
 
         foreach ([
             route('investors.index'),
@@ -28,11 +35,15 @@ class InvestorSitemapTest extends TestCase
             route('investors.contact'),
             route('governance.index'),
             route('governance.committees'),
-            route('governance.policies'),
-            route('governance.compliance'),
+            $document->governanceUrl(),
         ] as $url) {
             $this->assertStringContainsString('<loc>'.$url.'</loc>', $content);
         }
+
+        // The retired index pages must not be advertised as canonical.
+        $this->assertStringNotContainsString('<loc>'.url('/governance/policies').'</loc>', $content);
+        $this->assertStringNotContainsString('<loc>'.url('/governance/compliance').'</loc>', $content);
+        $this->assertStringNotContainsString('<loc>'.url('/governance/code-of-conduct').'</loc>', $content);
     }
 
     public function test_sitemap_includes_published_public_documents_and_committees(): void
@@ -43,12 +54,15 @@ class InvestorSitemapTest extends TestCase
 
         $committee = Committee::factory()->published()->create(['slug' => 'audit-committee']);
 
-        $content = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+        $documentsContent = (string) $this->get('/sitemap-documents.xml')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<loc>'.$document->downloadUrl().'</loc>', $content);
+        $this->assertStringContainsString('<loc>'.$document->downloadUrl().'</loc>', $documentsContent);
+
+        $pagesContent = (string) $this->get('/sitemap-pages.xml')->assertOk()->getContent();
+
         $this->assertStringContainsString(
             '<loc>'.route('governance.committees.show', ['slug' => $committee->slug]).'</loc>',
-            $content,
+            $pagesContent,
         );
     }
 
@@ -64,11 +78,14 @@ class InvestorSitemapTest extends TestCase
 
         Committee::factory()->create(['slug' => 'draft-committee']);
 
-        $content = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+        $documentsContent = (string) $this->get('/sitemap-documents.xml')->assertOk()->getContent();
 
-        $this->assertStringNotContainsString($draft->downloadUrl(), $content);
-        $this->assertStringNotContainsString($gated->downloadUrl(), $content);
-        $this->assertStringNotContainsString('draft-committee', $content);
+        $this->assertStringNotContainsString($draft->downloadUrl(), $documentsContent);
+        $this->assertStringNotContainsString($gated->downloadUrl(), $documentsContent);
+
+        $pagesContent = (string) $this->get('/sitemap-pages.xml')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('draft-committee', $pagesContent);
     }
 
     public function test_sitemap_lists_company_subpages_at_their_company_canonical_url(): void
@@ -79,7 +96,7 @@ class InvestorSitemapTest extends TestCase
             'canonical_url' => url('/company/message-chairperson'),
         ]);
 
-        $content = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+        $content = (string) $this->get('/sitemap-pages.xml')->assertOk()->getContent();
 
         $this->assertStringContainsString('<loc>'.url('/company/message-chairperson').'</loc>', $content);
         $this->assertStringNotContainsString('<loc>'.url('/message-chairperson').'</loc>', $content);

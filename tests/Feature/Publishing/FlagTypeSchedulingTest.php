@@ -2,13 +2,10 @@
 
 namespace Tests\Feature\Publishing;
 
-use App\Enums\GovernanceContentPage;
 use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Committees\Pages\CreateCommittee;
 use App\Filament\Resources\Committees\Pages\ListCommittees;
-use App\Filament\Resources\GovernanceContents\Pages\CreateGovernanceContent;
-use App\Filament\Resources\GovernanceContents\Pages\ListGovernanceContents;
 use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
 use App\Filament\Resources\People\Pages\CreatePerson;
@@ -16,7 +13,6 @@ use App\Filament\Resources\People\Pages\ListPeople;
 use App\Models\Committee;
 use App\Models\CommitteeType;
 use App\Models\ContentRevision;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
 use App\Models\LeadershipGroup;
@@ -121,37 +117,6 @@ class FlagTypeSchedulingTest extends TestCase
         );
     }
 
-    public function test_content_manager_can_schedule_a_governance_page_in_the_publication_timezone(): void
-    {
-        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-
-        $this->actingAs($manager);
-
-        Livewire::test(CreateGovernanceContent::class)
-            ->fillForm([
-                'page' => GovernanceContentPage::CodeOfConduct->value,
-                'statement' => '<p>Board-approved statement.</p>',
-                'topics' => [
-                    ['title' => 'Conflict of Interest', 'summary' => 'Act in the company’s best interests.'],
-                ],
-                'publication_status' => PublicationStatus::Scheduled->value,
-                'scheduled_for' => '2026-11-20 10:30:00',
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $content = GovernanceContent::query()->where('page', GovernanceContentPage::CodeOfConduct->value)->firstOrFail();
-
-        $this->assertSame(PublicationStatus::Scheduled, $content->publication_status);
-        $this->assertSame('2026-11-20 04:30:00', $content->published_at?->utc()->format('Y-m-d H:i:s'));
-        $this->assertTrue($content->isApproved());
-
-        $this->assertSame(
-            PublicationEventType::Scheduled,
-            $content->publicationEvents()->firstOrFail()->event,
-        );
-    }
-
     public function test_content_manager_can_schedule_a_leadership_record_in_the_publication_timezone(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
@@ -250,21 +215,6 @@ class FlagTypeSchedulingTest extends TestCase
             'approved_at' => null,
         ]);
 
-        $approvedContent = GovernanceContent::factory()->create([
-            'page' => GovernanceContentPage::CodeOfConduct,
-            'publication_status' => PublicationStatus::Scheduled,
-            'published_at' => $due,
-            'approved_by' => $approver->getKey(),
-            'approved_at' => now(),
-        ]);
-        $unapprovedContent = GovernanceContent::factory()->create([
-            'page' => GovernanceContentPage::Compliance,
-            'publication_status' => PublicationStatus::Scheduled,
-            'published_at' => $due,
-            'approved_by' => null,
-            'approved_at' => null,
-        ]);
-
         $result = app(ScheduledPublisher::class)->run();
 
         $this->assertSame(1, $result['investor_documents']['published']);
@@ -273,16 +223,11 @@ class FlagTypeSchedulingTest extends TestCase
         $this->assertSame(1, $result['committees']['published']);
         $this->assertSame(1, $result['committees']['blocked']);
         $this->assertSame(0, $result['committees']['failed']);
-        $this->assertSame(1, $result['governance_contents']['published']);
-        $this->assertSame(1, $result['governance_contents']['blocked']);
-        $this->assertSame(0, $result['governance_contents']['failed']);
 
         $this->assertSame(PublicationStatus::Published, $approvedDocument->fresh()->publication_status);
         $this->assertSame(PublicationStatus::Scheduled, $unapprovedDocument->fresh()->publication_status);
         $this->assertSame(PublicationStatus::Published, $approvedCommittee->fresh()->publication_status);
         $this->assertSame(PublicationStatus::Scheduled, $unapprovedCommittee->fresh()->publication_status);
-        $this->assertSame(PublicationStatus::Published, $approvedContent->fresh()->publication_status);
-        $this->assertSame(PublicationStatus::Scheduled, $unapprovedContent->fresh()->publication_status);
 
         $this->assertSame(
             PublicationEventType::AutoPublished,
@@ -291,10 +236,6 @@ class FlagTypeSchedulingTest extends TestCase
         $this->assertSame(
             PublicationEventType::AutoPublished,
             $approvedCommittee->publicationEvents()->firstOrFail()->event,
-        );
-        $this->assertSame(
-            PublicationEventType::AutoPublished,
-            $approvedContent->publicationEvents()->firstOrFail()->event,
         );
     }
 
@@ -349,13 +290,6 @@ class FlagTypeSchedulingTest extends TestCase
             'approved_by' => $approver->getKey(),
             'approved_at' => now(),
         ]);
-        GovernanceContent::factory()->create([
-            'page' => GovernanceContentPage::CodeOfConduct,
-            'publication_status' => PublicationStatus::Scheduled,
-            'published_at' => $due,
-            'approved_by' => $approver->getKey(),
-            'approved_at' => now(),
-        ]);
         Person::factory()->create([
             'name' => 'Scheduled Person',
             'publication_status' => PublicationStatus::Scheduled,
@@ -369,10 +303,6 @@ class FlagTypeSchedulingTest extends TestCase
             ->assertTableColumnVisible('published_at')
             ->assertSee('Nov 20, 2026');
         Livewire::test(ListCommittees::class)
-            ->assertOk()
-            ->assertTableColumnVisible('published_at')
-            ->assertSee('Nov 20, 2026');
-        Livewire::test(ListGovernanceContents::class)
             ->assertOk()
             ->assertTableColumnVisible('published_at')
             ->assertSee('Nov 20, 2026');

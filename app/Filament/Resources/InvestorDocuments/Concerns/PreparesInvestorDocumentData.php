@@ -60,6 +60,10 @@ trait PreparesInvestorDocumentData
         $data['summary'] = filled($data['summary'] ?? null)
             ? mb_substr(trim((string) $data['summary']), 0, 300)
             : null;
+        // An emptied RichEditor still submits markup: only real text counts.
+        $data['description'] = trim(strip_tags((string) ($data['description'] ?? ''))) === ''
+            ? null
+            : $data['description'];
         $data['is_gated'] = (bool) ($data['is_gated'] ?? false);
         $data['meeting_no'] = filled($data['meeting_no'] ?? null)
             ? mb_substr(trim((string) $data['meeting_no']), 0, 100)
@@ -174,7 +178,7 @@ trait PreparesInvestorDocumentData
      */
     protected function contentChanged(array $data, InvestorDocument $original): bool
     {
-        $contentFields = ['title', 'type_id', 'fiscal_year_start', 'period_type', 'summary', 'media_id', 'is_gated', 'meeting_no', 'meeting_date', 'notice_media_id', 'login_process_url'];
+        $contentFields = ['title', 'type_id', 'fiscal_year_start', 'period_type', 'summary', 'description', 'media_id', 'is_gated', 'meeting_no', 'meeting_date', 'notice_media_id', 'login_process_url'];
 
         foreach ($contentFields as $field) {
             $new = $data[$field] ?? null;

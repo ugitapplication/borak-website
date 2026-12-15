@@ -4,7 +4,6 @@ namespace App\Support\Revisions;
 
 use App\Models\Committee;
 use App\Models\ContentRevision;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\LeadershipGroup;
 use App\Models\Page;
@@ -91,7 +90,6 @@ final class PendingChanges
             $record instanceof Person => self::formDataForPerson($record, $data),
             $record instanceof Committee => self::formDataForCommittee($record, $data),
             $record instanceof InvestorDocument => self::formDataForInvestorDocument($record, $data),
-            $record instanceof GovernanceContent => self::formDataForGovernanceContent($record, $data),
             $record instanceof PopupNotice => self::formDataForPopupNotice($record, $data),
             default => $data,
         };
@@ -324,25 +322,6 @@ final class PendingChanges
      * @return array<string, mixed>
      */
     private static function formDataForInvestorDocument(InvestorDocument $record, array $data): array
-    {
-        $snapshot = self::pendingSnapshot($record);
-
-        if ($snapshot === null) {
-            return $data;
-        }
-
-        foreach ($snapshot['fields'] ?? [] as $key => $value) {
-            $data[$key] = $value;
-        }
-
-        return $data;
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    private static function formDataForGovernanceContent(GovernanceContent $record, array $data): array
     {
         $snapshot = self::pendingSnapshot($record);
 

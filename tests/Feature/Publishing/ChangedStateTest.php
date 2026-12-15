@@ -2,19 +2,16 @@
 
 namespace Tests\Feature\Publishing;
 
-use App\Enums\GovernanceContentPage;
 use App\Enums\PageStatus;
 use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Committees\Pages\EditCommittee;
-use App\Filament\Resources\GovernanceContents\Pages\EditGovernanceContent;
 use App\Filament\Resources\InvestorDocuments\Pages\EditInvestorDocument;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\People\Pages\EditPerson;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Models\Committee;
 use App\Models\CommitteeType;
-use App\Models\GovernanceContent;
 use App\Models\InvestorDocument;
 use App\Models\LeadershipGroup;
 use App\Models\Page;
@@ -369,74 +366,5 @@ class ChangedStateTest extends TestCase
             ->assertOk()
             ->assertSee('Edited Document Title')
             ->assertDontSee('Live Document Title');
-    }
-
-    public function test_saving_a_published_governance_page_holds_the_edit_as_pending_changes(): void
-    {
-        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-        $content = GovernanceContent::factory()->published()->create([
-            'page' => GovernanceContentPage::CodeOfConduct,
-            'statement' => '<p>Live governance statement.</p>',
-        ]);
-        $publishedAt = $content->published_at;
-
-        $this->assertTrue($content->isApproved());
-
-        $this->actingAs($manager);
-
-        Livewire::test(EditGovernanceContent::class, ['record' => $content->getKey()])
-            ->fillForm([
-                'statement' => '<p>Edited governance statement.</p>',
-                'publication_status' => PublicationStatus::Published->value,
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $content->refresh();
-
-        $this->assertSame(PublicationStatus::Changed, $content->publication_status);
-        $this->assertStringContainsString('Live governance statement.', $content->statement);
-        $this->assertSame($publishedAt->format('Y-m-d H:i:s'), $content->published_at->format('Y-m-d H:i:s'));
-        $this->assertTrue(PendingChanges::hasPendingChanges($content));
-        $this->assertSame(
-            '<p>Edited governance statement.</p>',
-            PendingChanges::effectiveSnapshot($content)['fields']['statement'] ?? null,
-        );
-        $this->assertFalse($content->isApproved());
-        $this->assertNull($content->approved_by);
-        $this->assertNull($content->approved_at);
-        $this->assertSame(PublicationEventType::Changed, $content->publicationEvents()->latest('id')->firstOrFail()->event);
-
-        $this->get(route('governance.code-of-conduct'))
-            ->assertOk()
-            ->assertSee('Live governance statement.')
-            ->assertDontSee('Edited governance statement.');
-
-        $publisher = User::factory()->create();
-        $publisher->givePermissionTo([Permissions::GOVERNANCE_CONTENTS_PUBLISH]);
-
-        try {
-            app(PublicationService::class)->publishChanges($content, $publisher);
-            $this->fail('Publishing unapproved governance edits without approval permission should have been blocked.');
-        } catch (ValidationException $exception) {
-            $this->assertNotEmpty($exception->errors());
-        }
-
-        $this->assertSame(PublicationStatus::Changed, $content->fresh()->publication_status);
-
-        app(PublicationService::class)->publishChanges($content, $manager);
-
-        $content->refresh();
-
-        $this->assertSame(PublicationStatus::Published, $content->publication_status);
-        $this->assertStringContainsString('Edited governance statement.', $content->statement);
-        $this->assertSame($publishedAt->format('Y-m-d H:i:s'), $content->published_at->format('Y-m-d H:i:s'));
-        $this->assertTrue($content->isApproved());
-        $this->assertSame(PublicationEventType::ChangesPublished, $content->publicationEvents()->latest('id')->firstOrFail()->event);
-
-        $this->get(route('governance.code-of-conduct'))
-            ->assertOk()
-            ->assertSee('Edited governance statement.')
-            ->assertDontSee('Live governance statement.');
     }
 }
