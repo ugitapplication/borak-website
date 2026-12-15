@@ -73,6 +73,20 @@ trait PreparesInvestorDocumentData
             ? mb_substr(trim((string) $data['login_process_url']), 0, 2048)
             : null;
 
+        // A governance document has no investor facts: no fiscal year,
+        // quarter, document date, summary or meeting. Clearing them here
+        // mirrors the menu rule that switching a link type clears the
+        // other destination, so re-filing never leaves stale values.
+        if ($type->scope === InvestorDocumentType::SCOPE_GOVERNANCE) {
+            $data['fiscal_year_start'] = null;
+            $data['period_type'] = null;
+            $data['document_date'] = null;
+            $data['summary'] = null;
+            $data['meeting_no'] = null;
+            $data['meeting_date'] = null;
+            $data['login_process_url'] = null;
+        }
+
         $data['publication_status'] = (PublicationStatus::fromInput($data['publication_status'] ?? null, PublicationStatus::Draft)
             ?? PublicationStatus::Draft)->value;
         $data['updated_by'] = $actor->getKey();

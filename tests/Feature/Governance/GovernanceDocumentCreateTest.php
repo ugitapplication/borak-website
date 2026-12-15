@@ -4,6 +4,8 @@ namespace Tests\Feature\Governance;
 
 use App\Enums\PublicationStatus;
 use App\Enums\RedirectStatusCode;
+use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
+use App\Filament\Resources\InvestorDocuments\Pages\EditInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
@@ -36,7 +38,7 @@ class GovernanceDocumentCreateTest extends TestCase
         $this->seed(InvestorDocumentTypeSeeder::class);
     }
 
-    public function test_documents_list_shows_the_create_document_button(): void
+    public function test_documents_list_shows_a_single_standard_create_button(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
 
@@ -44,38 +46,19 @@ class GovernanceDocumentCreateTest extends TestCase
 
         Livewire::test(ListInvestorDocuments::class)
             ->assertOk()
-            ->assertSee('Create Document');
+            ->assertSee('New document')
+            ->assertDontSee('Create Document');
     }
 
-    public function test_create_document_form_has_exactly_title_type_description_and_file(): void
-    {
-        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
-
-        $this->actingAs($manager);
-
-        Livewire::test(ListInvestorDocuments::class)
-            ->mountAction('createDocument')
-            ->assertFormFieldExists('title')
-            ->assertFormFieldExists('type_id')
-            ->assertFormFieldExists('description')
-            ->assertFormFieldExists('file_upload')
-            ->assertFormFieldDoesNotExist('summary')
-            ->assertFormFieldDoesNotExist('fiscal_year_start')
-            ->assertFormFieldDoesNotExist('period_type')
-            ->assertFormFieldDoesNotExist('media_id')
-            ->assertFormFieldDoesNotExist('publication_status')
-            ->assertFormFieldDoesNotExist('is_gated');
-    }
-
-    public function test_content_manager_creates_a_published_code_of_conduct_document_with_a_description(): void
+    public function test_content_manager_creates_and_publishes_a_code_of_conduct_document_with_a_description(): void
     {
         $type = InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail();
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
 
         $this->actingAs($manager);
 
-        Livewire::test(ListInvestorDocuments::class)
-            ->callAction('createDocument', data: [
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
                 'title' => 'Code of Conduct For - Chairperson, Board Members, MD or CEO',
                 'type_id' => $type->getKey(),
                 'description' => '<p>We do business with integrity.</p>',
@@ -83,17 +66,20 @@ class GovernanceDocumentCreateTest extends TestCase
                     'code-of-conduct-leadership.pdf',
                     "%PDF-1.4\n%fake-body\n%%EOF",
                 ),
+                'publication_status' => 'draft',
             ])
-            ->assertHasNoActionErrors();
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $document = InvestorDocument::query()
             ->where('title', 'Code of Conduct For - Chairperson, Board Members, MD or CEO')
             ->sole();
 
+        // Saving never publishes: the document starts as a draft.
+        $this->assertTrue($document->isDraft());
         $this->assertSame($type->getKey(), $document->type_id);
         $this->assertSame('<p>We do business with integrity.</p>', $document->description);
         $this->assertSame('code-of-conduct-for-chairperson-board-members-md-or-ceo', $document->slug);
-        $this->assertTrue($document->isPublished());
         $this->assertNotNull($document->media_id);
         $this->assertNull($document->fiscal_year_start);
         $this->assertNull($document->period_type);
@@ -104,17 +90,23 @@ class GovernanceDocumentCreateTest extends TestCase
 
         $this->assertSame(Media::CATEGORY_DOCUMENT, $media->category);
         $this->assertSame(Media::VISIBILITY_PUBLIC, $media->visibility);
+
+        Livewire::test(EditInvestorDocument::class, ['record' => $document->getKey()])
+            ->callAction('publish')
+            ->assertHasNoErrors();
+
+        $this->assertTrue($document->fresh()->isPublished());
     }
 
-    public function test_content_manager_creates_a_published_compliance_document(): void
+    public function test_content_manager_creates_and_publishes_a_compliance_document(): void
     {
         $type = InvestorDocumentType::query()->where('slug', 'compliance')->firstOrFail();
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
 
         $this->actingAs($manager);
 
-        Livewire::test(ListInvestorDocuments::class)
-            ->callAction('createDocument', data: [
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
                 'title' => 'Compliance Certificate on Corporate Governance',
                 'type_id' => $type->getKey(),
                 'description' => '<p>Certified compliant with the BSEC code.</p>',
@@ -122,21 +114,27 @@ class GovernanceDocumentCreateTest extends TestCase
                     'compliance-certificate.pdf',
                     "%PDF-1.4\n%fake-body\n%%EOF",
                 ),
+                'publication_status' => 'draft',
             ])
-            ->assertHasNoActionErrors();
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $document = InvestorDocument::query()
             ->where('title', 'Compliance Certificate on Corporate Governance')
             ->sole();
 
+        $this->assertTrue($document->isDraft());
         $this->assertSame($type->getKey(), $document->type_id);
         $this->assertSame(InvestorDocumentType::HUB_POLICIES, $document->type->hub);
         $this->assertSame('<p>Certified compliant with the BSEC code.</p>', $document->description);
-        $this->assertTrue($document->isPublished());
         $this->assertNull($document->fiscal_year_start);
         $this->assertNull($document->period_type);
 
-        $this->get($document->governanceUrl())
+        Livewire::test(EditInvestorDocument::class, ['record' => $document->getKey()])
+            ->callAction('publish')
+            ->assertHasNoErrors();
+
+        $this->get($document->fresh()->governanceUrl())
             ->assertOk()
             ->assertSee('Compliance Certificate on Corporate Governance')
             ->assertSee('Certified compliant with the BSEC code.');
@@ -149,8 +147,8 @@ class GovernanceDocumentCreateTest extends TestCase
 
         $this->actingAs($editor);
 
-        Livewire::test(ListInvestorDocuments::class)
-            ->callAction('createDocument', data: [
+        Livewire::test(CreateInvestorDocument::class)
+            ->fillForm([
                 'title' => 'Code of Conduct For - Employees',
                 'type_id' => $type->getKey(),
                 'description' => '<p>The code for every employee.</p>',
@@ -158,8 +156,10 @@ class GovernanceDocumentCreateTest extends TestCase
                     'code-of-conduct-employees.pdf',
                     "%PDF-1.4\n%fake-body\n%%EOF",
                 ),
+                'publication_status' => 'draft',
             ])
-            ->assertHasNoActionErrors();
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $document = InvestorDocument::query()
             ->where('title', 'Code of Conduct For - Employees')
