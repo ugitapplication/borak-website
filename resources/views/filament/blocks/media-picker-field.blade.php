@@ -2,6 +2,7 @@
     /** @var \App\Filament\Blocks\Components\MediaPickerField $field */
     $card = $field->selectedCard();
     $canUpload = $field->canUpload();
+    $files = $field->isFilesMode();
     $maxMb = (int) (config('media.max_file_size', 50 * 1024 * 1024) / 1024 / 1024);
 @endphp
 
@@ -56,9 +57,9 @@
         xhr.upload.onprogress = (e) => { if (e.lengthComputable) { this.uploadProgress = Math.round((e.loaded / e.total) * 100); } };
         xhr.onload = async () => {
             let data = null; try { data = JSON.parse(xhr.responseText); } catch (e) {}
-            if (xhr.status < 200 || xhr.status >= 300) { this.uploadError = this.errorMessage(data, 'The upload failed. Try a JPG, PNG, WebP or GIF under {{ $maxMb }} MB.'); this.uploading = false; return; }
+            if (xhr.status < 200 || xhr.status >= 300) { this.uploadError = this.errorMessage(data, 'The upload failed. Try a {{ $files ? 'PDF, JPG, PNG, WebP or GIF' : 'JPG, PNG, WebP or GIF' }} under {{ $maxMb }} MB.'); this.uploading = false; return; }
             const id = data?.media?.id;
-            if (!id) { this.uploadError = 'The upload succeeded but no image came back. Try again.'; this.uploading = false; return; }
+            if (!id) { this.uploadError = 'The upload succeeded but no {{ $files ? 'file' : 'image' }} came back. Try again.'; this.uploading = false; return; }
             this.filter = 'all'; this.query = ''; this.page = 1;
             await this.fetchLibrary();
             this.pendingId = String(id);
@@ -71,14 +72,14 @@
     },
     async fetchFromUrl() {
         const url = (this.urlInput || '').trim();
-        if (!url) { this.urlError = 'Paste an image URL first.'; return; }
+        if (!url) { this.urlError = 'Paste a {{ $files ? 'file' : 'image' }} URL first.'; return; }
         this.fetchingUrl = true; this.urlError = '';
         try {
             const res = await fetch(this.fromUrlEndpoint, { method: 'POST', headers: { 'X-CSRF-TOKEN': this.csrf(), 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ url }), credentials: 'same-origin' });
             const data = await res.json().catch(() => null);
-            if (!res.ok) { this.urlError = this.errorMessage(data, 'That URL could not be used. It must be a public image link.'); return; }
+            if (!res.ok) { this.urlError = this.errorMessage(data, 'That URL could not be used. It must be a public {{ $files ? 'file link (PDF or image)' : 'image link' }}.'); return; }
             const id = data?.media?.id;
-            if (!id) { this.urlError = 'The image could not be saved. Try another URL.'; return; }
+            if (!id) { this.urlError = 'The {{ $files ? 'file' : 'image' }} could not be saved. Try another URL.'; return; }
             await this.pickMedia(id);
         } catch (e) { this.urlError = 'That URL could not be reached. Try another one.'; }
         finally { this.fetchingUrl = false; }
@@ -118,6 +119,8 @@
         .mpick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .6rem; }
         .mpick-card { position: relative; border: 2px solid transparent; border-radius: .5rem; overflow: hidden; background: #f3f4f6; cursor: pointer; padding: 0; text-align: left; display: flex; flex-direction: column; }
         .mpick-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+        .mpick-doc-tile { width: 100%; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; background: #eef1fa; color: #0F298F; font-weight: 700; font-size: 1.1rem; letter-spacing: .05em; }
+        .mpick-doc-tile-trigger { width: 3.5rem; height: 3.5rem; flex: 0 0 auto; aspect-ratio: auto; border-radius: .375rem; font-size: .8rem; }
         .mpick-card-name { font-size: .65rem; padding: .3rem .35rem 0; background: #fff; color: var(--mp-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
         .mpick-card-meta { font-size: .62rem; padding: 0 .35rem .3rem; background: #fff; color: var(--mp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
         .mpick-card-selected { border-color: var(--mp-accent); box-shadow: 0 0 0 3px rgb(15 41 143 / .15); }
@@ -156,7 +159,11 @@
     {{-- Current selection --}}
     <button type="button" class="mpick-trigger @if (! $card) mpick-trigger-empty @endif" x-on:click="openModal()">
         @if ($card)
-            <img src="{{ $card['thumb'] }}" alt="">
+            @if ($card['thumb'])
+                <img src="{{ $card['thumb'] }}" alt="">
+            @else
+                <span class="mpick-doc-tile mpick-doc-tile-trigger" aria-hidden="true">{{ $card['kind'] === 'document' ? 'PDF' : 'FILE' }}</span>
+            @endif
             <span style="min-width: 0;">
                 <span class="mpick-trigger-title" style="display: block;">{{ $card['title'] }}</span>
                 <span class="mpick-trigger-meta" style="display: block;">{{ $card['meta'] }}</span>
@@ -167,7 +174,7 @@
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 20" /></svg>
             </span>
             <span style="min-width: 0;">
-                <span class="mpick-trigger-empty-title">Choose an image</span>
+                <span class="mpick-trigger-empty-title">Choose {{ $files ? 'a file' : 'an image' }}</span>
                 <span class="mpick-trigger-empty-sub">Opens the media picker — upload or pick from the library</span>
             </span>
             <span class="mpick-trigger-caret">▾</span>
@@ -175,15 +182,15 @@
     </button>
 
     @if ($card)
-        <button type="button" class="mpick-remove" x-on:click="removeMedia()">Remove image</button>
+        <button type="button" class="mpick-remove" x-on:click="removeMedia()">Remove {{ $files ? 'file' : 'image' }}</button>
     @endif
 
     {{-- Picker modal --}}
-    <div class="mpick-modal" x-show="open" x-cloak role="dialog" aria-modal="true" aria-label="Choose an image" x-on:keydown.escape.window="open = false">
+    <div class="mpick-modal" x-show="open" x-cloak role="dialog" aria-modal="true" aria-label="Choose {{ $files ? 'a file' : 'an image' }}" x-on:keydown.escape.window="open = false">
         <div class="mpick-backdrop" x-on:click="open = false"></div>
         <div class="mpick-dialog">
             <div class="mpick-dialog-header">
-                <div class="mpick-dialog-title">Choose an image</div>
+                <div class="mpick-dialog-title">Choose {{ $files ? 'a file' : 'an image' }}</div>
                 <button type="button" class="mpick-icon-btn" x-on:click="open = false" aria-label="Close">✕</button>
             </div>
 
@@ -203,11 +210,11 @@
                         x-on:dragover.prevent="dragOver = true"
                         x-on:dragleave="dragOver = false"
                         x-on:drop.prevent="dragOver = false; uploadFiles($event.dataTransfer.files)">
-                        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" x-ref="fileInput" class="mpick-file-input" x-on:change="uploadFiles($event.target.files)" aria-label="Choose an image to upload">
+                        <input type="file" accept="{{ $files ? 'application/pdf,image/jpeg,image/png,image/webp,image/gif' : 'image/jpeg,image/png,image/webp,image/gif' }}" x-ref="fileInput" class="mpick-file-input" x-on:change="uploadFiles($event.target.files)" aria-label="Choose {{ $files ? 'a file' : 'an image' }} to upload">
                         <template x-if="!uploading">
                             <span>
-                                <b>Drop an image here</b>
-                                <span class="mpick-drop-sub">or click to browse — JPG, PNG, WebP or GIF, up to {{ $maxMb }} MB. It is saved to the Media Library as a public image.</span>
+                                <b>Drop {{ $files ? 'a file' : 'an image' }} here</b>
+                                <span class="mpick-drop-sub">or click to browse — {{ $files ? 'PDF, JPG, PNG, WebP or GIF' : 'JPG, PNG, WebP or GIF' }}, up to {{ $maxMb }} MB. It is saved to the Media Library as a public {{ $files ? 'file' : 'image' }}.</span>
                             </span>
                         </template>
                         <template x-if="uploading">
@@ -227,7 +234,12 @@
                     <div class="mpick-grid" x-show="!fetching && items.length > 0">
                         <template x-for="item in items" :key="item.id">
                             <button type="button" class="mpick-card" :class="{ 'mpick-card-selected': pendingId === item.id }" x-on:click="selectTile(item)">
-                                <img :src="item.thumb" :alt="item.title" loading="lazy">
+                                <template x-if="item.thumb">
+                                    <img :src="item.thumb" :alt="item.title" loading="lazy">
+                                </template>
+                                <template x-if="!item.thumb">
+                                    <span class="mpick-doc-tile" x-text="item.extension || 'PDF'"></span>
+                                </template>
                                 <span class="mpick-check">✓</span>
                                 <span class="mpick-current" x-show="existing.includes(item.id) && pendingId !== item.id">Current</span>
                                 <span class="mpick-card-name" x-text="item.title" :title="item.title"></span>
@@ -236,7 +248,7 @@
                         </template>
                     </div>
                     <div class="mpick-empty" x-show="fetching"><span class="mpick-spinner"></span></div>
-                    <div class="mpick-empty" x-show="!fetching && items.length === 0">No images found.</div>
+                    <div class="mpick-empty" x-show="!fetching && items.length === 0">No {{ $files ? 'files' : 'images' }} found.</div>
                     <div class="mpick-dialog-footer">
                         <span class="mpick-page-info" x-text="'Showing ' + items.length + ' of ' + total + ' items · page ' + page + ' of ' + lastPage"></span>
                         <span style="display:flex; gap:.35rem; align-items:center;">
@@ -245,25 +257,25 @@
                         </span>
                     </div>
                     <div class="mpick-confirm-row">
-                        <span class="mpick-selected-label" x-text="pendingId ? pendingTitle : 'No image selected'"></span>
+                        <span class="mpick-selected-label" x-text="pendingId ? pendingTitle : 'No {{ $files ? 'file' : 'image' }} selected'"></span>
                         <span style="display:flex; gap:.5rem;">
                             <button type="button" class="mpick-btn mpick-btn-secondary" x-on:click="open = false">Cancel</button>
-                            <button type="button" class="mpick-btn mpick-btn-primary" :disabled="!pendingId || saving" x-on:click="applySelection()">Use this image</button>
+                            <button type="button" class="mpick-btn mpick-btn-primary" :disabled="!pendingId || saving" x-on:click="applySelection()">Use this {{ $files ? 'file' : 'image' }}</button>
                         </span>
                     </div>
-                    <p class="mpick-hint">Only public images can be used — SVG files are never accepted.</p>
+                    <p class="mpick-hint">Only public {{ $files ? 'PDFs and images' : 'images' }} can be used — SVG files are never accepted.</p>
                 </div>
 
                 <div x-show="tab === 'url'" x-cloak>
                     <div class="mpick-field-row">
-                        <input type="url" placeholder="https://example.com/photo.jpg" x-model="urlInput" aria-label="Image URL" x-on:keydown.enter.prevent="fetchFromUrl()">
+                        <input type="url" placeholder="{{ $files ? 'https://example.com/document.pdf' : 'https://example.com/photo.jpg' }}" x-model="urlInput" aria-label="{{ $files ? 'File URL' : 'Image URL' }}" x-on:keydown.enter.prevent="fetchFromUrl()">
                         <button type="button" class="mpick-btn mpick-btn-primary" :disabled="fetchingUrl || saving" x-on:click="fetchFromUrl()">
                             <span x-show="fetchingUrl" class="mpick-spinner"></span>
                             <span x-text="fetchingUrl ? 'Fetching…' : 'Fetch and use'"></span>
                         </button>
                     </div>
                     <p class="mpick-error" x-show="urlError" x-text="urlError"></p>
-                    <p class="mpick-hint">Only a public image link works (http or https). The image is downloaded and saved to the Media Library as a public image.</p>
+                    <p class="mpick-hint">Only a public {{ $files ? 'file link works (PDF or image, http or https). The file is downloaded and saved to the Media Library as a public file.' : 'image link works (http or https). The image is downloaded and saved to the Media Library as a public image.' }}</p>
                 </div>
             </div>
         </div>

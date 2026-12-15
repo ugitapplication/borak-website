@@ -27,7 +27,9 @@ class EditNavigationItem extends EditRecord
      */
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $data['link_type'] = filled($data['page_id'] ?? null) ? 'page' : 'url';
+        $data['link_type'] = filled($data['media_id'] ?? null)
+            ? 'file'
+            : (filled($data['page_id'] ?? null) ? 'page' : 'url');
 
         return $data;
     }

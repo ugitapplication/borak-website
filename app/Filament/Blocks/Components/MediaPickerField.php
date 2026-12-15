@@ -23,10 +23,29 @@ use Livewire\Attributes\Renderless;
  * and URL tab are hidden without the media.upload permission. A freshly
  * uploaded image appears at the top of the grid and is selected right
  * away, ready for "Use this image".
+ *
+ * Files mode (->files()) turns the same picker into a file picker: the
+ * grid lists public images and PDFs, documents render as a PDF tile
+ * instead of a thumbnail, and uploads accept PDFs as well as images.
+ * Image mode is untouched unless the mode is opted into.
  */
 final class MediaPickerField extends Field
 {
     protected string $view = 'filament.blocks.media-picker-field';
+
+    protected bool $filesMode = false;
+
+    public function files(bool $files = true): static
+    {
+        $this->filesMode = $files;
+
+        return $this;
+    }
+
+    public function isFilesMode(): bool
+    {
+        return $this->filesMode;
+    }
 
     /**
      * @return array{id: string, title: string, thumb: string|null, url: string, meta: string}|null
@@ -55,12 +74,16 @@ final class MediaPickerField extends Field
 
     public function uploadUrl(): string
     {
-        return route('media.upload');
+        $url = route('media.upload');
+
+        return $this->filesMode ? $url.'?accept=files' : $url;
     }
 
     public function fromUrlEndpoint(): string
     {
-        return route('media.from-url');
+        $url = route('media.from-url');
+
+        return $this->filesMode ? $url.'?accept=files' : $url;
     }
 
     #[Exposed]
@@ -74,8 +97,10 @@ final class MediaPickerField extends Field
 
         if (! $media instanceof Media) {
             Notification::make()
-                ->title('That image cannot be used')
-                ->body('Only public images from the Media Library can be used.')
+                ->title($this->filesMode ? 'That file cannot be used' : 'That image cannot be used')
+                ->body($this->filesMode
+                    ? 'Only public PDFs and images from the Media Library can be used.'
+                    : 'Only public images from the Media Library can be used.')
                 ->warning()
                 ->send();
 
@@ -197,6 +222,8 @@ final class MediaPickerField extends Field
     /**
      * Image formats the picker filters by, with the stored extension
      * spellings each one covers (JPEGs are stored as both jpg and jpeg).
+     * The PDF chip only appears when the grid can contain PDFs — the
+     * chip list only includes formats with at least one match.
      *
      * @return array<string, list<string>>
      */
@@ -207,6 +234,7 @@ final class MediaPickerField extends Field
             'png' => ['png'],
             'webp' => ['webp'],
             'gif' => ['gif'],
+            'pdf' => ['pdf'],
         ];
     }
 
@@ -229,18 +257,27 @@ final class MediaPickerField extends Field
     }
 
     /**
-     * The only records that may ever become a block image. The block rules
-     * re-apply the same constraint on save.
+     * The only records that may ever become a block image — or, in files
+     * mode, a linked file. The block rules re-apply the same constraint
+     * on save.
      */
     private function eligibleQuery(): Builder
     {
-        return Media::query()
-            ->where('visibility', Media::VISIBILITY_PUBLIC)
-            ->where('category', Media::CATEGORY_IMAGE);
+        $query = Media::query()
+            ->where('visibility', Media::VISIBILITY_PUBLIC);
+
+        if (! $this->filesMode) {
+            return $query->where('category', Media::CATEGORY_IMAGE);
+        }
+
+        return $query->where(function (Builder $query): void {
+            $query->where('category', Media::CATEGORY_IMAGE)
+                ->orWhere('mime_type', 'application/pdf');
+        });
     }
 
     /**
-     * @return array{id: string, title: string, thumb: string|null, url: string, meta: string}
+     * @return array{id: string, title: string, thumb: string|null, url: string, meta: string, kind: string}
      */
     private function card(Media $media): array
     {
@@ -249,9 +286,10 @@ final class MediaPickerField extends Field
         return [
             'id' => (string) $media->getKey(),
             'title' => $media->title ?: $media->original_name,
-            'thumb' => $resolver->absoluteUrl($media, 'thumb'),
+            'thumb' => $media->isImage() ? $resolver->absoluteUrl($media, 'thumb') : null,
             'url' => route('media.file', $media),
             'meta' => $this->metaLine($media),
+            'kind' => $media->isImage() ? 'image' : 'document',
         ];
     }
 
@@ -265,12 +303,13 @@ final class MediaPickerField extends Field
         return [
             'id' => (string) $media->getKey(),
             'title' => $media->title ?: $media->original_name,
-            'thumb' => $resolver->absoluteUrl($media, 'thumb'),
+            'thumb' => $media->isImage() ? $resolver->absoluteUrl($media, 'thumb') : null,
             'original' => $resolver->absoluteUrl($media),
             'dimensions' => ($media->width && $media->height) ? $media->width.' × '.$media->height : null,
             'size' => $media->formattedSize(),
             'extension' => Str::upper((string) $media->extension),
             'meta' => $this->metaLine($media),
+            'kind' => $media->isImage() ? 'image' : 'document',
         ];
     }
 

@@ -44,9 +44,9 @@ class NavigationItemsTable
                     ->color(fn (string $state): string => $state === NavigationItem::LOCATION_HEADER ? 'info' : 'gray'),
                 TextColumn::make('destination')
                     ->label('Links to')
-                    ->state(fn (NavigationItem $record): string => $record->page?->title ?? (string) $record->url)
+                    ->state(fn (NavigationItem $record): string => $record->page?->title ?? $record->fileLabel() ?? (string) $record->url)
                     ->limit(48)
-                    ->tooltip(fn (NavigationItem $record): string => $record->page?->title ?? (string) $record->url)
+                    ->tooltip(fn (NavigationItem $record): string => $record->page?->title ?? $record->fileLabel() ?? (string) $record->url)
                     ->wrap(),
                 TextColumn::make('target')
                     ->label('Target')

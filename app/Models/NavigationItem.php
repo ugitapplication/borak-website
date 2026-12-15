@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\Media\MediaReferenceSynchronizer;
+use App\Support\Media\MediaUrlResolver;
 use Database\Factories\NavigationItemFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -38,6 +40,7 @@ class NavigationItem extends Model
         'parent_id',
         'location',
         'page_id',
+        'media_id',
         'url',
         'sort_order',
         'is_active',
@@ -59,6 +62,7 @@ class NavigationItem extends Model
         return [
             'parent_id' => 'integer',
             'page_id' => 'integer',
+            'media_id' => 'integer',
             'sort_order' => 'integer',
             'is_active' => 'boolean',
         ];
@@ -101,6 +105,52 @@ class NavigationItem extends Model
     public function page(): BelongsTo
     {
         return $this->belongsTo(Page::class);
+    }
+
+    public function media(): BelongsTo
+    {
+        return $this->belongsTo(Media::class);
+    }
+
+    public function isFileLink(): bool
+    {
+        return $this->media_id !== null;
+    }
+
+    /**
+     * The linked file when it is a public image or PDF — the two kinds a
+     * browser previews. Anything else (private media, other documents,
+     * a deleted file) is not a usable menu destination.
+     */
+    public function previewableFile(): ?Media
+    {
+        $media = $this->media;
+
+        if (! $media instanceof Media || ! $media->isPublic()) {
+            return null;
+        }
+
+        if ($media->isImage() || $media->mime_type === 'application/pdf') {
+            return $media;
+        }
+
+        return null;
+    }
+
+    /**
+     * The file name for the admin list, or "File missing" when the item
+     * still points at a file that is gone. Null when the item links to
+     * something else entirely.
+     */
+    public function fileLabel(): ?string
+    {
+        if ($this->media_id === null) {
+            return null;
+        }
+
+        $media = $this->media;
+
+        return $media !== null ? ($media->title ?: $media->original_name) : 'File missing';
     }
 
     public function scopeForLocation(Builder $query, string $location): Builder
@@ -153,12 +203,19 @@ class NavigationItem extends Model
             return $this->page?->publicUrl() ?? '#';
         }
 
+        if ($this->media_id !== null) {
+            $file = $this->previewableFile();
+
+            return $file !== null ? app(MediaUrlResolver::class)->url($file) : '#';
+        }
+
         return (string) $this->url;
     }
 
     /**
      * Only renderable items reach a public menu: active, and either a
-     * published page, an absolute HTTP(S) URL, or a site path.
+     * published page, a usable public file, an absolute HTTP(S) URL, or
+     * a site path.
      */
     public function isRenderable(): bool
     {
@@ -168,6 +225,10 @@ class NavigationItem extends Model
 
         if ($this->page_id !== null) {
             return $this->page instanceof Page && $this->page->isPublished();
+        }
+
+        if ($this->media_id !== null) {
+            return $this->previewableFile() instanceof Media;
         }
 
         if (blank($this->url)) {
@@ -250,15 +311,19 @@ class NavigationItem extends Model
                 ]);
             }
 
-            if (filled($item->page_id) && filled($item->url)) {
+            $destinations = collect([$item->page_id, $item->url, $item->media_id])
+                ->filter(fn (mixed $value): bool => filled($value))
+                ->count();
+
+            if ($destinations > 1) {
                 throw ValidationException::withMessages([
-                    'data.page_id' => 'A menu item may link to a CMS page or a custom URL, not both.',
+                    'data.page_id' => 'A menu item may link to a CMS page, a custom URL or a file — not more than one.',
                 ]);
             }
 
-            if (blank($item->page_id) && blank($item->url)) {
+            if ($destinations === 0) {
                 throw ValidationException::withMessages([
-                    'data.page_id' => 'Select a CMS page or enter a custom URL.',
+                    'data.page_id' => 'Select a CMS page, enter a custom URL or choose a file.',
                 ]);
             }
 
@@ -325,5 +390,17 @@ class NavigationItem extends Model
                 ]);
             }
         });
+
+        $syncFileReference = static function (NavigationItem $item): void {
+            app(MediaReferenceSynchronizer::class)->sync(
+                $item,
+                'media_id',
+                $item->media_id !== null ? [$item->media_id] : [],
+            );
+        };
+
+        static::saved($syncFileReference);
+        static::deleted($syncFileReference);
+        static::restored($syncFileReference);
     }
 }

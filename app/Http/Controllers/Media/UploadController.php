@@ -37,6 +37,21 @@ final class UploadController extends Controller
         'image/gif' => 'gif',
     ];
 
+    /**
+     * The file picker's accepted types: the image types plus PDF, the
+     * only document kind a browser previews. Requested with
+     * ?accept=files; without it the endpoint stays image-only.
+     *
+     * @var array<string, string> MIME type => extension
+     */
+    private const FILE_TYPES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        'image/gif' => 'gif',
+        'application/pdf' => 'pdf',
+    ];
+
     public function __construct(
         private readonly MediaStorageService $storage,
     ) {}
@@ -49,8 +64,10 @@ final class UploadController extends Controller
         // again, this keeps the 422 message honest.
         $maxKilobytes = (int) ceil(config('media.max_file_size', 50 * 1024 * 1024) / 1024);
 
+        $acceptFiles = $request->query('accept') === 'files';
+
         $validated = $request->validate([
-            'file' => ['required', 'file', 'image', 'max:'.$maxKilobytes],
+            'file' => ['required', 'file', $acceptFiles ? 'mimetypes:'.implode(',', array_keys(self::FILE_TYPES)) : 'image', 'max:'.$maxKilobytes],
         ]);
 
         /** @var UploadedFile $file */
@@ -88,6 +105,10 @@ final class UploadController extends Controller
 
         $this->assertFetchableUrl($url);
 
+        $acceptFiles = $request->query('accept') === 'files';
+        $allowedTypes = $acceptFiles ? self::FILE_TYPES : self::IMAGE_TYPES;
+        $noun = $acceptFiles ? 'file' : 'image';
+
         $maxBytes = (int) config('media.max_file_size', 50 * 1024 * 1024);
         $maxLabel = number_format($maxBytes / 1024 / 1024, 1).' MB';
 
@@ -95,7 +116,7 @@ final class UploadController extends Controller
 
         if ($tempPath === false) {
             return response()->json([
-                'message' => 'Could not download an image from that URL.',
+                'message' => 'Could not download a '.$noun.' from that URL.',
             ], 422);
         }
 
@@ -111,7 +132,7 @@ final class UploadController extends Controller
             @unlink($tempPath);
 
             return response()->json([
-                'message' => 'Could not download an image from that URL.',
+                'message' => 'Could not download a '.$noun.' from that URL.',
             ], 422);
         }
 
@@ -119,17 +140,19 @@ final class UploadController extends Controller
             @unlink($tempPath);
 
             return response()->json([
-                'message' => 'Could not download an image from that URL.',
+                'message' => 'Could not download a '.$noun.' from that URL.',
             ], 422);
         }
 
         $contentType = strtolower(trim(explode(';', $response->header('Content-Type'))[0]));
 
-        if (! array_key_exists($contentType, self::IMAGE_TYPES)) {
+        if (! array_key_exists($contentType, $allowedTypes)) {
             @unlink($tempPath);
 
             return response()->json([
-                'message' => 'That URL does not serve a supported image (JPG, PNG, WebP or GIF).',
+                'message' => $acceptFiles
+                    ? 'That URL does not serve a supported file (PDF, JPG, PNG, WebP or GIF).'
+                    : 'That URL does not serve a supported image (JPG, PNG, WebP or GIF).',
             ], 422);
         }
 
@@ -139,7 +162,7 @@ final class UploadController extends Controller
             @unlink($tempPath);
 
             return response()->json([
-                'message' => 'That image exceeds the maximum allowed size of '.$maxLabel.'.',
+                'message' => 'That '.$noun.' exceeds the maximum allowed size of '.$maxLabel.'.',
             ], 422);
         }
 
@@ -148,7 +171,7 @@ final class UploadController extends Controller
             @unlink($tempPath);
 
             return response()->json([
-                'message' => 'That image exceeds the maximum allowed size of '.$maxLabel.'.',
+                'message' => 'That '.$noun.' exceeds the maximum allowed size of '.$maxLabel.'.',
             ], 422);
         }
 
@@ -162,7 +185,7 @@ final class UploadController extends Controller
 
         $this->assertFetchableUrl($this->finalUrl($response, $url));
 
-        $extension = self::IMAGE_TYPES[$contentType];
+        $extension = $allowedTypes[$contentType];
         $originalName = $this->originalNameFromUrl($url, $extension);
 
         $storedPath = $tempPath.'.'.$extension;
@@ -171,7 +194,7 @@ final class UploadController extends Controller
             @unlink($tempPath);
 
             return response()->json([
-                'message' => 'Could not download an image from that URL.',
+                'message' => 'Could not download a '.$noun.' from that URL.',
             ], 422);
         }
 
