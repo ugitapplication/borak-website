@@ -23,7 +23,7 @@ final class NavigationMenu
         $items = NavigationItem::query()
             ->forLocation($location)
             ->active()
-            ->with('page')
+            ->with('page', 'media')
             ->ordered()
             ->get();
 

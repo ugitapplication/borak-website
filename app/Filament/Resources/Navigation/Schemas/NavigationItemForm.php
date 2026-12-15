@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Navigation\Schemas;
 
+use App\Filament\Blocks\Components\MediaPickerField;
 use App\Models\NavigationItem;
 use App\Rules\ValidNavigationParent;
+use App\Rules\ValidPublicPreviewableFile;
 use App\Support\Navigation\NavigationParentOptions;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -27,7 +29,7 @@ class NavigationItemForm
         return $schema
             ->components([
                 Section::make('Link')
-                    ->description('Choose a CMS page or a custom URL. An item links to exactly one destination.')
+                    ->description('Choose a CMS page, a custom URL or a file. An item links to exactly one destination.')
                     ->schema([
                         TextInput::make('label')
                             ->required()
@@ -39,6 +41,7 @@ class NavigationItemForm
                             ->options([
                                 'page' => 'CMS page',
                                 'url' => 'Custom URL',
+                                'file' => 'File',
                             ])
                             ->default('page')
                             ->required()
@@ -47,8 +50,14 @@ class NavigationItemForm
                             ->afterStateUpdated(function (Set $set, ?string $state): void {
                                 if ($state === 'page') {
                                     $set('url', null);
+                                    $set('media_id', null);
+                                } elseif ($state === 'url') {
+                                    $set('page_id', null);
+                                    $set('media_id', null);
                                 } else {
                                     $set('page_id', null);
+                                    $set('url', null);
+                                    $set('target', NavigationItem::TARGET_BLANK);
                                 }
                             }),
                         Select::make('page_id')
@@ -77,6 +86,14 @@ class NavigationItemForm
                             ->visible(fn (Get $get): bool => $get('link_type') === 'url')
                             ->placeholder('/projects or https://example.com/page')
                             ->helperText('Enter a site path starting with "/" (for example /projects) or a full http:// / https:// URL.')
+                            ->columnSpanFull(),
+                        MediaPickerField::make('media_id')
+                            ->label('File')
+                            ->files()
+                            ->required(fn (Get $get): bool => $get('link_type') === 'file')
+                            ->visible(fn (Get $get): bool => $get('link_type') === 'file')
+                            ->rule(new ValidPublicPreviewableFile)
+                            ->helperText('Choose a PDF or an image from the Media Library, or upload one here. Visitors see it in a new tab — PDFs and images preview in the browser.')
                             ->columnSpanFull(),
                         Select::make('target')
                             ->label('Open in')

@@ -97,6 +97,35 @@ class MediaPickerUploadTest extends TestCase
         $this->assertSame(0, Media::query()->count());
     }
 
+    public function test_upload_accepts_a_pdf_when_accept_files_is_requested(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::EDITOR));
+
+        $response = $this->postJson(route('media.upload').'?accept=files', [
+            'file' => UploadedFile::fake()->createWithContent('report.pdf', "%PDF-1.4\n%fake\n%%EOF"),
+        ]);
+
+        $response->assertStatus(201);
+
+        $media = Media::query()->whereKey($response->json('media.id'))->firstOrFail();
+
+        $this->assertSame(Media::CATEGORY_DOCUMENT, $media->category);
+        $this->assertSame(Media::VISIBILITY_PUBLIC, $media->visibility);
+        $this->assertSame('application/pdf', $media->mime_type);
+        $this->assertStringStartsWith('/storage/', (string) $response->json('media.url'));
+    }
+
+    public function test_upload_still_rejects_a_pdf_without_accept_files(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::EDITOR));
+
+        $this->postJson(route('media.upload'), [
+            'file' => UploadedFile::fake()->createWithContent('report.pdf', "%PDF-1.4\n%fake\n%%EOF"),
+        ])->assertStatus(422);
+
+        $this->assertSame(0, Media::query()->count());
+    }
+
     public function test_upload_requires_a_file(): void
     {
         $this->actingAs($this->userWithRole(Roles::EDITOR));

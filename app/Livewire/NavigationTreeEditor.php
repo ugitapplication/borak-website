@@ -853,6 +853,7 @@ class NavigationTreeEditor extends Component implements HasForms
             'label' => null,
             'link_type' => 'page',
             'page_id' => null,
+            'media_id' => null,
             'url' => null,
             'target' => NavigationItem::TARGET_SELF,
             'is_active' => true,
@@ -869,7 +870,7 @@ class NavigationTreeEditor extends Component implements HasForms
     {
         abort_unless(auth()->user()?->can(Permissions::NAVIGATION_UPDATE), 403);
 
-        $item = NavigationItem::query()->with('page')->findOrFail($id);
+        $item = NavigationItem::query()->with('page', 'media')->findOrFail($id);
 
         $this->editingId = $id;
         $this->slideOverOpen = true;
@@ -877,8 +878,9 @@ class NavigationTreeEditor extends Component implements HasForms
 
         $this->form->fill([
             'label' => $item->label,
-            'link_type' => $item->page_id !== null ? 'page' : 'url',
+            'link_type' => $item->media_id !== null ? 'file' : ($item->page_id !== null ? 'page' : 'url'),
             'page_id' => $item->page_id,
+            'media_id' => $item->media_id,
             'url' => $item->url,
             'target' => $item->target,
             'is_active' => (bool) $item->is_active,

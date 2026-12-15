@@ -15,6 +15,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Modal action that inserts an existing public Media Library image into the
@@ -110,6 +111,34 @@ final class MediaPickerAction
 
         return MediaPickerTable::query()
             ->whereKey((int) $mediaId)
+            ->first();
+    }
+
+    /**
+     * Re-resolve a client-supplied Media ID to a public previewable file:
+     * an image, or a PDF. Returns null for anything else: non-numeric
+     * IDs, missing records, private media, other document kinds, and
+     * soft-deleted records.
+     */
+    public static function resolvePublicFile(mixed $mediaId): ?Media
+    {
+        if (! is_string($mediaId) && ! is_int($mediaId)) {
+            return null;
+        }
+
+        $mediaId = trim((string) $mediaId);
+
+        if (($mediaId === '') || (! ctype_digit($mediaId))) {
+            return null;
+        }
+
+        return Media::query()
+            ->whereKey((int) $mediaId)
+            ->where('visibility', Media::VISIBILITY_PUBLIC)
+            ->where(function (Builder $query): void {
+                $query->where('category', Media::CATEGORY_IMAGE)
+                    ->orWhere('mime_type', 'application/pdf');
+            })
             ->first();
     }
 

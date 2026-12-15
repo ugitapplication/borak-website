@@ -47,7 +47,7 @@ class NavigationItemResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['page', 'parent']);
+        return parent::getEloquentQuery()->with(['page', 'media', 'parent']);
     }
 
     public static function getPages(): array

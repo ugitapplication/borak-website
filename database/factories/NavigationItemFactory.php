@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Media;
 use App\Models\NavigationItem;
 use App\Models\Page;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -58,6 +59,16 @@ class NavigationItemFactory extends Factory
         return $this->state(fn (): array => [
             'page_id' => $page->getKey(),
             'url' => null,
+        ]);
+    }
+
+    public function forFile(Media $media): static
+    {
+        return $this->state(fn (): array => [
+            'page_id' => null,
+            'media_id' => $media->getKey(),
+            'url' => null,
+            'target' => NavigationItem::TARGET_BLANK,
         ]);
     }
 
