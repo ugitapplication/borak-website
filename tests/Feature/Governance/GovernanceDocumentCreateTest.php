@@ -7,6 +7,7 @@ use App\Enums\RedirectStatusCode;
 use App\Filament\Resources\InvestorDocuments\Pages\CreateInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\EditInvestorDocument;
 use App\Filament\Resources\InvestorDocuments\Pages\ListInvestorDocuments;
+use App\Models\Committee;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
 use App\Models\Media;
@@ -230,7 +231,7 @@ class GovernanceDocumentCreateTest extends TestCase
         $this->get('/governance/code-of-conduct/'.$document->slug)->assertNotFound();
     }
 
-    public function test_hub_lists_the_three_groups_with_document_titles_linking_to_dedicated_pages(): void
+    public function test_hub_shows_only_the_groups_with_published_documents(): void
     {
         $codeOfConduct = $this->publishedDocumentWithFile([
             'title' => 'Code of Conduct For - Chairperson, Board Members, MD or CEO',
@@ -243,9 +244,12 @@ class GovernanceDocumentCreateTest extends TestCase
 
         $response = $this->get(route('governance.index'))
             ->assertOk()
-            ->assertSee('Board Committees')
+            ->assertDontSee('Board Committees')
+            ->assertDontSee('href="#board-committees"', false)
             ->assertSee('Code of Conduct')
             ->assertSee('Corporate Governance')
+            ->assertSee('href="#code-of-conduct"', false)
+            ->assertSee('href="#corporate-governance"', false)
             ->assertSee('Code of Conduct For - Chairperson, Board Members, MD or CEO')
             ->assertSee('Compliance Certificate on Corporate Governance')
             ->assertSee($codeOfConduct->governanceUrl())
@@ -253,6 +257,58 @@ class GovernanceDocumentCreateTest extends TestCase
 
         $this->assertSame(1, substr_count((string) $response->getContent(), 'Code of Conduct For - Chairperson, Board Members, MD or CEO'));
         $this->assertSame(1, substr_count((string) $response->getContent(), 'Compliance Certificate on Corporate Governance'));
+    }
+
+    public function test_hub_shows_only_the_code_of_conduct_group_when_only_a_code_of_conduct_document_is_published(): void
+    {
+        $codeOfConduct = $this->publishedDocumentWithFile([
+            'title' => 'Code of Conduct For - Chairperson, Board Members, MD or CEO',
+            'type_id' => InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail()->getKey(),
+        ]);
+
+        $this->get(route('governance.index'))
+            ->assertOk()
+            ->assertSee('Code of Conduct For - Chairperson, Board Members, MD or CEO')
+            ->assertSee($codeOfConduct->governanceUrl())
+            ->assertSee('id="code-of-conduct"', false)
+            ->assertSee('href="#code-of-conduct"', false)
+            ->assertDontSee('id="board-committees"', false)
+            ->assertDontSee('id="corporate-governance"', false)
+            ->assertDontSee('href="#board-committees"', false)
+            ->assertDontSee('href="#corporate-governance"', false)
+            ->assertDontSee('Governance content is not published yet');
+    }
+
+    public function test_hub_shows_all_three_groups_when_everything_is_published(): void
+    {
+        Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+        ]);
+
+        $codeOfConduct = $this->publishedDocumentWithFile([
+            'title' => 'Code of Conduct For - Chairperson, Board Members, MD or CEO',
+            'type_id' => InvestorDocumentType::query()->where('slug', 'code-of-conduct')->firstOrFail()->getKey(),
+        ]);
+        $compliance = $this->publishedDocumentWithFile([
+            'title' => 'Compliance Certificate on Corporate Governance',
+            'type_id' => InvestorDocumentType::query()->where('slug', 'compliance')->firstOrFail()->getKey(),
+        ]);
+
+        $this->get(route('governance.index'))
+            ->assertOk()
+            ->assertSee('Board Committees')
+            ->assertSee('Code of Conduct')
+            ->assertSee('Corporate Governance')
+            ->assertSee('href="#board-committees"', false)
+            ->assertSee('href="#code-of-conduct"', false)
+            ->assertSee('href="#corporate-governance"', false)
+            ->assertSee('Audit Committee')
+            ->assertSee('Code of Conduct For - Chairperson, Board Members, MD or CEO')
+            ->assertSee('Compliance Certificate on Corporate Governance')
+            ->assertSee($codeOfConduct->governanceUrl())
+            ->assertSee($compliance->governanceUrl())
+            ->assertDontSee('Governance content is not published yet');
     }
 
     public function test_retired_index_urls_redirect_to_the_governance_hub(): void
