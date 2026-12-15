@@ -23,6 +23,7 @@ class PopupNoticeFactory extends Factory
     {
         return [
             'title' => fake()->sentence(4),
+            'label' => null,
             'content_type' => PopupNoticeContentType::Text,
             'body' => '<p>'.fake()->sentence(12).'</p>',
             'image_media_id' => null,

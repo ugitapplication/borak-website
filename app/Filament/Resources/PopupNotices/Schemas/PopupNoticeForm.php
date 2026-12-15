@@ -47,9 +47,12 @@ class PopupNoticeForm
                     ->schema([
                         TextInput::make('title')
                             ->label('Title')
-                            ->required()
                             ->maxLength(200)
-                            ->helperText('The heading shown at the top of the popup.'),
+                            ->helperText('The heading shown at the top of the popup. Leave empty for an image-only popup — the image is the whole message.'),
+                        TextInput::make('label')
+                            ->label('Label')
+                            ->maxLength(100)
+                            ->helperText('The small line above the title — e.g. Offer, New launch, Notice. Leave empty for no label.'),
                         Select::make('content_type')
                             ->label('Content type')
                             ->options(PopupNoticeContentType::options())
@@ -82,7 +85,7 @@ class PopupNoticeForm
                             ->columnSpanFull(),
                         MediaPickerField::make('image_media_id')
                             ->label('Image')
-                            ->helperText('Shown full-width in the popup, never cropped. At least 1440 px wide — the popup card is about 720 px wide, so a 1440 px image stays sharp on high-density screens.')
+                            ->helperText('Shown full-width in the popup, never cropped. A document image (a notice page) should be about 1200 px wide — the popup card is about 960 px wide for images. A photo should be at least 1440 px wide to stay sharp on high-density screens.')
                             ->rule(new ValidPublicImage)
                             ->visible(fn (Get $get, ?PopupNotice $record): bool => self::typeIs($get, $record, PopupNoticeContentType::Image))
                             ->columnSpanFull(),

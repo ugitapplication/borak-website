@@ -534,7 +534,13 @@ if (popupDialog) {
 
         lenis?.stop();
         popupDialog.showModal();
-        popupDialog.querySelector('[data-popup-notice-close]')?.focus();
+        // The dialog itself takes the focus, not the close button:
+        // showModal otherwise focuses the first button, and the
+        // browser paints its focus ring on open for every visitor.
+        // The dialog's own ring is suppressed in motion.css; a
+        // keyboard user tabbing to the close button still gets the
+        // standard ring.
+        popupDialog.focus();
     };
 
     const closePopup = () => {

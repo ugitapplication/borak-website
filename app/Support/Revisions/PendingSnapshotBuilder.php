@@ -558,7 +558,7 @@ final class PendingSnapshotBuilder
     {
         $snapshot = ContentSnapshotFactory::forRecord($notice);
 
-        foreach (['title', 'body', 'link_label', 'link_url'] as $key) {
+        foreach (['title', 'label', 'body', 'link_label', 'link_url'] as $key) {
             if (array_key_exists($key, $data)) {
                 $snapshot['fields'][$key] = $data[$key];
             }

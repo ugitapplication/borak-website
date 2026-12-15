@@ -1026,15 +1026,21 @@ html.js [data-reveal].is-visible .timeline-dot {
 }
 
 /* --------------------------------------------------------------------------
-   Popup notice — one notice at a time in a native <dialog>, so Escape,
-   focus handling and background scroll-lock come from the browser;
-   only the presentation lives here. The card is a plain cream card in
+   Popup notice — one notice at a time in a native <dialog>, so Escape
+   and background scroll-lock come from the browser; only the
+   presentation lives here. The dialog itself takes the focus on open
+   (app.js), so the close button shows no ring until a keyboard user
+   tabs to it. The card is a plain cream card in
    the book-a-call modal's language, over the same navy backdrop. On
-   small screens it sits as a bottom sheet; from 640px up it is a
-   centred card about 720px wide. The entrance is a short fade-rise,
-   scoped to no-preference, so reduced-motion visitors get the card
-   simply present. Without JS the dialog never opens (app.js calls
-   showModal), so no-JS visitors never see a dead popup.
+   small screens it sits as a bottom sheet with rounded top corners
+   and a full-width action; from 640px up it is a centred card about
+   720px wide — about 960px for image notices, so a document page
+   stays readable. An image-only notice with no title and no label
+   renders clean, the image flush to the card edges. The entrance is
+   a short fade-rise, scoped to no-preference, so reduced-motion
+   visitors get the card simply present. Without JS the dialog never
+   opens (app.js calls showModal), so no-JS visitors never see a dead
+   popup.
    -------------------------------------------------------------------------- */
 
 .popup-notice {
@@ -1055,9 +1061,20 @@ html.js [data-reveal].is-visible .timeline-dot {
     background: rgb(23 35 59 / 0.72);
 }
 
+/* The dialog takes the initial focus on open (app.js focuses it), so
+   its own ring is suppressed — the close button keeps the standard
+   ring when a keyboard user tabs to it. */
+.popup-notice:focus-visible {
+    outline: none;
+}
+
 @media (min-width: 40rem) {
     .popup-notice {
         margin: auto;
+    }
+
+    .popup-notice--wide {
+        width: min(100%, 60rem);
     }
 }
 
@@ -1140,6 +1157,28 @@ html.js [data-reveal].is-visible .timeline-dot {
     flex-wrap: wrap;
     gap: 0.75rem;
     margin-top: 1.25rem;
+}
+
+.popup-notice--clean {
+    padding: 0;
+}
+
+.popup-notice--clean .popup-notice__close {
+    background: var(--color-era-cream, #f3f3ec);
+}
+
+.popup-notice--clean .popup-notice__image {
+    margin-top: 0;
+}
+
+@media (max-width: 39.9375rem) {
+    .popup-notice {
+        border-radius: 1rem 1rem 0 0;
+    }
+
+    .popup-notice__actions .contact-era__btn {
+        flex: 1 1 100%;
+    }
 }
 
 /*
