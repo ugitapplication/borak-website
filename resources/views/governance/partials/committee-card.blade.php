@@ -19,8 +19,8 @@
             <p class="card__meta">{{ $committee->typeLabel() }}</p>
         @endif
         <{{ $headingLevel }} class="card__title"><a href="{{ route('governance.committees.show', ['slug' => $committee->slug]) }}">{{ $committee->name }}</a></{{ $headingLevel }}>
-        @if (filled($committee->charter))
-            <p class="card__text">{{ \Illuminate\Support\Str::limit($committee->charter, 160) }}</p>
+        @if (trim(strip_tags((string) $committee->charter)) !== '')
+            <p class="card__text">{{ \Illuminate\Support\Str::limit(trim(strip_tags($committee->charter)), 160) }}</p>
         @endif
 
         @if ($chair !== null)

@@ -97,6 +97,26 @@ class CommitteeTest extends TestCase
             ->assertSee('Audit Committee');
     }
 
+    public function test_governance_hub_and_listing_render_nothing_for_an_empty_charter(): void
+    {
+        Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+            'charter' => '<p></p>',
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
+        ]);
+
+        $this->get(route('governance.index'))
+            ->assertOk()
+            ->assertDontSee('<p></p>', false)
+            ->assertDontSee('&lt;p&gt;&lt;/p&gt;', false);
+
+        $this->get(route('governance.committees'))
+            ->assertOk()
+            ->assertDontSee('<p></p>', false)
+            ->assertDontSee('&lt;p&gt;&lt;/p&gt;', false);
+    }
+
     public function test_governance_hub_has_section_navigation_for_the_three_groups(): void
     {
         $this->get(route('governance.index'))
@@ -232,6 +252,32 @@ class CommitteeTest extends TestCase
             ->assertSee('>Audit Committee</h1>', false)
             ->assertSee('data-reveal', false)
             ->assertDontSee('/storage/media/variants/medium/', false);
+    }
+
+    public function test_committee_detail_hides_the_type_label_when_it_matches_the_committee_name(): void
+    {
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => $committee->slug]))
+            ->assertOk()
+            ->assertDontSee('<p class="kicker kicker--on-dark mt-7">Audit Committee</p>', false);
+    }
+
+    public function test_committee_detail_shows_the_type_label_when_it_differs_from_the_committee_name(): void
+    {
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Audit & Risk Committee',
+            'slug' => 'audit-risk-committee',
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => $committee->slug]))
+            ->assertOk()
+            ->assertSee('<p class="kicker kicker--on-dark mt-7">Audit Committee</p>', false);
     }
 
     public function test_draft_committee_detail_returns_404(): void
