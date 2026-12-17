@@ -130,14 +130,14 @@ class PersonForm
                                     ->integer()
                                     ->minValue(0)
                                     ->default(0)
-                                    ->helperText('Lower numbers appear first in this team. Drag rows to reorder — the numbers follow the row order when saved.'),
+                                    ->helperText('Lower numbers appear first in this team.'),
                                 Toggle::make('is_primary')
                                     ->label('Primary team')
                                     ->helperText('The main team — shown as the category on the detail page. Exactly one team is primary.')
                                     ->default(false),
                             ])
                             ->columns(2)
-                            ->reorderable(true)
+                            ->reorderable(false)
                             ->minItems(1)
                             ->addActionLabel('Add team membership')
                             ->default(fn (?Person $record): array => $record !== null
@@ -210,10 +210,10 @@ class PersonForm
                                     ->integer()
                                     ->minValue(0)
                                     ->default(0)
-                                    ->helperText('Lower numbers appear first. Drag rows to reorder — the numbers follow the row order when saved.'),
+                                    ->helperText('Lower numbers appear first.'),
                             ])
                             ->columns(3)
-                            ->reorderable(true)
+                            ->reorderable(false)
                             ->addActionLabel('Add committee')
                             ->default(fn (?Person $record): array => $record !== null
                                 ? self::committeeRows($record)
