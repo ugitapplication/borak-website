@@ -30,12 +30,25 @@ class CommitteeTest extends TestCase
         $this->seedAccessControl();
     }
 
-    public function test_governance_hub_returns_200_with_an_honest_empty_state(): void
+    public function test_governance_hub_hides_all_groups_and_shows_one_empty_state_when_nothing_is_published(): void
     {
-        $this->get(route('governance.index'))
+        $response = $this->get(route('governance.index'))
             ->assertOk()
             ->assertSee('Corporate Governance')
-            ->assertSee('Committees are not published yet');
+            ->assertSee('Governance content is not published yet')
+            ->assertDontSee('Committees are not published yet')
+            ->assertDontSee('Code of Conduct documents are not published yet')
+            ->assertDontSee('Governance documents are not published yet')
+            ->assertDontSee('Board Committees')
+            ->assertDontSee('Code of Conduct')
+            ->assertDontSee('id="board-committees"', false)
+            ->assertDontSee('id="code-of-conduct"', false)
+            ->assertDontSee('id="corporate-governance"', false)
+            ->assertDontSee('href="#board-committees"', false)
+            ->assertDontSee('href="#code-of-conduct"', false)
+            ->assertDontSee('href="#corporate-governance"', false);
+
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'empty-state__title'));
     }
 
     public function test_governance_hub_committee_card_shows_the_chair_and_published_members_only(): void
@@ -97,15 +110,43 @@ class CommitteeTest extends TestCase
             ->assertSee('Audit Committee');
     }
 
-    public function test_governance_hub_has_section_navigation_and_a_compliance_section(): void
+    public function test_governance_hub_and_listing_render_nothing_for_an_empty_charter(): void
     {
+        Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+            'charter' => '<p></p>',
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
+        ]);
+
         $this->get(route('governance.index'))
             ->assertOk()
-            ->assertSee('#board-committees')
-            ->assertSee('#policies')
-            ->assertSee('#compliance')
-            ->assertSee('Board of Directors')
-            ->assertSee('Read the compliance statement');
+            ->assertDontSee('<p></p>', false)
+            ->assertDontSee('&lt;p&gt;&lt;/p&gt;', false);
+
+        $this->get(route('governance.committees'))
+            ->assertOk()
+            ->assertDontSee('<p></p>', false)
+            ->assertDontSee('&lt;p&gt;&lt;/p&gt;', false);
+    }
+
+    public function test_governance_hub_shows_only_the_committees_group_when_only_committees_are_published(): void
+    {
+        Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+        ]);
+
+        $this->get(route('governance.index'))
+            ->assertOk()
+            ->assertSee('Audit Committee')
+            ->assertSee('id="board-committees"', false)
+            ->assertSee('href="#board-committees"', false)
+            ->assertDontSee('id="code-of-conduct"', false)
+            ->assertDontSee('id="corporate-governance"', false)
+            ->assertDontSee('href="#code-of-conduct"', false)
+            ->assertDontSee('href="#corporate-governance"', false)
+            ->assertDontSee('Governance content is not published yet');
     }
 
     public function test_committees_list_returns_200_and_lists_published_committees_only(): void
@@ -231,6 +272,32 @@ class CommitteeTest extends TestCase
             ->assertSee('>Audit Committee</h1>', false)
             ->assertSee('data-reveal', false)
             ->assertDontSee('/storage/media/variants/medium/', false);
+    }
+
+    public function test_committee_detail_hides_the_type_label_when_it_matches_the_committee_name(): void
+    {
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => $committee->slug]))
+            ->assertOk()
+            ->assertDontSee('<p class="kicker kicker--on-dark mt-7">Audit Committee</p>', false);
+    }
+
+    public function test_committee_detail_shows_the_type_label_when_it_differs_from_the_committee_name(): void
+    {
+        $committee = Committee::factory()->published()->create([
+            'name' => 'Audit & Risk Committee',
+            'slug' => 'audit-risk-committee',
+            'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
+        ]);
+
+        $this->get(route('governance.committees.show', ['slug' => $committee->slug]))
+            ->assertOk()
+            ->assertSee('<p class="kicker kicker--on-dark mt-7">Audit Committee</p>', false);
     }
 
     public function test_draft_committee_detail_returns_404(): void
@@ -733,17 +800,6 @@ class CommitteeTest extends TestCase
 
         $this->assertSame(0, (int) $committee->members()->where('people.id', $second->getKey())->firstOrFail()->pivot->display_order);
         $this->assertSame(1, (int) $committee->members()->where('people.id', $first->getKey())->firstOrFail()->pivot->display_order);
-    }
-
-    public function test_policies_and_compliance_pages_return_200(): void
-    {
-        $this->get(route('governance.policies'))
-            ->assertOk()
-            ->assertSee('Policies are not published yet');
-
-        $this->get(route('governance.compliance'))
-            ->assertOk()
-            ->assertSee('The Corporate Governance Statement is not published yet');
     }
 
     public function test_navigation_badge_counts_committees_awaiting_approval(): void
