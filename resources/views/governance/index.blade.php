@@ -32,16 +32,31 @@
         </div>
     </section>
 
-    <nav aria-label="On this page" class="leadership-nav sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur">
-        <div class="site-container">
-            <ul class="leadership-nav__list">
-                <li><a class="leadership-nav__link" href="#board-committees">Board Committees</a></li>
-                <li><a class="leadership-nav__link" href="#code-of-conduct">Code of Conduct</a></li>
-                <li><a class="leadership-nav__link" href="#corporate-governance">Corporate Governance</a></li>
-            </ul>
-        </div>
-    </nav>
+    @php
+        $hasCommittees = $committees->isNotEmpty();
+        $hasCodeOfConduct = $codeOfConductDocuments->isNotEmpty();
+        $hasPolicies = $policies->isNotEmpty();
+    @endphp
 
+    @if ($hasCommittees || $hasCodeOfConduct || $hasPolicies)
+        <nav aria-label="On this page" class="leadership-nav sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur">
+            <div class="site-container">
+                <ul class="leadership-nav__list">
+                    @if ($hasCommittees)
+                        <li><a class="leadership-nav__link" href="#board-committees">Board Committees</a></li>
+                    @endif
+                    @if ($hasCodeOfConduct)
+                        <li><a class="leadership-nav__link" href="#code-of-conduct">Code of Conduct</a></li>
+                    @endif
+                    @if ($hasPolicies)
+                        <li><a class="leadership-nav__link" href="#corporate-governance">Corporate Governance</a></li>
+                    @endif
+                </ul>
+            </div>
+        </nav>
+    @endif
+
+    @if ($hasCommittees)
     <section class="section" id="board-committees">
         <div class="site-container">
             <div class="company-section__header" data-reveal>
@@ -52,12 +67,6 @@
                 <p class="company-section__intro">Committees of the board, their charters and members.</p>
             </div>
 
-            @if ($committees->isEmpty())
-                <x-ui.empty-state
-                    title="Committees are not published yet"
-                    text="Verified board committees will appear here once they are published in the admin panel."
-                />
-            @else
                 <div class="corporate-grid">
                     @foreach ($committees as $committee)
                         @php
@@ -134,14 +143,15 @@
                         </article>
                     @endforeach
                 </div>
-            @endif
 
             <p>
                 <a class="link-arrow" href="{{ route('governance.committees') }}">All committees</a>
             </p>
         </div>
     </section>
+    @endif
 
+    @if ($hasCodeOfConduct)
     <section class="section section--subtle" id="code-of-conduct">
         <div class="site-container">
             <div class="company-section__header" data-reveal>
@@ -152,12 +162,6 @@
                 <p class="company-section__intro">The codes of conduct approved by the board.</p>
             </div>
 
-            @if ($codeOfConductDocuments->isEmpty())
-                <x-ui.empty-state
-                    title="Code of Conduct documents are not published yet"
-                    text="Verified codes of conduct will be published here once they are approved by the board."
-                />
-            @else
                 <ul class="document-list" data-reveal>
                     @foreach ($codeOfConductDocuments as $document)
                         <li class="document-row">
@@ -166,10 +170,11 @@
                         </li>
                     @endforeach
                 </ul>
-            @endif
         </div>
     </section>
+    @endif
 
+    @if ($hasPolicies)
     <section class="section" id="corporate-governance">
         <div class="site-container">
             <div class="company-section__header" data-reveal>
@@ -180,12 +185,6 @@
                 <p class="company-section__intro">Board-approved governance documents.</p>
             </div>
 
-            @if ($policies->isEmpty())
-                <x-ui.empty-state
-                    title="Governance documents are not published yet"
-                    text="Verified governance documents will be published here once they are approved by the board."
-                />
-            @else
                 <ul class="document-list" data-reveal>
                     @foreach ($policies as $document)
                         <li class="document-row">
@@ -194,7 +193,18 @@
                         </li>
                     @endforeach
                 </ul>
-            @endif
         </div>
     </section>
+    @endif
+
+    @if (! $hasCommittees && ! $hasCodeOfConduct && ! $hasPolicies)
+        <section class="section">
+            <div class="site-container">
+                <x-ui.empty-state
+                    title="Governance content is not published yet"
+                    text="Verified board committees and governance documents will appear here once they are approved by the board and published."
+                />
+            </div>
+        </section>
+    @endif
 @endsection

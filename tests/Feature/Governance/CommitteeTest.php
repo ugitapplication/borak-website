@@ -30,12 +30,25 @@ class CommitteeTest extends TestCase
         $this->seedAccessControl();
     }
 
-    public function test_governance_hub_returns_200_with_an_honest_empty_state(): void
+    public function test_governance_hub_hides_all_groups_and_shows_one_empty_state_when_nothing_is_published(): void
     {
-        $this->get(route('governance.index'))
+        $response = $this->get(route('governance.index'))
             ->assertOk()
             ->assertSee('Corporate Governance')
-            ->assertSee('Committees are not published yet');
+            ->assertSee('Governance content is not published yet')
+            ->assertDontSee('Committees are not published yet')
+            ->assertDontSee('Code of Conduct documents are not published yet')
+            ->assertDontSee('Governance documents are not published yet')
+            ->assertDontSee('Board Committees')
+            ->assertDontSee('Code of Conduct')
+            ->assertDontSee('id="board-committees"', false)
+            ->assertDontSee('id="code-of-conduct"', false)
+            ->assertDontSee('id="corporate-governance"', false)
+            ->assertDontSee('href="#board-committees"', false)
+            ->assertDontSee('href="#code-of-conduct"', false)
+            ->assertDontSee('href="#corporate-governance"', false);
+
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'empty-state__title'));
     }
 
     public function test_governance_hub_committee_card_shows_the_chair_and_published_members_only(): void
@@ -117,16 +130,23 @@ class CommitteeTest extends TestCase
             ->assertDontSee('&lt;p&gt;&lt;/p&gt;', false);
     }
 
-    public function test_governance_hub_has_section_navigation_for_the_three_groups(): void
+    public function test_governance_hub_shows_only_the_committees_group_when_only_committees_are_published(): void
     {
+        Committee::factory()->published()->create([
+            'name' => 'Audit Committee',
+            'slug' => 'audit-committee',
+        ]);
+
         $this->get(route('governance.index'))
             ->assertOk()
-            ->assertSee('#board-committees')
-            ->assertSee('#code-of-conduct')
-            ->assertSee('#corporate-governance')
-            ->assertSee('Board Committees')
-            ->assertSee('Code of Conduct')
-            ->assertSee('Corporate Governance');
+            ->assertSee('Audit Committee')
+            ->assertSee('id="board-committees"', false)
+            ->assertSee('href="#board-committees"', false)
+            ->assertDontSee('id="code-of-conduct"', false)
+            ->assertDontSee('id="corporate-governance"', false)
+            ->assertDontSee('href="#code-of-conduct"', false)
+            ->assertDontSee('href="#corporate-governance"', false)
+            ->assertDontSee('Governance content is not published yet');
     }
 
     public function test_committees_list_returns_200_and_lists_published_committees_only(): void
