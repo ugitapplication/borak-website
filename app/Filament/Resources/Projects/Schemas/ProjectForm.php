@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Projects\Schemas;
 use App\Enums\LandAreaUnit;
 use App\Enums\ProgressCalculationMode;
 use App\Enums\ProjectStatus;
-use App\Enums\ProjectType;
 use App\Enums\PublicationStatus;
 use App\Filament\Projects\MediaPicker\Components\ProjectMediaPickerField;
 use App\Filament\RichEditor\Plugins\MediaImagePlugin;
@@ -51,8 +50,12 @@ class ProjectForm
             ? ((string) (int) round($maxKilobytes / 1024)).' MB'
             : $maxKilobytes.' KB';
 
-        $isLand = static fn (Get $get): bool => $get('type') === ProjectType::Land->value;
-        $isNotLand = static fn (Get $get): bool => $get('type') !== ProjectType::Land->value;
+        // The category is the single classification: a land category
+        // hides the building fields and shows land details instead.
+        $landCategoryIds = ProjectCategory::where('is_land', true)->pluck('id')->all();
+
+        $isLand = static fn (Get $get): bool => in_array($get('category_id'), $landCategoryIds, false);
+        $isNotLand = static fn (Get $get): bool => ! $isLand($get);
 
         return $schema
             ->components([
@@ -63,14 +66,6 @@ class ProjectForm
                     ->tabs([
                         Tab::make('Basic Information')
                             ->schema([
-                                Select::make('type')
-                                    ->label('Project type')
-                                    ->options(ProjectType::options())
-                                    ->default(ProjectType::Apartment->value)
-                                    ->required()
-                                    ->native(false)
-                                    ->live()
-                                    ->helperText('What kind of project this is. Land projects hide the building fields and show land details instead.'),
                                 TextInput::make('name')
                                     ->required()
                                     ->maxLength(255)
@@ -102,7 +97,7 @@ class ProjectForm
                                     ->required()
                                     ->live()
                                     ->rule(fn (?Project $record): ValidProjectCategory => new ValidProjectCategory($record))
-                                    ->helperText('Inactive categories cannot be selected for projects.'),
+                                    ->helperText('Inactive categories cannot be selected for projects. Land categories hide the building fields and show land details instead.'),
                                 Select::make('project_status')
                                     ->label('Project status')
                                     ->options(ProjectStatus::options())

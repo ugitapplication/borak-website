@@ -26,6 +26,14 @@ class ProjectCategoryFactory extends Factory
             'description' => fake()->sentence(4),
             'sort_order' => (int) fake()->numberBetween(0, 100),
             'is_active' => true,
+            'is_land' => false,
         ];
+    }
+
+    public function land(): static
+    {
+        return $this->state(fn (): array => [
+            'is_land' => true,
+        ]);
     }
 }

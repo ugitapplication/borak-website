@@ -52,4 +52,12 @@ class ProjectCategorySeederTest extends TestCase
         $this->assertSame(8, ProjectCategory::query()->active()->count());
         $this->assertSame(8, ProjectCategory::query()->count());
     }
+
+    public function test_only_the_land_category_behaves_as_land(): void
+    {
+        $this->seed(ProjectCategorySeeder::class);
+
+        $this->assertTrue(ProjectCategory::query()->where('slug', 'land')->firstOrFail()->is_land);
+        $this->assertSame(1, ProjectCategory::query()->where('is_land', true)->count());
+    }
 }

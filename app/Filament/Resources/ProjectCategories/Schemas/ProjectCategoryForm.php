@@ -54,6 +54,10 @@ class ProjectCategoryForm
                             ->label('Active')
                             ->default(true)
                             ->helperText('Inactive categories cannot be selected for projects. Published projects under an inactive category stay visible.'),
+                        Toggle::make('is_land')
+                            ->label('Land category')
+                            ->default(false)
+                            ->helperText('Land categories show land details instead of building fields on the project form and the public page.'),
                     ])
                     ->columns(2),
             ]);

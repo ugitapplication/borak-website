@@ -6,7 +6,6 @@ use App\Domain\Projects\Services\ProjectMediaSynchronizer;
 use App\Domain\Projects\Services\ProjectMediaUploadService;
 use App\Enums\ProgressCalculationMode;
 use App\Enums\ProjectStatus;
-use App\Enums\ProjectType;
 use App\Enums\PublicationStatus;
 use App\Models\Amenity;
 use App\Models\Media;
@@ -96,10 +95,6 @@ trait PreparesProjectData
      */
     protected function normalizeProjectInformation(array $data): array
     {
-        // An unknown or missing type falls back to Apartment: the form
-        // always submits a valid type, and older callers never sent one.
-        $data['type'] = (ProjectType::fromInput($data['type'] ?? null, ProjectType::Apartment) ?? ProjectType::Apartment)->value;
-
         $data['specifications'] = ProjectSpecifications::normalize($data['specifications'] ?? null);
         $data['payment_plan'] = ProjectPaymentPlan::normalize($data['payment_plan'] ?? null);
 

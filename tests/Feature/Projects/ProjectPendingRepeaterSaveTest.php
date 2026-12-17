@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Projects;
 
-use App\Enums\ProjectType;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
@@ -401,21 +400,23 @@ class ProjectPendingRepeaterSaveTest extends TestCase
         $this->assertTrue(blank($published->availability));
     }
 
-    public function test_switching_a_published_project_to_land_holds_the_type_as_pending(): void
+    public function test_switching_a_published_project_to_a_land_category_holds_the_category_as_pending(): void
     {
         $project = Project::factory()->published()->create([
             'slug' => 'pending-land',
-            'type' => ProjectType::Apartment,
             'unit_types' => [
                 ['name' => 'Type A', 'bedrooms' => 3, 'bathrooms' => 2, 'size' => null, 'plan_media_id' => null, 'note' => null],
             ],
         ]);
 
+        $originalCategoryId = $project->category_id;
+        $landCategoryId = ProjectCategory::factory()->land()->create()->getKey();
+
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
         Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
             ->fillForm([
-                'type' => ProjectType::Land->value,
+                'category_id' => (string) $landCategoryId,
                 'plot_no' => 'Plot 12',
             ])
             ->call('save')
@@ -424,23 +425,23 @@ class ProjectPendingRepeaterSaveTest extends TestCase
         $fresh = $project->fresh();
 
         $this->assertTrue($fresh->isChanged());
-        $this->assertSame(ProjectType::Apartment, $fresh->type);
+        $this->assertSame($originalCategoryId, $fresh->category_id);
+        $this->assertFalse($fresh->isLand());
         $this->assertSame('Type A', $fresh->unit_types[0]['name']);
 
         $pending = PendingChanges::pendingRevisionFor($fresh);
         $this->assertNotNull($pending);
-        $this->assertSame(ProjectType::Land->value, $pending->snapshot['fields']['type']);
+        $this->assertSame((int) $landCategoryId, $pending->snapshot['category']['id']);
         $this->assertSame('Plot 12', $pending->snapshot['fields']['plot_no']);
 
         $reopen = Livewire::test(EditProject::class, ['record' => $project->getRouteKey()]);
-        $this->assertSame(ProjectType::Land->value, $reopen->get('data.type'));
+        $this->assertSame((string) $landCategoryId, (string) $reopen->get('data.category_id'));
     }
 
     public function test_editing_a_published_project_holds_the_space_size_range_as_pending(): void
     {
         $project = Project::factory()->published()->create([
             'slug' => 'pending-space-size',
-            'type' => ProjectType::Apartment,
         ]);
 
         $actor = $this->userWithRole(Roles::SUPER_ADMIN);

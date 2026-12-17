@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Enums\LandAreaUnit;
 use App\Enums\ProjectStatus;
-use App\Enums\ProjectType;
 use App\Enums\PublicationStatus;
 use App\Models\Project;
 use App\Models\ProjectCategory;
@@ -28,7 +27,6 @@ class ProjectFactory extends Factory
 
         return [
             'category_id' => ProjectCategory::factory(),
-            'type' => ProjectType::Apartment,
             'name' => $name,
             'slug' => Str::slug($name).'-'.fake()->unique()->numberBetween(1000, 9999),
             'code' => (string) fake()->unique()->numberBetween(1000, 9999),
@@ -71,7 +69,7 @@ class ProjectFactory extends Factory
     public function land(): static
     {
         return $this->state(fn (): array => [
-            'type' => ProjectType::Land,
+            'category_id' => ProjectCategory::factory()->land(),
             'building_count' => null,
             'floor_count' => null,
             'floor_label' => null,

@@ -6,7 +6,6 @@ use App\Enums\LandAreaUnit;
 use App\Enums\PopupNoticeContentType;
 use App\Enums\PopupNoticeShowOn;
 use App\Enums\ProjectStatus;
-use App\Enums\ProjectType;
 use App\Models\Committee;
 use App\Models\CompanyProfile;
 use App\Models\InvestorDocument;
@@ -527,12 +526,6 @@ final class ContentSnapshotFactory
         // A key appears only when set, so previously approved records
         // without the content keep their fingerprint (same
         // conditional-key rule as Person).
-        $type = $project->type;
-
-        if ($type instanceof ProjectType && $type !== ProjectType::Apartment) {
-            $fields['type'] = $type->value;
-        }
-
         foreach (['tagline', 'video_url', 'beat_caption', 'plot_no', 'land_type', 'facing', 'deed_mutation_status', 'google_maps_url', 'internal_source_note'] as $key) {
             if (filled($project->{$key})) {
                 $fields[$key] = $project->{$key};
