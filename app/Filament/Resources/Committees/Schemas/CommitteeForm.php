@@ -6,7 +6,6 @@ use App\Enums\PublicationStatus;
 use App\Filament\Blocks\Components\MediaPickerField;
 use App\Models\Committee;
 use App\Models\CommitteeType;
-use App\Models\LeadershipGroup;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Permissions;
@@ -25,7 +24,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class CommitteeForm
 {
@@ -94,14 +92,14 @@ class CommitteeForm
                     ])
                     ->columns(2),
                 Section::make('Membership')
-                    ->description('Only published board members can be chosen. The chair appears first on the public page.')
+                    ->description('Any published person can be chosen. The chair appears first on the public page.')
                     ->schema([
                         Select::make('chair_person_id')
                             ->label('Chair')
                             ->relationship(
                                 name: 'chair',
                                 titleAttribute: 'name',
-                                modifyQueryUsing: fn (Builder $query): Builder => self::boardMembersQuery($query)->with('photo'),
+                                modifyQueryUsing: fn (Builder $query): Builder => self::publishedPeopleQuery($query)->with('photo'),
                             )
                             ->getOptionLabelFromRecordUsing(fn (Person $record): HtmlString => new HtmlString(self::personOptionLabel($record)))
                             ->allowHtml()
@@ -245,15 +243,13 @@ class CommitteeForm
             ]);
     }
 
-    private static function boardMembersQuery(Builder $query): Builder
+    private static function publishedPeopleQuery(Builder $query): Builder
     {
-        return $query
-            ->whereHas('groups', fn (Builder $group): Builder => $group->where('is_board', true))
-            ->where('publication_status', PublicationStatus::Published->value);
+        return $query->where('publication_status', PublicationStatus::Published->value);
     }
 
     /**
-     * People offered as members: published board members, shown with
+     * People offered as members: published people, shown with
      * their photo (or initials) so two people with similar names stay
      * apart at a glance.
      *
@@ -261,7 +257,7 @@ class CommitteeForm
      */
     private static function memberOptions(): array
     {
-        return self::boardMembersQuery(Person::query())
+        return self::publishedPeopleQuery(Person::query())
             ->ordered()
             ->with('photo')
             ->get(['id', 'name', 'position_title', 'photo_media_id'])
@@ -362,23 +358,15 @@ class CommitteeForm
     }
 
     /**
-     * Creates the person as a published board member, so they can be
-     * picked straight away. A draft person would never appear in the
-     * picker, which is exactly the round trip this replaces.
+     * Creates the person as a published person, so they can be picked
+     * straight away. A draft person would never appear in the picker,
+     * which is exactly the round trip this replaces.
      */
     private static function createPerson(array $data): int
     {
         $actor = Auth::user();
 
         abort_unless($actor instanceof User, 403);
-
-        $board = LeadershipGroup::board();
-
-        if ($board === null) {
-            throw ValidationException::withMessages([
-                'name' => 'The Board leadership group is missing, so the person cannot be added as a board member.',
-            ]);
-        }
 
         $person = Person::create([
             'name' => trim((string) $data['name']),
@@ -392,13 +380,6 @@ class CommitteeForm
             'approved_by' => $actor->can(Permissions::PEOPLE_APPROVE) ? $actor->getKey() : null,
             'approved_at' => $actor->can(Permissions::PEOPLE_APPROVE) ? now() : null,
         ]);
-
-        $person->syncMemberships([[
-            'leadership_group_id' => $board->getKey(),
-            'designation' => trim((string) $data['position_title']),
-            'display_order' => 0,
-            'is_primary' => true,
-        ]]);
 
         return $person->getKey();
     }

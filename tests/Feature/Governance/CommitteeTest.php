@@ -647,6 +647,42 @@ class CommitteeTest extends TestCase
         );
     }
 
+    public function test_non_board_published_people_can_be_chair_and_members(): void
+    {
+        $chair = Person::factory()->published()->create(['name' => 'Outside Chair']);
+        $member = Person::factory()->published()->create(['name' => 'Outside Member']);
+
+        $admin = $this->userWithRole(Roles::ADMINISTRATOR);
+
+        $this->actingAs($admin);
+
+        Livewire::test(CreateCommittee::class)
+            ->fillForm([
+                'name' => 'Audit Committee',
+                'slug' => 'audit-committee',
+                'committee_type_id' => CommitteeType::where('name', 'Audit Committee')->firstOrFail()->getKey(),
+                'chair_person_id' => $chair->getKey(),
+                'members' => [
+                    ['person_id' => $member->getKey(), 'role' => 'Member', 'display_order' => 0],
+                ],
+                'publication_status' => PublicationStatus::Draft->value,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $committee = Committee::query()->where('slug', 'audit-committee')->sole();
+
+        $this->assertSame($chair->getKey(), $committee->chair_person_id);
+        $this->assertSame(
+            'Member',
+            $committee->members()->where('people.id', $member->getKey())->firstOrFail()->pivot->role,
+        );
+        $this->assertSame(
+            'Chairperson',
+            $committee->members()->where('people.id', $chair->getKey())->firstOrFail()->pivot->role,
+        );
+    }
+
     public function test_chair_title_can_be_changed_from_the_committee_form(): void
     {
         $chair = Person::factory()->published()->board()->create([

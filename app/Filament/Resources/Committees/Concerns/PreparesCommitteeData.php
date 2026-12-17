@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Support\Permissions;
 use App\Support\Publishing\PublicationSchedule;
 use App\Support\Reviews\MakerCheckerGate;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -62,7 +61,6 @@ trait PreparesCommitteeData
         $data['updated_by'] = $actor->getKey();
         $data = PublicationSchedule::normalizeScheduledPublication($data);
 
-        $this->assertBoardMember($data['chair_person_id'] ?? null, 'data.chair_person_id');
         $data['members'] = $this->normalizeMembers($data['members'] ?? [], $data['chair_person_id'] ?? null, $data['chair_title'] ?? null);
         $this->guardPublicationTransition($actor, $data, $original);
 
@@ -246,25 +244,6 @@ trait PreparesCommitteeData
         return $value;
     }
 
-    private function assertBoardMember(mixed $personId, string $field): void
-    {
-        if (blank($personId)) {
-            return;
-        }
-
-        $exists = Person::query()
-            ->whereKey((int) $personId)
-            ->whereHas('groups', fn (Builder $group): Builder => $group->where('is_board', true))
-            ->where('publication_status', PublicationStatus::Published->value)
-            ->exists();
-
-        if (! $exists) {
-            throw ValidationException::withMessages([
-                $field => 'Choose a published board member.',
-            ]);
-        }
-    }
-
     /**
      * Resolve the submitted type to a real committee type id. Unlike the
      * leadership group, a committee without a type is a validation error
@@ -283,11 +262,11 @@ trait PreparesCommitteeData
 
     /**
      * Normalise the Members repeater into the rows the committee syncs.
-     * Every member must be a published board member; duplicate people
-     * keep the first row; a blank role becomes "Member". The chair's row
-     * is written here from the Chair title field, never from the
-     * repeater — the form no longer lists the chair as a member, so this
-     * is the single place that keeps the two in sync.
+     * Any published person can be a member; duplicate people keep the
+     * first row; a blank role becomes "Member". The chair's row is
+     * written here from the Chair title field, never from the repeater
+     * — the form no longer lists the chair as a member, so this is the
+     * single place that keeps the two in sync.
      *
      * @return array<int, array{person_id: int, role: string, display_order: int}>
      */
@@ -311,10 +290,6 @@ trait PreparesCommitteeData
                 'role' => filled($row['role'] ?? null) ? mb_substr(trim((string) $row['role']), 0, 32) : 'Member',
                 'display_order' => max(0, (int) ($row['display_order'] ?? 0)),
             ];
-        }
-
-        foreach (array_keys($rows) as $personId) {
-            $this->assertBoardMember($personId, 'data.members');
         }
 
         $chairId = is_numeric($chairId) ? (int) $chairId : null;

@@ -156,30 +156,30 @@ class AdminNavigationTest extends TestCase
             ->assertActionHasUrl('manageTypes', CommitteeTypeResource::getUrl('index'));
     }
 
-    public function test_committee_create_shows_notice_when_no_published_board_members_exist(): void
+    public function test_committee_create_shows_membership_sections_without_any_people(): void
     {
         $admin = $this->userWithRole(Roles::SUPER_ADMIN);
 
         $this->actingAs($admin);
 
         Livewire::test(CreateCommittee::class)
-            ->assertSee('No published board members yet')
-            ->assertSee('Add them under Leadership')
-            ->assertSee('Headings (optional)');
-    }
-
-    public function test_committee_create_shows_chair_and_members_when_board_members_exist(): void
-    {
-        $admin = $this->userWithRole(Roles::SUPER_ADMIN);
-
-        Person::factory()->published()->board()->create(['name' => 'Chair Person']);
-
-        $this->actingAs($admin);
-
-        Livewire::test(CreateCommittee::class)
-            ->assertDontSee('No published board members yet')
+            ->assertSee('Membership')
             ->assertSee('Chair')
             ->assertSee('Members')
-            ->assertSee('Headings (optional)');
+            ->assertSee('Advanced settings (optional)');
+    }
+
+    public function test_committee_create_shows_chair_and_members_when_people_exist(): void
+    {
+        $admin = $this->userWithRole(Roles::SUPER_ADMIN);
+
+        Person::factory()->published()->create(['name' => 'Chair Person']);
+
+        $this->actingAs($admin);
+
+        Livewire::test(CreateCommittee::class)
+            ->assertSee('Chair')
+            ->assertSee('Members')
+            ->assertSee('Advanced settings (optional)');
     }
 }
