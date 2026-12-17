@@ -42,6 +42,13 @@
                 ->implode(', '),
         ], fn ($value) => filled($value)));
 
+        // The expanded caption's location kicker is the area + city only
+        // ("Gulshan, Dhaka"), never the street address; empty when the
+        // project has no location data.
+        $captionLocation = collect([$project->area, $project->city])
+            ->filter(fn ($value) => filled($value))
+            ->implode(', ');
+
         $statusDot = match ($project->project_status) {
             \App\Enums\ProjectStatus::Ongoing => 'bg-brand-500',
             \App\Enums\ProjectStatus::Upcoming => 'bg-amber-500',
@@ -209,27 +216,11 @@
 
     {{-- Without a cover the hero is shorter on purpose: a flat navy
          slab is never dressed up with a fake photo. --}}
-    <section class="relative overflow-hidden bg-surface-dark text-on-dark" data-header-theme="dark" data-project-hero>
-        @if ($cover)
-            <div data-parallax="0.08" class="absolute inset-0 overflow-hidden" aria-hidden="true">
-                <x-ui.image
-                    :media="$cover"
-                    :alt="''"
-                    loading="eager"
-                    fetchpriority="high"
-                    sizes="100vw"
-                    :placeholder="false"
-                    data-hero-photo
-                    class="hero-photo h-full w-full object-cover object-[50%_50%]"
-                />
-                <div class="absolute inset-0 bg-gradient-to-r from-surface-dark/90 via-surface-dark/50 to-surface-dark/10"></div>
-                <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-surface-dark/75 to-transparent"></div>
-                <div class="absolute inset-0 bg-gradient-to-t from-surface-dark/80 via-surface-dark/30 to-transparent lg:hidden"></div>
-            </div>
-        @endif
-
+    {{-- overflow-clip, not hidden: the expand stage below is sticky, and
+         an overflow-hidden ancestor would stop it sticking. --}}
+    <section class="relative overflow-clip bg-surface-dark text-on-dark" data-header-theme="dark" data-project-hero>
         <div class="site-container relative">
-            <div class="{{ $cover ? 'pt-32 pb-12 md:pt-40 md:pb-16' : 'pt-14 pb-10 md:pt-20 md:pb-12' }} max-w-3xl" data-reveal>
+            <div class="{{ $cover ? 'pt-24 pb-6 md:pt-28 md:pb-8' : 'pt-14 pb-10 md:pt-20 md:pb-12 max-w-3xl' }}" data-reveal>
                 <div class="hidden md:block">
                     <x-ui.breadcrumb class="breadcrumb--on-dark" :items="$crumbs" />
                 </div>
@@ -240,7 +231,7 @@
                     </a>
                 </p>
 
-                <p class="mt-6 flex flex-wrap items-center gap-3">
+                <p class="mt-6 flex flex-wrap items-center gap-3{{ $cover ? ' mx-auto max-w-3xl justify-center' : '' }}">
                     <span class="inline-flex h-7 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[11px] font-bold tracking-[0.08em] text-ink uppercase">
                         <span class="h-1.5 w-1.5 rounded-full {{ $statusDot }}" aria-hidden="true"></span>
                         {{ $project->project_status->label() }}
@@ -253,16 +244,16 @@
                     @endif
                 </p>
 
-                <h1 class="projects-era__hero-title mt-5 font-normal text-balance" data-word-reveal aria-label="{{ $project->name }}"><span class="block">@foreach (preg_split('/\s+/', $project->name, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ 340 + $loop->index * 70 }}ms">{{ $word }}</span></span>{{ $loop->last ? '' : ' ' }}@endforeach</span></h1>
+                <h1 class="projects-era__hero-title mt-5 font-normal text-balance{{ $cover ? ' mx-auto max-w-3xl text-center' : '' }}" data-word-reveal aria-label="{{ $project->name }}"><span class="block">@foreach (preg_split('/\s+/', $project->name, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word)<span class="word-mask"><span class="word-mask__inner" style="--word-delay: {{ 340 + $loop->index * 70 }}ms">{{ $word }}</span></span>{{ $loop->last ? '' : ' ' }}@endforeach</span></h1>
 
                 @if ($locationLines !== [])
-                    <p class="mt-5 flex max-w-xl items-start gap-2 text-lg leading-8 text-on-dark-muted">
+                    <p class="mt-5 flex max-w-xl items-start gap-2 text-lg leading-8 text-on-dark-muted{{ $cover ? ' mx-auto justify-center' : '' }}">
                         <svg class="mt-1.5 h-5 w-5 shrink-0 text-brand-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                         <span>{{ implode(' · ', $locationLines) }}</span>
                     </p>
                 @endif
 
-                <div class="mt-8 flex flex-wrap items-center gap-3">
+                <div class="mt-8 flex flex-wrap items-center gap-3{{ $cover ? ' mx-auto max-w-3xl justify-center' : '' }}">
                     <a href="#enquire" class="projects-era__btn projects-era__btn--solid-light">
                         <span class="projects-era__btn-fill" aria-hidden="true"></span>
                         <span class="projects-era__btn-label">
@@ -273,7 +264,7 @@
                 </div>
 
                 @if ($firstBrochure || $firstPlanDocument || $firstPlan)
-                    <div class="project-detail__downloads mt-4 flex flex-wrap items-center gap-2.5">
+                    <div class="project-detail__downloads mt-4 flex flex-wrap items-center gap-2.5{{ $cover ? ' mx-auto max-w-3xl justify-center' : '' }}">
                         @if ($brochures->count() > 1)
                             <div class="project-detail__download relative" data-dropdown>
                                 <button
@@ -374,7 +365,7 @@
                     </div>
                 @endif
 
-                @if ($heroFacts !== [])
+                @if (! $cover && $heroFacts !== [])
                     <dl class="project-detail__hero-facts mt-10 flex flex-wrap gap-x-8 gap-y-5 border-t border-white/15 pt-6">
                         @foreach ($heroFacts as $fact)
                             <div>
@@ -386,6 +377,65 @@
                 @endif
             </div>
         </div>
+
+        @if ($cover)
+            <div class="project-hero-expand" data-hero-expand>
+                <div class="project-hero-expand__stage">
+                    <div class="project-hero-expand__frame">
+                        <div class="project-hero-expand__media">
+                            <x-ui.image
+                                :media="$cover"
+                                :alt="''"
+                                loading="eager"
+                                fetchpriority="high"
+                                sizes="100vw"
+                                :placeholder="false"
+                                data-hero-photo
+                                class="hero-photo h-full w-full object-cover object-[50%_50%]"
+                            />
+                        </div>
+                        <div class="project-hero-expand__shade absolute inset-0 bg-gradient-to-t from-surface-dark/85 via-surface-dark/25 to-transparent" aria-hidden="true"></div>
+                        <div class="project-hero-expand__caption absolute inset-x-0 bottom-0">
+                            <div class="site-container pb-10 md:pb-14">
+                                @if (filled($captionLocation))
+                                    <p class="text-xs font-semibold tracking-[0.18em] text-on-dark uppercase" aria-hidden="true">{{ $captionLocation }}</p>
+                                @endif
+                                <p class="project-hero-expand__caption-name mt-3" aria-hidden="true">{{ $project->name }}</p>
+                                <p class="mt-4 flex flex-wrap items-center gap-3" aria-hidden="true">
+                                    <span class="inline-flex h-7 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[11px] font-bold tracking-[0.08em] text-ink uppercase">
+                                        <span class="h-1.5 w-1.5 rounded-full {{ $statusDot }}" aria-hidden="true"></span>
+                                        {{ $project->project_status->label() }}
+                                    </span>
+                                    @if ($project->category)
+                                        <span class="text-xs font-semibold tracking-[0.18em] text-on-dark uppercase">{{ $project->category->name }}</span>
+                                    @endif
+                                </p>
+                                <a href="#enquire" class="projects-era__btn projects-era__btn--solid-light mt-6">
+                                    <span class="projects-era__btn-fill" aria-hidden="true"></span>
+                                    <span class="projects-era__btn-label">
+                                        <span>Enquire</span>
+                                        <span aria-hidden="true">Enquire</span>
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if ($heroFacts !== [])
+                <div class="site-container relative pb-12 md:pb-16">
+                    <dl class="project-detail__hero-facts mt-10 flex flex-wrap gap-x-8 gap-y-5 border-t border-white/15 pt-6">
+                        @foreach ($heroFacts as $fact)
+                            <div>
+                                <dt class="text-[11px] font-semibold tracking-[0.16em] text-on-dark-muted uppercase">{{ $fact['label'] }}</dt>
+                                <dd class="mt-1.5 font-serif text-lg text-on-dark">{{ $fact['value'] }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </div>
+            @endif
+        @endif
     </section>
 
     <nav aria-label="On this page" class="sticky-under-header sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur">

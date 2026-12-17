@@ -1209,6 +1209,73 @@ if (!prefersReducedMotion) {
 }
 
 /*
+ * Project hero Scroll Expand: the cover in [data-hero-expand] opens
+ * from its framed window to full-bleed as its track travels through
+ * the viewport. Progress is lerped toward the scroll target so the
+ * expansion eases instead of tracking the scroll 1:1; the loop stops
+ * once settled, so it costs nothing at rest. The first update snaps
+ * to the target (a refresh mid-page must not replay the opening).
+ * Skipped under reduced motion: the CSS rests the frame fully open.
+ */
+if (!prefersReducedMotion) {
+    const expandTracks = Array.from(document.querySelectorAll('[data-hero-expand]'));
+
+    if (expandTracks.length > 0) {
+        const expandState = new Map();
+        let expandRaf = 0;
+
+        const updateHeroExpand = () => {
+            expandRaf = 0;
+
+            let stillSettling = false;
+
+            expandTracks.forEach((track) => {
+                const state = expandState.get(track);
+                const rect = track.getBoundingClientRect();
+                const total = rect.height - window.innerHeight;
+                const target = total > 0
+                    ? Math.min(1, Math.max(0, -rect.top / total))
+                    : 1;
+
+                if (!state.initialized) {
+                    state.current = target;
+                    state.initialized = true;
+                } else {
+                    state.current += (target - state.current) * 0.1;
+
+                    if (Math.abs(target - state.current) > 0.0005) {
+                        stillSettling = true;
+                    } else {
+                        state.current = target;
+                    }
+                }
+
+                track.style.setProperty('--p', state.current.toFixed(4));
+                track.classList.toggle('project-hero-expand--caption-on', state.current >= 0.78);
+            });
+
+            if (stillSettling) {
+                expandRaf = requestAnimationFrame(updateHeroExpand);
+            }
+        };
+
+        const scheduleHeroExpand = () => {
+            if (!expandRaf) {
+                expandRaf = requestAnimationFrame(updateHeroExpand);
+            }
+        };
+
+        expandTracks.forEach((track) => {
+            expandState.set(track, { current: 0, initialized: false });
+        });
+
+        window.addEventListener('scroll', scheduleHeroExpand, { passive: true });
+        window.addEventListener('resize', scheduleHeroExpand);
+        updateHeroExpand();
+    }
+}
+
+/*
  * Intro dome title (ERA, 2026-12-05): draw the eyebrow's arc from the
  * section's own dome. The arc's vertical depth is the dome's ry (read
  * back from computed style, so CSS stays the single source of truth),
