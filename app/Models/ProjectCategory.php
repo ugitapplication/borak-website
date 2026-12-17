@@ -22,6 +22,7 @@ class ProjectCategory extends Model
         'description',
         'sort_order',
         'is_active',
+        'is_land',
     ];
 
     /**
@@ -32,6 +33,7 @@ class ProjectCategory extends Model
         return [
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'is_land' => 'boolean',
         ];
     }
 

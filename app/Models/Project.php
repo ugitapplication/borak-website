@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\LandAreaUnit;
 use App\Enums\ProgressCalculationMode;
 use App\Enums\ProjectStatus;
-use App\Enums\ProjectType;
 use App\Enums\PublicationStatus;
 use App\Support\Pages\PageContentRenderer;
 use App\Support\Projects\GoogleMapsCoordinateResolver;
@@ -46,7 +45,6 @@ class Project extends Model
 
     protected $fillable = [
         'category_id',
-        'type',
         'name',
         'slug',
         'code',
@@ -121,7 +119,6 @@ class Project extends Model
     {
         return [
             'category_id' => 'integer',
-            'type' => ProjectType::class,
             'project_status' => ProjectStatus::class,
             'publication_status' => PublicationStatus::class,
             'published_at' => 'datetime',
@@ -256,6 +253,16 @@ class Project extends Model
         return filled($this->latitude) && filled($this->longitude);
     }
 
+    /**
+     * A project is a land project when its category behaves as land.
+     * The category is the single classification: there is no separate
+     * project-type field anymore.
+     */
+    public function isLand(): bool
+    {
+        return $this->category?->is_land ?? false;
+    }
+
     public function locationSummary(): ?string
     {
         $parts = array_filter([
@@ -270,7 +277,7 @@ class Project extends Model
 
     /**
      * Land projects never show a range — a stored range from before a
-     * type switch must not leak onto a land page. Equal ends collapse
+     * category switch must not leak onto a land page. Equal ends collapse
      * to one value; a half-filled range renders that end alone, never
      * an invented second end. A stored Unit size with no range renders
      * as the single size so old data is not lost; a dedicated range
@@ -278,7 +285,7 @@ class Project extends Model
      */
     public function spaceSizeLabel(): ?string
     {
-        if ($this->type === ProjectType::Land) {
+        if ($this->isLand()) {
             return null;
         }
 
@@ -342,7 +349,7 @@ class Project extends Model
     /** Land only, Bangladeshi digit grouping; a stored value on a non-Land project never renders. */
     public function pricePerKathaLabel(): ?string
     {
-        if ($this->type !== ProjectType::Land || $this->price_per_katha === null) {
+        if (! $this->isLand() || $this->price_per_katha === null) {
             return null;
         }
 

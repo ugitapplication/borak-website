@@ -4,7 +4,6 @@ namespace Tests\Feature\Projects;
 
 use App\Enums\LandAreaUnit;
 use App\Enums\ProgressCalculationMode;
-use App\Enums\ProjectType;
 use App\Enums\PublicationStatus;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
@@ -39,7 +38,7 @@ class ProjectFormRebuildTest extends TestCase
         ], $overrides);
     }
 
-    public function test_project_type_defaults_to_apartment_on_create(): void
+    public function test_project_without_a_land_category_is_not_a_land_project(): void
     {
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
@@ -50,16 +49,26 @@ class ProjectFormRebuildTest extends TestCase
 
         $project = Project::query()->where('slug', 'rebuild-tower')->firstOrFail();
 
-        $this->assertSame(ProjectType::Apartment, $project->type);
+        $this->assertFalse($project->isLand());
+    }
+
+    public function test_project_form_has_no_project_type_field(): void
+    {
+        $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
+
+        Livewire::test(CreateProject::class)
+            ->assertDontSee('Project type');
     }
 
     public function test_land_project_hides_building_fields_and_saves_land_fields(): void
     {
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
+        $landCategoryId = (string) ProjectCategory::factory()->land()->create()->getKey();
+
         Livewire::test(CreateProject::class)
             ->fillForm($this->basePayload([
-                'type' => ProjectType::Land->value,
+                'category_id' => $landCategoryId,
                 'building_count' => 3,
                 'floor_label' => 'G+9',
                 'total_units' => 40,
@@ -81,7 +90,7 @@ class ProjectFormRebuildTest extends TestCase
 
         $project = Project::query()->where('slug', 'rebuild-tower')->firstOrFail();
 
-        $this->assertSame(ProjectType::Land, $project->type);
+        $this->assertTrue($project->isLand());
         $this->assertSame('Plot 12', $project->plot_no);
         $this->assertSame('Residential', $project->land_type);
         $this->assertSame('South-facing', $project->facing);
@@ -260,9 +269,11 @@ class ProjectFormRebuildTest extends TestCase
     {
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
+        $landCategoryId = (string) ProjectCategory::factory()->land()->create()->getKey();
+
         Livewire::test(CreateProject::class)
             ->fillForm($this->basePayload([
-                'type' => ProjectType::Land->value,
+                'category_id' => $landCategoryId,
                 'space_size_min_value' => '3000',
                 'space_size_max_value' => '3500',
                 'space_size_unit' => 'sqft',
@@ -272,6 +283,7 @@ class ProjectFormRebuildTest extends TestCase
 
         $project = Project::query()->where('slug', 'rebuild-tower')->firstOrFail();
 
+        $this->assertTrue($project->isLand());
         $this->assertNull($project->space_size_min_value);
         $this->assertNull($project->space_size_max_value);
     }
@@ -294,14 +306,16 @@ class ProjectFormRebuildTest extends TestCase
 
         $this->actingAs($this->userWithRole(Roles::CONTENT_MANAGER));
 
+        $landCategoryId = (string) ProjectCategory::factory()->land()->create()->getKey();
+
         Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
-            ->fillForm(['type' => ProjectType::Land->value])
+            ->fillForm(['category_id' => $landCategoryId])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $fresh = $project->fresh();
 
-        $this->assertSame(ProjectType::Land, $fresh->type);
+        $this->assertTrue($fresh->isLand());
         $this->assertSame(60, $fresh->manual_progress_percentage);
         $this->assertSame(ProgressCalculationMode::Manual, $fresh->progress_calculation_mode);
         $this->assertCount(1, $fresh->workItems);
