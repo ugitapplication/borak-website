@@ -9,8 +9,15 @@
  * which is the source of truth and restores the tree if a move is
  * rejected there. The menu only goes two levels down, so a drop is
  * refused when the dragged item plus its own sub-items would go deeper
- * than that. Without JavaScript the tree still works: every row keeps
- * its buttons for rename, edit, hide and delete.
+ * than that. A drop inside a sub-list is also kept there: every point
+ * inside a sub-list is also inside its parent item, so dragging a
+ * sub-item to the top edge of its first sibling used to be read as a
+ * drop in the parent list, promoting the item to the top level instead
+ * of reordering it. While the pointer is still inside (or just above)
+ * the list the item came from, a move up to the parent list is refused;
+ * dragging clearly outside the group still promotes it as before.
+ * Without JavaScript the tree still works: every row keeps its buttons
+ * for rename, edit, hide and delete.
  */
 
 import Sortable from 'sortablejs';
@@ -42,6 +49,20 @@ const parentIdOf = (list) => {
     return raw === '' ? null : Number.parseInt(raw, 10);
 };
 
+const pointerOf = (originalEvent) => {
+    if (originalEvent === undefined || originalEvent === null) {
+        return null;
+    }
+
+    if (typeof originalEvent.clientX === 'number') {
+        return { x: originalEvent.clientX, y: originalEvent.clientY };
+    }
+
+    const touch = originalEvent.touches?.[0] ?? originalEvent.changedTouches?.[0] ?? null;
+
+    return touch !== null ? { x: touch.clientX, y: touch.clientY } : null;
+};
+
 const initList = (list, root) => {
     if (list.dataset.sortableReady === 'true') {
         return;
@@ -49,13 +70,30 @@ const initList = (list, root) => {
 
     list.dataset.sortableReady = 'true';
 
+    // Where this list sat when the current drag started, in document
+    // coordinates. SortableJS animates items while they are dragged, so
+    // a live rect moves under the pointer mid-drag; the snapshot does
+    // not, and the list itself does not move while one of its items is
+    // being dragged.
+    let dragSourceRect = null;
+
     Sortable.create(list, {
         group: 'navigation-tree',
         handle: '.nav-tree__handle',
         animation: reducedMotion ? 0 : 150,
         ghostClass: 'nav-tree__ghost',
         chosenClass: 'nav-tree__drag',
-        onMove(event) {
+        onStart() {
+            const rect = list.getBoundingClientRect();
+
+            dragSourceRect = {
+                left: rect.left,
+                right: rect.right,
+                top: rect.top + window.scrollY,
+                bottom: rect.bottom + window.scrollY,
+            };
+        },
+        onMove(event, originalEvent) {
             const dragged = event.dragged;
             const targetList = event.to;
 
@@ -71,7 +109,33 @@ const initList = (list, root) => {
                 return false;
             }
 
+            // A sub-list sits inside its parent item, so every point in
+            // it is also inside the parent list. A drop at the top edge
+            // of a sub-item's first row can therefore be read as a drop
+            // in the parent list, promoting the item out of its group
+            // instead of reordering it. While the pointer is still
+            // inside (or just above) the list the item came from,
+            // refuse the move up: the item stays in its group. Dragging
+            // clearly outside the group still promotes it as before.
+            const sourceList = event.from;
+
+            if (targetList !== sourceList && targetList.contains(sourceList)) {
+                const point = pointerOf(originalEvent ?? event.originalEvent);
+                const box = dragSourceRect;
+
+                if (box !== null && point !== null
+                    && point.x >= box.left && point.x <= box.right
+                    && point.y + window.scrollY >= box.top - 8
+                    && point.y + window.scrollY <= box.bottom
+                ) {
+                    return false;
+                }
+            }
+
             return true;
+        },
+        onEnd() {
+            dragSourceRect = null;
         },
         onEnd(event) {
             if (event.from === event.to && event.oldIndex === event.newIndex) {
