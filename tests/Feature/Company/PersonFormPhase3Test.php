@@ -45,7 +45,7 @@ class PersonFormPhase3Test extends TestCase
                 ],
                 'committees' => [
                     ['committee_id' => $audit->getKey(), 'role' => 'Chairperson', 'display_order' => 0],
-                    ['committee_id' => $risk->getKey(), 'role' => 'Member', 'display_order' => 1],
+                    ['committee_id' => $risk->getKey(), 'role' => 'Member', 'display_order' => 5],
                 ],
                 'publication_status' => PublicationStatus::Draft->value,
             ])
@@ -58,7 +58,7 @@ class PersonFormPhase3Test extends TestCase
         $this->assertSame('Chairperson', $person->committees()->where('committees.id', $audit->getKey())->firstOrFail()->pivot->role);
         $this->assertSame(0, (int) $person->committees()->where('committees.id', $audit->getKey())->firstOrFail()->pivot->display_order);
         $this->assertSame('Member', $person->committees()->where('committees.id', $risk->getKey())->firstOrFail()->pivot->role);
-        $this->assertSame(1, (int) $person->committees()->where('committees.id', $risk->getKey())->firstOrFail()->pivot->display_order);
+        $this->assertSame(5, (int) $person->committees()->where('committees.id', $risk->getKey())->firstOrFail()->pivot->display_order);
     }
 
     public function test_committees_can_be_replaced_from_the_person_edit_form(): void
@@ -87,7 +87,7 @@ class PersonFormPhase3Test extends TestCase
         $this->assertSame('Chairperson', $person->committees()->firstOrFail()->pivot->role);
     }
 
-    public function test_teams_repeater_reorder_persists_pivot_order(): void
+    public function test_teams_repeater_typed_order_persists(): void
     {
         $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
         $executive = LeadershipGroup::where('slug', 'executive')->firstOrFail();
@@ -105,9 +105,10 @@ class PersonFormPhase3Test extends TestCase
 
         $this->actingAs($manager);
 
-        // The rows are submitted in the dragged order — executive first —
-        // but still carry their old typed numbers. The saved pivot order
-        // must follow the row sequence, not the stale numbers.
+        // The rows are submitted in a different sequence than their
+        // typed numbers — executive first with 1, board second with 0.
+        // The saved pivot order must follow the typed numbers, not the
+        // row sequence.
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
             ->fillForm([
                 'memberships' => [
@@ -120,8 +121,8 @@ class PersonFormPhase3Test extends TestCase
 
         $person->refresh();
 
-        $this->assertSame(0, (int) $person->groups()->where('leadership_groups.id', $executive->getKey())->firstOrFail()->pivot->display_order);
-        $this->assertSame(1, (int) $person->groups()->where('leadership_groups.id', LeadershipGroup::board()->getKey())->firstOrFail()->pivot->display_order);
+        $this->assertSame(1, (int) $person->groups()->where('leadership_groups.id', $executive->getKey())->firstOrFail()->pivot->display_order);
+        $this->assertSame(0, (int) $person->groups()->where('leadership_groups.id', LeadershipGroup::board()->getKey())->firstOrFail()->pivot->display_order);
         $this->assertSame('board', $person->primaryGroup()->slug);
     }
 

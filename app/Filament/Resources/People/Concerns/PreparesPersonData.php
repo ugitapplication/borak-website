@@ -340,16 +340,8 @@ trait PreparesPersonData
             }
         }
 
-        // The repeater's row sequence is the order: dragging rows only
-        // changes their sequence, so the numbers are rewritten to match
-        // it on save. A typed number that disagrees with the sequence is
-        // overwritten — the form says so on the Order field.
-        $position = 0;
-
-        foreach ($rows as $groupId => $row) {
-            $rows[$groupId]['display_order'] = $position++;
-        }
-
+        // The typed order in each team is kept as typed: it is the
+        // person's rank in that team, and the public list sorts by it.
         return array_values($rows);
     }
 
@@ -395,13 +387,8 @@ trait PreparesPersonData
             }
         }
 
-        // Same rule as memberships: the row sequence is the order.
-        $position = 0;
-
-        foreach ($rows as $committeeId => $row) {
-            $rows[$committeeId]['display_order'] = $position++;
-        }
-
+        // The typed order in each committee is kept as typed: it is the
+        // person's rank in that committee.
         return array_values($rows);
     }
 
