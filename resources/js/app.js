@@ -1129,14 +1129,16 @@ if (!prefersReducedMotion) {
 /*
  * Header theme (ERA, Phase 1): sections declare their theme with
  * data-header-theme="dark"|"light" (the hero is dark). The themed
- * section currently spanning the 70px line owns the header: dark →
- * transparent with light text (data-solid false), light → solid ivory
- * with dark text (data-solid true). data-theme mirrors the decision
- * for later phases. No themed section under the header means light
- * (solid) — so the header is always readable. Pages with no themed
- * sections at all keep the scroll fallback in refreshHeaderSolid.
- * Reduced motion keeps the same logic: the flip is a colour change,
- * not motion.
+ * section currently spanning the 70px line owns the header: dark at
+ * the very top → transparent with light text (data-solid false);
+ * dark once scrolled → dark solid (data-solid true, data-theme dark,
+ * styled in navigation.css), so the hero's own intro never shows
+ * through over the nav links; light → solid ivory with dark text
+ * (data-solid true). data-theme mirrors the decision for later
+ * phases. No themed section under the header means light (solid) —
+ * so the header is always readable. Pages with no themed sections at
+ * all keep the scroll fallback in refreshHeaderSolid. Reduced motion
+ * keeps the same logic: the flip is a colour change, not motion.
  */
 const refreshHeaderTheme = () => {
     if (!header || !isOverlayHeader) {
@@ -1160,7 +1162,7 @@ const refreshHeaderTheme = () => {
     });
 
     header.dataset.theme = theme;
-    header.dataset.solid = String(theme === 'light');
+    header.dataset.solid = String(theme === 'light' || window.scrollY > 32);
 };
 
 window.addEventListener('scroll', refreshHeaderTheme, { passive: true });

@@ -35,11 +35,14 @@
             'RAJUK approval' => $project->rajuk_approval_ref,
         ], fn ($value) => filled($value));
 
+        $areaLine = collect([$project->area, $project->city, $project->postal_code])
+            ->filter(fn ($value) => filled($value))
+            ->reject(fn ($value) => filled($project->address) && str_contains(mb_strtolower((string) $project->address), mb_strtolower((string) $value)))
+            ->implode(', ');
+
         $locationLines = array_values(array_filter([
             $project->address,
-            collect([$project->area, $project->city, $project->postal_code])
-                ->filter(fn ($value) => filled($value))
-                ->implode(', '),
+            $areaLine,
         ], fn ($value) => filled($value)));
 
         // The expanded caption's location kicker is the area + city only
@@ -249,7 +252,7 @@
                 @if ($locationLines !== [])
                     <p class="mt-5 flex max-w-xl items-start gap-2 text-lg leading-8 text-on-dark-muted{{ $cover ? ' mx-auto justify-center' : '' }}">
                         <svg class="mt-1.5 h-5 w-5 shrink-0 text-brand-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                        <span>{{ implode(' · ', $locationLines) }}</span>
+                        <span class="text-center">{{ implode(' · ', $locationLines) }}</span>
                     </p>
                 @endif
 

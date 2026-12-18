@@ -461,6 +461,10 @@ class PublicProjectDetailTest extends TestCase
         $this->assertLessThan($expandAt, $h1At);
         $this->assertStringContainsString('Gulshan, Dhaka', $html);
 
+        // Wrapped location lines center too, so a long address reads
+        // centered on mobile instead of hanging left.
+        $this->assertStringContainsString('<span class="text-center">Gulshan, Dhaka</span>', $html);
+
         // The expanded caption carries the location kicker plus the
         // status/category chips alongside the name and Enquire.
         $captionAt = strpos($html, 'project-hero-expand__caption');
@@ -483,6 +487,42 @@ class PublicProjectDetailTest extends TestCase
         // The old full-bleed parallax cover is gone from the hero.
         $hero = Str::betweenFirst($html, 'data-project-hero', '</section>');
         $this->assertStringNotContainsString('data-parallax', $hero);
+
+        // The rest frame matches the approved demo exactly: 64vmin by
+        // 46vmin on desktop, 80vw by 44vmin below 640px — the old
+        // near-full-bleed 1100px frame is gone.
+        $css = file_get_contents(resource_path('css/design-system/motion.css'));
+        $this->assertStringContainsString('calc((100vw - 64vmin) / 2 * (1 - var(--p)))', $css);
+        $this->assertStringContainsString('calc((100% - 46vmin - 6%) * (1 - var(--p)))', $css);
+        $this->assertStringContainsString('calc(10vw * (1 - var(--p)))', $css);
+        $this->assertStringContainsString('calc((100% - 44vmin - 6%) * (1 - var(--p)))', $css);
+        $this->assertStringNotContainsString('min(1100px, 92vw)', $css);
+    }
+
+    public function test_location_line_does_not_repeat_area_and_city_already_in_the_address(): void
+    {
+        $project = Project::factory()->published()->create([
+            'name' => 'Borak Mehnur',
+            'slug' => 'expand-hero-dedupe',
+            'address' => 'Borak Mehnur, Level 7, 51/B Kemal Ataturk Avenue, Banani, Dhaka-1213',
+            'area' => 'Banani',
+            'city' => 'Dhaka',
+            'postal_code' => '1213',
+            'category_id' => ProjectCategory::factory()->create(['name' => 'Residential'])->id,
+        ]);
+
+        $cover = Media::factory()->public()->create(['title' => 'Tower at dusk']);
+        $this->attachMedia($project, $cover, Project::MEDIA_FIELD_COVER);
+
+        $html = $this->get('/projects/expand-hero-dedupe')->assertOk()->getContent();
+
+        // The address already ends with the area, city and postcode, so
+        // the area line is dropped instead of appended a second time.
+        $this->assertStringContainsString('Borak Mehnur, Level 7, 51/B Kemal Ataturk Avenue, Banani, Dhaka-1213', $html);
+        $this->assertStringNotContainsString('Dhaka-1213 · Banani, Dhaka, 1213', $html);
+        $this->assertStringNotContainsString('Banani, Dhaka, 1213', $html);
+        // The caption kicker is area + city only, so it still reads cleanly.
+        $this->assertStringContainsString('<p class="text-xs font-semibold tracking-[0.18em] text-on-dark uppercase" aria-hidden="true">Banani, Dhaka</p>', $html);
     }
 
     public function test_without_a_cover_the_hero_is_a_plain_navy_slab_with_no_expand_stage(): void
