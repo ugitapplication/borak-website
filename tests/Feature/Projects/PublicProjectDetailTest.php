@@ -110,14 +110,45 @@ class PublicProjectDetailTest extends TestCase
         $this->attachMedia($project, $firstGallery, Project::MEDIA_FIELD_GALLERY, 10);
         $this->attachMedia($project, $secondGallery, Project::MEDIA_FIELD_GALLERY, 20);
 
-        $this->get('/projects/gallery-project')
-            ->assertOk()
+        $response = $this->get('/projects/gallery-project')->assertOk();
+        $response
             ->assertSee('project-detail__gallery-section', false)
             ->assertSee('>Gallery</p>', false)
             // One pill only: the grey count pill is gone.
             ->assertSee('View all 2 photos', false)
             ->assertDontSee('project-detail__count-pill', false)
             ->assertSee('project-detail__gallery-feature', false);
+
+        // Two photos split the mosaic evenly: both tiles are 2 by 2, so
+        // the block is full with no empty cells.
+        $this->assertSame(2, substr_count($response->getContent(), 'sm:col-span-2 sm:row-span-2'));
+    }
+
+    public function test_small_galleries_fill_their_block(): void
+    {
+        $onePhoto = Project::factory()->published()->create(['slug' => 'one-photo-project']);
+        $onlyPhoto = Media::factory()->public()->create(['title' => 'Only Photo']);
+        $this->attachMedia($onePhoto, $onlyPhoto, Project::MEDIA_FIELD_GALLERY, 10);
+
+        $html = $this->get('/projects/one-photo-project')->assertOk()->getContent();
+
+        // One photo takes the whole row.
+        $this->assertSame(1, substr_count($html, 'sm:col-span-4 sm:row-span-2'));
+        $this->assertSame(0, substr_count($html, 'sm:col-span-2 sm:row-span-2'));
+
+        $threePhotos = Project::factory()->published()->create(['slug' => 'three-photo-project']);
+        $firstPhoto = Media::factory()->public()->create(['title' => 'Photo One']);
+        $secondPhoto = Media::factory()->public()->create(['title' => 'Photo Two']);
+        $thirdPhoto = Media::factory()->public()->create(['title' => 'Photo Three']);
+        $this->attachMedia($threePhotos, $firstPhoto, Project::MEDIA_FIELD_GALLERY, 10);
+        $this->attachMedia($threePhotos, $secondPhoto, Project::MEDIA_FIELD_GALLERY, 20);
+        $this->attachMedia($threePhotos, $thirdPhoto, Project::MEDIA_FIELD_GALLERY, 30);
+
+        $html = $this->get('/projects/three-photo-project')->assertOk()->getContent();
+
+        // Three photos: the feature tile plus two stacked tiles.
+        $this->assertSame(1, substr_count($html, 'sm:col-span-2 sm:row-span-2'));
+        $this->assertSame(3, substr_count($html, 'sm:col-span-2'));
     }
 
     public function test_only_public_pdf_documents_are_linked(): void
@@ -444,7 +475,7 @@ class PublicProjectDetailTest extends TestCase
         // The overlay name is plain text, not a second heading: it repeats
         // the H1's name once the cover is fully open.
         $this->assertStringContainsString('>Borak Mehnur</p>', $html);
-        $this->assertStringContainsString(app(MediaUrlResolver::class)->url($cover, 'medium'), $html);
+        $this->assertStringContainsString(app(MediaUrlResolver::class)->url($cover, 'original'), $html);
 
         $expandAt = strpos($html, 'data-hero-expand');
         $factsAt = strpos($html, 'project-detail__hero-facts');

@@ -392,7 +392,6 @@
                                 loading="eager"
                                 fetchpriority="high"
                                 sizes="100vw"
-                                variant="original"
                                 :placeholder="false"
                                 data-hero-photo
                                 class="hero-photo h-full w-full object-cover object-[50%_50%]"
@@ -571,14 +570,24 @@
                 </div>
 
                 @if ($gallery->isNotEmpty())
+                    @php($galleryCount = $gallery->count())
                     <div
                         data-gallery-track
                         class="project-detail__gallery no-scrollbar -mx-6 mt-7 flex snap-x snap-mandatory overflow-x-auto px-6 sm:mx-0 sm:px-0"
                     >
                         @foreach ($gallery as $image)
-                            @php($gallerySpan = match ($loop->index % 6) {
-                                0 => 'sm:col-span-2 sm:row-span-2',
-                                3, 4, 5 => 'sm:col-span-2',
+                            {{-- A small gallery fills its block instead of
+                                leaving the mosaic's empty cells: one photo
+                                takes the whole row, two split it evenly,
+                                three take the feature tile plus two stacked
+                                tiles. Four or more keep the six-tile rhythm. --}}
+                            @php($gallerySpan = match (true) {
+                                $galleryCount === 1 => 'sm:col-span-4 sm:row-span-2',
+                                $galleryCount === 2 => 'sm:col-span-2 sm:row-span-2',
+                                $galleryCount === 3 && $loop->index === 0 => 'sm:col-span-2 sm:row-span-2',
+                                $galleryCount === 3 => 'sm:col-span-2',
+                                $loop->index % 6 === 0 => 'sm:col-span-2 sm:row-span-2',
+                                $loop->index % 6 > 2 => 'sm:col-span-2',
                                 default => '',
                             })
                             <figure class="relative w-full shrink-0 snap-center overflow-hidden bg-surface-subtle sm:w-auto {{ $gallerySpan }}{{ $loop->first ? ' project-detail__gallery-feature' : '' }}">
