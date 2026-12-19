@@ -79,7 +79,7 @@
             </div>
         </div>
 
-        <div class="mt-10 pb-24 md:mt-14 md:pb-32" data-reveal>
+        <div class="mt-10 pb-12 md:mt-14 md:pb-16" data-reveal>
             <div
                 id="project-map-{{ $block->uuid }}"
                 class="project-map__canvas h-[420px] w-full bg-surface-subtle md:h-[540px]"
