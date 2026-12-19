@@ -50,7 +50,7 @@
                             <x-ui.empty-state :title="'No documents match your filters'" :text="'Try a different title or type, or clear the filters to see everything.'" />
                             <p class="mt-4 text-center"><a class="inv-back" href="{{ request()->url() }}">Clear search and filters</a></p>
                         @else
-                            <x-ui.empty-state :title="$emptyTitle" :text="$emptyText" />
+                            <x-ui.empty-state :title="$emptyTitle" />
                         @endif
                     @elseif ($meetingTable ?? false)
                         @include('investors.partials.meeting-table', ['documents' => $documents])

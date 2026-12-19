@@ -202,7 +202,6 @@
             <div class="site-container">
                 <x-ui.empty-state
                     title="Governance content is not published yet"
-                    text="Verified board committees and governance documents will appear here once they are approved by the board and published."
                 />
             </div>
         </section>

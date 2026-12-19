@@ -46,7 +46,6 @@
             <div class="site-container">
                 <x-ui.empty-state
                     title="Leadership profiles are not published yet"
-                    text="Verified leadership records will appear here once they are published in the admin panel."
                 />
             </div>
         </section>

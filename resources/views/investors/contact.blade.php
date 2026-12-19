@@ -91,7 +91,6 @@
                          empty state stays, and a draft is never simulated. --}}
                     <x-ui.empty-state
                         title="Investor relations contact details are not published yet"
-                        text="Verified contact details for investor relations will be published here once they are supplied by the Company Secretary."
                     />
                 @endif
 
