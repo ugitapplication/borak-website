@@ -63,10 +63,26 @@ html[data-header-hidden='true'] .sticky-under-header {
 }
 
 /*
- * On mobile the solid header must be fully opaque: at 90% with a blur
+ * Over a dark hero, scrolling turns the header dark-solid instead of
+ * ivory: the bar keeps the hero's dark look instead of cutting a light
+ * band across it, and it is fully opaque so intro content sliding
+ * underneath never ghosts through. At the very top of the page the
+ * header stays transparent.
+ */
+.site-header--overlay[data-solid='true'][data-theme='dark'] {
+    background-color: var(--color-surface-dark);
+    border-bottom-color: transparent;
+    color: var(--color-on-dark);
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.08);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+/*
+ * On mobile the light solid header is fully opaque: at 90% with a blur
  * the dark search bar's white placeholder text ghosts through the bar
  * while it slides underneath the fixed header. Desktop keeps the
- * translucent ivory.
+ * translucent ivory for the light variant.
  */
 @media (max-width: 47.9375rem) {
     .site-header--overlay[data-solid='true'] {

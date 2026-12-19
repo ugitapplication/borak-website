@@ -3628,6 +3628,103 @@ body[data-lightbox-open='true'] {
     color: var(--color-on-dark);
 }
 
+/*
+ * Project hero Scroll Expand: the cover starts as a rounded frame and
+ * opens to full-bleed as its track scrolls through the viewport. The
+ * frame itself stays full-bleed inside the sticky stage; --p (0..1,
+ * set by app.js) opens a clip-path window instead of animating width
+ * or height, so the expansion never triggers layout. The opening zoom
+ * lives on the media wrapper, not the img: the photograph keeps its
+ * decode-gated kenburns on the img itself, and an animation would
+ * override a transform set on the same element. The over-photo name
+ * and Enquire only settle in late in the expansion, once the photo
+ * is nearly full-bleed. The top inset stays small (6%) so the framed
+ * cover sits close under the header instead of leaving a navy gap.
+ * The rest window matches the approved demo's frame exactly: 64vmin
+ * wide and 46vmin tall (80vw by 44vmin below 640px), so the cover
+ * rests as a small landscape card instead of a near-full-bleed slab.
+ */
+.project-hero-expand {
+    --p: 0;
+    height: 300vh;
+}
+
+.project-hero-expand__stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+}
+
+.project-hero-expand__frame {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    clip-path: inset(
+        calc(6% * (1 - var(--p)))
+        calc((100vw - 64vmin) / 2 * (1 - var(--p)))
+        calc((100% - 46vmin - 6%) * (1 - var(--p)))
+        calc((100vw - 64vmin) / 2 * (1 - var(--p)))
+        round calc(24px * (1 - var(--p)))
+    );
+}
+
+.project-hero-expand__media {
+    position: absolute;
+    inset: 0;
+    transform: scale(calc(1.06 - var(--p) * 0.06));
+}
+
+.project-hero-expand__shade {
+    opacity: calc((var(--p) - 0.72) * 3.5);
+    pointer-events: none;
+}
+
+.project-hero-expand__caption {
+    visibility: hidden;
+    opacity: calc((var(--p) - 0.78) * 4.5);
+    transform: translateY(calc((1 - var(--p)) * 26px));
+}
+
+.project-hero-expand--caption-on .project-hero-expand__caption {
+    visibility: visible;
+}
+
+.project-hero-expand__caption-name {
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 6vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: var(--color-on-dark);
+}
+
+@media (max-width: 40rem) {
+    .project-hero-expand__frame {
+        clip-path: inset(
+            calc(6% * (1 - var(--p)))
+            calc(10vw * (1 - var(--p)))
+            calc((100% - 44vmin - 6%) * (1 - var(--p)))
+            calc(10vw * (1 - var(--p)))
+            round calc(24px * (1 - var(--p)))
+        );
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .project-hero-expand {
+        height: auto;
+        --p: 1;
+    }
+
+    .project-hero-expand__stage {
+        position: relative;
+    }
+
+    .project-hero-expand__caption {
+        visibility: visible;
+    }
+}
+
 .buyers-era__section-title {
     font-family: var(--font-display);
     font-size: clamp(2rem, 4.5vw, 3rem);

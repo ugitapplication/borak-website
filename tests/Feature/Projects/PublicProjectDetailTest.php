@@ -421,4 +421,134 @@ class PublicProjectDetailTest extends TestCase
             ->assertSee('<meta property="og:image" content="'.url('/storage/'.$cover->path).'">', false)
             ->assertSee('<meta property="og:image:alt" content="Tower at dusk">', false);
     }
+
+    public function test_cover_renders_as_a_scroll_expand_stage_with_facts_below_it(): void
+    {
+        $project = Project::factory()->published()->create([
+            'name' => 'Borak Mehnur',
+            'slug' => 'expand-hero-project',
+            'total_units' => 42,
+            'address' => null,
+            'area' => 'Gulshan',
+            'city' => 'Dhaka',
+            'category_id' => ProjectCategory::factory()->create(['name' => 'Residential'])->id,
+        ]);
+
+        $cover = Media::factory()->public()->create(['title' => 'Tower at dusk']);
+        $this->attachMedia($project, $cover, Project::MEDIA_FIELD_COVER);
+
+        $html = $this->get('/projects/expand-hero-project')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-hero-expand', $html);
+        $this->assertStringContainsString('project-hero-expand__frame', $html);
+        // The overlay name is plain text, not a second heading: it repeats
+        // the H1's name once the cover is fully open.
+        $this->assertStringContainsString('>Borak Mehnur</p>', $html);
+        $this->assertStringContainsString(app(MediaUrlResolver::class)->url($cover, 'medium'), $html);
+
+        $expandAt = strpos($html, 'data-hero-expand');
+        $factsAt = strpos($html, 'project-detail__hero-facts');
+        $this->assertNotFalse($expandAt);
+        $this->assertNotFalse($factsAt);
+        // The facts strip sits below the expand stage, not inside the intro.
+        $this->assertLessThan($factsAt, $expandAt);
+
+        // The compact cover intro sits tight above the frame: the header
+        // (H1, status, category, location) renders before the track.
+        $this->assertStringContainsString('pt-24 pb-6 md:pt-28 md:pb-8', $html);
+        $h1At = strpos($html, 'aria-label="Borak Mehnur"');
+        $this->assertNotFalse($h1At);
+        $this->assertLessThan($expandAt, $h1At);
+        $this->assertStringContainsString('Gulshan, Dhaka', $html);
+
+        // Wrapped location lines center too, so a long address reads
+        // centered on mobile instead of hanging left.
+        $this->assertStringContainsString('<span class="text-center">Gulshan, Dhaka</span>', $html);
+
+        // The expanded caption carries the location kicker plus the
+        // status/category chips alongside the name and Enquire.
+        $captionAt = strpos($html, 'project-hero-expand__caption');
+        $this->assertNotFalse($captionAt);
+        $this->assertStringContainsString('<p class="text-xs font-semibold tracking-[0.18em] text-on-dark uppercase" aria-hidden="true">Gulshan, Dhaka</p>', $html);
+        $this->assertNotFalse(strpos($html, 'Upcoming', $captionAt));
+        $this->assertNotFalse(strpos($html, 'Residential', $captionAt));
+        $this->assertStringContainsString('projects-era__btn--solid-light mt-6', $html);
+
+        // The cover intro title block is centered over the frame, demo
+        // style: H1, status row, location line and Enquire row all carry
+        // the centering classes, while the outer intro wrapper does not
+        // (the breadcrumb and back link stay left).
+        $this->assertStringContainsString('pt-24 pb-6 md:pt-28 md:pb-8" data-reveal', $html);
+        $this->assertStringContainsString('projects-era__hero-title mt-5 font-normal text-balance mx-auto max-w-3xl text-center', $html);
+        $this->assertStringContainsString('mt-6 flex flex-wrap items-center gap-3 mx-auto max-w-3xl justify-center', $html);
+        $this->assertStringContainsString('mt-5 flex max-w-xl items-start gap-2 text-lg leading-8 text-on-dark-muted mx-auto justify-center', $html);
+        $this->assertStringContainsString('mt-8 flex flex-wrap items-center gap-3 mx-auto max-w-3xl justify-center', $html);
+
+        // The old full-bleed parallax cover is gone from the hero.
+        $hero = Str::betweenFirst($html, 'data-project-hero', '</section>');
+        $this->assertStringNotContainsString('data-parallax', $hero);
+
+        // The rest frame matches the approved demo exactly: 64vmin by
+        // 46vmin on desktop, 80vw by 44vmin below 640px — the old
+        // near-full-bleed 1100px frame is gone.
+        $css = file_get_contents(resource_path('css/design-system/motion.css'));
+        $this->assertStringContainsString('calc((100vw - 64vmin) / 2 * (1 - var(--p)))', $css);
+        $this->assertStringContainsString('calc((100% - 46vmin - 6%) * (1 - var(--p)))', $css);
+        $this->assertStringContainsString('calc(10vw * (1 - var(--p)))', $css);
+        $this->assertStringContainsString('calc((100% - 44vmin - 6%) * (1 - var(--p)))', $css);
+        $this->assertStringNotContainsString('min(1100px, 92vw)', $css);
+    }
+
+    public function test_location_line_does_not_repeat_area_and_city_already_in_the_address(): void
+    {
+        $project = Project::factory()->published()->create([
+            'name' => 'Borak Mehnur',
+            'slug' => 'expand-hero-dedupe',
+            'address' => 'Borak Mehnur, Level 7, 51/B Kemal Ataturk Avenue, Banani, Dhaka-1213',
+            'area' => 'Banani',
+            'city' => 'Dhaka',
+            'postal_code' => '1213',
+            'category_id' => ProjectCategory::factory()->create(['name' => 'Residential'])->id,
+        ]);
+
+        $cover = Media::factory()->public()->create(['title' => 'Tower at dusk']);
+        $this->attachMedia($project, $cover, Project::MEDIA_FIELD_COVER);
+
+        $html = $this->get('/projects/expand-hero-dedupe')->assertOk()->getContent();
+
+        // The address already ends with the area, city and postcode, so
+        // the area line is dropped instead of appended a second time.
+        $this->assertStringContainsString('Borak Mehnur, Level 7, 51/B Kemal Ataturk Avenue, Banani, Dhaka-1213', $html);
+        $this->assertStringNotContainsString('Dhaka-1213 · Banani, Dhaka, 1213', $html);
+        $this->assertStringNotContainsString('Banani, Dhaka, 1213', $html);
+        // The caption kicker is area + city only, so it still reads cleanly.
+        $this->assertStringContainsString('<p class="text-xs font-semibold tracking-[0.18em] text-on-dark uppercase" aria-hidden="true">Banani, Dhaka</p>', $html);
+    }
+
+    public function test_without_a_cover_the_hero_is_a_plain_navy_slab_with_no_expand_stage(): void
+    {
+        Project::factory()->published()->create([
+            'name' => 'Borak Mehnur',
+            'slug' => 'no-cover-expand-project',
+            'total_units' => 42,
+        ]);
+
+        $html = $this->get('/projects/no-cover-expand-project')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-project-hero', $html);
+        $this->assertStringContainsString('aria-label="Borak Mehnur"', $html);
+        $this->assertStringNotContainsString('data-hero-expand', $html);
+        $this->assertStringNotContainsString('project-hero-expand__frame', $html);
+        // The facts still render, inside the slab.
+        $this->assertStringContainsString('project-detail__hero-facts', $html);
+        // The slab keeps its roomy intro padding; the compact cover
+        // padding and the expand caption never render without a cover.
+        $this->assertStringContainsString('pt-14 pb-10 md:pt-20 md:pb-12', $html);
+        $this->assertStringNotContainsString('project-hero-expand__caption', $html);
+        // The no-cover intro stays left-aligned: no centering classes on
+        // the H1, the status row or the location line.
+        $this->assertStringContainsString('projects-era__hero-title mt-5 font-normal text-balance" data-word-reveal', $html);
+        $this->assertStringNotContainsString('text-balance mx-auto max-w-3xl text-center', $html);
+        $this->assertStringNotContainsString('gap-3 mx-auto max-w-3xl justify-center', $html);
+    }
 }

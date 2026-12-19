@@ -1129,14 +1129,16 @@ if (!prefersReducedMotion) {
 /*
  * Header theme (ERA, Phase 1): sections declare their theme with
  * data-header-theme="dark"|"light" (the hero is dark). The themed
- * section currently spanning the 70px line owns the header: dark →
- * transparent with light text (data-solid false), light → solid ivory
- * with dark text (data-solid true). data-theme mirrors the decision
- * for later phases. No themed section under the header means light
- * (solid) — so the header is always readable. Pages with no themed
- * sections at all keep the scroll fallback in refreshHeaderSolid.
- * Reduced motion keeps the same logic: the flip is a colour change,
- * not motion.
+ * section currently spanning the 70px line owns the header: dark at
+ * the very top → transparent with light text (data-solid false);
+ * dark once scrolled → dark solid (data-solid true, data-theme dark,
+ * styled in navigation.css), so the hero's own intro never shows
+ * through over the nav links; light → solid ivory with dark text
+ * (data-solid true). data-theme mirrors the decision for later
+ * phases. No themed section under the header means light (solid) —
+ * so the header is always readable. Pages with no themed sections at
+ * all keep the scroll fallback in refreshHeaderSolid. Reduced motion
+ * keeps the same logic: the flip is a colour change, not motion.
  */
 const refreshHeaderTheme = () => {
     if (!header || !isOverlayHeader) {
@@ -1160,7 +1162,7 @@ const refreshHeaderTheme = () => {
     });
 
     header.dataset.theme = theme;
-    header.dataset.solid = String(theme === 'light');
+    header.dataset.solid = String(theme === 'light' || window.scrollY > 32);
 };
 
 window.addEventListener('scroll', refreshHeaderTheme, { passive: true });
@@ -1205,6 +1207,73 @@ if (!prefersReducedMotion) {
         window.addEventListener('scroll', schedulePinnedProgress, { passive: true });
         window.addEventListener('resize', schedulePinnedProgress);
         updatePinnedProgress();
+    }
+}
+
+/*
+ * Project hero Scroll Expand: the cover in [data-hero-expand] opens
+ * from its framed window to full-bleed as its track travels through
+ * the viewport. Progress is lerped toward the scroll target so the
+ * expansion eases instead of tracking the scroll 1:1; the loop stops
+ * once settled, so it costs nothing at rest. The first update snaps
+ * to the target (a refresh mid-page must not replay the opening).
+ * Skipped under reduced motion: the CSS rests the frame fully open.
+ */
+if (!prefersReducedMotion) {
+    const expandTracks = Array.from(document.querySelectorAll('[data-hero-expand]'));
+
+    if (expandTracks.length > 0) {
+        const expandState = new Map();
+        let expandRaf = 0;
+
+        const updateHeroExpand = () => {
+            expandRaf = 0;
+
+            let stillSettling = false;
+
+            expandTracks.forEach((track) => {
+                const state = expandState.get(track);
+                const rect = track.getBoundingClientRect();
+                const total = rect.height - window.innerHeight;
+                const target = total > 0
+                    ? Math.min(1, Math.max(0, -rect.top / total))
+                    : 1;
+
+                if (!state.initialized) {
+                    state.current = target;
+                    state.initialized = true;
+                } else {
+                    state.current += (target - state.current) * 0.1;
+
+                    if (Math.abs(target - state.current) > 0.0005) {
+                        stillSettling = true;
+                    } else {
+                        state.current = target;
+                    }
+                }
+
+                track.style.setProperty('--p', state.current.toFixed(4));
+                track.classList.toggle('project-hero-expand--caption-on', state.current >= 0.78);
+            });
+
+            if (stillSettling) {
+                expandRaf = requestAnimationFrame(updateHeroExpand);
+            }
+        };
+
+        const scheduleHeroExpand = () => {
+            if (!expandRaf) {
+                expandRaf = requestAnimationFrame(updateHeroExpand);
+            }
+        };
+
+        expandTracks.forEach((track) => {
+            expandState.set(track, { current: 0, initialized: false });
+        });
+
+        window.addEventListener('scroll', scheduleHeroExpand, { passive: true });
+        window.addEventListener('resize', scheduleHeroExpand);
+        updateHeroExpand();
     }
 }
 
