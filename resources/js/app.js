@@ -1758,54 +1758,6 @@ document.querySelectorAll('[data-hero-era]').forEach((hero) => {
  * out. No-JS fallback: the calculator shows dashes with its hint,
  * and the visit form still submits (day/slot are nullable server-side).
  */
-const buyersExplorer = document.querySelector('[data-buyers-grid]');
-
-if (buyersExplorer) {
-    const filterButtons = document.querySelectorAll('[data-buyers-filter]');
-    const cards = buyersExplorer.querySelectorAll('[data-buyers-card]');
-    const empty = document.querySelector('[data-buyers-empty]');
-    const emptyName = document.querySelector('[data-buyers-empty-name]');
-
-    const paintFilter = (button) => {
-        filterButtons.forEach((candidate) => {
-            const active = candidate === button;
-            candidate.setAttribute('aria-pressed', active ? 'true' : 'false');
-            candidate.classList.toggle('border-ink', active);
-            candidate.classList.toggle('bg-ink', active);
-            candidate.classList.toggle('text-surface', active);
-            candidate.classList.toggle('border-line', !active);
-            candidate.classList.toggle('bg-surface', !active);
-            candidate.classList.toggle('text-ink', !active);
-        });
-    };
-
-    filterButtons.forEach((button) => {
-        button.addEventListener('click', () => {
-            const slug = button.dataset.buyersFilter;
-            let visible = 0;
-
-            cards.forEach((card) => {
-                const show = slug === 'all' || card.dataset.category === slug;
-                card.style.display = show ? '' : 'none';
-                if (show) {
-                    visible += 1;
-                }
-            });
-
-            if (empty) {
-                empty.classList.toggle('hidden', visible > 0);
-            }
-
-            if (emptyName) {
-                emptyName.textContent = slug === 'all'
-                    ? 'projects'
-                    : (button.dataset.buyersFilterName ?? 'projects');
-            }
-
-            paintFilter(button);
-        });
-    });
-}
 
 const buyersCalculator = document.querySelector('[data-buyers-calculator]');
 
