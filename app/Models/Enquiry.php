@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -62,6 +63,33 @@ class Enquiry extends Model
     public function handler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handled_by');
+    }
+
+    public function replies(): HasMany
+    {
+        return $this->hasMany(EnquiryReply::class)->orderBy('created_at');
+    }
+
+    /**
+     * Change the follow-up status and stamp the handler the same way the
+     * Edit page does: away from New stamps who handled it and when, back
+     * to New clears the stamp so the enquiry is visibly unhandled again.
+     * Used by the quick status paths (list, bulk, reply), which never
+     * open the Edit form.
+     */
+    public function changeStatus(EnquiryStatus $status, ?User $actor = null): void
+    {
+        $this->status = $status;
+
+        if ($status === EnquiryStatus::New) {
+            $this->handled_by = null;
+            $this->handled_at = null;
+        } elseif ($actor !== null) {
+            $this->handled_by = $actor->getKey();
+            $this->handled_at = now();
+        }
+
+        $this->save();
     }
 
     public function scopeNew(Builder $query): Builder

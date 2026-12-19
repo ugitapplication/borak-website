@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Enquiries\Schemas;
 use App\Enums\EnquiryPurpose;
 use App\Enums\EnquiryStatus;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -48,6 +49,14 @@ class EnquiryInfolist
                             }),
                     ])
                     ->columns(2),
+                Section::make('Conversation')
+                    ->description('The visitor\'s message and every reply sent from here, newest last.')
+                    ->schema([
+                        ViewEntry::make('conversation')
+                            ->label('')
+                            ->view('filament.resources.enquiries.infolists.conversation-entry')
+                            ->columnSpanFull(),
+                    ]),
                 Section::make('Follow-up')
                     ->description('The admin inbox is the source of truth for every enquiry. If the sales email failed, the failure is shown here so the enquiry is still followed up.')
                     ->schema([
