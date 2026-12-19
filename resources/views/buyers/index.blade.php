@@ -105,11 +105,11 @@
         </div>
     </section>
 
-    {{-- Project explorer: published CMS projects only, with category
-         chips resolved from the CMS — a category with no published
-         project renders no chip. Cards link to the project detail
+    {{-- Project explorer: a shortlist of featured published projects
+         (at most six), falling back to the first six published when
+         nothing is flagged featured. Cards link to the project detail
          page; every card says "Price on request" because Borak sells
-         on enquire-for-price. --}}
+         on enquire-for-price. The full list lives on /projects. --}}
     <section class="section section--subtle" id="projects" aria-labelledby="explorer-heading" data-header-theme="light">
         <div class="site-container">
             <div class="company-section__header" data-reveal>
@@ -120,32 +120,10 @@
                 <p class="company-section__intro">Every project below is published in the CMS. Pricing is confirmed by the sales team — ask for it in writing.</p>
             </div>
 
-            @if ($projects->isNotEmpty())
-                @if ($categories->isNotEmpty())
-                    <div class="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter projects by category" data-buyers-filters>
-                        <button
-                            type="button"
-                            class="rounded-full border border-ink bg-ink px-4 py-2 text-[13px] font-semibold text-surface transition-colors hover:bg-transparent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                            aria-pressed="true"
-                            data-buyers-filter="all"
-                        >All</button>
-                        @foreach ($categories as $category)
-                            <button
-                                type="button"
-                                class="rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold text-ink transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                                aria-pressed="false"
-                                data-buyers-filter="{{ $category->slug }}"
-                                data-buyers-filter-name="{{ $category->name }}"
-                            >{{ $category->name }}</button>
-                        @endforeach
-                    </div>
-                @endif
-
-                <div class="mt-10 grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3" data-buyers-grid>
-                    @foreach ($projects as $project)
+            @if ($explorerProjects->isNotEmpty())
+                <div class="mt-10 grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($explorerProjects as $project)
                         <div
-                            data-buyers-card
-                            data-category="{{ $project->category?->slug ?? '' }}"
                             data-reveal
                             @if (! $loop->first) style="transition-delay: {{ min($loop->index, 5) * 70 }}ms" @endif
                         >
@@ -158,10 +136,8 @@
                     @endforeach
                 </div>
 
-                <div class="mt-10 hidden border border-line bg-surface px-6 py-10 text-center" data-buyers-empty>
-                    <p class="font-serif text-xl text-ink">No <span data-buyers-empty-name>projects</span> here yet.</p>
-                    <p class="mt-2 text-sm text-muted">Browse the full list instead — every project page shows its own details.</p>
-                    <a href="{{ route('projects.index') }}" class="link-line mt-4 inline-block text-sm font-medium text-accent">View all projects</a>
+                <div class="mt-10">
+                    <a class="link-arrow" href="{{ route('projects.index') }}">See all projects</a>
                 </div>
             @else
                 <div class="mt-10 border border-line bg-surface px-6 py-10 text-center">
