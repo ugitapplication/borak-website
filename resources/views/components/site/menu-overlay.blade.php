@@ -28,24 +28,28 @@
         <div class="grain pointer-events-none absolute inset-0" aria-hidden="true"></div>
 
         <div class="relative mx-auto flex min-h-full max-w-[1440px] flex-col px-5 md:px-10 xl:px-14">
-            <div class="flex h-16 shrink-0 items-center justify-between md:h-20">
-                <a href="{{ url('/') }}" class="site-header__brand" aria-label="{{ $siteName }} — home" data-menu-close-link>
-                    <x-site.circular-logo />
-                </a>
+            <div class="menu-overlay__header">
+                <div class="grain pointer-events-none absolute inset-0" aria-hidden="true"></div>
 
-                <button type="button" class="menu-overlay__close" aria-label="Close menu" data-menu-close>
-                    <span class="menu-overlay__close-label">Close</span>
-                    <span class="menu-overlay__close-icon" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                            <path d="M6 18 18 6M6 6l12 12" />
-                        </svg>
-                    </span>
-                </button>
-            </div>
+                <div class="flex h-16 shrink-0 items-center justify-between md:h-20">
+                    <a href="{{ url('/') }}" class="site-header__brand" aria-label="{{ $siteName }} — home" data-menu-close-link>
+                        <x-site.circular-logo />
+                    </a>
 
-            <div class="menu-overlay__title" style="--menu-delay: 110ms" aria-hidden="true">
-                <span class="menu-overlay__title-script">The</span>
-                <span class="menu-overlay__title-main">Menu</span>
+                    <button type="button" class="menu-overlay__close" aria-label="Close menu" data-menu-close>
+                        <span class="menu-overlay__close-label">Close</span>
+                        <span class="menu-overlay__close-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                <path d="M6 18 18 6M6 6l12 12" />
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+
+                <div class="menu-overlay__title" style="--menu-delay: 110ms" aria-hidden="true">
+                    <span class="menu-overlay__title-script">The</span>
+                    <span class="menu-overlay__title-main">Menu</span>
+                </div>
             </div>
 
             <div class="flex flex-1 flex-col justify-center gap-10 py-8 lg:flex-row lg:items-center lg:justify-between lg:gap-20 lg:py-10">

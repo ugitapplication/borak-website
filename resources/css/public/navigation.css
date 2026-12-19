@@ -273,6 +273,18 @@ html[data-header-hidden='true'] .sticky-under-header {
         visibility 0s 0s;
 }
 
+.menu-overlay__header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex-shrink: 0;
+    /* The solid background is load-bearing: without it the scrolling
+       menu items would show through the transparent header. The overlay
+       is its own scroll container, so sticky (not fixed) pins the top
+       bar + "The MENU" title while the list scrolls underneath. */
+    background-color: var(--color-era-navy-deep);
+}
+
 .menu-overlay__title {
     margin-top: 0.5rem;
     text-align: center;
