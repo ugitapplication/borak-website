@@ -92,11 +92,23 @@
                      Company pages, so they live in the brand column. --}}
                 <div class="site-footer__audience">
                     @if (Route::has('buyers.index'))
-                        <a class="site-footer__audience-pill" href="{{ route('buyers.index') }}">For buyers</a>
+                        <a class="site-footer__audience-pill" href="{{ route('buyers.index') }}">
+                            <span class="site-footer__audience-fill" aria-hidden="true"></span>
+                            <span class="site-footer__audience-label">
+                                <span>For buyers</span>
+                                <span aria-hidden="true">For buyers</span>
+                            </span>
+                        </a>
                     @endif
 
                     @if (Route::has('landowners.index'))
-                        <a class="site-footer__audience-pill" href="{{ route('landowners.index') }}">For landowners</a>
+                        <a class="site-footer__audience-pill" href="{{ route('landowners.index') }}">
+                            <span class="site-footer__audience-fill" aria-hidden="true"></span>
+                            <span class="site-footer__audience-label">
+                                <span>For landowners</span>
+                                <span aria-hidden="true">For landowners</span>
+                            </span>
+                        </a>
                     @endif
                 </div>
             @endif
