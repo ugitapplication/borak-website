@@ -1047,7 +1047,7 @@ html.js [data-reveal].is-visible .timeline-dot {
     width: min(100%, 45rem);
     max-width: calc(100vw - 2rem);
     max-height: calc(100dvh - 2rem);
-    margin: auto auto 0;
+    margin: auto;
     padding: 1.75rem 1.5rem;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1069,10 +1069,6 @@ html.js [data-reveal].is-visible .timeline-dot {
 }
 
 @media (min-width: 40rem) {
-    .popup-notice {
-        margin: auto;
-    }
-
     .popup-notice--wide {
         width: min(100%, 60rem);
     }
@@ -1172,10 +1168,6 @@ html.js [data-reveal].is-visible .timeline-dot {
 }
 
 @media (max-width: 39.9375rem) {
-    .popup-notice {
-        border-radius: 1rem 1rem 0 0;
-    }
-
     .popup-notice__actions .contact-era__btn {
         flex: 1 1 100%;
     }
