@@ -39,7 +39,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('BORAK')
             ->brandLogo(asset('logo.png'))
             ->brandLogoHeight('2.25rem')
-            ->favicon(asset('favicon.ico'))
+            ->favicon(asset('images/borak-logo.svg'))
             ->colors([
                 'primary' => Color::hex('#0F298F'),
                 'gray' => Color::Stone,
