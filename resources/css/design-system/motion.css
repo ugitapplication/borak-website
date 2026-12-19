@@ -3952,6 +3952,12 @@ body[data-lightbox-open='true'] {
     margin-bottom: -0.32em;
 }
 
+/* Horizontal swipes drive the slider (see landmarks.blade.php);
+   vertical scrolling stays native. */
+[data-landmarks-slides] {
+    touch-action: pan-y;
+}
+
 .landmarks-era__slide {
     display: none;
 }
