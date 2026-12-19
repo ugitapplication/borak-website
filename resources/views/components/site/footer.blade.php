@@ -79,7 +79,7 @@
 <footer class="site-footer">
     <div class="site-container site-footer__top">
         <div>
-            <img src="{{ $lightLogo }}" alt="{{ $siteName }}" class="site-footer__logo" width="146" height="97">
+            <a href="{{ url('/') }}" aria-label="{{ $siteName }} — home"><img src="{{ $lightLogo }}" alt="{{ $siteName }}" class="site-footer__logo" width="146" height="97"></a>
 
             @if (filled($tagline))
                 <p class="site-footer__tagline">{{ $tagline }}</p>

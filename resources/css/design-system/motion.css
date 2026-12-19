@@ -1632,14 +1632,6 @@ html.js .hero-era__img {
     color: #fff;
 }
 
-.hero-era__script {
-    margin: -0.06em 0 0;
-    font-family: var(--font-script);
-    font-size: clamp(40px, 5.5vw, 88px);
-    line-height: 1;
-    color: var(--color-era-sky);
-}
-
 .hero-era__sub {
     display: flex;
     align-items: center;
