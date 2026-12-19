@@ -135,7 +135,6 @@
             </p>
             <div class="hero-era__logo">
                 <h1 class="hero-era__h1" data-word-reveal aria-label="Borak Real Estate"><span class="block"><span class="word-mask"><span class="word-mask__inner" style="--word-delay: 340ms">BORAK</span></span></span> <span class="block"><span class="word-mask"><span class="word-mask__inner" style="--word-delay: 410ms">REAL</span></span> <span class="word-mask"><span class="word-mask__inner" style="--word-delay: 480ms">ESTATE</span></span></span></h1>
-                <p class="hero-era__script" data-reveal style="--reveal-delay: 350ms">Bangladesh</p>
             </div>
             <h2 class="hero-era__sub" data-reveal style="--reveal-delay: 500ms">
                 <span>A place</span>

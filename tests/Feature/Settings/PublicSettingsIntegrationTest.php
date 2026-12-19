@@ -274,9 +274,13 @@ class PublicSettingsIntegrationTest extends TestCase
             'logo_media_id' => $logo->getKey(),
         ]);
 
-        $this->get('/')
+        $response = $this->get('/')
             ->assertOk()
             ->assertSee($logo->uuid)
             ->assertDontSee('>Acme Estates</span>', false);
+
+        // The footer logo links home, like the header brand mark. The
+        // header link carries a class, so this exact string is the footer.
+        $response->assertSee('<a href="'.rtrim((string) config('app.url'), '/').'" aria-label="Acme Estates — home">', false);
     }
 }
