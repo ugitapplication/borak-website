@@ -4,7 +4,6 @@ namespace App\Support\Reviews;
 
 use App\Enums\PageStatus;
 use App\Enums\ReviewDecision;
-use App\Models\CompanyProfile;
 use App\Models\ContentReview;
 use App\Models\ContentRevision;
 use App\Models\Page;
@@ -43,7 +42,7 @@ final class ReviewService
      * @throws ReviewWorkflowException
      */
     public function submit(
-        Page|Project|Person|CompanyProfile $record,
+        Page|Project|Person $record,
         User $actor,
         ?string $summary = null,
         ?ContentRevision $revision = null,
@@ -105,7 +104,7 @@ final class ReviewService
      *
      * @throws ReviewWorkflowException
      */
-    public function withdraw(Page|Project|Person|CompanyProfile $record, User $actor): ContentReview
+    public function withdraw(Page|Project|Person $record, User $actor): ContentReview
     {
         abort_unless($actor->can('submitReview', $record), 403);
 
@@ -133,7 +132,7 @@ final class ReviewService
         });
     }
 
-    public function approve(Page|Project|Person|CompanyProfile $record, User $actor, ?string $comments = null): ContentReview
+    public function approve(Page|Project|Person $record, User $actor, ?string $comments = null): ContentReview
     {
         abort_unless($actor->can('approveReview', $record), 403);
 
@@ -150,13 +149,6 @@ final class ReviewService
 
             if ($isSelfApproval && ! $this->maySelfApprove($actor, $record)) {
                 throw new ReviewWorkflowException('You cannot approve an item you submitted for review.');
-            }
-
-            // For the company profile the act of submission itself is part
-            // of maker-checker, so a resubmission by another editor cannot be
-            // approved by that same editor.
-            if ($record instanceof CompanyProfile && $submission->reviewer_id === $actor->getKey()) {
-                throw new ReviewWorkflowException('You cannot approve a company profile review submission you made yourself.');
             }
 
             $authority = $isSelfApproval ? $this->selfApprovalAuthority($actor) : null;
@@ -248,7 +240,7 @@ final class ReviewService
      * authority for the record's type. Existing permissions are reused;
      * no new permission system is introduced.
      */
-    public function maySelfApprove(User $actor, Page|Project|Person|CompanyProfile $record): bool
+    public function maySelfApprove(User $actor, Page|Project|Person $record): bool
     {
         if ($actor->hasRole(Roles::SUPER_ADMIN)) {
             return true;
@@ -256,8 +248,8 @@ final class ReviewService
 
         $permissions = $this->selfApprovalPermissions($record->getMorphClass());
 
-        // Company profiles and any record type without a defined approval
-        // permission keep the strict maker-checker rule: no self-approval.
+        // Any record type without a defined approval permission keeps
+        // the strict maker-checker rule: no self-approval.
         if ($permissions === null) {
             return false;
         }
@@ -330,7 +322,7 @@ final class ReviewService
         );
     }
 
-    public function requestChanges(Page|Project|Person|CompanyProfile $record, User $actor, string $comments): ContentReview
+    public function requestChanges(Page|Project|Person $record, User $actor, string $comments): ContentReview
     {
         abort_unless($actor->can('requestChanges', $record), 403);
 
@@ -353,10 +345,6 @@ final class ReviewService
                 throw new ReviewWorkflowException('You cannot review an item you submitted for review.');
             }
 
-            if ($record instanceof CompanyProfile && $submission->reviewer_id === $actor->getKey()) {
-                throw new ReviewWorkflowException('You cannot request changes on a company profile review submission you made yourself.');
-            }
-
             return ContentReview::query()->create([
                 'revision_id' => $revision->getKey(),
                 'reviewable_type' => $record->getMorphClass(),
@@ -370,7 +358,7 @@ final class ReviewService
         });
     }
 
-    private function pendingSubmissionFor(Page|Project|Person|CompanyProfile $record): ?ContentReview
+    private function pendingSubmissionFor(Page|Project|Person $record): ?ContentReview
     {
         $latest = ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())

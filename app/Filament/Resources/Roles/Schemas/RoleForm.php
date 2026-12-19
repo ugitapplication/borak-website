@@ -127,15 +127,6 @@ class RoleForm
                             ->formatStateUsing(fn (?Role $record): array => self::permissionState($record, 'redirects.'))
                             ->columns(2),
                     ]),
-                Section::make('Company profile permissions')
-                    ->description('Controls access to the company profile.')
-                    ->schema([
-                        CheckboxList::make('company_profile_permissions')
-                            ->hiddenLabel()
-                            ->options(Permissions::companyProfileOptions())
-                            ->formatStateUsing(fn (?Role $record): array => self::permissionState($record, 'company_profile.'))
-                            ->columns(2),
-                    ]),
                 Section::make('Leadership permissions')
                     ->description('Controls access to leadership records.')
                     ->schema([
@@ -222,7 +213,6 @@ class RoleForm
         'settings_permissions',
         'office_permissions',
         'redirect_permissions',
-        'company_profile_permissions',
         'people_permissions',
         'leadership_group_permissions',
         'investor_document_permissions',

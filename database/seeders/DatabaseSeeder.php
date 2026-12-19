@@ -26,6 +26,5 @@ class DatabaseSeeder extends Seeder
         // item links to that page, so the mega menu can read its
         // description for the overview rail.
         $this->call(NavigationSeeder::class);
-        $this->call(CompanyProfileSeeder::class);
     }
 }

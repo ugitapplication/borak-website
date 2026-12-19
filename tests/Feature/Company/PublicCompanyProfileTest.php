@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Company;
 
-use App\Models\CompanyProfile;
 use App\Models\Page;
 use App\Models\Person;
 use Database\Seeders\RedirectSeeder;
@@ -13,9 +12,7 @@ use Tests\TestCase;
  * The company profile's public home is the About page (`/about-us`):
  * `/company` permanently redirects there, the legacy company addresses
  * follow, and the sitemaps advertise the About page and the leadership
- * page — never the retired `/company` address. The CompanyProfile
- * record itself still exists for the admin and the history timeline;
- * it no longer renders a public page of its own.
+ * page — never the retired `/company` address.
  */
 class PublicCompanyProfileTest extends TestCase
 {
@@ -24,13 +21,6 @@ class PublicCompanyProfileTest extends TestCase
     public function test_company_address_redirects_permanently_to_the_about_page(): void
     {
         // The route redirect answers with the relative path.
-        $this->get('/company')
-            ->assertStatus(301)
-            ->assertHeader('Location', '/about-us');
-
-        // A published profile does not bring the old page back.
-        CompanyProfile::factory()->published()->create();
-
         $this->get('/company')
             ->assertStatus(301)
             ->assertHeader('Location', '/about-us');

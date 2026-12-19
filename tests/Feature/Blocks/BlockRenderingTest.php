@@ -3,7 +3,6 @@
 namespace Tests\Feature\Blocks;
 
 use App\Enums\ProjectStatus;
-use App\Models\CompanyProfile;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
@@ -85,25 +84,6 @@ class BlockRenderingTest extends TestCase
             ->assertSeeText('Marker button')
             ->assertSeeText('Marker Timeline')
             ->assertSeeText('Marker Milestone')
-            ->assertSeeText('1991');
-    }
-
-    public function test_timeline_falls_back_to_company_profile_milestones(): void
-    {
-        CompanyProfile::factory()->create([
-            'milestones' => [
-                ['year' => '1991', 'title' => 'Profile Milestone', 'description' => 'From the profile.'],
-            ],
-        ]);
-
-        $page = $this->makeBlocksPage([
-            ['timeline', ['heading' => 'Fallback Timeline', 'items' => []], true],
-        ]);
-
-        $this->get(route('pages.show', $page->slug))
-            ->assertOk()
-            ->assertSeeText('Fallback Timeline')
-            ->assertSeeText('Profile Milestone')
             ->assertSeeText('1991');
     }
 

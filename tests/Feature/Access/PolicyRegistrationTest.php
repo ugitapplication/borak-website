@@ -5,7 +5,6 @@ namespace Tests\Feature\Access;
 use App\Models\Amenity;
 use App\Models\Committee;
 use App\Models\CommitteeType;
-use App\Models\CompanyProfile;
 use App\Models\Enquiry;
 use App\Models\InvestorDocument;
 use App\Models\LeadershipGroup;
@@ -22,7 +21,6 @@ use App\Models\User;
 use App\Policies\AmenityPolicy;
 use App\Policies\CommitteePolicy;
 use App\Policies\CommitteeTypePolicy;
-use App\Policies\CompanyProfilePolicy;
 use App\Policies\EnquiryPolicy;
 use App\Policies\InvestorDocumentPolicy;
 use App\Policies\LeadershipGroupPolicy;
@@ -59,7 +57,6 @@ class PolicyRegistrationTest extends TestCase
             Amenity::class => AmenityPolicy::class,
             SiteSetting::class => SettingsPolicy::class,
             Office::class => OfficePolicy::class,
-            CompanyProfile::class => CompanyProfilePolicy::class,
             Person::class => PersonPolicy::class,
             InvestorDocument::class => InvestorDocumentPolicy::class,
             Committee::class => CommitteePolicy::class,
@@ -71,7 +68,7 @@ class PolicyRegistrationTest extends TestCase
             User::class => UserPolicy::class,
         ];
 
-        $this->assertCount(18, $expected);
+        $this->assertCount(17, $expected);
 
         // Gate::policies() returns only explicitly registered policies,
         // so this pins the registration itself, not the framework's
