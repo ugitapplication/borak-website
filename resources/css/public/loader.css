@@ -137,14 +137,6 @@
     70%, 100%{ clip-path: inset(0 0 0 0); transform: translateY(0); }
 }
 
-.loader-dhaka {
-    margin: -0.05em 0 0;
-    color: #9cc0ff;
-    font-family: var(--font-script);
-    font-size: clamp(32px, 4vw, 64px);
-    line-height: 1;
-}
-
 .loader-bottom {
     display: flex;
     flex-direction: column;

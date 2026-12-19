@@ -39,7 +39,10 @@ class HomepageHeroEraTest extends TestCase
         $this->assertStringContainsString('>BORAK<', $html);
         $this->assertStringContainsString('>REAL<', $html);
         $this->assertStringContainsString('>ESTATE<', $html);
-        $this->assertStringContainsString('>Bangladesh<', $html);
+        // The script word is gone: Bangladesh is not part of the company
+        // name, so it must not read as part of the hero lockup. The
+        // loader renders on the same page, so this also covers its copy.
+        $this->assertStringNotContainsString('>Bangladesh<', $html);
         $this->assertStringContainsString('A place', $html);
         $this->assertStringContainsString('to call your own', $html);
         $this->assertStringContainsString('data-header-theme="dark"', $html);
