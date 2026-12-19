@@ -25,10 +25,10 @@ use Illuminate\Validation\ValidationException;
  *
  * Why a dedicated gate instead of extending ReviewService: that service —
  * with ReviewIntegrity, ContentSnapshotFactory and the revision recorder —
- * is typed to exactly four record types (Page, Project, Person,
- * CompanyProfile) across seven classes. Extending it blind for more
- * types would risk the existing, already-tested review workflow. These
- * record types therefore get the same rule, enforced in one place.
+ * is typed to exactly three record types (Page, Project, Person)
+ * across seven classes. Extending it blind for more types would risk the
+ * existing, already-tested review workflow. These record types
+ * therefore get the same rule, enforced in one place.
  */
 final class MakerCheckerGate
 {

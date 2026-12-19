@@ -6,7 +6,6 @@ use App\Enums\PageStatus;
 use App\Enums\PublicationEventType;
 use App\Enums\PublicationStatus;
 use App\Models\Committee;
-use App\Models\CompanyProfile;
 use App\Models\InvestorDocument;
 use App\Models\Page;
 use App\Models\Person;
@@ -29,11 +28,10 @@ use Throwable;
  *
  * Records that entered the editorial review workflow are not published
  * unless their current content matches an explicitly approved revision;
- * otherwise they stay scheduled and the skip is logged for attention. The
- * company profile always requires that exact approval, even before its first
- * submission. Flag-type records (committees, investor documents,
- * governance pages) follow the same rule through their maker-checker
- * approval: a scheduled record publishes only when it is approved.
+ * otherwise they stay scheduled and the skip is logged for attention.
+ * Flag-type records (committees, investor documents, governance pages)
+ * follow the same rule through their maker-checker approval: a
+ * scheduled record publishes only when it is approved.
  */
 final class ScheduledPublisher
 {
@@ -44,7 +42,7 @@ final class ScheduledPublisher
     ) {}
 
     /**
-     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}, people: array{published: int, failed: int, blocked: int}, company_profiles: array{published: int, failed: int, blocked: int}, committees: array{published: int, failed: int, blocked: int}, investor_documents: array{published: int, failed: int, blocked: int}, popup_notices: array{published: int, failed: int, blocked: int}}
+     * @return array{pages: array{published: int, failed: int, blocked: int}, projects: array{published: int, failed: int, blocked: int}, people: array{published: int, failed: int, blocked: int}, committees: array{published: int, failed: int, blocked: int}, investor_documents: array{published: int, failed: int, blocked: int}, popup_notices: array{published: int, failed: int, blocked: int}}
      */
     public function run(?DateTimeInterface $now = null): array
     {
@@ -67,13 +65,6 @@ final class ScheduledPublisher
             ),
             'people' => $this->publishDue(
                 Person::class,
-                'publication_status',
-                PublicationStatus::Scheduled,
-                PublicationStatus::Published,
-                $now,
-            ),
-            'company_profiles' => $this->publishDue(
-                CompanyProfile::class,
                 'publication_status',
                 PublicationStatus::Scheduled,
                 PublicationStatus::Published,
@@ -107,8 +98,8 @@ final class ScheduledPublisher
     }
 
     /**
-     * @param  class-string<Page|Project|Person|CompanyProfile|Committee|InvestorDocument|PopupNotice>  $modelClass
-     * @param  null|callable(Page|Project|Person|CompanyProfile|Committee|InvestorDocument|PopupNotice): bool  $publicationAllowed  Approval check for the record. When null the review-workflow check applies (ReviewIntegrity); flag types pass their own check — a scheduled flag-type record publishes only when it is approved.
+     * @param  class-string<Page|Project|Person|Committee|InvestorDocument|PopupNotice>  $modelClass
+     * @param  null|callable(Page|Project|Person|Committee|InvestorDocument|PopupNotice): bool  $publicationAllowed  Approval check for the record. When null the review-workflow check applies (ReviewIntegrity); flag types pass their own check — a scheduled flag-type record publishes only when it is approved.
      * @return array{published: int, failed: int, blocked: int}
      */
     private function publishDue(
@@ -150,7 +141,7 @@ final class ScheduledPublisher
                             $now,
                             $publicationAllowed,
                         ): string {
-                            /** @var Page|Project|Person|CompanyProfile|Committee|InvestorDocument|PopupNotice|null $fresh */
+                            /** @var Page|Project|Person|Committee|InvestorDocument|PopupNotice|null $fresh */
                             $fresh = $modelClass::query()
                                 ->whereKey($record->getKey())
                                 ->lockForUpdate()

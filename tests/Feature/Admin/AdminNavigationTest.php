@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Filament\Pages\ManageCompanyProfile;
 use App\Filament\Pages\ManageSettings;
 use App\Filament\Resources\Amenities\AmenityResource;
 use App\Filament\Resources\CareerContents\CareerContentResource;
@@ -68,7 +67,6 @@ class AdminNavigationTest extends TestCase
             EnquiryResource::class => ['Enquiries', 'Sales', 1],
             PageResource::class => ['Pages', 'Website', 1],
             ProjectResource::class => ['Projects', 'Website', 2],
-            ManageCompanyProfile::class => ['Company profile', 'Website', 3],
             PersonResource::class => ['Leadership', 'Website', 4],
             NavigationItemResource::class => ['Menus', 'Website', 5],
             MediaResource::class => ['Media Library', 'Website', 6],
@@ -120,7 +118,6 @@ class AdminNavigationTest extends TestCase
             'Enquiries',
             'Pages',
             'Projects',
-            'Company profile',
             'Leadership',
             'Menus',
             'Media Library',

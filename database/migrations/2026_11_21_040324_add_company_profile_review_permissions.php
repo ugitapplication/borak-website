@@ -1,6 +1,5 @@
 <?php
 
-use App\Support\Permissions;
 use App\Support\Roles;
 use Illuminate\Database\Migrations\Migration;
 use Spatie\Permission\Models\Permission;
@@ -14,12 +13,16 @@ return new class extends Migration
      * submit/approve/request-changes capabilities are separate permissions
      * instead of being implied by update or publish.
      *
+     * The names are literals, not Permissions constants: the constants
+     * were removed with the company profile itself, and this migration
+     * must still load on every artisan run.
+     *
      * @var array<int, string>
      */
     private array $newPermissions = [
-        Permissions::COMPANY_PROFILE_SUBMIT_REVIEW,
-        Permissions::COMPANY_PROFILE_APPROVE,
-        Permissions::COMPANY_PROFILE_REJECT_REVIEW,
+        'company_profile.submit_review',
+        'company_profile.approve',
+        'company_profile.reject_review',
     ];
 
     public function up(): void

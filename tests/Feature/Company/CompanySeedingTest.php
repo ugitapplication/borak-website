@@ -3,12 +3,9 @@
 namespace Tests\Feature\Company;
 
 use App\Enums\PageStatus;
-use App\Enums\PublicationStatus;
-use App\Models\CompanyProfile;
 use App\Models\NavigationItem;
 use App\Models\Page;
 use App\Models\PageBlock;
-use Database\Seeders\CompanyProfileSeeder;
 use Database\Seeders\HomepageSeeder;
 use Database\Seeders\NavigationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,25 +14,6 @@ use Tests\TestCase;
 class CompanySeedingTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_company_profile_seeder_creates_one_published_verified_profile(): void
-    {
-        $this->seed(CompanyProfileSeeder::class);
-
-        $profile = CompanyProfile::query()->sole();
-
-        $this->assertSame(PublicationStatus::Published, $profile->publication_status);
-        $this->assertSame('A real estate developer in Bangladesh', $profile->heading);
-        $this->assertSame('1991-08-18', $profile->founded_on?->toDateString());
-        $this->assertSame(1996, $profile->commercial_operations_year);
-        $this->assertSame('2010-08-28', $profile->public_company_since?->toDateString());
-        $this->assertCount(3, $profile->normalizedMilestones());
-        $this->assertSame([], $profile->normalizedValues());
-
-        $this->seed(CompanyProfileSeeder::class);
-
-        $this->assertDatabaseCount('company_profiles', 1);
-    }
 
     public function test_homepage_seeder_creates_a_published_blocks_homepage_without_overwriting_edits(): void
     {

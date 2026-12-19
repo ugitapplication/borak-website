@@ -1,6 +1,4 @@
 @php
-    use App\Models\CompanyProfile;
-
     $items = [];
 
     foreach ((array) ($config['items'] ?? []) as $item) {
@@ -22,10 +20,6 @@
             'title' => $title,
             'description' => $description === '' ? null : $description,
         ];
-    }
-
-    if ($items === []) {
-        $items = CompanyProfile::query()->first()?->normalizedMilestones() ?? [];
     }
 @endphp
 

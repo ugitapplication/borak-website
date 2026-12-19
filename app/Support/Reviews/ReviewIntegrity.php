@@ -3,7 +3,6 @@
 namespace App\Support\Reviews;
 
 use App\Enums\ReviewDecision;
-use App\Models\CompanyProfile;
 use App\Models\ContentReview;
 use App\Models\Page;
 use App\Models\Person;
@@ -15,36 +14,25 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Publication-time integrity gate. A record is gated into the review
- * workflow only when it must be — the company profile always is, and
- * any other record only when its opt-in "requires review" flag is
- * switched on. An ungated record publishes by permission alone: past
- * review history never blocks it again. A gated record's current
- * content must correspond to a revision that was explicitly approved —
- * anything else blocks publication, including the scheduler. Approval
- * sticks to the exact approved revision; it is never inherited by
- * later edits.
- *
- * The company profile is a mandatory maker-checker record from the outset:
- * it never receives the no-review-history exemption, because its
- * absence of review history must not authorize an initial publication.
+ * workflow only when its opt-in "requires review" flag is switched on.
+ * An ungated record publishes by permission alone: past review history
+ * never blocks it again. A gated record's current content must
+ * correspond to a revision that was explicitly approved — anything else
+ * blocks publication, including the scheduler. Approval sticks to the
+ * exact approved revision; it is never inherited by later edits.
  */
 final class ReviewIntegrity
 {
     /**
      * Whether this record is gated into the review workflow at all:
-     * the company profile always is; any other record only when its
-     * opt-in "requires review" flag is switched on.
+     * only when its opt-in "requires review" flag is switched on.
      */
-    public function requiresReview(Page|Project|Person|CompanyProfile $record): bool
+    public function requiresReview(Page|Project|Person $record): bool
     {
-        if ($record instanceof CompanyProfile) {
-            return true;
-        }
-
         return (bool) $record->getAttribute('requires_review');
     }
 
-    public function hasReviewHistory(Page|Project|Person|CompanyProfile $record): bool
+    public function hasReviewHistory(Page|Project|Person $record): bool
     {
         return ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())
@@ -52,7 +40,7 @@ final class ReviewIntegrity
             ->exists();
     }
 
-    public function currentMatchesApproval(Page|Project|Person|CompanyProfile $record): bool
+    public function currentMatchesApproval(Page|Project|Person $record): bool
     {
         return $this->matchesApprovalFor(self::fingerprint($record), $record);
     }
@@ -67,7 +55,7 @@ final class ReviewIntegrity
      * remains valid for its exact content even after an unrelated later
      * cycle was resolved.
      */
-    private function matchesApprovalFor(string $fingerprint, Page|Project|Person|CompanyProfile $record): bool
+    private function matchesApprovalFor(string $fingerprint, Page|Project|Person $record): bool
     {
         $latest = ContentReview::query()
             ->where('reviewable_type', $record->getMorphClass())
@@ -90,11 +78,11 @@ final class ReviewIntegrity
     /**
      * Whether the current content may be exposed publicly.
      *
-     * Company profiles always require an exact, current approval; the other
-     * content types only do so while their "requires review" flag is
-     * switched on. Review history alone never gates a record.
+     * A record only requires an exact, current approval while its
+     * "requires review" flag is switched on. Review history alone
+     * never gates a record.
      */
-    public function publicationAllowed(Page|Project|Person|CompanyProfile $record): bool
+    public function publicationAllowed(Page|Project|Person $record): bool
     {
         if (! $this->requiresReview($record)) {
             return true;
@@ -103,7 +91,7 @@ final class ReviewIntegrity
         return $this->currentMatchesApproval($record);
     }
 
-    public function fingerprintOf(Page|Project|Person|CompanyProfile $record): string
+    public function fingerprintOf(Page|Project|Person $record): string
     {
         return self::fingerprint($record);
     }
@@ -111,7 +99,7 @@ final class ReviewIntegrity
     /**
      * @throws ValidationException
      */
-    public function assertPublishable(Page|Project|Person|CompanyProfile $record, string $contentKey): void
+    public function assertPublishable(Page|Project|Person $record, string $contentKey): void
     {
         $this->assertPublishableFor(self::fingerprint($record), $record, $contentKey);
     }
@@ -123,7 +111,7 @@ final class ReviewIntegrity
      *
      * @throws ValidationException
      */
-    public function assertLivePublishable(Page|Project|Person|CompanyProfile $record, string $contentKey): void
+    public function assertLivePublishable(Page|Project|Person $record, string $contentKey): void
     {
         $this->assertPublishableFor(self::liveFingerprint($record), $record, $contentKey);
     }
@@ -131,7 +119,7 @@ final class ReviewIntegrity
     /**
      * @throws ValidationException
      */
-    private function assertPublishableFor(string $fingerprint, Page|Project|Person|CompanyProfile $record, string $contentKey): void
+    private function assertPublishableFor(string $fingerprint, Page|Project|Person $record, string $contentKey): void
     {
         if (! $this->requiresReview($record)) {
             return;
@@ -142,9 +130,7 @@ final class ReviewIntegrity
         }
 
         throw ValidationException::withMessages([
-            $contentKey => $record instanceof CompanyProfile
-                ? 'The company profile requires approval of the current content by a different reviewer before it can be published or scheduled. Submit this exact revision for review first.'
-                : 'This record has "Requires review" switched on. Publishing or scheduling requires an approval of the current content exactly as it stands. Submit it for review instead.',
+            $contentKey => 'This record has "Requires review" switched on. Publishing or scheduling requires an approval of the current content exactly as it stands. Submit it for review instead.',
         ]);
     }
 
@@ -152,12 +138,12 @@ final class ReviewIntegrity
      * The fingerprint that counts for approval matching: the pending
      * edits while the record is Changed, otherwise the live content.
      */
-    private static function fingerprint(Page|Project|Person|CompanyProfile $record): string
+    private static function fingerprint(Page|Project|Person $record): string
     {
         return PendingChanges::effectiveFingerprint($record);
     }
 
-    private static function liveFingerprint(Page|Project|Person|CompanyProfile $record): string
+    private static function liveFingerprint(Page|Project|Person $record): string
     {
         return ContentFingerprint::of(ContentSnapshotFactory::forRecord($record));
     }

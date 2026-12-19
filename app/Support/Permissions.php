@@ -123,18 +123,6 @@ final class Permissions
 
     public const REDIRECTS_DELETE = 'redirects.delete';
 
-    public const COMPANY_PROFILE_VIEW = 'company_profile.view';
-
-    public const COMPANY_PROFILE_UPDATE = 'company_profile.update';
-
-    public const COMPANY_PROFILE_PUBLISH = 'company_profile.publish';
-
-    public const COMPANY_PROFILE_SUBMIT_REVIEW = 'company_profile.submit_review';
-
-    public const COMPANY_PROFILE_APPROVE = 'company_profile.approve';
-
-    public const COMPANY_PROFILE_REJECT_REVIEW = 'company_profile.reject_review';
-
     public const INVESTOR_DOCUMENTS_VIEW = 'investor_documents.view';
 
     public const INVESTOR_DOCUMENTS_CREATE = 'investor_documents.create';
@@ -313,12 +301,6 @@ final class Permissions
             self::REDIRECTS_CREATE => 'Create redirects',
             self::REDIRECTS_UPDATE => 'Update redirects',
             self::REDIRECTS_DELETE => 'Delete redirects',
-            self::COMPANY_PROFILE_VIEW => 'View the company profile',
-            self::COMPANY_PROFILE_UPDATE => 'Update the company profile',
-            self::COMPANY_PROFILE_PUBLISH => 'Publish and unpublish the company profile',
-            self::COMPANY_PROFILE_SUBMIT_REVIEW => 'Submit the company profile for review',
-            self::COMPANY_PROFILE_APPROVE => 'Approve the company profile for publication',
-            self::COMPANY_PROFILE_REJECT_REVIEW => 'Request changes on the company profile',
             self::INVESTOR_DOCUMENTS_VIEW => 'View investor documents',
             self::INVESTOR_DOCUMENTS_CREATE => 'Create investor documents',
             self::INVESTOR_DOCUMENTS_UPDATE => 'Update investor documents',
@@ -403,7 +385,6 @@ final class Permissions
             'Settings' => self::settingsOptions(),
             'Offices' => self::officeOptions(),
             'Redirects' => self::redirectOptions(),
-            'Company Profile' => self::companyProfileOptions(),
             'Leadership' => self::peopleOptions(),
             'Leadership Groups' => self::leadershipGroupOptions(),
             'Investor Documents' => self::investorDocumentOptions(),
@@ -558,18 +539,6 @@ final class Permissions
         return array_filter(
             self::definitions(),
             static fn (string $name): bool => str_starts_with($name, 'redirects.'),
-            ARRAY_FILTER_USE_KEY,
-        );
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function companyProfileOptions(): array
-    {
-        return array_filter(
-            self::definitions(),
-            static fn (string $name): bool => str_starts_with($name, 'company_profile.'),
             ARRAY_FILTER_USE_KEY,
         );
     }

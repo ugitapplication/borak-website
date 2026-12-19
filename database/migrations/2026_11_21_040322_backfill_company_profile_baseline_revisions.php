@@ -13,9 +13,17 @@ return new class extends Migration
      * maker-checker governance, without approving it. Existing published
      * content therefore keeps rendering, while the next content change still
      * needs a fresh review and approval before publication.
+     *
+     * The model is gone with the retired module, so on a fresh install
+     * (where this migration has never run) there is nothing to backfill
+     * and the migration is a no-op.
      */
     public function up(): void
     {
+        if (! class_exists(CompanyProfile::class, false)) {
+            return;
+        }
+
         CompanyProfile::query()
             ->orderBy('id')
             ->each(function (CompanyProfile $profile): void {

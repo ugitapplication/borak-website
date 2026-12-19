@@ -9,7 +9,6 @@ use App\Enums\PublicationStatus;
 use App\Models\Amenity;
 use App\Models\Committee;
 use App\Models\CommitteeType;
-use App\Models\CompanyProfile;
 use App\Models\ContentRevision;
 use App\Models\InvestorDocument;
 use App\Models\InvestorDocumentType;
@@ -51,16 +50,15 @@ final class ContentRevisionRestorer
      * @param  bool  $assertPublishable  False when the caller already gated publication itself (Publish changes).
      * @param  string|null  $summary  Summary recorded on the restore revision; defaults to the standard restore text.
      */
-    public function restore(ContentRevision $revision, User $actor, bool $assertPublishable = true, ?string $summary = null): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|PopupNotice
+    public function restore(ContentRevision $revision, User $actor, bool $assertPublishable = true, ?string $summary = null): Page|Project|Person|Committee|InvestorDocument|PopupNotice
     {
-        return DB::transaction(function () use ($revision, $actor, $assertPublishable, $summary): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|PopupNotice {
-            /** @var Page|Project|Person|CompanyProfile|Committee|InvestorDocument|PopupNotice|null $record */
+        return DB::transaction(function () use ($revision, $actor, $assertPublishable, $summary): Page|Project|Person|Committee|InvestorDocument|PopupNotice {
+            /** @var Page|Project|Person|Committee|InvestorDocument|PopupNotice|null $record */
             $record = $this->loadRevisionable($revision);
 
             if (! $record instanceof Page
                 && ! $record instanceof Project
                 && ! $record instanceof Person
-                && ! $record instanceof CompanyProfile
                 && ! $record instanceof Committee
                 && ! $record instanceof InvestorDocument
                 && ! $record instanceof PopupNotice) {
@@ -85,8 +83,6 @@ final class ContentRevisionRestorer
                 $this->restoreProject($record, $snapshot, $actor);
             } elseif (($snapshot['kind'] ?? null) === 'person' && $record instanceof Person) {
                 $this->restorePerson($record, $snapshot, $actor);
-            } elseif (($snapshot['kind'] ?? null) === 'company_profile' && $record instanceof CompanyProfile) {
-                $this->restoreCompanyProfile($record, $snapshot, $actor);
             } elseif (($snapshot['kind'] ?? null) === 'committee' && $record instanceof Committee) {
                 $this->restoreCommittee($record, $snapshot, $actor);
             } elseif (($snapshot['kind'] ?? null) === 'investor_document' && $record instanceof InvestorDocument) {
@@ -124,9 +120,6 @@ final class ContentRevisionRestorer
             } elseif ($record instanceof Person) {
                 $exposed = $record->isPublished() || $record->isScheduled();
                 $key = 'data.name';
-            } elseif ($record instanceof CompanyProfile) {
-                $exposed = $record->isPublished() || $record->isScheduled();
-                $key = 'data.publication_status';
             } elseif ($record instanceof Committee || $record instanceof InvestorDocument || $record instanceof PopupNotice) {
                 $exposed = $record->isPublished() || $record->isScheduled();
                 $key = 'data.publication_status';
@@ -149,7 +142,7 @@ final class ContentRevisionRestorer
         });
     }
 
-    private function loadRevisionable(ContentRevision $revision): Page|Project|Person|CompanyProfile|Committee|InvestorDocument|PopupNotice|null
+    private function loadRevisionable(ContentRevision $revision): Page|Project|Person|Committee|InvestorDocument|PopupNotice|null
     {
         $query = $revision->revisionable();
 
@@ -157,51 +150,10 @@ final class ContentRevisionRestorer
             $query->withTrashed();
         }
 
-        /** @var Page|Project|Person|CompanyProfile|null $record */
+        /** @var Page|Project|Person|Committee|InvestorDocument|PopupNotice|null $record */
         $record = $query->lockForUpdate()->first();
 
         return $record;
-    }
-
-    /**
-     * @param  array<string, mixed>  $snapshot
-     */
-    private function restoreCompanyProfile(CompanyProfile $profile, array $snapshot, User $actor): void
-    {
-        $fields = is_array($snapshot['fields'] ?? null) ? $snapshot['fields'] : [];
-
-        $ogImageId = data_get($snapshot, 'media.og_image.0');
-        $ogImageId = is_numeric($ogImageId) ? (int) $ogImageId : null;
-
-        if ($ogImageId !== null && ! Media::query()
-            ->whereKey($ogImageId)
-            ->where('category', Media::CATEGORY_IMAGE)
-            ->where('visibility', Media::VISIBILITY_PUBLIC)
-            ->exists()) {
-            $ogImageId = null;
-        }
-
-        $profile->forceFill([
-            'eyebrow' => $fields['eyebrow'] ?? null,
-            'heading' => $fields['heading'] ?? $profile->heading,
-            'intro' => $fields['intro'] ?? $profile->intro,
-            'about' => $fields['about'] ?? null,
-            'history_intro' => $fields['history_intro'] ?? null,
-            'milestones' => is_array($fields['milestones'] ?? null) ? array_values($fields['milestones']) : [],
-            'mission' => $fields['mission'] ?? null,
-            'vision' => $fields['vision'] ?? null,
-            'values' => is_array($fields['values'] ?? null) ? array_values($fields['values']) : [],
-            'founded_on' => $fields['founded_on'] ?? null,
-            'commercial_operations_year' => $fields['commercial_operations_year'] ?? null,
-            'public_company_since' => $fields['public_company_since'] ?? null,
-            'head_office' => $fields['head_office'] ?? null,
-            'registered_address' => $fields['registered_address'] ?? null,
-            'meta_title' => data_get($snapshot, 'seo.meta_title'),
-            'meta_description' => data_get($snapshot, 'seo.meta_description'),
-            'canonical_url' => data_get($snapshot, 'seo.canonical_url'),
-            'og_image_media_id' => $ogImageId,
-            'updated_by' => $actor->getKey(),
-        ])->save();
     }
 
     /**
