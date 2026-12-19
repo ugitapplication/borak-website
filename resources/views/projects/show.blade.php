@@ -392,6 +392,7 @@
                                 loading="eager"
                                 fetchpriority="high"
                                 sizes="100vw"
+                                variant="original"
                                 :placeholder="false"
                                 data-hero-photo
                                 class="hero-photo h-full w-full object-cover object-[50%_50%]"
