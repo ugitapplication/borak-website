@@ -11,6 +11,7 @@ use Illuminate\View\View;
 /**
  * A fixed page: layout and copy live in code — only the enquiry inbox,
  * contact channels, project list and hero photograph are dynamic.
+ * The explorer is a shortlist of featured projects, not the full list.
  * Prices are never shown: Borak sells on "enquire for price", so the
  * payment calculator is input-driven (the visitor enters the price per
  * sq ft the sales team quoted). Nothing here claims a price, payment
@@ -37,12 +38,21 @@ class BuyersController extends Controller
             ->with(['category', 'coverReference.media'])
             ->get();
 
-        $categories = $projects
-            ->map(fn (Project $project) => $project->category)
-            ->filter()
-            ->unique('id')
-            ->sortBy('name')
-            ->values();
+        // The explorer is a shortlist, not a second projects list:
+        // featured published projects, at most six. Until anything is
+        // flagged featured in admin, the first six published stand in,
+        // so the section never renders empty while projects exist.
+        $explorerProjects = Project::query()
+            ->published()
+            ->featured()
+            ->ordered()
+            ->with(['category', 'coverReference.media'])
+            ->take(6)
+            ->get();
+
+        if ($explorerProjects->isEmpty()) {
+            $explorerProjects = $projects->take(6);
+        }
 
         $seoData = $seo->simple(
             'For Buyers',
@@ -58,7 +68,7 @@ class BuyersController extends Controller
             'contact' => $contact,
             'whatsappUrl' => $settings->whatsappUrl('Hello '.$settings->companyName().', I would like to buy a home.'),
             'projects' => $projects,
-            'categories' => $categories,
+            'explorerProjects' => $explorerProjects,
             'promiseItems' => self::promiseItems(),
             'buildStandardItems' => self::buildStandardItems(),
             'journeySteps' => self::journeySteps(),
