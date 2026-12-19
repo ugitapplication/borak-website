@@ -54,6 +54,8 @@
 
     @if (filled($settings->faviconUrl()))
         <link rel="icon" href="{{ $settings->faviconUrl() }}">
+    @else
+        <link rel="icon" type="image/svg+xml" href="{{ asset('images/borak-logo.svg') }}">
     @endif
 
     @if ($description)
