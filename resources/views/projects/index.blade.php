@@ -36,6 +36,7 @@
                     :media="$heroImage"
                     :alt="''"
                     sizes="100vw"
+                    variant="original"
                     :placeholder="false"
                     loading="eager"
                     fetchpriority="high"
