@@ -67,7 +67,6 @@ class InvestorController extends Controller
             'Financial Results',
             'Audited and unaudited financial statements published by BORAK.',
             'Financial statements are not published yet',
-            'Verified financial statements will be published here once they are supplied by Finance.',
         );
     }
 
@@ -78,7 +77,6 @@ class InvestorController extends Controller
             'Annual Reports',
             'Annual reports of BORAK, including the directors’ report and audited financial statements.',
             'Annual reports are not published yet',
-            'Verified annual reports will be published here once they are supplied by Finance.',
         );
     }
 
@@ -89,7 +87,6 @@ class InvestorController extends Controller
             'Annual General Meetings',
             'Notices, agendas and minutes of annual general meetings.',
             'No meetings are published yet',
-            'Annual general meeting details will be published here once they are approved.',
         );
     }
 
@@ -100,7 +97,6 @@ class InvestorController extends Controller
             'Dividends',
             'Dividend history and announcements of BORAK.',
             'Dividend history is not published yet',
-            'Dividend history will be published here once verified by Finance.',
         );
     }
 
@@ -111,7 +107,6 @@ class InvestorController extends Controller
             'Shareholding',
             'Shareholding pattern and share information of BORAK.',
             'Shareholding information is not published yet',
-            'Shareholding information will be published here once verified by the Company Secretary.',
         );
     }
 
@@ -122,7 +117,6 @@ class InvestorController extends Controller
             'IPO',
             'Initial public offering information of BORAK.',
             'IPO documents are not published yet',
-            'IPO documents will be published here once verified by the Company Secretary.',
         );
     }
 
@@ -133,7 +127,6 @@ class InvestorController extends Controller
             'Disclosures & Notices',
             'Notices and other disclosures published by BORAK.',
             'Disclosures are not published yet',
-            'Disclosures and notices will be published here once they are approved.',
         );
     }
 
@@ -144,7 +137,6 @@ class InvestorController extends Controller
             'Price Sensitive Information',
             'Price-sensitive information notices published by BORAK.',
             'Price sensitive information is not published yet',
-            'Price-sensitive information will be published here once BORAK is listed.',
         );
     }
 
@@ -321,7 +313,6 @@ class InvestorController extends Controller
         string $title,
         string $intro,
         string $emptyTitle,
-        string $emptyText,
         ?string $notice = null,
     ): View {
         $search = trim((string) request()->query('q', ''));
@@ -392,7 +383,6 @@ class InvestorController extends Controller
             'intro' => $intro,
             'notice' => $notice,
             'emptyTitle' => $emptyTitle,
-            'emptyText' => $emptyText,
             'seo' => $seo,
         ]);
     }

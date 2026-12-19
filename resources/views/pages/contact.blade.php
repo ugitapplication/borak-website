@@ -321,12 +321,6 @@
         </section>
     @endif
 
-    @if (blank($phone) && blank($email) && blank($address) && $displayOffices === [])
-        <section class="site-container py-14">
-            <p class="text-sm text-muted">Contact details will appear here once they are configured.</p>
-        </section>
-    @endif
-
     @if (filled($phone) || filled($whatsappUrl))
         <x-site.quick-contact
             :phone-href="filled($phone) ? preg_replace('/[^0-9+]/', '', $phone) : null"
