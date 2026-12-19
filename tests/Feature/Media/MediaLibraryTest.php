@@ -7,9 +7,11 @@ use App\Filament\Resources\Media\Pages\EditMedia;
 use App\Filament\Resources\Media\Pages\ListMedia;
 use App\Models\Media;
 use App\Models\Page;
+use App\Models\User;
 use App\Support\Media\MediaReferenceSynchronizer;
 use App\Support\Media\MediaStorageService;
 use App\Support\Roles;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -126,5 +128,124 @@ class MediaLibraryTest extends TestCase
         $this->assertSame('After edit', $media->fresh()->title);
         $this->assertSame('Updated alt', $media->fresh()->alt_text);
         $this->assertFalse($editor->can('delete', $media->fresh()));
+    }
+
+    public function test_bulk_delete_deletes_unreferenced_media_and_skips_referenced_media(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $free = $this->uploadImage($manager, 'bulk-free.jpg');
+        $held = $this->uploadImage($manager, 'bulk-held.jpg');
+
+        $page = Page::factory()->create(['title' => 'Bulk reference target']);
+        app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$held->id]);
+
+        $freePath = $free->path;
+        $freeThumb = $free->variantPath('thumb');
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListMedia::class)
+            ->callTableBulkAction('delete', [$free, $held]);
+
+        Notification::assertNotified(
+            Notification::make()
+                ->success()
+                ->title('Deleted 1 record')
+                ->body('1 record(s) skipped — still referenced or you cannot delete them.'),
+        );
+
+        $this->assertSoftDeleted('media', ['id' => $free->id]);
+        $this->assertFalse(Storage::disk('local')->exists($freePath));
+        $this->assertFalse(Storage::disk('local')->exists($freeThumb));
+
+        $this->assertDatabaseHas('media', ['id' => $held->id, 'deleted_at' => null]);
+        $this->assertTrue(Storage::disk('local')->exists($held->path));
+    }
+
+    public function test_bulk_delete_reports_nothing_deleted_when_the_actor_cannot_delete(): void
+    {
+        $editor = $this->userWithRole(Roles::EDITOR);
+        $media = $this->uploadImage($this->userWithRole(Roles::CONTENT_MANAGER), 'bulk-editor.jpg');
+
+        $this->actingAs($editor);
+
+        Livewire::test(ListMedia::class)
+            ->callTableBulkAction('delete', [$media]);
+
+        Notification::assertNotified(
+            Notification::make()
+                ->danger()
+                ->title('Nothing deleted')
+                ->body('1 record(s) skipped — still referenced or you cannot delete them.'),
+        );
+
+        $this->assertDatabaseHas('media', ['id' => $media->id, 'deleted_at' => null]);
+    }
+
+    public function test_bulk_visibility_moves_files_and_skips_referenced_media(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $first = $this->uploadImage($manager, 'bulk-visible-a.jpg');
+        $second = $this->uploadImage($manager, 'bulk-visible-b.jpg');
+        $held = $this->uploadImage($manager, 'bulk-visible-held.jpg');
+
+        $page = Page::factory()->create(['title' => 'Bulk visibility target']);
+        app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$held->id]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListMedia::class)
+            ->callTableBulkAction('change_visibility', [$first, $second, $held], ['visibility' => 'public']);
+
+        Notification::assertNotified(
+            Notification::make()
+                ->success()
+                ->title('Visibility changed 2 records')
+                ->body('1 record(s) skipped — still referenced or you cannot edit them.'),
+        );
+
+        foreach ([$first, $second] as $media) {
+            $fresh = $media->fresh();
+            $this->assertSame('public', $fresh->visibility);
+            $this->assertSame('public', $fresh->disk);
+            $this->assertTrue(Storage::disk('public')->exists($fresh->path));
+            $this->assertFalse(Storage::disk('local')->exists($fresh->path));
+        }
+
+        $this->assertSame('private', $held->fresh()->visibility);
+        $this->assertSame('local', $held->fresh()->disk);
+        $this->assertTrue(Storage::disk('local')->exists($held->fresh()->path));
+    }
+
+    public function test_bulk_visibility_reports_nothing_changed_when_all_selected_are_referenced(): void
+    {
+        $manager = $this->userWithRole(Roles::CONTENT_MANAGER);
+        $held = $this->uploadImage($manager, 'bulk-visible-none.jpg');
+
+        $page = Page::factory()->create(['title' => 'Bulk visibility none target']);
+        app(MediaReferenceSynchronizer::class)->attach($page, 'content', [$held->id]);
+
+        $this->actingAs($manager);
+
+        Livewire::test(ListMedia::class)
+            ->callTableBulkAction('change_visibility', [$held], ['visibility' => 'public']);
+
+        Notification::assertNotified(
+            Notification::make()
+                ->danger()
+                ->title('Nothing visibility changed')
+                ->body('1 record(s) skipped — still referenced or you cannot edit them.'),
+        );
+
+        $this->assertSame('private', $held->fresh()->visibility);
+    }
+
+    private function uploadImage(User $actor, string $name): Media
+    {
+        return app(MediaStorageService::class)->store(
+            UploadedFile::fake()->image($name, 400, 300),
+            [],
+            $actor,
+        );
     }
 }

@@ -4,13 +4,23 @@ namespace App\Filament\Resources\Media\Tables;
 
 use App\Filament\Resources\Media\Concerns\DeletesMedia;
 use App\Models\Media;
+use App\Models\User;
+use App\Support\Media\MediaInUseException;
+use App\Support\Media\MediaStorageService;
 use App\Support\Media\MediaUrlResolver;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class MediaTable
 {
@@ -85,6 +95,117 @@ class MediaTable
                 EditAction::make()
                     ->authorize('update'),
                 static::mediaDeleteAction(),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    BulkAction::make('delete')
+                        ->label('Delete')
+                        ->icon(Heroicon::OutlinedTrash)
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalDescription('The selected files and their variants will be removed from storage. Referenced files are skipped and kept.')
+                        ->action(function (Collection $records): void {
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
+
+                            $deleted = 0;
+                            $skipped = 0;
+
+                            foreach ($records as $record) {
+                                if (! Gate::forUser($actor)->allows('delete', $record)) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
+                                try {
+                                    app(MediaStorageService::class)->delete($record);
+
+                                    $deleted++;
+                                } catch (MediaInUseException) {
+                                    $skipped++;
+                                }
+                            }
+
+                            self::sendBulkResultNotification(
+                                verb: 'Deleted',
+                                done: $deleted,
+                                skipped: $skipped,
+                                skippedReason: 'still referenced or you cannot delete them',
+                            );
+                        }),
+                    BulkAction::make('change_visibility')
+                        ->label('Change visibility')
+                        ->icon(Heroicon::OutlinedEye)
+                        ->color('gray')
+                        ->requiresConfirmation()
+                        ->modalDescription('The selected files will be moved between the public and private storage. Referenced files are skipped and keep their current visibility.')
+                        ->schema([
+                            Select::make('visibility')
+                                ->label('Visibility')
+                                ->options([
+                                    Media::VISIBILITY_PUBLIC => 'Public',
+                                    Media::VISIBILITY_PRIVATE => 'Private',
+                                ])
+                                ->required(),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            $actor = Auth::user();
+                            abort_unless($actor instanceof User, 403);
+
+                            $visibility = $data['visibility'];
+
+                            $changed = 0;
+                            $skipped = 0;
+
+                            foreach ($records as $record) {
+                                if (! Gate::forUser($actor)->allows('update', $record)) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
+                                try {
+                                    app(MediaStorageService::class)->setVisibility($record, $visibility);
+
+                                    $changed++;
+                                } catch (MediaInUseException) {
+                                    $skipped++;
+                                }
+                            }
+
+                            self::sendBulkResultNotification(
+                                verb: 'Visibility changed',
+                                done: $changed,
+                                skipped: $skipped,
+                                skippedReason: 'still referenced or you cannot edit them',
+                            );
+                        }),
+                ]),
             ]);
+    }
+
+    /**
+     * Count reporting for bulk actions, mirroring the People table: a
+     * success title with the done count, the skipped count in the body,
+     * and a danger notification when nothing was done at all.
+     */
+    private static function sendBulkResultNotification(string $verb, int $done, int $skipped, string $skippedReason): void
+    {
+        if ($done === 0) {
+            Notification::make()
+                ->danger()
+                ->title('Nothing '.strtolower($verb))
+                ->body("{$skipped} record(s) skipped — {$skippedReason}.")
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->success()
+            ->title("{$verb} {$done} ".($done === 1 ? 'record' : 'records'))
+            ->body($skipped > 0 ? "{$skipped} record(s) skipped — {$skippedReason}." : null)
+            ->send();
     }
 }
