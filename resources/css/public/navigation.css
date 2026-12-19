@@ -721,6 +721,7 @@ body[data-menu-open='true'] {
 }
 
 .site-footer__audience-pill {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -728,22 +729,60 @@ body[data-menu-open='true'] {
     padding: 0.625rem 1.25rem;
     border: 1px solid color-mix(in oklab, var(--color-on-dark) 35%, transparent);
     border-radius: 999px;
+    overflow: hidden;
+    background: transparent;
     color: var(--color-on-dark);
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    transition:
-        background-color 0.3s var(--ease-emphasized),
-        color 0.3s var(--ease-emphasized),
-        border-color 0.3s var(--ease-emphasized);
 }
 
-.site-footer__audience-pill:hover,
+.site-footer__audience-fill {
+    position: absolute;
+    inset: -1px;
+    background: var(--color-brand-500);
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translate3d(0, 101%, 0);
+    transition:
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-footer__audience-pill:hover .site-footer__audience-fill,
+.site-footer__audience-pill:focus-visible .site-footer__audience-fill {
+    transform: translate3d(0, 0, 0);
+    border-radius: 0;
+}
+
+.site-footer__audience-label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 1.4em;
+    overflow: hidden;
+    line-height: 1.4;
+    transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-footer__audience-label > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-footer__audience-pill:hover .site-footer__audience-label,
+.site-footer__audience-pill:focus-visible .site-footer__audience-label {
+    color: var(--color-era-cream);
+}
+
+.site-footer__audience-pill:hover .site-footer__audience-label > span,
+.site-footer__audience-pill:focus-visible .site-footer__audience-label > span {
+    transform: translateY(-100%);
+}
+
 .site-footer__audience-pill:focus-visible {
-    background-color: var(--color-on-dark);
-    color: var(--color-ink);
-    border-color: var(--color-on-dark);
+    outline: 2px solid var(--color-brand-300);
+    outline-offset: 2px;
 }
 
 .site-footer__groups {
@@ -1030,6 +1069,9 @@ body[data-menu-open='true'] {
     .site-header__menu-icon > span::after,
     .site-footer__link,
     .site-footer__audience-pill,
+    .site-footer__audience-fill,
+    .site-footer__audience-label,
+    .site-footer__audience-label > span,
     .site-footer__totop,
     .scroll-rail,
     .roll__t,
