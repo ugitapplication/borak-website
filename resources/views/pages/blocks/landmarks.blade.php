@@ -156,11 +156,13 @@
                 var slides = Array.prototype.slice.call(section.querySelectorAll('[data-landmarks-slide]'));
                 if (slides.length === 0) { return; }
 
+                var slidesWrap = section.querySelector('[data-landmarks-slides]');
                 var indexEl = section.querySelector('[data-landmarks-index]');
                 var progress = section.querySelector('[data-landmarks-progress]');
                 var prev = section.querySelector('[data-landmarks-prev]');
                 var next = section.querySelector('[data-landmarks-next]');
                 var current = 0;
+                var interacted = false;
 
                 function show(n) {
                     current = ((n % slides.length) + slides.length) % slides.length;
@@ -180,8 +182,68 @@
                     }
                 }
 
-                if (prev) { prev.addEventListener('click', function () { show(current - 1); }); }
-                if (next) { next.addEventListener('click', function () { show(current + 1); }); }
+                function markInteracted() {
+                    interacted = true;
+                }
+
+                if (prev) { prev.addEventListener('click', function () { markInteracted(); show(current - 1); }); }
+                if (next) { next.addEventListener('click', function () { markInteracted(); show(current + 1); }); }
+
+                // Touch swipe: a horizontal swipe advances, vertical scrolling stays native.
+                if (slidesWrap) {
+                    var touchX = null;
+                    var touchY = null;
+
+                    slidesWrap.addEventListener('touchstart', function (event) {
+                        var touch = event.changedTouches[0];
+                        touchX = touch.clientX;
+                        touchY = touch.clientY;
+                    }, { passive: true });
+
+                    slidesWrap.addEventListener('touchend', function (event) {
+                        if (touchX === null || touchY === null) { return; }
+
+                        var touch = event.changedTouches[0];
+                        var dx = touch.clientX - touchX;
+                        var dy = touch.clientY - touchY;
+                        touchX = null;
+                        touchY = null;
+
+                        if (Math.abs(dx) <= Math.abs(dy) || Math.abs(dx) <= 50) { return; }
+
+                        markInteracted();
+                        show(current + (dx < 0 ? 1 : -1));
+                    }, { passive: true });
+                }
+
+                // Arrow keys, only while focus is inside this section.
+                section.addEventListener('keydown', function (event) {
+                    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') { return; }
+
+                    event.preventDefault();
+                    markInteracted();
+                    show(current + (event.key === 'ArrowRight' ? 1 : -1));
+                });
+
+                // One advance when the section first scrolls into view — never
+                // after the visitor has driven the slider, and never under
+                // reduced motion (the fade is neutralised there too).
+                if (slides.length > 1 && 'IntersectionObserver' in window && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+                    var advanced = false;
+                    var observer = new IntersectionObserver(function (entries) {
+                        if (advanced || interacted || !entries[0].isIntersecting) { return; }
+
+                        advanced = true;
+                        observer.disconnect();
+
+                        window.setTimeout(function () {
+                            if (interacted) { return; }
+                            show(current + 1);
+                        }, 1200);
+                    }, { threshold: 0.5 });
+
+                    observer.observe(section);
+                }
             })();
         </script>
     </section>
