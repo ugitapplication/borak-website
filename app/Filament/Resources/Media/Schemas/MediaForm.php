@@ -2,13 +2,18 @@
 
 namespace App\Filament\Resources\Media\Schemas;
 
+use App\Models\Media;
+use App\Support\Media\MediaUrlResolver;
+use App\Support\Permissions;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
 
 class MediaForm
 {
@@ -22,6 +27,11 @@ class MediaForm
                 Section::make('File')
                     ->description('Files are stored securely and served according to their visibility.')
                     ->schema([
+                        Placeholder::make('current_file')
+                            ->label('Current file')
+                            ->content(fn ($record): ?HtmlString => self::currentFilePreview($record))
+                            ->visibleOn('edit')
+                            ->columnSpanFull(),
                         FileUpload::make('file')
                             ->label('Media file')
                             ->required()
@@ -63,6 +73,51 @@ class MediaForm
                             ->helperText('Visibility controls access only. It does not make files search-engine indexable.'),
                     ]),
             ]);
+    }
+
+    /**
+     * The file the editor is about to replace, so the edit page shows
+     * what is currently stored instead of only an empty upload slot.
+     * Public images use the same thumbnail URL as the list. Private
+     * images resolve through the authenticated media.file route, which
+     * serves the original (the route has no variant support), and only
+     * for staff who can view media — everyone else sees the same
+     * 'Private' placeholder as the list. Documents show a PDF tile.
+     */
+    private static function currentFilePreview(mixed $record): ?HtmlString
+    {
+        if (! $record instanceof Media) {
+            return null;
+        }
+
+        $meta = implode(' · ', array_filter([
+            $record->original_name,
+            ($record->width && $record->height) ? $record->width.' × '.$record->height : null,
+            $record->formattedSize(),
+        ]));
+
+        if ($record->isImage()) {
+            $canView = $record->isPublic() || auth()->user()?->can(Permissions::MEDIA_VIEW);
+
+            if ($canView) {
+                $url = app(MediaUrlResolver::class)->absoluteUrl($record, 'thumb');
+
+                return new HtmlString(
+                    '<div><img src="'.e($url).'" alt="'.e((string) ($record->displayAlt() ?? '')).'" style="display:block;max-width:20rem;max-height:15rem;width:auto;height:auto;border-radius:.375rem;border:1px solid #e4e1dc;object-fit:contain;background:#f3f4f6;">'
+                    .'<p style="margin:.5rem 0 0;font-size:.8rem;color:#77706f;">'.e($meta).'</p></div>'
+                );
+            }
+
+            return new HtmlString(
+                '<div><div style="display:flex;align-items:center;justify-content:center;width:20rem;max-width:100%;height:8rem;border-radius:.375rem;border:1px solid #e4e1dc;background:#f3f4f6;color:#77706f;font-weight:700;letter-spacing:.05em;">Private</div>'
+                .'<p style="margin:.5rem 0 0;font-size:.8rem;color:#77706f;">'.e($meta).'</p></div>'
+            );
+        }
+
+        return new HtmlString(
+            '<div><div style="display:flex;align-items:center;justify-content:center;width:20rem;max-width:100%;height:8rem;border-radius:.375rem;border:1px solid #e4e1dc;background:#eef1fa;color:#0F298F;font-weight:700;letter-spacing:.05em;">PDF</div>'
+            .'<p style="margin:.5rem 0 0;font-size:.8rem;color:#77706f;">'.e($meta).'</p></div>'
+        );
     }
 
     /**
