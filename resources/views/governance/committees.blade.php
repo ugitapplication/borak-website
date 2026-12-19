@@ -41,7 +41,6 @@
             @if ($committees->isEmpty())
                 <x-ui.empty-state
                     title="Committees are not published yet"
-                    text="Verified board committees will appear here once they are published in the admin panel."
                 />
             @else
                 <div class="corporate-grid">

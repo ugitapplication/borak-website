@@ -22,10 +22,6 @@
                 <div class="page__content">
                     <p>{{ $settings->companyDescription() }}</p>
                 </div>
-            @else
-                <div class="page__content">
-                    <p>Homepage content will appear here once it is published.</p>
-                </div>
             @endif
         </article>
     </div>

@@ -91,7 +91,7 @@ class HomepageTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee(config('site.name'))
-            ->assertSee('Homepage content will appear here once it is published.')
+            ->assertDontSee('Homepage content will appear here once it is published.')
             ->assertDontSee('Laravel')
             ->assertSee('<link rel="canonical" href="'.url('/').'">', false);
     }
@@ -106,7 +106,7 @@ class HomepageTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertDontSee('Secret homepage.')
-            ->assertSee('Homepage content will appear here once it is published.');
+            ->assertDontSee('Homepage content will appear here once it is published.');
     }
 
     public function test_authorized_user_can_preview_a_draft_home_page(): void

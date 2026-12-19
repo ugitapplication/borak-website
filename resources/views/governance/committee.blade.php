@@ -71,7 +71,6 @@
             @if ($members->isEmpty())
                 <x-ui.empty-state
                     :title="$committee->name.' members are not published yet'"
-                    text="Verified members of this committee will appear here once their leadership records are published."
                 />
             @else
                 <div class="leadership-grid" data-reveal style="--reveal-delay: 120ms">
