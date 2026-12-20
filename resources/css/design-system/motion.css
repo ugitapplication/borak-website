@@ -1358,7 +1358,7 @@ html.js [data-reveal].is-visible .timeline-dot {
     text-transform: uppercase;
 }
 
-.page--home .featured-era__view-all {
+.featured-era__view-all {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -1372,7 +1372,7 @@ html.js [data-reveal].is-visible .timeline-dot {
     text-decoration: none;
 }
 
-.page--home .featured-era__view-all-fill {
+.featured-era__view-all-fill {
     position: absolute;
     inset: -1px;
     background: var(--color-brand-500);
@@ -1383,13 +1383,13 @@ html.js [data-reveal].is-visible .timeline-dot {
         border-radius 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.page--home .featured-era__view-all:hover .featured-era__view-all-fill,
-.page--home .featured-era__view-all:focus-visible .featured-era__view-all-fill {
+.featured-era__view-all:hover .featured-era__view-all-fill,
+.featured-era__view-all:focus-visible .featured-era__view-all-fill {
     transform: translate3d(0, 0, 0);
     border-radius: 0;
 }
 
-.page--home .featured-era__view-all-label {
+.featured-era__view-all-label {
     position: relative;
     z-index: 1;
     display: block;
@@ -1403,18 +1403,18 @@ html.js [data-reveal].is-visible .timeline-dot {
     transition: color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.page--home .featured-era__view-all-label > span {
+.featured-era__view-all-label > span {
     display: block;
     transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.page--home .featured-era__view-all:hover .featured-era__view-all-label,
-.page--home .featured-era__view-all:focus-visible .featured-era__view-all-label {
+.featured-era__view-all:hover .featured-era__view-all-label,
+.featured-era__view-all:focus-visible .featured-era__view-all-label {
     color: var(--color-era-cream);
 }
 
-.page--home .featured-era__view-all:hover .featured-era__view-all-label > span,
-.page--home .featured-era__view-all:focus-visible .featured-era__view-all-label > span {
+.featured-era__view-all:hover .featured-era__view-all-label > span,
+.featured-era__view-all:focus-visible .featured-era__view-all-label > span {
     transform: translateY(-100%);
 }
 
