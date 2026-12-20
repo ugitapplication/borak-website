@@ -35,7 +35,8 @@
     .breadcrumb,
     .page__outline,
     .btn,
-    .error-page__actions {
+    .error-page__actions,
+    .error-page__search {
         display: none !important;
     }
 

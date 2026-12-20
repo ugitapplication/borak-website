@@ -139,6 +139,31 @@
     padding-block: var(--spacing-section-sm);
 }
 
+.error-page--centered {
+    align-items: center;
+    padding-block: var(--spacing-section);
+    text-align: center;
+}
+
+.error-page--centered .error-page__actions {
+    justify-content: center;
+}
+
+.error-page__giant {
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(6rem, 22vw, 11rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 0.9;
+    margin: 0;
+}
+
+.error-page__giant-zero {
+    color: var(--color-brand-500);
+    font-style: italic;
+}
+
 .error-page__code {
     color: var(--color-brand-600);
     font-size: var(--text-kicker);
@@ -164,6 +189,12 @@
     line-height: var(--text-lede--line-height);
     margin: 0;
     max-width: 40rem;
+}
+
+.error-page__search {
+    margin-top: 0.75rem;
+    width: 100%;
+    max-width: 42rem;
 }
 
 .error-page__actions {
