@@ -30,7 +30,7 @@ class BuyersPageTest extends TestCase
         $response->assertSee('Work out what it costs you');
         $response->assertSee('What is inside the walls');
         $response->assertSee('From first visit to your keys');
-        $response->assertSee('Buying from Dubai, London or Toronto?');
+        $response->assertDontSee('Buying from Dubai, London or Toronto?');
         $response->assertSee('Good questions, straight answers');
         $response->assertSee('Walk the site before you sign');
     }

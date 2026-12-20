@@ -388,24 +388,6 @@
         </div>
     </section>
 
-    {{-- Buying from abroad: a short band, framed as "talk to the sales
-         team about" — the service is not asserted as a fact, and the
-         band needs Sales confirmation before go-live. --}}
-    <section class="bg-brand-600 text-on-dark" aria-labelledby="abroad-heading" data-header-theme="dark">
-        <div class="site-container py-12 md:py-16">
-            <div class="grid items-center gap-8 lg:grid-cols-12" data-reveal>
-                <div class="lg:col-span-8">
-                    <p class="u-eyebrow u-eyebrow--on-dark">Buying from abroad</p>
-                    <h2 id="abroad-heading" class="buyers-era__section-title buyers-era__section-title--on-dark">Buying from Dubai, London or Toronto?</h2>
-                    <p class="mt-4 max-w-2xl text-base leading-7 text-on-dark-muted">Talk to the sales team about a video tour of the project, paying by remittance, and signing through a power of attorney attested at a Bangladesh embassy or consulate.</p>
-                </div>
-                <div class="lg:col-span-4 lg:text-right">
-                    <a href="#visit" class="link-line text-[15px] font-medium text-on-dark">Book a video tour</a>
-                </div>
-            </div>
-        </div>
-    </section>
-
     {{-- FAQ: honest answers only — no booking percentage, allotment
          days or defect-care months are promised. --}}
     <section class="border-t border-line bg-surface-subtle" aria-labelledby="buyers-faq-heading" data-header-theme="light">
