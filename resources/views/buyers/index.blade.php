@@ -105,11 +105,10 @@
         </div>
     </section>
 
-    {{-- Project explorer: a shortlist of featured published projects
-         (at most six), falling back to the first six published when
-         nothing is flagged featured. Cards link to the project detail
-         page; every card says "Price on request" because Borak sells
-         on enquire-for-price. The full list lives on /projects. --}}
+    {{-- Project explorer: the latest six published projects. Cards
+         link to the project detail page; every card says "Price on
+         request" because Borak sells on enquire-for-price. The full
+         list lives on /projects. --}}
     <section class="section section--subtle" id="projects" aria-labelledby="explorer-heading" data-header-theme="light">
         <div class="site-container">
             <div class="company-section__header" data-reveal>
@@ -117,7 +116,7 @@
                     <p class="kicker">Find your home</p>
                     <h2 id="explorer-heading" class="buyers-era__section-title">Residences & commercial spaces across Dhaka</h2>
                 </div>
-                <p class="company-section__intro">Every project below is published in the CMS. Pricing is confirmed by the sales team — ask for it in writing.</p>
+                <p class="company-section__intro">Pricing is confirmed by the sales team — ask for it in writing.</p>
             </div>
 
             @if ($explorerProjects->isNotEmpty())
@@ -136,8 +135,14 @@
                     @endforeach
                 </div>
 
-                <div class="mt-10">
-                    <a class="link-arrow" href="{{ route('projects.index') }}">See all projects</a>
+                <div class="mt-10 flex justify-center">
+                    <a href="{{ route('projects.index') }}" class="featured-era__view-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                        <span class="featured-era__view-all-fill" aria-hidden="true"></span>
+                        <span class="featured-era__view-all-label">
+                            <span>View all projects</span>
+                            <span aria-hidden="true">View all projects</span>
+                        </span>
+                    </a>
                 </div>
             @else
                 <div class="mt-10 border border-line bg-surface px-6 py-10 text-center">

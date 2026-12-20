@@ -11,7 +11,7 @@ use Illuminate\View\View;
 /**
  * A fixed page: layout and copy live in code — only the enquiry inbox,
  * contact channels, project list and hero photograph are dynamic.
- * The explorer is a shortlist of featured projects, not the full list.
+ * The explorer shows the latest six published projects.
  * Prices are never shown: Borak sells on "enquire for price", so the
  * payment calculator is input-driven (the visitor enters the price per
  * sq ft the sales team quoted). Nothing here claims a price, payment
@@ -38,21 +38,15 @@ class BuyersController extends Controller
             ->with(['category', 'coverReference.media'])
             ->get();
 
-        // The explorer is a shortlist, not a second projects list:
-        // featured published projects, at most six. Until anything is
-        // flagged featured in admin, the first six published stand in,
-        // so the section never renders empty while projects exist.
+        // The explorer is a shortlist, not a second projects list: the
+        // latest six published projects, most recently published first.
         $explorerProjects = Project::query()
             ->published()
-            ->featured()
-            ->ordered()
             ->with(['category', 'coverReference.media'])
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
             ->take(6)
             ->get();
-
-        if ($explorerProjects->isEmpty()) {
-            $explorerProjects = $projects->take(6);
-        }
 
         $seoData = $seo->simple(
             'For Buyers',
