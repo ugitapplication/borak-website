@@ -9,7 +9,6 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use Database\Seeders\BuyersPageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class BuyersPageTest extends TestCase
@@ -36,18 +35,14 @@ class BuyersPageTest extends TestCase
         $response->assertSee('Walk the site before you sign');
     }
 
-    public function test_explorer_lists_featured_published_projects_only(): void
+    public function test_explorer_lists_the_latest_six_published_projects(): void
     {
         $category = ProjectCategory::factory()->create(['name' => 'Residential', 'slug' => 'residential']);
-        $featured = Project::factory()->published()->create([
-            'name' => 'Featured Tower',
+        $projects = collect(range(0, 7))->map(fn (int $i) => Project::factory()->published()->create([
+            'name' => "Tower {$i}",
             'category_id' => $category->getKey(),
-            'is_featured' => true,
-        ]);
-        $plain = Project::factory()->published()->create([
-            'name' => 'Plain Tower',
-            'category_id' => $category->getKey(),
-        ]);
+            'published_at' => now()->subDays(7 - $i),
+        ]));
         Project::factory()->create([
             'name' => 'Draft Tower',
             'category_id' => $category->getKey(),
@@ -57,43 +52,18 @@ class BuyersPageTest extends TestCase
         $response = $this->get(route('buyers.index'));
 
         $response->assertOk();
-        $response->assertSee('Featured Tower');
-        $response->assertSee($featured->publicUrl());
-        // The plain published project stays available to the calculator
-        // and the visit form, but its card is not in the explorer: the
-        // card link is the only place a project's URL renders.
-        $response->assertDontSee($plain->publicUrl());
+        foreach ([2, 3, 4, 5, 6, 7] as $i) {
+            $response->assertSee($projects[$i]->publicUrl());
+        }
+        // The two oldest published projects live on the projects list.
+        $response->assertDontSee($projects[0]->publicUrl());
+        $response->assertDontSee($projects[1]->publicUrl());
         $response->assertDontSee('Draft Tower');
         $response->assertSee('Price on request');
         // No filter chips: a shortlist needs no client-side filtering.
         $response->assertDontSee('data-buyers-filter', false);
-        $response->assertSee('See all projects');
-    }
-
-    public function test_explorer_falls_back_to_first_published_when_nothing_is_featured(): void
-    {
-        $first = Project::factory()->published()->create(['name' => 'First Tower']);
-        $second = Project::factory()->published()->create(['name' => 'Second Tower']);
-
-        $response = $this->get(route('buyers.index'));
-
-        $response->assertOk();
-        $response->assertSee($first->publicUrl());
-        $response->assertSee($second->publicUrl());
-        $response->assertDontSee('No published projects yet.');
-    }
-
-    public function test_explorer_shows_at_most_six_featured_projects(): void
-    {
-        Project::factory()->published()->count(8)->create(['is_featured' => true]);
-
-        $content = (string) $this->get(route('buyers.index'))->assertOk()->getContent();
-
-        // One "Price on request" line per explorer card; the rest of
-        // the featured projects live on the projects list.
-        $explorer = Str::between($content, 'id="projects"', 'id="calculator"');
-
-        $this->assertSame(6, substr_count($explorer, 'Price on request'));
+        $response->assertSee('View all projects');
+        $response->assertDontSee('published in the CMS');
     }
 
     public function test_explorer_renders_an_honest_empty_state_without_published_projects(): void
