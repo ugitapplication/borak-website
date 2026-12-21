@@ -62,7 +62,7 @@ class ProjectMapSectionTest extends TestCase
         $response->assertSee('vendor/leaflet/leaflet.js', false);
         $response->assertDontSee('Draft Tower');
         $response->assertDontSee('Unlocated Heights');
-        // ERA restyle: cream section; the location list is a hidden
+        // Cream section; the location list is a hidden
         // fallback only, never a visible list of every project.
         $response->assertSee('bg-era-cream', false);
         $response->assertDontSee('data-map-fly-to');

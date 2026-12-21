@@ -12,7 +12,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\Rule;
 
 /**
- * Feature list — About (ERA). The About page's principle panels (Our
+ * Feature list — About. The About page's principle panels (Our
  * Values, Vision and Mission): numbered panels on a dark band for
  * Values, calm light panels for Vision and Mission. No scroll stage —
  * the About page is editorial and calm; every item is always visible.

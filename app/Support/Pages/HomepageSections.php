@@ -60,12 +60,9 @@ final class HomepageSections
      * blocks in editor order. Descendants of a picked section (nested
      * blocks) travel with it, so the renderer can attach them.
      *
-     * Blocks of a type that is not a section (an editor's one-off, e.g. a
-     * rich-text note) still render, appended after the fixed sections in
-     * their editor order, so the fixed spine never locks an editor out of
-     * adding content. A block whose type belongs to a section but was not
-     * picked (the legacy hero once a hero-era block exists) is a dormant
-     * section candidate, not a one-off: it never renders as an appendage.
+     * A block whose type belongs to a section but was not picked (the
+     * legacy hero once a hero-era block exists) is a dormant section
+     * candidate, not a one-off: it never renders as an appendage.
      * A RETIRED_TYPES block renders nowhere on the homepage at all.
      *
      * @param  Collection<int, PageBlock>|null  $blocks  Explicit block set

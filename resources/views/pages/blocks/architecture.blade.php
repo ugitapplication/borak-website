@@ -1,9 +1,9 @@
 {{--
-    Architecture — ERA pinned big type (Phase 4), CMS-driven and
+    Architecture — pinned big type, CMS-driven and
     company-level.
 
     The eyebrow and quote are CMS-driven fields on this block, falling
-    back to the placeholder ERA copy when empty — that copy is the
+    back to the placeholder copy when empty — that copy is the
     reference template's, adapted to Borak, and is a PLACEHOLDER until
     HASAN approves Borak's own wording. The attribution has NO
     fallback: it defaults to empty and renders nothing when empty. The
@@ -22,8 +22,7 @@
     Motion: pure CSS sticky; on mobile (≤1023px) and under
     prefers-reduced-motion the pin is off — the photograph is a static
     60vh band and the content stacks beneath it. No JS is needed for
-    this section to read. "Book a call" opens the book-a-call modal
-    (Phase 5); its href stays as the no-JS fallback to the contact page.
+    this section to read. "Book a call" opens the book-a-call modal; its href stays as the no-JS fallback to the contact page.
 --}}
 @php
     use App\Models\Media;

@@ -65,14 +65,14 @@ class HomepageReasonsCmsTest extends TestCase
         $this->assertStringContainsString('lg:max-h-[56vh]', $html);
         $this->assertStringNotContainsString('lg:max-h-[48vh]', $html);
 
-        // Huge navy title (ERA reference proportion): much larger
+        // Huge navy title: much larger
         // than text-display, dark navy instead of near-black ink.
         // (No not-contains for text-display: other homepage sections
         // still use it; only the Reasons title changed.)
         $this->assertStringContainsString('text-[clamp(2.75rem,7vw,4rem)]', $html);
         $this->assertStringContainsString('text-era-navy', $html);
 
-        // Stacked, centred layout (ERA reference): title on top,
+        // Stacked, centred layout: title on top,
         // wide landscape photo, description below — never the 2-col
         // grid whose portrait image overflowed the stage and let the
         // pager cut through the description.

@@ -12,19 +12,16 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * Trust accordion — CMS-driven, ERA reference design (2026-12-06).
+ * Trust accordion — CMS-driven.
  *
- * Cream section: eyebrow, thin vertical divider, large navy serif
- * titles in capitals, each with a "+" that rotates to "×" when open.
- * All rows start closed; only one opens at a time. Items come from
- * a repeater in admin (0 to 6); a block with no items and no eyebrow
- * renders nothing — no default copy anywhere (HASAN, 2026-12-13:
- * whatever is not there must have NO fallback). Below the accordion
- * sits ONE featured leader in the retired Quote section's dark-navy
- * design; a long leader message renders only as an excerpt plus a
- * "View full message" overlay. Never a board grid, never the
- * Chairperson, never a person's stored quote. The standalone Quote
- * section retired 2026-12-06 — a quote-era block row never renders.
+ * Items come from a repeater in admin (0 to 6); a block with no
+ * items and no eyebrow renders nothing — no default copy anywhere
+ * (HASAN, 2026-12-13: whatever is not there must have NO fallback).
+ * Below the accordion sits ONE featured leader; a long leader
+ * message renders only as an excerpt plus a "View full message"
+ * overlay. Never a board grid, never the Chairperson, never a
+ * person's stored quote. The standalone Quote section retired
+ * 2026-12-06 — a quote-era block row never renders.
  */
 class HomepageTrustCmsTest extends TestCase
 {

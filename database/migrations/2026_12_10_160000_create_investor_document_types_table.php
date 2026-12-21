@@ -8,10 +8,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Document types become admin-managed data, and documents gain a
-     * fiscal-year range (start year + derived end) and a structured
-     * period — replacing the hardcoded category enum, the single-year
-     * integer and the free-text period label.
+     * Document types become admin-managed data, with a fiscal-year
+     * range and a structured period replacing the hardcoded category
+     * enum, the single-year integer and the free-text period label.
      *
      * The old columns stay for now: `year` cannot be mapped to a fiscal
      * year mechanically (a 2026 Q1 is FY 2026–27; a 2025 annual report

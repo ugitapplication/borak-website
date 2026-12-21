@@ -7,10 +7,10 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Master Plan — ERA draggable aerial. A Dhaka aerial photograph you can
+ * Master Plan — draggable aerial. A Dhaka aerial photograph you can
  * drag sideways, with three slow cloud marquee layers drifting above it.
- * Content lives in code (the blade): the caption lines are the reference
- * template's — "Banani, Gulshan & Baridhara / Dhaka / Bangladesh" — and
+ * Content lives in code (the blade): the caption lines are placeholder
+ * copy — "Banani, Gulshan & Baridhara / Dhaka / Bangladesh" — and
  * state no facts. The photograph is the Media Library image titled
  * "Master Plan — Dhaka Aerial", else the bundled Dhaka aerial
  * photograph, which is a PLACEHOLDER until Borak supplies its own

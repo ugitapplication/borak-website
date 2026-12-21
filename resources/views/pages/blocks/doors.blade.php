@@ -1,5 +1,5 @@
 {{--
-    Partners & Buyers — the homepage's two-way routing section (ERA Connect).
+    Partners & Buyers — the homepage's two-way routing section.
 
     Two photographic panels — Buyers first, Landowners second — each
     the whole card a link. There is no Careers panel.

@@ -9,16 +9,10 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Defense-in-depth security headers on all responses.
  *
- * CSP restricts script, style, image and framing sources to
- * same-origin (plus data: for inline images). `'unsafe-inline'` and
- * `'unsafe-eval'` are allowed for scripts because Filament / Livewire
- * rely on inline JavaScript and Alpine.js expression evaluation.
- * The only cross-origin allowances are the map providers the site
- * itself ships (Google Maps API + tiles/fonts, Maps embed frame,
- * OpenStreetMap tiles), Google Analytics 4 — only when a measurement
- * ID is configured and the visitor accepted cookies — and the admin
- * avatar host (ui-avatars.com, images only). Hosts are named exactly,
- * no wildcards, so the policy stays closed to everything else.
+ * `'unsafe-inline'` and `'unsafe-eval'` are allowed for scripts
+ * because Filament / Livewire rely on inline JavaScript and Alpine.js
+ * expression evaluation. Cross-origin hosts are named exactly, no
+ * wildcards, so the policy stays closed to everything else.
  */
 final class SecurityHeaders
 {

@@ -38,8 +38,8 @@ class RedirectSeeder extends Seeder
         $this->redirect('/company/message-chairperson', '/about-us#message-chairperson', 'The Chairperson’s message is a section of the About page.');
         $this->redirect('/company/message-md', '/about-us#message-md', 'The Managing Director’s message is a section of the About page.');
 
-        // Phase 0 redirect map (docs/REDIRECT_MAP.md): old static-site URLs.
-        // Drafts only — is_active is false until cutover (Phase 6), so the
+        // Redirect map (docs/REDIRECT_MAP.md): old static-site URLs.
+        // Drafts only — is_active is false until cutover, so the
         // live site keeps serving its own pages until then.
         $this->draftRedirect('/projects.html', '/projects', 'Old static projects page.');
         $this->draftRedirect('/about.html', '/about-us', 'Old static about page.');

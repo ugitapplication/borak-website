@@ -1,5 +1,5 @@
 {{--
-    About — ERA leader message. One leader's complete first-person
+    About — leader message. One leader's complete first-person
     message.
 
     Everything personal comes from the People record — the block only

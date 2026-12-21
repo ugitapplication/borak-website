@@ -1,5 +1,5 @@
 {{--
-    About — ERA feature list. The About page's principle panels.
+    About — feature list. The About page's principle panels.
 
     Two renderings, chosen by `tone` — never a scroll stage, the About
     page is editorial and calm, so every item is always visible:

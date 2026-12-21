@@ -10,15 +10,14 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * Intro dome title (ERA).
+ * Intro dome title.
  *
- * The intro's CMS eyebrow renders curved along the dome's top edge —
- * the live ERA site's "THREE REASONS TO CHOOSE ERA" on its Benefits
- * dome — drawn by JS from the same --arch that flattens the dome.
+ * The intro's CMS eyebrow renders curved along the dome's top
+ * edge — drawn by JS from the same --arch that flattens the dome.
  * The title never flattens: as --arch → 0 it fades out and the plain
  * eyebrow in the copy takes over. The search strip is flat-topped
  * now: its arched panel read as a fixed white dome, so the arch
- * went and the intro dome carries the ERA arch alone.
+ * went and the intro dome carries the arch alone.
  */
 class HomepageIntroDomeTitleTest extends TestCase
 {
@@ -97,7 +96,7 @@ class HomepageIntroDomeTitleTest extends TestCase
         $this->assertStringContainsString('textPath', $blade);
         $this->assertStringContainsString("config['eyebrow']", $blade);
 
-        // Pin (ERA cover): the section carries the pin driver, the
+        // Pin: the section carries the pin driver, the
         // content sits in a sticky stage, the spacer is the pin
         // length, and the --js class is gated to desktop with motion
         // allowed — mobile and reduced motion stay entry-driven.

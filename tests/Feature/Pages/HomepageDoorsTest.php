@@ -42,8 +42,8 @@ class HomepageDoorsTest extends TestCase
 
         $content = (string) $this->get('/')->assertOk()->getContent();
 
-        // The Featured heading renders one word per line since the
-        // ERA restyle, so the contiguous heading never appears in
+        // The Featured heading renders one word per line, so the
+        // contiguous heading never appears in
         // the markup — the first word is the marker.
         $featured = strpos($content, 'Signature');
         $architecture = strpos($content, 'ARCHITECTURE');
@@ -54,7 +54,7 @@ class HomepageDoorsTest extends TestCase
         $this->assertNotFalse($architecture);
         $this->assertNotFalse($doors);
         $this->assertNotFalse($notice);
-        // ERA Phase 5 user-first order: featured, then architecture,
+        // User-first order: featured, then architecture,
         // then doors, then the investor notice — the retired "what we
         // do" section no longer renders on the homepage at all.
         $this->assertLessThan($architecture, $featured);
@@ -107,7 +107,7 @@ class HomepageDoorsTest extends TestCase
         $doors = $this->doorsSection($content);
 
         // Descriptions are present (the no-description rule was
-        // superseded by the ERA reference) and short — each default
+        // superseded) and short — each default
         // is well under the 200-character CMS cap.
         $this->assertStringContainsString('Explore residences and commercial spaces', $doors);
         $this->assertStringContainsString('Unlock the true potential of your land', $doors);
@@ -283,7 +283,7 @@ class HomepageDoorsTest extends TestCase
 
     private function doorsConfig(): array
     {
-        return (new DoorsBlock())->defaultConfig();
+        return (new DoorsBlock)->defaultConfig();
     }
 
     private function doorsSection(string $content): string

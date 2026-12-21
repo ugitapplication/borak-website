@@ -13,16 +13,11 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Project Grid — the Featured Projects section: a huge stacked serif
- * title, a "View all projects" pill with a rising fill on hover, over
- * portrait, photograph-led cards in a carousel. Project data itself is
- * never copied into the block; the block stores only display options
- * and, in manual source mode, the chosen project IDs. Unpublished or
- * deleted projects drop out at query time.
+ * Project Grid — the Featured Projects section.
  *
- * Source modes:
- *   - manual: the author hand-picks projects (project_ids, config order).
- *   - featured: published projects flagged is_featured, in display order.
+ * Project data itself is never copied into the block; the block stores
+ * only display options and, in manual source mode, the chosen project
+ * IDs. Unpublished or deleted projects drop out at query time.
  *
  * The legacy `columns` key stays in the defaults so stored configurations
  * keep validating; the section layout itself is fixed by design.

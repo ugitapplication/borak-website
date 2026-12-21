@@ -40,21 +40,11 @@ Route::get('/search', SearchController::class)->name('search.index');
 | Public company
 |--------------------------------------------------------------------------
 |
-| The company story lives on the About page — a CMS page at `/about-us`
-| served by the page catch-all below. `/company` permanently redirects
-| there; it is a reserved slug so no CMS page can claim the address.
-| `/company/leadership` renders only currently published leadership
-| records; drafts and deleted people are never reachable. Each
-| published person also has a detail page at
-| `/company/leadership/{slug}`. `/company/board-of-directors` is the
-| canonical board address for filings and the annual report — it
-| redirects to the board section of the same page, so there is never
-| a second copy of the board list.
-|
-| The Chairperson's and Managing Director's messages used to live at
-| `/company/message-chairperson` and `/company/message-md`; they are
-| sections of the About page now, and RedirectSeeder points the old
-| addresses at the matching About anchors.
+| `/company` permanently redirects to the About page at `/about-us`;
+| it is a reserved slug so no CMS page can claim the address.
+| `/company/board-of-directors` is the canonical board address for
+| filings and the annual report — it redirects to the board section
+| of the same page, so there is never a second copy of the board list.
 |
 */
 
@@ -71,7 +61,7 @@ Route::redirect('/company/board-of-directors', '/company/leadership#board-of-dir
 
 /*
 |--------------------------------------------------------------------------
-| Company sub-pages (Phase 1)
+| Company sub-pages
 |--------------------------------------------------------------------------
 |
 | Business units and group pages are CMS pages whose public address is
@@ -90,7 +80,7 @@ Route::get('/company/group', [CompanySubpageController::class, 'show'])
 
 /*
 |--------------------------------------------------------------------------
-| Investors & Governance (Phase 1)
+| Investors & Governance
 |--------------------------------------------------------------------------
 |
 | Documents list only published, approved records; drafts and gated files
@@ -183,7 +173,7 @@ Route::get('/governance/{section}/{slug}', [GovernanceController::class, 'docume
 
 /*
 |--------------------------------------------------------------------------
-| Legal pages (Phase 1)
+| Legal pages
 |--------------------------------------------------------------------------
 |
 | CMS pages under reserved slugs, so they need explicit routes instead of
@@ -245,7 +235,7 @@ Route::get('/contact', ContactController::class)->name('contact');
 
 /*
 |--------------------------------------------------------------------------
-| Landowners (Phase 5)
+| Landowners
 |--------------------------------------------------------------------------
 |
 | A fixed page for landowners considering a joint venture — layout and
@@ -259,16 +249,11 @@ Route::get('/landowners', LandownerController::class)->name('landowners.index');
 
 /*
 |--------------------------------------------------------------------------
-| Buyers (ERA roadmap)
+| Buyers
 |--------------------------------------------------------------------------
 |
-| A fixed page for buyers considering a Borak home or commercial
-| space — layout and copy in code, enquiry inbox, contact channels,
-| project list and hero photograph dynamic. `buyers` is a reserved
-| slug (config/pages.php), so no CMS page can claim it. Visit
-| submissions use the shared enquiries endpoint with purpose
-| "site_visit"; the chosen day, time and party size ride in the
-| stored message.
+| `buyers` is a reserved slug (config/pages.php), so no CMS page can
+| claim it.
 */
 
 Route::get('/buyers', BuyersController::class)->name('buyers.index');

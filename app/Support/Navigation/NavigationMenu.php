@@ -69,9 +69,8 @@ final class NavigationMenu
     }
 
     /**
-     * Project types under the Projects root in the header menu (which is
-     * what the full-screen menu overlay renders). The children are
-     * in-memory items built from the same category list the Projects page
+     * Project types under the Projects root in the header menu. The
+     * children are built from the same category list the Projects page
      * "Type" filter shows, so the menu and the filter always agree — no
      * category name or slug is hard-coded anywhere, and an admin rename
      * of the Projects item cannot break the match because it is made on
@@ -120,8 +119,7 @@ final class NavigationMenu
      * a holding bucket for uncategorised projects, not a type a visitor
      * browses by. No category name or slug is hard-coded beyond that
      * catch-all slug, and an admin rename or deactivation flows through
-     * on the next render. The blade prepends the All projects link from
-     * the root item itself.
+     * on the next render.
      *
      * @param  Collection<int, NavigationItem>  $roots
      */

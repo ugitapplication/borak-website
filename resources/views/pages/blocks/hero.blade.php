@@ -20,7 +20,7 @@
     $onImage = $background !== null;
 
     /*
-     * Direction B — "One statement, one photograph": the hero is always
+     * "One statement, one photograph": the hero is always
      * a full-viewport dark stage. A photograph makes it photographic;
      * without one the tower mark and the statement carry it, so the hero
      * never collapses to a flat light text band.

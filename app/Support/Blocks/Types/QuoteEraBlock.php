@@ -8,7 +8,7 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Quote + Who We Are — ERA. The founder's quote beside a short Who We
+ * Quote + Who We Are. The founder's quote beside a short Who We
  * Are introduction, linking to the About page. The quote text is the
  * ONLY verified company line: "Exceeding today's blueprint is our
  * passion." (About page seed). The unverified "Do good and do well" line

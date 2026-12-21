@@ -161,11 +161,9 @@ abstract class Block
      * has just added is usually half-filled, and a draft must be saveable
      * in that state. Lenient mode still enforces structure (supported keys,
      * types, formats, value ranges) and still refuses unusable media
-     * references; it only excuses emptiness: blank values are dropped
-     * before validation and `required` becomes `sometimes`. Semantic checks
-     * are skipped for drafts and run again in strict mode. Completeness is
-     * enforced where it matters — before anything can be submitted for
-     * review or published — by PageDocumentValidator::assertBlocksPublishable().
+     * references; it only excuses emptiness. Completeness is enforced
+     * where it matters — before anything can be submitted for review or
+     * published — by PageDocumentValidator::assertBlocksPublishable().
      *
      * Lenient mode returns the merged config unchanged (empties kept), so
      * the stored draft is exactly what the editor sent.

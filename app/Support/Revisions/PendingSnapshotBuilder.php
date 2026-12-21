@@ -29,11 +29,10 @@ use Illuminate\Database\Eloquent\Model;
  * alone) keeps everything the form does not touch — block design and
  * parentage, the stored media reference order, the untouched columns —
  * exactly as it is live, so a pending snapshot that matches the live
- * snapshot means "no content change" and publishes to the identical
- * fingerprint. Every value is normalized with the same rules the live
- * snapshot and the model's sync methods use, so the fingerprint of a
- * published pending revision equals the fingerprint of the live record
- * afterwards.
+ * snapshot means "no content change". Every value is normalized with
+ * the same rules the live snapshot and the model's sync methods use,
+ * so the fingerprint of a published pending revision equals the
+ * fingerprint of the live record afterwards.
  */
 final class PendingSnapshotBuilder
 {

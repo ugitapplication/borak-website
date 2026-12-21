@@ -7,8 +7,7 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Admin-managed mail configuration. The SMTP host, port, encryption,
- * credentials and from address live in Site Settings and win over the
+ * Admin-managed mail configuration. The admin fields win over the
  * server mail configuration (.env) — but only per field: an empty
  * admin field keeps the .env value for that field. Nothing here is
  * cached in the public settings snapshot: the password must never sit

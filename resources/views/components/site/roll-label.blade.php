@@ -1,5 +1,5 @@
 {{--
-    Text-roll label: the ERA signature hover (.roll in navigation.css).
+    Text-roll label: the hover effect (.roll in navigation.css).
     The label is written twice — the second copy is aria-hidden and
     rolls in from below on hover.
 --}}

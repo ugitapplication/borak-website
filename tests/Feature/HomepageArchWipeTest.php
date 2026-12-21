@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * Homepage arch wipe (ERA): every major homepage section rises with a
- * dome that flattens as it arrives. Two drivers, per the clone's
- * Benefits curve — pinned sections (Reasons, Location, Amenities)
+ * Homepage arch wipe: every major homepage section rises with a
+ * dome that flattens as it arrives. Two drivers — pinned sections
+ * (Reasons, Location, Amenities)
  * keep the full dome while they rise and flatten over the first 30%
  * of their pin; plain sections flatten as their top travels into
  * view. The dome is 7.5rem deep on desktop and mobile — the depth

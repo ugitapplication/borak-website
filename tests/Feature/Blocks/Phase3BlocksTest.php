@@ -37,7 +37,7 @@ class Phase3BlocksTest extends TestCase
     }
 
     /**
-     * Minimal valid configs for every Phase 3 block. Media-dependent
+     * Minimal valid configs for every Find & Trust block. Media-dependent
      * configs are built by the caller when a public image is needed.
      *
      * @return array<string, array<string, mixed>>
@@ -67,7 +67,7 @@ class Phase3BlocksTest extends TestCase
     }
 
     /**
-     * One invalid value per Phase 3 block (a wrong value, a missing
+     * One invalid value per Find & Trust block (a wrong value, a missing
      * required field, or a reference that does not exist).
      *
      * @return array<string, array<string, mixed>>

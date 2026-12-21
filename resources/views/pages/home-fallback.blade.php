@@ -27,7 +27,7 @@
     </div>
 
     {{--
-        Hero search (Phase 2). A plain GET form to /projects, so it works
+        Hero search. A plain GET form to /projects, so it works
         without JavaScript and the search is bookmarkable. Type and location
         come from the CMS / published projects — never hard-coded.
         Trust statistics are deliberately omitted: no years/projects/units

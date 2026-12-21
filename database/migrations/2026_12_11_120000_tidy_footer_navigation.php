@@ -7,18 +7,13 @@ use Illuminate\Support\Facades\DB;
  * One-time footer navigation tidy for the approved footer rebuild.
  *
  * NavigationSeeder only ever adds missing rows — it never deletes or
- * reorders — so the two corrections below cannot ride the seeder:
- *
- * 1. Remove the duplicate footer Investors "Contact" link
- *    (/investors/contact). The footer Company column links to the real
- *    /contact page, and the governance audit (2026-12-01) already
- *    flagged /investors/contact as unnecessary. The row is soft-deleted,
- *    so an admin can restore it from the trash if it is ever wanted.
- * 2. Put the existing footer Company, Investors and Governance children
- *    in the approved demo order. Fresh installs get this order from the
- *    seeder; databases seeded earlier keep their old sort values until
- *    this runs. Only rows matched by parent system key plus URL are
- *    touched, so admin-added links keep their order.
+ * reorders — so these two corrections cannot ride the seeder: the
+ * duplicate footer Investors "Contact" link (/investors/contact),
+ * already flagged as unnecessary by the governance audit (2026-12-01),
+ * is soft-deleted so an admin can restore it from the trash; and the
+ * footer Company, Investors and Governance children are put in the
+ * approved demo order. Only rows matched by parent system key plus
+ * URL are touched, so admin-added links keep their order.
  *
  * Ids are plucked before any update or delete (never a same-table
  * subquery inside an UPDATE or DELETE), and every step is a no-op when

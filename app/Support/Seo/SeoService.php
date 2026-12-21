@@ -10,9 +10,6 @@ use App\Support\Media\MediaUrlResolver;
 use App\Support\Settings\SettingsService;
 
 /**
- * Single home for public SEO: meta titles/descriptions, canonical URLs,
- * Open Graph images and every JSON-LD type the site emits.
- *
  * Rules this service enforces:
  * - No invented content. Descriptions come from the CMS field, the record
  *   excerpt, or the site tagline — never from a hard-coded sentence about

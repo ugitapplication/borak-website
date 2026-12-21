@@ -40,9 +40,9 @@
                 ? \App\Support\Pages\HomepageSections::heroBlock($page)
                 : $page->blocks->first();
 
-            // The ERA pinned hero always carries a photograph (bundled
+            // The pinned hero always carries a photograph (bundled
             // Park Valley fallback), so it always overlays; the legacy
-            // Direction B hero overlays only with a background image.
+            // hero overlays only with a background image.
             $heroOverlay = $heroOverlay || ($heroBlock !== null
                 && ($heroBlock->block_type === 'hero-era'
                     || ($heroBlock->block_type === 'hero'
@@ -98,7 +98,7 @@
     <link rel="preload" href="/fonts/borak/instrument-serif-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 
     {{--
-        ERA display type (Phase 1): Gloock (display serif), Archivo (sans),
+        Display type: Gloock (display serif), Archivo (sans),
         Great Vibes (script) — free Google Fonts, no Adobe licence. The
         body families stay self-hosted Instrument (fonts.css); these are
         display-only additions (--font-display / --font-script /

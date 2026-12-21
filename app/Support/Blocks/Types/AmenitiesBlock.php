@@ -7,17 +7,16 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Amenities — ERA pinned tabs. A pinned section whose background
- * photograph swaps as you scroll through five amenity tabs. DATA RULE:
- * when the CMS holds two or more active Amenity rows, those render
- * (name, description, and the row's custom icon image where one
- * exists); the CMS holds only one test row today, so the section falls
- * back to the reference template's five — Gated community / Swimming
- * pool / Parking area / Gym & wellness / Landscaping — as
- * CLEARLY-MARKED PLACEHOLDER copy. The placeholder descriptions state
- * facilities that are NOT verified for Borak (rooftop pool, gymnasium,
- * "almost 50% open space") and must be approved or replaced before
- * go-live. No amenity claim is invented beyond the template wording.
+ * Amenities — pinned tabs. DATA RULE: when the CMS holds two or
+ * more active Amenity rows, those render (name, description, and the
+ * row's custom icon image where one exists); the CMS holds only one
+ * test row today, so the section falls back to five placeholder
+ * amenities — Gated community / Swimming pool / Parking area /
+ * Gym & wellness / Landscaping — as CLEARLY-MARKED PLACEHOLDER copy.
+ * The placeholder descriptions state facilities that are NOT verified
+ * for Borak (rooftop pool, gymnasium, "almost 50% open space") and
+ * must be approved or replaced before go-live. No amenity claim is
+ * invented beyond the placeholder wording.
  */
 final class AmenitiesBlock extends Block
 {

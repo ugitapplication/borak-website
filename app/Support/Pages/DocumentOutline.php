@@ -10,15 +10,11 @@ use Illuminate\Support\Str;
  * Builds the in-page outline for a long-form HTML body (the legal pages
  * and any content page authored as one HTML document).
  *
- * Two rendering problems are solved here, both for bodies the CMS stores
- * as a single HTML string:
- *
- * 1. The page hero already prints the title, and the body often repeats
- *    it as an <h1>. When the text is identical the duplicate heading is
- *    dropped, so the page never shows the same title twice.
- * 2. A legal page can run 6,000px deep. Every h2 gets a stable id and the
- *    caller receives the label list for the "On this page" rail, so the
- *    reader can jump to a section instead of scrolling.
+ * The page hero already prints the title, and the body often repeats
+ * it as an <h1>: when the text is identical the duplicate heading is
+ * dropped, so the page never shows the same title twice. Every h2 gets
+ * a stable id for the "On this page" rail, so the reader can jump to a
+ * section instead of scrolling a page that can run 6,000px deep.
  *
  * Only the outline metadata is invented here — the body text itself is
  * always the stored, already-sanitized CMS content.

@@ -98,7 +98,7 @@ class CorporateBlocksTest extends TestCase
         $response->assertSeeText('Homepage hero marker');
 
         $text = strip_tags((string) $response->getContent());
-        // ERA Phase 1 user-first registry order: hero, leadership, intro
+        // User-first registry order: hero, leadership, intro
         // (editorial), what we do (feature list) — the authored sort_order
         // above does not decide the render order, the registry does.
         $markers = ['Homepage hero marker', 'Leadership block marker', 'Editorial block marker', 'Feature list marker'];

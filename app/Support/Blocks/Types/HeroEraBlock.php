@@ -11,23 +11,12 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Hero — ERA pinned, the fixed first section (HomepageSections): the
- * pinned 170vh hero with the "BORAK REAL ESTATE" mask-rise headline,
- * "Bangladesh" script, the "A place BY DAY / BY NIGHT to call your
- * own" sub-headline, three hotspot pins and the circular "Explore our
- * projects" button to the projects list. The headline, script, tabs
- * and button are fixed brand copy in code; the hotspot pins are
- * editable below.
+ * Hero — pinned, the fixed first section (HomepageSections).
  *
- * The photographs are the only editable fields: the day photograph is
- * the block's background image, else the Media Library image titled
- * "Homepage — Hero Day", else the bundled Park Valley photograph. The
- * night photograph is picked the same way, in the block itself. Night
- * is a dusk filter over the day photograph unless a night photograph
- * is picked (or a Media Library image titled "Homepage — Hero Night"
- * exists), in which case the two photographs crossfade. The old
- * Direction B `hero` block stays registered for other pages (About,
- * etc.); the homepage registry prefers this type.
+ * The headline, script, tabs and button are fixed brand copy in code;
+ * the hotspot pins are editable below. The old `hero`
+ * block stays registered for other pages (About, etc.); the homepage
+ * registry prefers this type.
  */
 final class HeroEraBlock extends Block
 {
@@ -167,7 +156,7 @@ final class HeroEraBlock extends Block
     }
 
     /**
-     * The three hotspot pins as they ship: the template copy, positions
+     * The three hotspot pins as they ship: the placeholder copy, positions
      * in percent. Kept here so the editor, the form and the render all
      * read the same trio; the blade keeps its own copy only as the
      * fallback for rows saved before the repeater existed.

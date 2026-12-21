@@ -2,29 +2,11 @@
     use App\Models\Media;
 
     /*
-     * ERA pinned hero (Phase 2).
+     * Pinned hero.
      *
-     * Day photograph resolution: this block's background image → the
-     * Media Library image titled "Homepage — Hero Day" → the bundled
-     * Park Valley photograph (2400px). Night photograph resolution:
-     * this block's night image → the Media Library image titled
-     * "Homepage — Hero Night" → no image, in which case a dusk filter
-     * + tint + glow over the day photograph stands in and the two
-     * photographs crossfade only when a night photograph exists. The
-     * .refs day/night pair from the Arena template is NOT used — it
-     * shows the ERA Residence renders in Spain, not Park Valley.
-     *
-     * Hotspot pins: the block's `tips` repeater (title, text, x/y in %),
-     * falling back to the template trio below when the block was saved
-     * before the repeater existed. Pins with no title or text are
-     * dropped, and positions are clamped to 0-100 defensively.
-     * No .decor element anywhere — the template's opaque ::after
-     * painted over the card text (template bug #2).
-     *
-     * The H1 uses the proven Direction B word-mask system
-     * (data-word-reveal + .word-mask__inner) so it actually reveals
-     * (template bug #1). "Since 1991" is text only: the header already
-     * carries the logo, and a second logo mark in the hero is banned.
+     * With no night photograph, a dusk filter + tint + glow stands in and
+     * the two photographs crossfade only when a night photograph exists.
+     * "Since 1991" is text only: a second logo mark in the hero is banned.
      */
     $dayMedia = null;
 

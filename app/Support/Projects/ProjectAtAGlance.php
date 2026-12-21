@@ -11,18 +11,14 @@ use App\Models\Project;
  * specifications JSON — nothing is invented. "Space Size" and "Road
  * size" have dedicated columns now; the specifications repeater is
  * only read as a fallback, so projects entered before the dedicated
- * fields keep showing their values (an admin adds an item labelled
- * exactly "Space size" or "Road size" and it appears here).
+ * fields keep showing their values.
  *
- * Unit size was merged into Space Size: the dedicated unit-size
- * columns still hold stored values, but they render through the
- * Space Size row (see Project::spaceSizeLabel), never as a row of
- * their own, and a legacy "Unit size" specification item is
- * superseded once a canonical size exists.
+ * Unit size was merged into Space Size: a legacy "Unit size"
+ * specification item is superseded once a canonical size exists.
  *
  * Land area in katha is a conversion of the stored land area
- * (1 katha = 720 sq ft; 1 acre = 60.5 katha, approximate) and is labelled
- * as approximate when the stored unit is not already katha.
+ * (1 katha = 720 sq ft; 1 acre = 60.5 katha, approximate) and is
+ * labelled as approximate when the stored unit is not already katha.
  */
 final class ProjectAtAGlance
 {

@@ -169,7 +169,7 @@ class HomepageSeeder extends Seeder
             // CTA — every published project with coordinates, pinned
             // on one map. The heading is the one the section already
             // carried on the live site; an editor can change it in
-            // admin. The ERA horizontal-scroll `location` section is
+            // admin. The horizontal-scroll `location` section is
             // NOT seeded here — it stays retired.
             [
                 'block_type' => 'project_map',
@@ -180,7 +180,7 @@ class HomepageSeeder extends Seeder
                     'intro' => null,
                 ],
             ],
-            // ERA port, Phase 5: the homepage closes with the Final CTA
+            // The homepage closes with the Final CTA
             // (Book a call opens the call-request modal); the enquiry
             // form lives on the contact page. The interim sections —
             // what we do, history, leadership — are retired from the

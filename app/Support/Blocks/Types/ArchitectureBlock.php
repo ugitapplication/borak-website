@@ -10,22 +10,18 @@ use Filament\Support\Icons\Heroicon;
 /**
  * Architecture — CMS-driven and company-level.
  *
- * The eyebrow and quote fall back to the placeholder ERA copy below
- * when empty — that copy is the reference template's, adapted to
- * Borak, and is a PLACEHOLDER until HASAN approves Borak's own
- * wording. The attribution has NO fallback: it defaults to empty and
- * renders nothing when empty. The old template attribution ("Panel of
- * World-Renowned & National Architects") is UNVERIFIED template
- * wording — it must never render by default, and appears only if an
- * admin explicitly types Borak's real attribution into the field.
+ * The eyebrow and quote fall back to the placeholder copy below
+ * when empty — that copy is adapted to Borak, and is a PLACEHOLDER
+ * until HASAN approves Borak's own wording. The attribution has NO
+ * fallback: it defaults to empty and renders nothing when empty. The
+ * old attribution ("Panel of World-Renowned & National Architects")
+ * is UNVERIFIED wording — it must never render by default, and
+ * appears only if an admin explicitly types Borak's real attribution
+ * into the field.
  *
  * Company-level: the section is about how Borak designs and builds
  * (contemporary lines, enduring materials, structural strength). It
  * names no specific project's architects and claims no specific panel.
- *
- * The photograph is the Media Library image titled
- * "Architecture — Photo", else the bundled Borak Biz Centre
- * photograph.
  */
 final class ArchitectureBlock extends Block
 {
@@ -65,7 +61,7 @@ final class ArchitectureBlock extends Block
     }
 
     /**
-     * The small caps line above the quote — placeholder ERA copy
+     * The small caps line above the quote — placeholder copy
      * until Borak's own wording is approved.
      */
     public static function defaultEyebrow(): string
@@ -74,7 +70,7 @@ final class ArchitectureBlock extends Block
     }
 
     /**
-     * The large serif quote — placeholder ERA copy until Borak's
+     * The large serif quote — placeholder copy until Borak's
      * own wording is approved.
      */
     public static function defaultQuote(): string

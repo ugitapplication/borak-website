@@ -405,8 +405,8 @@ class PageForm
     /**
      * Built from the registry, grouped by the registry categories with a
      * search box on top. Within each group the common blocks come first,
-     * then the rest alphabetically — the registry's own order (ERA-specific
-     * blocks first) is the reverse of what a new editor needs. No type
+     * then the rest alphabetically — the registry's own order is the reverse
+     * of what a new editor needs. No type
      * conditionals anywhere.
      *
      * @return array<string, array<int, BuilderBlock>>

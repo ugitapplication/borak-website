@@ -10,15 +10,12 @@ use Illuminate\Database\Seeder;
 /**
  * Adds the Partners & Buyers section to the homepage.
  *
- * Idempotent by block type: homepages that already have a `doors`
- * block are left alone, so re-running never duplicates the section
- * or overwrites an editor's work. Homepages whose doors block still
- * carries the old `note`-only config render the new defaults anyway
- * (the renderer merges DoorsBlock::defaultConfig()), so no backfill
- * of existing rows is needed. The render order is owned by
- * HomepageSections (after Architecture), not by sort_order — the
- * sort_order here only places the block after the architecture
- * block in the editor's list.
+ * Homepages whose doors block still carries the old `note`-only
+ * config render the new defaults anyway (the renderer merges
+ * DoorsBlock::defaultConfig()), so no backfill of existing rows is
+ * needed. The render order is owned by HomepageSections (after
+ * Architecture), not by sort_order — the sort_order here only places
+ * the block after the architecture block in the editor's list.
  */
 class DoorsSectionSeeder extends Seeder
 {

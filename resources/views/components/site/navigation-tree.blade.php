@@ -2,8 +2,7 @@
     Site navigation tree — renders a navigation item list recursively
     for the full-screen menu overlay.
 
-    The old desktop mega-panel variant was removed with the ERA header:
-    the header no longer renders inline dropdowns, so there is exactly
+    The header no longer renders inline dropdowns, so there is exactly
     one rendering — the nested sublist. A child with children renders
     as a link to its own page styled as a group label, so every hub
     page stays reachable from inside the submenu.

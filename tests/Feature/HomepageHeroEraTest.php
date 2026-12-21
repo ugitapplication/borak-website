@@ -10,8 +10,8 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * ERA port Phase 2 (Hero): the pinned ERA hero replaces the Direction B
- * hero on the homepage — mask-rise H1, day/night tabs, hotspot pins
+ * The pinned hero replaces the legacy hero on the homepage —
+ * mask-rise H1, day/night tabs, hotspot pins
  * with cards, Explore button to the projects list, arch wipe into the
  * search strip. The legacy `hero` block stays registered (other pages)
  * and remains the registry fallback.
@@ -54,9 +54,8 @@ class HomepageHeroEraTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        // The 2400px Park Valley photograph, not the template's ERA
-        // renders (hero_day.png / hero_night.png show the ERA site in
-        // Spain) and not the old low-res photo.
+        // The 2400px Park Valley photograph — not the hero_day.png /
+        // hero_night.png renders, and not the old low-res photo.
         $this->assertStringContainsString('park-valley-day.jpg', $html);
         $this->assertStringContainsString('width="2400"', $html);
         $this->assertStringNotContainsString('hero_day.png', $html);
@@ -69,7 +68,7 @@ class HomepageHeroEraTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        // Exactly like the live ERA site: BY DAY / BY NIGHT are links
+        // BY DAY / BY NIGHT are links
         // inside the sub-headline, not a toggle switch.
         $this->assertStringContainsString('data-hero-daynight="day"', $html);
         $this->assertStringContainsString('data-hero-daynight="night"', $html);
@@ -97,8 +96,8 @@ class HomepageHeroEraTest extends TestCase
         $this->assertStringContainsString('Your Private Sanctuary', $html);
         $this->assertStringContainsString('Bangladesh National Building Code', $html);
 
-        // Template bug #2: the .decor ::after opaque layer painted over
-        // the card text. It must not exist in the hero markup.
+        // The .decor ::after layer must not paint over the card text.
+        // It must not exist in the hero markup.
         $this->assertStringNotContainsString('class="decor"', $html);
     }
 
@@ -120,7 +119,7 @@ class HomepageHeroEraTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
 
         // The legacy hero block is still on the page (registry fallback),
-        // but the ERA hero renders instead of it.
+        // but the pinned hero renders instead of it.
         $this->assertStringContainsString('data-hero-era', $html);
         $this->assertStringNotContainsString('Built for life.', $html);
     }
@@ -133,11 +132,11 @@ class HomepageHeroEraTest extends TestCase
 
         // Flat-topped since 2026-12-05: the arched panel read as a
         // fixed white dome, so the arch went — the intro dome below
-        // carries the ERA arch alone.
+        // carries the arch alone.
         $this->assertStringNotContainsString('hero-era-arch', $html);
         $this->assertStringContainsString('role="search"', $html);
 
-        // Navy field (the reference template: the dome rises over a
+        // Navy field (the dome rises over a
         // navy --brand field). The strip is full-width navy; the
         // white pill sits inside a centred container within it.
         $searchBlade = (string) file_get_contents(base_path('resources/views/pages/blocks/property-search.blade.php'));
@@ -278,8 +277,8 @@ class HomepageHeroEraTest extends TestCase
             'is_enabled' => true,
         ]);
 
-        // The legacy Direction B hero stays enabled on the page: the
-        // registry must prefer the ERA hero over it.
+        // The legacy hero stays enabled on the page: the registry
+        // must prefer the pinned hero over it.
         $page->blocks()->create([
             'block_type' => 'hero',
             'sort_order' => 1,

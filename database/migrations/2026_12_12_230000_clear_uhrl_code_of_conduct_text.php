@@ -10,11 +10,10 @@ return new class extends Migration
      * Another company's Code of Conduct copy reached a governance
      * record on a live machine: a statement beginning "Code of Conduct
      * of Unique Hotel & Resorts PLC ...". It is not Borak content and
-     * must never render on the public site. This clears only the text
-     * that carries the other company's name — the statement, the
-     * framework text, and any topic rows mentioning it. Every other
-     * row is left untouched, including genuine Borak text that never
-     * mentions that name.
+     * must never render on the public site. Only text carrying the
+     * other company's name is cleared; every other row is left
+     * untouched, including genuine Borak text that never mentions
+     * that name.
      *
      * The marker is "Unique Hotel" rather than the full company name
      * so it also matches the HTML-escaped form ("Unique Hotel &amp;

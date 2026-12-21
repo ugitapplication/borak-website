@@ -179,22 +179,21 @@ trait PreparesPersonData
     }
 
     /**
-     * D-6: when a published record's slug changes, the old public address
+     * When a published record's slug changes, the old public address
      * gets a redirect to the new one. Only a currently-public old slug
      * qualifies — a draft was never served, so it has no links to save.
      * Runs here, in normalisation, because both save paths write the new
      * slug to the live row: the direct update, and the pending save (the
      * slug is a live field there too).
      *
-     * Existing-redirect choice: a redirect already using the old source
-     * is UPDATED to the new target, never duplicated — the source path
-     * is unique, so a second row cannot exist, and updating keeps one
-     * live rule. A deliberate 410 (Gone) for the old address is left
-     * alone. Redirects that pointed AT the old address are flattened to
-     * the new one, so a second rename (A → B → C) does not strand
-     * /company/leadership/a on the retired /b — except a redirect whose
-     * source IS the new address, which is left alone rather than turned
-     * into a self-loop.
+     * A redirect already using the old source is UPDATED to the new
+     * target, never duplicated — the source path is unique, so a second
+     * row cannot exist. A deliberate 410 (Gone) for the old address is
+     * left alone. Redirects that pointed AT the old address are
+     * flattened to the new one, so a second rename (A → B → C) does not
+     * strand /company/leadership/a on the retired /b — except a redirect
+     * whose source IS the new address, which is left alone rather than
+     * turned into a self-loop.
      */
     private function createSlugRedirectIfNeeded(array $data, User $actor, ?Person $original): void
     {

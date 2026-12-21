@@ -5,21 +5,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * One-time removal of the unverified IPO status claim from the homepage
- * notice strip.
+ * One-time removal of the unverified IPO status claim from the
+ * homepage notice strip.
  *
- * The sentence "IPO application/preparation is in progress." was never
- * confirmed by the Company Secretary, so it must not be live anywhere.
- * The investors hub card and the /investors/ipo status notice are
- * removed in code; the homepage notice strip carries the same sentence
- * as CMS block data, which only a data fix can reach.
- *
- * Only notice blocks whose body is exactly that sentence are disabled
- * (is_enabled = false) — nothing is deleted, and an admin can edit the
- * block and switch it back on once approved wording exists. Ids are
- * plucked before the update (never a same-table subquery inside an
- * UPDATE), and the step is a no-op when no such block exists, so the
- * migration is safe to re-run on either SQLite or MySQL.
+ * The sentence "IPO application/preparation is in progress." was
+ * never confirmed by the Company Secretary, so it must not be live
+ * anywhere. The investors hub card and the /investors/ipo status
+ * notice are removed in code; the homepage notice strip carries the
+ * same sentence as CMS block data, which only a data fix can reach.
+ * Only notice blocks whose body is exactly that sentence are
+ * disabled — nothing is deleted, and an admin can switch the block
+ * back on once approved wording exists. Ids are plucked before the
+ * update (never a same-table subquery inside an UPDATE), and the
+ * step is a no-op when no such block exists, so the migration is
+ * safe to re-run on either SQLite or MySQL.
  */
 return new class extends Migration
 {

@@ -1,5 +1,5 @@
 {{--
-    Property Search — slim ERA strip.
+    Property Search — slim strip.
 
     A single keyword input that sends visitors to the projects
     listing; every other filter (type, location, size, status) lives
@@ -11,7 +11,7 @@
     Navy field: the sky dome below reads against it — pale dome on
     deep navy, not cream on white. Flat-topped: the arched panel read
     as a fixed white dome, so the arch went — the intro dome below
-    carries the ERA arch. Spacing: pb-40, so the navy below the pill
+    carries the arch. Spacing: pb-40, so the navy below the pill
     (160px minus the intro's 120px overlap = 40px) matches the 40px
     above it (pt-10).
 

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * The enquiry inbox (Phase 2).
+     * The enquiry inbox.
      *
      * Every public enquiry — from a project page or the contact page — is
      * stored here first. The admin inbox is the source of truth: an email

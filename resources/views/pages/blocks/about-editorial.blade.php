@@ -1,7 +1,7 @@
 {{--
-    About — ERA editorial. The About page's statement sections (Who We
+    About — editorial. The About page's statement sections (Who We
     Are, We Belong, Foundation of Passion, Our Logo and Statement,
-    Company Profile, Company Charter) in the calm ERA treatment.
+    Company Profile, Company Charter) in the calm treatment.
 
     Same config shape as the generic Editorial block; only the
     presentation differs: headings stay one contiguous run of text

@@ -1,5 +1,5 @@
 {{--
-    About — ERA timeline. Our Journey: the company's verified milestones.
+    About — timeline. Our Journey: the company's verified milestones.
 
     The signature motion: the progress line is scroll-linked, not
     pinned. JavaScript writes --journey-p (0→1) as the section travels

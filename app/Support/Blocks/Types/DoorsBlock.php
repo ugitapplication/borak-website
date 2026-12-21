@@ -10,24 +10,15 @@ use Filament\Schemas\Components\Fieldset;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Partners & Buyers — the homepage's two-way routing section (ERA Connect).
+ * Partners & Buyers — the homepage's two-way routing section.
  *
  * Two photographic panels — Buyers first, Landowners second — each one
- * a link, on a cream section under a centred serif headline. Each panel
- * shows its kicker, its serif headline, a short description and a pill
- * button.
- *
- * Everything is CMS-driven: the section eyebrow and headline, and each
- * panel's kicker, headline, description, button label, link and
- * photograph. Photographs come from the Media Library picker, falling
- * back to the Media record titled "Doors — Buyers" / "Doors —
- * Landowners", then to the bundled fallback — a stock interior for
- * Buyers, the landowners hero for Landowners. The Buyers panel also
- * falls back to the first published project's cover before the bundled
- * photograph. The admin swaps any panel's photograph by picking one in
- * the editor or uploading an image under the matching title.
- *
- * Descriptions are capped at 200 characters so the panels never look messy.
+ * a link. Photographs come from the Media Library picker, falling back
+ * to the Media record titled "Doors — Buyers" / "Doors — Landowners",
+ * then to the bundled fallback. The Buyers panel also falls back to
+ * the first published project's cover before the bundled photograph.
+ * The admin swaps any panel's photograph by picking one in the editor
+ * or uploading an image under the matching title.
  */
 final class DoorsBlock extends Block
 {

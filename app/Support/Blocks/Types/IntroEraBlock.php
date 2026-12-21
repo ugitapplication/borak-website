@@ -14,34 +14,19 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Company intro — ERA. The same company introduction as the legacy
+ * Company intro. The same company introduction as the legacy
  * `company_intro` block — same admin fields, same verified copy —
- * rendered in the ERA design language.
+ * rendered in the design language.
  *
  * The legacy `company_intro` block and its blade are NOT touched by
  * this type: they stay registered and usable on other pages, and the
- * old homepage row stays in the database until HASAN deletes it. The
- * homepage registry wires this type as the intro section; the legacy
- * type stays retired there. Content is shared by copying the legacy
- * block's config at seed time (IntroEraBlockSeeder), never by
- * pointing this block at the old row.
+ * old homepage row stays in the database until HASAN deletes it.
+ * Content is shared by copying the legacy block's config at seed time
+ * (IntroEraBlockSeeder), never by pointing this block at the old row.
  *
- * The image label is an ivory chip overlapping the main image's top-left
- * corner (empty hides it with no layout shift); an optional caption sits
- * inside the image at the bottom-left and an optional note below it with
- * a short blue rule — both exist for the dummy-image phase and are cleared
- * once real photos go in. An optional statement line (verified brand copy
- * from the logo statement) sits between the body and the links.
- *
- * A "Short preview" toggle clamps the body to three lines with a
- * Read more button on mobile (desktop always shows the full text);
- * off shows the full text everywhere.
- *
- * The second image is optional: with no secondary image the section
- * renders a single image, and with no image at all it renders text only
- * — never a broken image or an admin hint. Copy must stay to verified
- * facts (see the seeder defaults); no invented numbers, quotes or
- * statistics belong here.
+ * The caption and note exist for the dummy-image phase and are cleared
+ * once real photos go in. Copy must stay to verified facts — no
+ * invented numbers, quotes or statistics belong here.
  */
 final class IntroEraBlock extends Block
 {

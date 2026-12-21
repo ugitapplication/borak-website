@@ -15,10 +15,10 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * Featured Projects — ERA restyle: the template's "Landmarks of
- * Dhaka" header (a huge stacked serif title, one word per line,
- * with the fill-rising "View all projects" pill), the reference
- * grid card (two big landscape cards per row, huge uppercase serif
+ * Featured Projects: the "Landmarks of Dhaka" header (a huge
+ * stacked serif title, one word per line, with the fill-rising
+ * "View all projects" pill), the grid card (two big landscape cards
+ * per row, huge uppercase serif
  * name, address in small caps, status as an outlined pill, a
  * visible View project link, no filter chips, no category tag, no
  * hover panel), and the availability pills (For sale / For rent —
@@ -141,9 +141,8 @@ class HomepageFeaturedEraTest extends TestCase
 
         // The reference grid: two big landscape cards per row — no
         // carousel track, no arrows, no vertical category tag, no
-        // hover panel. The card measures are the template's own
-        // (ProjectsPage.tsx + index.css): image 4/3, name
-        // clamp(28px, 2.4vw, 40px), status pill 9px bold,
+        // hover panel. The card measures are fixed: image 4/3,
+        // name clamp(28px, 2.4vw, 40px), status pill 9px bold,
         // description 13px, View project link 11px bold.
         $this->assertStringContainsString('md:grid-cols-2', $html);
         $this->assertStringContainsString('aspect-[4/3]', $html);
@@ -159,7 +158,7 @@ class HomepageFeaturedEraTest extends TestCase
         // The name is the uppercase serif of the reference — the
         // stored title-case name is uppercased by CSS, so the markup
         // keeps the name intact for SEO and screen readers. The font
-        // is the template's display serif (Gloock), not the body
+        // is the display serif (Gloock), not the body
         // serif — that is the difference HASAN saw on mobile.
         $this->assertStringContainsString('font-display text-[clamp(28px,2.4vw,40px)]', $html);
         $this->assertStringContainsString('leading-none tracking-[-0.02em]', $html);
@@ -178,7 +177,7 @@ class HomepageFeaturedEraTest extends TestCase
     public function test_featured_title_uses_the_template_display_font(): void
     {
         // The "Landmarks of Borak" title is a display heading, so it
-        // uses the template's display serif (Gloock), not the body serif.
+        // uses the display serif (Gloock), not the body serif.
         $css = (string) file_get_contents(resource_path('css/design-system/motion.css'));
 
         $this->assertStringContainsString('.featured-era__title', $css);

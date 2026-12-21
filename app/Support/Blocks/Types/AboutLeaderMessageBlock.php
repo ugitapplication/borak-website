@@ -10,9 +10,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\Rule;
 
 /**
- * Leader message — About (ERA). One leader's full first-person message
- * in the calm ERA treatment: portrait with desktop parallax, message
- * revealing line by line, letter-style sign-off.
+ * Leader message — About. One leader's full first-person message.
  *
  * The block stores only which person to feature and how to lay the
  * section out. The name, title, photograph, quote and message always
