@@ -340,26 +340,6 @@ Route::get('/admin/job-applications/{application}/cv', JobApplicationCvControlle
 
 /*
 |--------------------------------------------------------------------------
-| Signed draft preview (Phase 3)
-|--------------------------------------------------------------------------
-|
-| A time-limited signed URL for the saved draft, issued by the visual
-| editor (preview-link endpoint) for reviewers. The `signed` middleware
-| rejects unsigned or tampered links with 403, and the route still
-| requires an authenticated admin user — it is never a public URL.
-|
-*/
-
-Route::get('/preview/{page}', PagePreviewController::class)
-    ->middleware([
-        'signed',
-        EnsureUserIsActive::class,
-        FilamentAuthenticate::class,
-    ])
-    ->name('pages.preview.signed');
-
-/*
-|--------------------------------------------------------------------------
 | Media picker uploads
 |--------------------------------------------------------------------------
 |
