@@ -24,6 +24,7 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/database/*.sqlite
 /vendor
 _ide_helper.php
 Homestead.json
