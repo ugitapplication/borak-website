@@ -1,12 +1,12 @@
 {{--
-    Three Reasons — ERA pinned slider.
+    Three Reasons — pinned slider.
 
     CMS-driven: the reasons come from the block config (a repeater in
     admin), so the editor can add, remove and reorder them — the section
     works with 2 to 6. The pin height, progress pager and eyebrow all
     derive from the actual count, never a hard-coded 3.
 
-    The wording ships as the Arena template's BENEFITS copy, adapted to
+    The wording ships as placeholder copy, adapted to
     Borak/Dhaka — a PLACEHOLDER until HASAN approves Borak's own wording.
     It states no facts beyond "since 1991" and the three Dhaka addresses.
 

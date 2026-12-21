@@ -1,5 +1,5 @@
 {{--
-    Amenities — ERA pinned tabs.
+    Amenities — pinned tabs.
 
     DATA RULE: when the CMS holds two or more active Amenity rows,
     those render (name + description); the CMS holds only one test

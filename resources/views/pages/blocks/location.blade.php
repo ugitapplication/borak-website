@@ -1,5 +1,5 @@
 {{--
-    Location — ERA horizontal scroll (Phase 4).
+    Location — horizontal scroll.
 
     A 420vh pinned section that scrolls sideways on desktop: concept
     panel → big place names (Banani / Gulshan / Baridhara) → a

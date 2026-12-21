@@ -1,6 +1,5 @@
 {{--
-    Cookie banner — never the reference template's opaque .decor
-    overlay that painted over its own copy (template bug #2).
+    Cookie banner — its overlay must never paint over its own copy.
 
     Accept and Decline both dismiss it; the choice is kept in
     localStorage so the banner does not return on the next page. Hidden

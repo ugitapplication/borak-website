@@ -11,7 +11,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Seed the projects listed on the old static site
- * (https://borakbd.com/projects.html, checked live 2026-11-22, 354 lines).
+ * (https://borakbd.com/projects.html, checked live 2026-11-22).
  *
  * Rules (plan §3.7 — binding):
  * - Every project is seeded as a DRAFT. Nothing is published by this seeder.
@@ -19,9 +19,8 @@ use Illuminate\Database\Seeder;
  *   does not state is left blank — never invented.
  * - Every project records its source in `internal_source_note`, visible in
  *   admin only, so Sales can verify each field before publishing.
- * - Re-running never clobbers admin-managed edits (firstOrCreate by slug).
  * - Old images are NOT imported: the old JPGs are low-resolution reference
- *   material only. New photography is a content input for Phase 2.
+ *   material only. New photography is a content input.
  */
 class OldSiteProjectSeeder extends Seeder
 {

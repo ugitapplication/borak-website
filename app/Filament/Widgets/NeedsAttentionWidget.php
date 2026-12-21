@@ -16,16 +16,6 @@ use Illuminate\Support\Facades\Gate;
  * Needs attention — the dashboard's main body. One merged queue, one
  * row per waiting item.
  *
- * Groups, in order:
- * 1. Waiting for approval — Draft or Changed records submitted for
- *    review and not yet decided, or whose approval no longer matches
- *    the content; documents, committees and governance pages that are
- *    drafts or live with edits and not yet approved.
- * 2. Ready to publish — Draft or Changed records whose current content
- *    matches an approval, waiting for the Publish button.
- * 3. Scheduled — records with a future publish date, grouped by date,
- *    each tagged with what stands between it and going live.
- *
  * Permission behaviour (permission-based, never role-based):
  * - "Waiting for approval" rows are visible to users who hold the
  *   approve permission for that type, and to the submitter — a user

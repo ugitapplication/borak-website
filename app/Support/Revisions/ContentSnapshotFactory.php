@@ -21,9 +21,9 @@ use App\Support\Projects\ProjectSpecifications;
 use App\Support\Projects\ProjectUnitTypes;
 
 /**
- * Builds the full, reconstructable snapshot payload stored on every
- * revision. The same payload feeds the fingerprint, so anything that
- * belongs in the snapshot also participates in review approval matching.
+ * The snapshot payload stored on every revision also feeds the
+ * fingerprint, so anything in the snapshot participates in review
+ * approval matching.
  *
  * Deliberately excluded:
  *  - publication lifecycle (publication_status, published_at,

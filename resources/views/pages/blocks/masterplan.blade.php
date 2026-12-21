@@ -1,5 +1,5 @@
 {{--
-    Master Plan — ERA draggable aerial.
+    Master Plan — draggable aerial.
 
     The caption lines are the reference template's — "Banani, Gulshan
     & Baridhara / Dhaka / Bangladesh" — and state no facts.

@@ -13,11 +13,11 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * Company intro — ERA (clean homepage rebuild, 2026-12-05).
+ * Company intro.
  *
  * The intro returns as a fixed homepage section directly after Search:
  * the same verified introduction as the legacy `company_intro` block,
- * rendered in the ERA design (sky band, arch dome, word-masked serif
+ * rendered in the design (sky band, arch dome, word-masked serif
  * headline). The legacy block, its blade and its database row are NOT
  * deleted — they stay registered and usable on other pages; only the
  * new `intro-era` type renders on the homepage.
@@ -72,7 +72,7 @@ class HomepageIntroEraTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        // The legacy blade's section class must be absent; the ERA
+        // The legacy blade's section class must be absent; the new
         // section renders once. The headline is word-masked with
         // double spaces, so count it in the normalized stripped text.
         $this->assertStringNotContainsString('intro-section', $html);

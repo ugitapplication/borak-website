@@ -14,26 +14,16 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Company intro — the homepage's Arena-style split introduction: a tall
- * main image with an optional smaller overlapping second image, beside
- * an eyebrow, a serif headline and two link calls to action. The image
- * label is an ivory chip overlapping the main image's top-left corner
- * (empty hides it with no layout shift); an optional caption sits
- * inside the image at the bottom-left and an optional note below it with
- * a short gold rule — both exist for the dummy-image phase and are cleared
- * once real photos go in. An optional statement line (verified brand copy
- * from the logo statement) sits between the body and the links.
+ * Company intro — the homepage's split introduction.
  *
- * A "Short preview" toggle clamps the body to three lines with a
- * Read more button on mobile (desktop always shows the full text);
- * off shows the full text everywhere.
+ * The caption and note exist for the dummy-image phase and are cleared
+ * once real photos go in. An optional statement line (verified brand
+ * copy from the logo statement) sits between the body and the links.
  *
- * The second image is optional: with no secondary image the section
- * renders a single image, and with no image at all it renders text only
- * — never a broken image or an admin hint. Dates live in the separate
- * Timeline block, so management can turn them off without touching this
- * section. Copy must stay to verified facts (see the seeder defaults);
- * no invented numbers, quotes or statistics belong here.
+ * Dates live in the separate Timeline block, so management can turn
+ * them off without touching this section. Copy must stay to verified
+ * facts (see the seeder defaults); no invented numbers, quotes or
+ * statistics belong here.
  */
 final class CompanyIntroBlock extends Block
 {

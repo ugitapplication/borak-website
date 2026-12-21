@@ -21,18 +21,11 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Recent activity — "what happened since I was last here?" The 10
- * newest events across the sources that already exist in the database:
- * content revisions (created, edited, submitted for approval,
- * restored), publication events (published, scheduled, returned to
- * draft), enquiries received, and job applications received.
+ * Recent activity — "what happened since I was last here?"
  *
  * D-D5 verdict: enquiry status changes are NOT included — there is no
  * per-transition timestamp for them (only handled_at/handled_by on the
  * row), so only enquiries received are shown.
- *
- * Rows are filtered to records the signed-in user may view. Each row
- * links to its record.
  */
 class RecentActivityWidget extends Widget
 {

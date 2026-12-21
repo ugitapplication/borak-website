@@ -10,20 +10,16 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Three Reasons — ERA pinned slider. Three reasons to choose Borak,
- * swapped by scroll inside a pinned section. The reasons are
- * CMS-driven: the editor adds, removes and reorders them in the
- * repeater below, so the section works with 2, 3, 4 or any number up
- * to 6 — the pin height, the progress pager and the rotating badge
- * all derive from the actual count, never a hard-coded 3.
+ * Three Reasons — pinned slider. The reasons are CMS-driven: the
+ * editor adds, removes and reorders them in the repeater below, so the
+ * section works with 2, 3, 4 or any number up to 6 — the pin height,
+ * the progress pager and the rotating badge all derive from the actual
+ * count, never a hard-coded 3.
  *
- * The wording ships as the Arena template's BENEFITS copy, adapted
+ * The wording ships as placeholder copy, adapted
  * to Borak/Dhaka — a PLACEHOLDER until HASAN approves Borak's own
  * wording. It states no facts beyond "since 1991" and the three
- * Dhaka addresses, which are verified. Each reason's photograph is
- * picked from the Media Library; with no photo the blade falls back
- * to the Media Library image titled "Reasons — {title}" and then to
- * a bundled photograph.
+ * Dhaka addresses, which are verified.
  */
 final class ReasonsBlock extends Block
 {
@@ -63,7 +59,7 @@ final class ReasonsBlock extends Block
     }
 
     /**
-     * The three placeholder reasons (Arena BENEFITS copy, adapted to
+     * The three placeholder reasons (adapted to
      * Borak/Dhaka). Used as the block default and as the render
      * fallback when a stored block has no reasons configured.
      *

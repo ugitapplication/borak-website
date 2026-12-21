@@ -90,8 +90,8 @@ class HomepageSectionsTest extends TestCase
             // "for life."), so the eyebrow is the contiguous hero marker.
             'Dhaka · Est. 1991 · A concern of Unique Group',
             'Search by name, area or location',
-            // ERA port (Phase 1): Featured sits third and Leadership
-            // fourth — the user-first order is find, then trust.
+            // Featured sits third and Leadership fourth — the
+            // user-first order is find, then trust.
             'The people steering the company',
             'A company with a long history',
             'Milestones in our history',
@@ -238,9 +238,9 @@ class HomepageSectionsTest extends TestCase
     /**
      * The Featured projects slot only ever shows published projects: a
      * grid naming a draft project renders nothing for it, and a published
-     * project appears in its fixed slot — ERA port (Phase 1): the
-     * user-first order puts Featured before the company introduction,
-     * so a visitor finds projects first.
+     * project appears in its fixed slot — the user-first order puts
+     * Featured before the company introduction, so a visitor finds
+     * projects first.
      */
     public function test_featured_projects_slot_shows_only_published_projects_in_place(): void
     {

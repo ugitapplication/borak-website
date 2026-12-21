@@ -1,5 +1,5 @@
 {{--
-    Interior — ERA drag gallery.
+    Interior — drag gallery.
 
     Photographs: Media Library images titled "Interior — Living
     1/2/3" and "Interior — Kitchen 1/2", else the bundled interior

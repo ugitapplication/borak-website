@@ -15,23 +15,9 @@ use App\Support\Settings\SettingsService;
  * from the current settings — so a changed phone number never leaves a
  * stale one in an answer.
  *
- * Tokens:
- * - {phone} — the primary phone, or "the sales hotline shown on this
- *   page" when no phone is set.
- * - {email} — the primary email, or "the email address shown on this
- *   page" when no email is set.
- * - {hours} — the head office's business hours. An answer using this
- *   token is only shown while hours are set; there is no honest
- *   fallback phrase for missing hours.
- * - {office_address} — " at <address>" when the head office has an
- *   address, nothing when it does not, so "The head office{office_address}
- *   is open {hours}." reads correctly either way.
- *
- * A question whose facts are missing is left out: the hours question
- * while no hours are set, and the existing-customer question while
- * neither an email nor a phone is set. Any answer that still contains
- * an unreplaced token after substitution is dropped too — a bare token
- * must never reach the page.
+ * A question whose facts are missing is left out, and any answer that
+ * still contains an unreplaced token after substitution is dropped
+ * too — a bare token must never reach the page.
  */
 final class ContactFaqs
 {

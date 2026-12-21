@@ -21,10 +21,10 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Publishes scheduled content whose publication time has arrived. Each
- * record is re-read under a row lock inside its own transaction and its
- * status is checked again before the transition, so concurrent or repeated
- * runs can never publish a record twice or emit duplicate audit events.
+ * Each record is re-read under a row lock inside its own transaction
+ * and its status is checked again before the transition, so concurrent
+ * or repeated runs can never publish a record twice or emit duplicate
+ * audit events.
  *
  * Records that entered the editorial review workflow are not published
  * unless their current content matches an explicitly approved revision;

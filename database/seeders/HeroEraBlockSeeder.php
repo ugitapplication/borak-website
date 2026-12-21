@@ -7,10 +7,10 @@ use App\Models\PageBlock;
 use Illuminate\Database\Seeder;
 
 /**
- * Adds the ERA pinned hero block to the homepage for databases seeded
- * before Phase 2 (the HomepageSeeder only creates blocks for a fresh
+ * Adds the pinned hero block to the homepage for databases seeded
+ * before it existed (the HomepageSeeder only creates blocks for a fresh
  * homepage). Idempotent by block type: a homepage that already has a
- * `hero-era` block is left alone, and the legacy Direction B `hero`
+ * `hero-era` block is left alone, and the legacy `hero`
  * block stays in place as the registry fallback.
  */
 class HeroEraBlockSeeder extends Seeder

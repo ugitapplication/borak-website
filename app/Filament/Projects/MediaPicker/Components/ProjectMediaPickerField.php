@@ -16,20 +16,12 @@ use Livewire\Attributes\Renderless;
 
 /**
  * Visual media picker for a single project media role. The form state
- * contract is unchanged:
- *
- *   cover       => ?string media id
- *   beat        => ?string media id
- *   gallery     => list<array{media_id: string}>
- *   floor_plans => list<array{media_id: string}>
- *   brochures   => list<string>
- *   documents   => list<string>
- *
- * so PreparesProjectData, ProjectMediaUploadService and
- * ProjectMediaSynchronizer keep working untouched. All eligibility rules
- * (public, correct category, PDF for documents) are re-applied server-side
- * here, mirroring the synchronizer: the client never supplies URLs, only
- * media IDs that are re-resolved against the database.
+ * contract is unchanged, so PreparesProjectData,
+ * ProjectMediaUploadService and ProjectMediaSynchronizer keep working
+ * untouched. All eligibility rules (public, correct category, PDF for
+ * documents) are re-applied server-side here, mirroring the
+ * synchronizer: the client never supplies URLs, only media IDs that
+ * are re-resolved against the database.
  */
 final class ProjectMediaPickerField extends Field
 {

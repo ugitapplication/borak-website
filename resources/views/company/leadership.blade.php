@@ -2,7 +2,7 @@
 
 @section('content')
     {{-- A photographic hero like the projects listing. The cover uses
-         the homepage Direction B treatment — decode-gated kenburns
+         the homepage ken-burns treatment — decode-gated kenburns
          (data-hero-photo + .hero-photo, motion.css) with a slow
          parallax drift — and the headline rises word by word
          through the mask (data-word-reveal). --}}

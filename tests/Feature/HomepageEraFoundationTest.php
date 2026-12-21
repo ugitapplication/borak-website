@@ -12,9 +12,9 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * ERA port Phase 1 (Foundation): the header, preloader, scroll rail,
- * tokens/fonts and the user-first section order. Behavioural pins for
- * the chrome that every later phase builds on.
+ * The header, preloader, scroll rail, tokens/fonts and the
+ * user-first section order. Behavioural pins for the chrome the
+ * rest of the homepage builds on.
  */
 class HomepageEraFoundationTest extends TestCase
 {

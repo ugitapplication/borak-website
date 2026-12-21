@@ -1,5 +1,5 @@
 {{--
-    ERA-style site header. The full IA lives in the MENU overlay —
+    Site header. The full IA lives in the MENU overlay —
     the desktop inline mega menus are gone by design (plan §2), so
     Investors / Governance / Landowners / Buyers / Careers / Contact
     are one MENU tap away, grouped like the old mega menu.

@@ -1,6 +1,6 @@
 {{--
     Project locations — every published project with coordinates,
-    pinned on a map, in the ERA design language. No list below the
+    pinned on a map, in the design language. No list below the
     map: with 50+ projects a full list would run the section on for
     screens. Two engines, one data source:
 
@@ -254,7 +254,7 @@
                             streetViewControl: false,
                             fullscreenControl: true,
                             zoomControl: true,
-                            // Desaturated ERA palette: cream land,
+                            // Desaturated palette: cream land,
                             // sky-blue water, white roads; points of
                             // interest and transit hidden.
                             styles: [

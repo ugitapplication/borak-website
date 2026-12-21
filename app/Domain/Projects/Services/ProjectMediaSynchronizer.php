@@ -10,15 +10,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Every ID is re-resolved against the database before any reference is
- * touched: missing, soft-deleted, private, wrong-category or wrong-MIME
- * media reject the entire save. Validation runs first; mutation runs
- * inside one transaction, so a failed save never leaves the project
- * pointing at partially updated media. Attach/detach reuses
- * MediaReferenceSynchronizer::sync, the single source of truth for
- * reference identity; sort_order persistence is applied here afterwards
- * in the same transaction. Other models' references are never touched:
- * every query is scoped to this project's morph class, id and roles.
+ * Validation runs first; mutation runs inside one transaction, so a
+ * failed save never leaves the project pointing at partially updated
+ * media. Attach/detach reuses MediaReferenceSynchronizer::sync, the
+ * single source of truth for reference identity; sort_order persistence
+ * is applied here afterwards in the same transaction. Other models'
+ * references are never touched: every query is scoped to this
+ * project's morph class, id and roles.
  */
 final class ProjectMediaSynchronizer
 {

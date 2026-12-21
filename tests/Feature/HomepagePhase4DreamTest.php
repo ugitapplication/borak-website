@@ -13,17 +13,16 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * ERA port Phase 4 (Dream): Master Plan draggable aerial, Amenities
- * pinned tabs, Interior drag gallery and Architecture pinned big
- * type — in the plan's user-first order, directly after Trust. The
- * standalone Quote section retired 2026-12-06, and the Location
+ * Dream: Master Plan, Amenities, Interior and
+ * Architecture — in the user-first order, directly after Trust.
+ * The standalone Quote section retired 2026-12-06, and the Location
  * section retired the same day, so Location rendering is proven on
  * a generic blocks page, not the homepage. Content rules pinned
  * here: the Location path lists NO drive times or distances; the
  * Architecture eyebrow and quote are CMS fields falling back to
- * placeholder ERA copy, and its attribution defaults to EMPTY —
- * the old template line ("Panel of World-Renowned & National
- * Architects") is unverified and never renders by default.
+ * placeholder copy, and its attribution defaults to EMPTY — the
+ * old line ("Panel of World-Renowned & National Architects") is
+ * unverified and never renders by default.
  */
 class HomepagePhase4DreamTest extends TestCase
 {
@@ -181,7 +180,7 @@ class HomepagePhase4DreamTest extends TestCase
         $this->assertStringContainsString('href="'.route('contact').'"', $html);
 
         // The attribution defaults to EMPTY: no attribution element
-        // at all, never the unverified template line.
+        // at all, never the unverified line.
         $this->assertStringNotContainsString('data-architecture-attribution', $html);
         $this->assertStringNotContainsString('Panel of World-Renowned', $html);
         $this->assertStringNotContainsString('National Architects', $html);

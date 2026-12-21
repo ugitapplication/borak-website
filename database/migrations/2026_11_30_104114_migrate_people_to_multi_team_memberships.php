@@ -12,9 +12,6 @@ use Illuminate\Support\Facades\Schema;
  * Memberships move to a pivot — leadership_group_person, following the
  * committee_person pattern — with the title the person holds IN THAT
  * TEAM (designation), a per-team order, and exactly one primary team.
- *
- * Existing memberships are backfilled from the old column (designation =
- * the person's position_title, primary), then the column is dropped.
  * Two per-person fields arrive with the same migration: representing
  * (the entity a nominated director represents) and credentials (letters
  * after the name, e.g. FCA, FCS).

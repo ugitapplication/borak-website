@@ -22,15 +22,12 @@ trait PreparesInvestorDocumentData
      * Enforces the publication lifecycle independently of action visibility.
      *
      * Maker-checker rules (see MakerCheckerGate, decided 2026-11-22):
-     * - A user with the approve permission publishes directly: creating
-     *   or editing no longer needs a separate approval step, and the
-     *   approval is stamped on the record as they publish.
-     * - A user without the approve permission cannot publish: a brand-new
-     *   document cannot be created already published, and publishing a
-     *   draft needs an approver.
-     * - Changing the content of a published document is refused: return it
-     *   to draft first. Editing an approved draft clears the approval, so
-     *   the changed content needs a fresh approval before publication.
+     * a user with the approve permission publishes directly, and the
+     * approval is stamped on the record as they publish. A user without
+     * the approve permission cannot publish: a brand-new document cannot
+     * be created already published, and publishing a draft needs an
+     * approver. Editing an approved draft clears the approval, so the
+     * changed content needs a fresh approval before publication.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

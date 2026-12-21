@@ -14,7 +14,7 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * ERA port Phase 5 (Close & Polish): the Doors restyle, the Investor
+ * Close & Polish: the Doors restyle, the Investor
  * notice slim strip, the Final CTA with its book-a-call button, the
  * real book-a-call modal, the cookie banner — and the retirement of
  * the interim homepage sections (leadership, intro, history,
@@ -22,7 +22,7 @@ use Tests\TestCase;
  * of the unverified "Do good" quote, and retiring the leadership
  * grid removes its contradictory empty state while the trust strip
  * above already shows the board. The Final CTA headline in a fresh
- * seed is the reference template's closing line as a placeholder —
+ * seed is the closing line as a placeholder —
  * HASAN's wording approval is still open.
  */
 class HomepagePhase5CloseTest extends TestCase
@@ -152,8 +152,8 @@ class HomepagePhase5CloseTest extends TestCase
         $this->assertStringNotContainsString('data-location', $html);
 
         // The retired rows stay in the database — unregistering
-        // only, never deleting data. Six, not four: the Phase 5
-        // setup's own quote-era and location rows count too.
+        // only, never deleting data. Six, not four: this test's own
+        // quote-era and location rows count too.
         $this->assertSame(6, $page->blocks()->whereIn('block_type', HomepageSections::RETIRED_TYPES)->count());
     }
 
@@ -204,7 +204,7 @@ class HomepagePhase5CloseTest extends TestCase
         $this->assertStringContainsString('project-map-data-', $content);
         $this->assertStringContainsString('Borak Mehnur', $content);
 
-        // Only the map returns — the ERA horizontal-scroll Location
+        // Only the map returns — the horizontal-scroll Location
         // section stays retired and renders nothing.
         $this->assertStringNotContainsString('data-location', $content);
     }

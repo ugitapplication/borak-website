@@ -12,13 +12,6 @@ use Filament\Support\Icons\Heroicon;
 /**
  * Landmarks — a full-bleed showcase of Borak's renowned landmarks.
  *
- * One landmark per slide: a meta row (levels + category), a short
- * description, an optional Explore button, a HUGE centred Gloock
- * category title overlapping the top of a full-width photograph,
- * and a prev/counter/next pager below the photo. The slider is
- * click-driven (no auto-advance); with a single landmark the pager
- * hides, and with no landmarks the section renders nothing.
- *
  * Landmarks are for SHOWING, not selling: the Westin is a hotel and
  * the Unique Trade Centre a commercial complex, so neither belongs
  * in the for-sale project listing. The Explore button therefore has

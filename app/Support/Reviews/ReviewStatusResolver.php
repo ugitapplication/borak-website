@@ -11,8 +11,7 @@ use App\Support\Revisions\PendingChanges;
 
 /**
  * Derives the current review status of a record from its immutable review
- * event log, and whether the live content still matches the latest
- * relevant revision (submitted or approved).
+ * event log.
  *
  * @phpstan-type ReviewStatusSummary array{
  *     status: string,

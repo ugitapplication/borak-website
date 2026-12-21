@@ -7,13 +7,13 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Interior — ERA drag gallery. "The space to Live in": a parallax
+ * Interior — drag gallery. "The space to Live in": a parallax
  * photograph pair followed by a draggable gallery strip. Content lives
  * in code (the blade). Photographs are Media Library images titled
  * "Interior — Living 1/2/3" and "Interior — Kitchen 1/2", else the
  * bundled interior photographs, which are PLACEHOLDERS until Borak
- * supplies its own interior photography. The paragraph copy is the
- * reference template's wording (double-height entry, reception lobby,
+ * supplies its own interior photography. The paragraph copy is
+ * placeholder wording (double-height entry, reception lobby,
  * building-code compliance, insulation, utility supplies) —
  * PLACEHOLDER until HASAN approves Borak's own wording; it states
  * project claims that are not verified here.

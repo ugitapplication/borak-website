@@ -11,20 +11,16 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Trust accordion + single featured leader. All rows start closed;
- * only one opens at a time. The section works with 0 to 6 items.
+ * Trust accordion + single featured leader.
  *
  * An empty field renders nothing — there is no default quote,
  * description, eyebrow or item anywhere (no-fallback rule). The long
  * leader message is never rendered inline — only a short excerpt plus
- * a "View full message" overlay. There is NO board grid and NO
- * Chairperson here, and a person's stored quote is never rendered:
- * the Chairperson's stored quote contains the unverified "Do good and
- * do well" line, which must not ship.
+ * a "View full message" overlay. A person's stored quote is never
+ * rendered: the Chairperson's stored quote contains the unverified
+ * "Do good and do well" line, which must not ship.
  *
- * The accordion copy is the company's own verified seed copy — seeded
- * content the admin can edit or clear, not a render fallback. The
- * RAJUK item makes no blanket company claim — approval is per
+ * The RAJUK item makes no blanket company claim — approval is per
  * project, and the item says so; it still needs Sales / Company
  * Secretary verification. The Sales & Marketing item carries NO phone
  * numbers or email — verified contact details do not exist yet, and

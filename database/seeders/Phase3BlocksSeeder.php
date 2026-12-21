@@ -10,8 +10,8 @@ use App\Support\Blocks\Types\TrustBlock;
 use Illuminate\Database\Seeder;
 
 /**
- * Adds the Phase 3 (Find & Trust) homepage blocks for databases
- * seeded before Phase 3 (the HomepageSeeder only creates blocks for
+ * Adds the Find & Trust homepage blocks for databases
+ * seeded before they existed (the HomepageSeeder only creates blocks for
  * a fresh homepage). Idempotent by block type: a homepage that
  * already has one of these blocks is left alone. The project_grid
  * block uses the featured source, so it starts showing projects
@@ -114,7 +114,7 @@ class Phase3BlocksSeeder extends Seeder
             ]);
         }
 
-        // ERA restyle (2026-12-05): the Featured title becomes
+        // The Featured title becomes
         // "Landmarks of Borak". An existing block that still carries
         // the old seeded defaults gets the new defaults; a heading
         // the admin customised is left alone.

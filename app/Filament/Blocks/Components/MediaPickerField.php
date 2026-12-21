@@ -13,21 +13,13 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Renderless;
 
 /**
- * Visual image picker for a block: the Media Library as a visual thumbnail
- * grid with search, format filter chips and a drag-and-drop upload zone,
- * plus an image-URL tab. The picker stores the media ID and shows the
- * chosen image as a thumbnail with its file name, type, size and
- * dimensions — never a bare file name. Uploads and URLs go through the
+ * Visual image picker for a block. Uploads and URLs go through the
  * media upload endpoints, so the same validation and SSRF guards
  * apply; the Library tab lists public images only, and the upload zone
- * and URL tab are hidden without the media.upload permission. A freshly
- * uploaded image appears at the top of the grid and is selected right
- * away, ready for "Use this image".
+ * and URL tab are hidden without the media.upload permission.
  *
- * Files mode (->files()) turns the same picker into a file picker: the
- * grid lists public images and PDFs, documents render as a PDF tile
- * instead of a thumbnail, and uploads accept PDFs as well as images.
- * Image mode is untouched unless the mode is opted into.
+ * Files mode (->files()) turns the same picker into a file picker:
+ * image mode is untouched unless the mode is opted into.
  */
 final class MediaPickerField extends Field
 {

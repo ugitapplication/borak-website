@@ -2,7 +2,7 @@
 
 @section('content')
     <div class="inv-page">
-        {{-- ERA hero for every category: the featured project cover under
+        {{-- Hero for every category: the featured project cover under
              a dark gradient when one exists, deep navy when it does not.
              Breadcrumbs, kicker, Gloock title, intro. --}}
         <section class="inv-hero">

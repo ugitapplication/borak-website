@@ -13,9 +13,9 @@ use Tests\Feature\Concerns\SeedsAccessControl;
 use Tests\TestCase;
 
 /**
- * ERA port Phase 3 (Find & Trust): search strip, Featured projects,
+ * Find & Trust: search strip, Featured projects,
  * Three Reasons pinned slider, and Trust accordion + single leader —
- * in the plan's user-first order, directly after the hero. The
+ * in the user-first order, directly after the hero. The
  * standalone Quote section retired 2026-12-06 (it duplicated the
  * Trust leader); its dark-navy design now lives in the Trust leader,
  * with quote + description as CMS fields that render only when
@@ -43,7 +43,7 @@ class HomepagePhase3FindTrustTest extends TestCase
 
         // Flat-topped since 2026-12-05: the arched panel read as a
         // fixed white dome, so the arch went — the intro dome below
-        // carries the ERA arch alone.
+        // carries the arch alone.
         $this->assertStringNotContainsString('hero-era-arch', $html);
         $this->assertStringContainsString('role="search"', $html);
         $this->assertStringContainsString('action="'.route('projects.index').'"', $html);
@@ -88,7 +88,7 @@ class HomepagePhase3FindTrustTest extends TestCase
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        // ERA restyle (2026-12-05): filtering belongs to the projects
+        // Filtering belongs to the projects
         // listing page — no chips and no filter empty state here.
         $this->assertStringNotContainsString('data-featured-filter=', $html);
         $this->assertStringNotContainsString('data-featured-filters', $html);
@@ -100,7 +100,7 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringContainsString('Borak Test Tower', $html);
         $this->assertStringNotContainsString('Borak Draft Residence', $html);
 
-        // Card meta follows the template's editorial line: address in
+        // Card meta follows the editorial line: address in
         // small caps, status as an outlined pill (the old dot is gone).
         $this->assertStringContainsString('Baridhara, Dhaka', $html);
         $this->assertStringContainsString('Ongoing', $html);
@@ -126,7 +126,7 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringContainsString('data-reasons-slide="1"', $html);
         $this->assertStringContainsString('data-reasons-slide="2"', $html);
 
-        // Template-motion wiring (Reasons deep review 2026-12-05): the
+        // Motion wiring (Reasons deep review 2026-12-05): the
         // dots pager is replaced by a progress line with prev/next
         // arrows, title words carry the shared mask system with a
         // 90ms stagger. (No rotating badge — removed 2026-12-06.)
@@ -166,9 +166,8 @@ class HomepagePhase3FindTrustTest extends TestCase
         $this->assertStringContainsString('incorporated in Bangladesh on 18 August 1991', $html);
         $this->assertStringContainsString('RAJUK approval is granted per project', $html);
 
-        // Reference design (2026-12-06): cream background, ERA
-        // tagline eyebrow, thin vertical divider, large navy serif
-        // titles in capitals with a thin "+" beside each.
+        // Cream background, tagline eyebrow, thin vertical divider,
+        // large navy serif titles in capitals with a thin "+" beside each.
         $this->assertStringContainsString('bg-era-cream', $html);
         $this->assertStringContainsString('A place to live — to return year after year', $html);
         $this->assertStringContainsString('h-20 w-px bg-ink', $html);

@@ -11,10 +11,9 @@ use Illuminate\Support\Collection;
 
 /**
  * The single place that turns listing query parameters into a project
- * query. The controller never builds filter logic itself. Every option
- * offered publicly is derived from published projects or CMS-managed
- * categories — no category name, location, or size band is hard-coded
- * here.
+ * query. Every option offered publicly is derived from published
+ * projects or CMS-managed categories — no category name, location, or
+ * size band is hard-coded here.
  *
  * Size bands are land-area bands, converted to katha for comparison
  * (1 katha = 720 sq ft; 1 acre = 60.5 katha, approximate). They are a

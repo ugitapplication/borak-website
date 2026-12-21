@@ -1,5 +1,5 @@
 {{--
-    Quote + Who We Are — ERA.
+    Quote + Who We Are.
 
     The quote is the ONLY verified company line: "Exceeding today's
     blueprint is our passion." (About page seed). The unverified

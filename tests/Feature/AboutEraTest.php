@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * The About page (`/about-us`) rebuilt in the ERA design language:
+ * The About page (`/about-us`) rebuilt in the design language:
  * all 13 sections in the seeder's order, the verified logo statement
  * verbatim, the scroll-linked Journey line — and the unverified
  * "Do good and do well" line omitted from the Chairperson's message

@@ -305,10 +305,8 @@ final class MediaStorageService
      * re-checked immediately before the irreversible step, so a concurrent
      * restore, reference, or second pruner cannot race it.
      *
-     * Returns false when the record is no longer a soft-deleted candidate
-     * (restored, already purged, or not old enough), which keeps repeated
-     * runs safe. Files are always deleted before the row: a storage failure
-     * throws and leaves the record in the trash for a later retry.
+     * Files are always deleted before the row: a storage failure throws
+     * and leaves the record in the trash for a later retry.
      *
      * @throws MediaInUseException
      */

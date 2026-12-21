@@ -1,8 +1,8 @@
 {{--
-    Company intro — ERA.
+    Company intro.
 
     The same company introduction as the legacy `company_intro` block —
-    same admin fields, same verified copy — rendered in the ERA design
+    same admin fields, same verified copy — rendered in the design
     language. The legacy `company-intro.blade.php` is NOT touched: it
     stays as the old design until HASAN deletes it.
 

@@ -219,11 +219,6 @@ trait PreparesPageData
      * Validated server-side end to end and remembered for the persistence
      * step, so everything lands in one transaction.
      *
-     * The payload shape is: list<array{type: string, data: array<string, mixed>}>.
-     * `data` carries the block configuration plus three administrative keys:
-     * `_key` (stable uuid chosen by the form), `_label` (optional internal
-     * label) and `_enabled` (visibility toggle).
-     *
      * @param  array<string, mixed>  $data
      * @return array<int, array{uuid: string, block_type: string, sort_order: int, schema_version: int, config: array<string, mixed>, label: ?string, is_enabled: bool, media_ids: array<int, int>}>
      *

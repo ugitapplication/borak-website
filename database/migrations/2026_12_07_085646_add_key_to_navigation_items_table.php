@@ -41,18 +41,15 @@ return new class extends Migration
     /**
      * Assign keys to the structural roots, one row per key.
      *
-     * Each target is a location plus a URL path. A row matches when it
-     * is a live root in that location and either its URL is the path or it
-     * links to the CMS page for that path, because page-linked roots
-     * store no URL. When several rows match one target, only the
-     * lowest-id row gets the key and the rest stay NULL. Admin-added
-     * rows never match a target, so they keep a NULL key. On a fresh
-     * database the table is empty and this does nothing: the seeder
-     * creates rows with keys already set.
-     *
-     * The query builder is used throughout so the reserved word key
-     * is quoted for the database; raw SQL without backticks would fail
-     * on MySQL.
+     * A row matches when it is a live root in that location and either
+     * its URL is the path or it links to the CMS page for that path,
+     * because page-linked roots store no URL. When several rows match
+     * one target, only the lowest-id row gets the key; admin-added rows
+     * never match, so they keep a NULL key. On a fresh database the
+     * table is empty and this does nothing: the seeder creates rows
+     * with keys already set. The query builder is used throughout so
+     * the reserved word key is quoted for the database; raw SQL
+     * without backticks would fail on MySQL.
      */
     private function backfillKeys(): void
     {

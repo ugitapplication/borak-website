@@ -9,20 +9,18 @@ use Illuminate\Database\Seeder;
 /**
  * Seeds the primary and footer menus.
  *
- * Menus are database-backed: this seeder is the initial deployment state, not
- * a second source of truth. It only ever adds rows that are missing. It
- * never updates an existing row, so an admin disable, reorder, or rename
- * survives a re-run, and it never deletes a row, so an admin-added row is
- * never removed. One-time cleanups do not belong here: if a seeded label
- * ever needs correcting, that is a data-fix migration or an admin edit.
- * Sustainability and company sub-pages are intentionally absent until
- * their pages are published: a URL menu item would render even while its
- * page is a draft, which would be a dead link. Legal pages are seeded,
- * but linked to their CMS pages rather than by URL: a page-linked item
- * only renders once its page is published, so the footer never shows a
- * dead link while the pages are still drafts. Investors and Governance
- * are seeded because their routes render honest empty states even before
- * any document or committee is published.
+ * Menus are database-backed: this seeder is the initial deployment
+ * state, not a second source of truth. It only ever adds missing
+ * rows, so an admin disable, reorder, rename, or added row survives
+ * a re-run. One-time cleanups do not belong here: a seeded label
+ * that needs correcting is a data-fix migration or an admin edit.
+ * Sustainability and company sub-pages are intentionally absent
+ * until their pages are published: a URL menu item would render
+ * even while its page is a draft, which would be a dead link. Legal
+ * pages are linked to their CMS pages rather than by URL, so they
+ * only render once published. Investors and Governance are seeded
+ * because their routes render honest empty states even before any
+ * document or committee is published.
  */
 class NavigationSeeder extends Seeder
 {

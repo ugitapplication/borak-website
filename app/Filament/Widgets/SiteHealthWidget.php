@@ -9,12 +9,7 @@ use App\Support\Settings\SettingsService;
 use Filament\Widgets\Widget;
 
 /**
- * Site health, one line — a checklist, not a chart. It renders only
- * when something needs doing; a healthy site shows nothing here.
- *
- * Checks (all computable from existing settings, no new tables):
- * - Google Analytics measurement ID not set.
- * - Outgoing mail not configured in Site settings (admin SMTP host).
+ * Site health — a checklist, not a chart.
  *
  * The enquiry-email warning is deliberately NOT repeated here: the
  * EnquiryEmailWarningWidget already shows it at the top of the

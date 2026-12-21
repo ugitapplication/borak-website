@@ -10,7 +10,7 @@
     @endphp
 
     <div class="inv-page">
-        {{-- ERA hero: dark navy, the featured project cover under a dark
+        {{-- Hero: dark navy, the featured project cover under a dark
              gradient when one exists, deep navy when it does not. --}}
         <section class="inv-hero">
             @if (($heroImage ?? null) !== null)

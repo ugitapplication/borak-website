@@ -7,7 +7,7 @@ use App\Models\Page;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeds the Phase 1 corporate and legal pages as CMS drafts.
+ * Seeds the corporate and legal pages as CMS drafts.
  *
  * Every page is a draft with honest placeholder copy: no message, legal
  * text or policy wording is invented. A page stays unreachable until its

@@ -416,19 +416,10 @@ trait HasWorkQueue
     }
 
     /**
-     * What stands between a scheduled record and going live:
-     * - Ready: the approval gate is satisfied and PublicationService
-     *   reports no readiness blockers — the scheduler can publish it.
-     * - Needs approval: the current content still needs approval. For
-     *   review types that means the record entered review and its current
-     *   content does not exactly match an approval; for documents,
-     *   committees and governance pages it means no approval is stamped
-     *   and the signed-in user does not hold the approve permission (an
-     *   approver's own publish stamps the approval, so their items are
-     *   never stuck here).
-     * - Blocked: the approval gate is satisfied, but PublicationService
-     *   reports another readiness blocker (for example a missing short
-     *   description). Open the record to see the blocker.
+     * What stands between a scheduled record and going live.
+     *
+     * For flag types, an approver's own publish stamps the approval,
+     * so their items are never stuck in "needs approval".
      *
      * @return 'ready'|'needs_approval'|'blocked'
      */

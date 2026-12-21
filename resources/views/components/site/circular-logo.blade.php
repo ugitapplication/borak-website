@@ -1,5 +1,5 @@
 {{--
-    Circular rotating Borak logo (ERA-style header mark, Phase 1).
+    Circular rotating Borak logo.
 
     The ring text rotates slowly around the tower; the tower itself is
     the real logo mark — the same 52 potrace paths as

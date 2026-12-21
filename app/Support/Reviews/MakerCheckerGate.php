@@ -16,19 +16,13 @@ use Illuminate\Validation\ValidationException;
  * The approval permission is what matters, not authorship. A user who
  * holds the approve permission may approve any record — including one
  * they created or edited — and may publish it directly; the approval
- * is recorded on the record itself (approved_by / approved_at), so the
- * audit trail stays visible in the admin infolist. A user WITHOUT the
- * approve permission (for example an Editor) can neither approve nor
- * publish: their work still needs an approver. This matches
- * ReviewService, which already lets super admins approve their own
- * pages and projects.
+ * is recorded on the record itself (approved_by / approved_at). A user
+ * WITHOUT the approve permission can neither approve nor publish.
  *
- * Why a dedicated gate instead of extending ReviewService: that service —
- * with ReviewIntegrity, ContentSnapshotFactory and the revision recorder —
+ * Why a dedicated gate instead of extending ReviewService: that service
  * is typed to exactly three record types (Page, Project, Person)
- * across seven classes. Extending it blind for more types would risk the
- * existing, already-tested review workflow. These record types
- * therefore get the same rule, enforced in one place.
+ * across seven classes. Extending it blind for more types would risk
+ * the existing, already-tested review workflow.
  */
 final class MakerCheckerGate
 {
